@@ -46,7 +46,7 @@ const C = {
 const REPORTS = {
   debtors: {
     label: 'Customers who owe',
-    cols: [C.text('Customer', 'customer', 24), C.text('Phone', 'phone', 15), C.money('Limit', 'limit', false), C.money('Owes', 'owed'), C.money('Late', 'overdue'), C.date('Next due', 'nextDue'), C.date('Last paid', 'lastPaid'), C.status],
+    cols: [C.text('Customer', 'customer', 24), C.text('Phone', 'phone', 15), C.money('Limit', 'limit', false), C.money('Not paid', 'owed'), C.money('Late', 'overdue'), C.date('Next due', 'nextDue'), C.date('Last paid', 'lastPaid'), C.status],
     search: (r) => `${r.customer} ${r.phone}`,
     hasStatus: true,
   },
@@ -256,7 +256,7 @@ function Overview({ d, onCustomer, onSupplier }) {
           {!list(d.overdueCustomers).length ? <Empty title="Nobody is late">Every customer is within their days.</Empty> : (
             <TableWrap className="max-h-[300px] overflow-y-auto">
               <Table>
-                <thead><tr><Th>Customer</Th><Th num>Late</Th><Th num>Owes</Th><Th>Oldest</Th></tr></thead>
+                <thead><tr><Th>Customer</Th><Th num>Late</Th><Th num>Not paid</Th><Th>Oldest</Th></tr></thead>
                 <tbody>
                   {d.overdueCustomers.map((a) => (
                     <Tr key={a.customerId} onClick={() => onCustomer(a.customerId)} className="cursor-pointer">

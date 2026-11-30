@@ -144,7 +144,7 @@ function Request({ a, busy, onApprove, onRefuse }) {
         {cu && (
           <>
             <div className="grid grid-cols-2 gap-2 rounded-lg bg-surface-2 p-3 text-[11.5px] sm:grid-cols-4">
-              <div><span className="block text-ink-muted">Owes now</span><b className="tnum text-[13.5px] text-ink">{money(cu.owed)}</b></div>
+              <div><span className="block text-ink-muted">Not paid</span><b className="tnum text-[13.5px] text-ink">{money(cu.owed)}</b></div>
               <div><span className="block text-ink-muted">Limit</span><b className="tnum text-[13.5px] text-ink">{money(cu.limit)}</b></div>
               <div><span className="block text-ink-muted">Late</span><b className={cn('tnum text-[13.5px]', cu.overdue ? 'text-bad' : 'text-ok')}>{cu.overdue ? money(cu.overdue) : 'Nothing'}</b></div>
               <div><span className="block text-ink-muted">After this</span><b className={cn('tnum text-[13.5px]', over ? 'text-bad' : 'text-ink')}>{money(cu.after)}</b></div>

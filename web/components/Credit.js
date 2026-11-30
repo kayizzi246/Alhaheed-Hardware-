@@ -202,7 +202,7 @@ export default function Credit() {
                           />
                         </Th>
                       )}
-                      <Th>Customer</Th><Th num>Owes</Th><Th>Used of limit</Th><Th num>Late</Th><Th>Oldest bill</Th><Th>Last paid</Th><Th>Status</Th>
+                      <Th>Customer</Th><Th num>Not paid</Th><Th>Used of limit</Th><Th num>Late</Th><Th>Oldest bill</Th><Th>Last paid</Th><Th>Status</Th>
                     </tr>
                   </thead>
                   <tbody>
@@ -394,7 +394,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {[
-              a.owed < 0 ? ['Paid in advance', money(-a.owed), 'text-ok'] : ['Owes', money(a.owed), a.owed > a.limit ? 'text-bad' : 'text-ink'],
+              a.owed < 0 ? ['Paid in advance', money(-a.owed), 'text-ok'] : ['Not paid', money(a.owed), a.owed > a.limit ? 'text-bad' : 'text-ink'],
               ['Limit', money(a.limit), 'text-ink'],
               ['Left to use', money(a.available), a.available > 0 ? 'text-ok' : 'text-bad'],
               ['Late', a.overdue ? money(a.overdue) : 'Nothing', a.overdue ? 'text-bad' : 'text-ok'],
@@ -514,7 +514,7 @@ function TakePayment({ a, onClose, onDone }) {
   return (
     <Modal
       title={`Payment from ${a.name}`}
-      description={a.owed > 0 ? `Owes ${money(a.owed)}. The oldest bill is paid first.` : 'Owes nothing. A payment now is kept for their next credit order.'}
+      description={a.owed > 0 ? `Owes ${money(a.owed)}. The oldest bill is paid first.` : 'Nothing left to pay. A payment now is kept for their next loan order.'}
       onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy || n <= 0 || (needRef && ref.trim().length < 3)} onClick={go}>{busy ? 'Saving…' : `Receive ${money(n)}`}</Button></>}
     >

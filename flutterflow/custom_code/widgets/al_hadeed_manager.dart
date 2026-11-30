@@ -3607,7 +3607,7 @@ Widget _bLoanCard(Map<String, dynamic> a) {
         _bPill(label, fg, bg),
       ]),
       const SizedBox(height: 10),
-      Text(owed < 0 ? 'Paid ahead' : 'Owes (debit)',
+      Text(owed < 0 ? 'Paid ahead' : 'Not paid',
           style: _txt(11.5, color: _white.withOpacity(0.6))),
       Text(_ugx(owed.abs()), style: _title(27, weight: FontWeight.w800, color: _white)),
       const SizedBox(height: 12),
@@ -4259,7 +4259,7 @@ class _LoanSheetState extends State<_LoanSheet> {
         _twice = false;
         _again = false;
         _done = 'Received ${_ugx(_n)}. Receipt ${r['receiptNo']}. '
-            '${left > 0 ? 'Now owes ${_ugx(left)}.' : left < 0 ? 'Owes nothing, ${_ugx(-left)} paid ahead.' : 'Owes nothing now.'}';
+            '${left > 0 ? 'Now owes ${_ugx(left)}.' : left < 0 ? 'All paid, ${_ugx(-left)} paid ahead.' : 'All paid now.'}';
         _amount.clear();
         _ref.clear();
         _note.clear();
@@ -5850,7 +5850,7 @@ class _ApprovalsSheetState extends State<_ApprovalsSheet> {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(12)),
             child: Row(children: [
-              fig('Owes now', _shortUgx(_bn(cu['owed'])), _ink),
+              fig('Not paid', _shortUgx(_bn(cu['owed'])), _ink),
               fig('Limit', _shortUgx(_bn(cu['limit'])), _ink),
               fig('Late', _bn(cu['overdue']) > 0 ? _shortUgx(_bn(cu['overdue'])) : 'Nothing', _bn(cu['overdue']) > 0 ? _ember : _green),
               fig('After', _shortUgx(_bn(cu['after'])), over ? _ember : _ink),

@@ -285,7 +285,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
         {onCredit && credit && (
           <div className="space-y-3 rounded-xl border border-line bg-surface-2 p-3">
             <div className="grid grid-cols-3 gap-3 text-[11.5px]">
-              <div><span className="block text-ink-muted">{credit.owed < 0 ? 'Paid ahead' : 'Owes now'}</span><b className={cn('tnum text-[13.5px]', credit.owed < 0 ? 'text-ok' : 'text-ink')}>{money(Math.abs(credit.owed))}</b></div>
+              <div><span className="block text-ink-muted">{credit.owed < 0 ? 'Paid ahead' : 'Not paid'}</span><b className={cn('tnum text-[13.5px]', credit.owed < 0 ? 'text-ok' : 'text-ink')}>{money(Math.abs(credit.owed))}</b></div>
               <div><span className="block text-ink-muted">Limit</span><b className="tnum text-[13.5px] text-ink">{money(credit.limit)}</b></div>
               <div><span className="block text-ink-muted">After this</span><b className={cn('tnum text-[13.5px]', blocked ? 'text-bad' : 'text-ink')}>{money(after)}</b></div>
             </div>

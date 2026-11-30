@@ -3231,7 +3231,7 @@ class _OrderSheetState extends State<_OrderSheet> {
         decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(14), border: Border.all(color: _hairline)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            fig(owed < 0 ? 'Paid ahead' : 'Owes now', _shortUgx(owed.abs()), owed < 0 ? _green : _ink),
+            fig(owed < 0 ? 'Paid ahead' : 'Not paid', _shortUgx(owed.abs()), owed < 0 ? _green : _ink),
             fig('Limit', _shortUgx(limit), _ink),
             fig('After this', _shortUgx(after), blocked != null ? _ember : _ink),
           ]),
@@ -5543,7 +5543,7 @@ class _WorkersTabState extends State<_WorkersTab> {
                           style: _txt(12.5, color: _mid)),
                       if (_int(w['advanceOwed']) > 0) ...[
                         const SizedBox(height: 4),
-                        Text('Owes ${_ugx(_int(w['advanceOwed']))} in advances',
+                        Text('Advance not paid back: ${_ugx(_int(w['advanceOwed']))}',
                             style: _txt(12.5,
                                 weight: FontWeight.w600, color: _amber)),
                       ],
@@ -5849,7 +5849,7 @@ class _WorkerSheetState extends State<_WorkerSheet> {
                 style: _title(20)),
             if (_w != null && _int(_w!['advanceOwed']) > 0) ...[
               const SizedBox(height: 4),
-              Text('Owes ${_ugx(_int(_w!['advanceOwed']))} in advances',
+              Text('Advance not paid back: ${_ugx(_int(_w!['advanceOwed']))}',
                   style: _txt(13, weight: FontWeight.w600, color: _amber)),
             ],
             _sheetLabel('THE PERSON'),
@@ -6211,8 +6211,8 @@ class _SlipSheetState extends State<_SlipSheet> {
             const SizedBox(height: 6),
             Text(
                 widget.owed > 0
-                    ? 'Owes ${_ugx(widget.owed)} in advances.'
-                    : 'Owes nothing in advances.',
+                    ? 'Advance not paid back: ${_ugx(widget.owed)}.'
+                    : 'No advance to pay back.',
                 style: _txt(12.5, color: _mid)),
             const SizedBox(height: 14),
             Container(
@@ -7275,7 +7275,7 @@ Widget _bLoanCard(Map<String, dynamic> a) {
         _bPill(label, fg, bg),
       ]),
       const SizedBox(height: 10),
-      Text(owed < 0 ? 'Paid ahead' : 'Owes (debit)',
+      Text(owed < 0 ? 'Paid ahead' : 'Not paid',
           style: _txt(11.5, color: _white.withOpacity(0.6))),
       Text(_ugx(owed.abs()), style: _title(27, weight: FontWeight.w800, color: _white)),
       const SizedBox(height: 12),
@@ -7927,7 +7927,7 @@ class _LoanSheetState extends State<_LoanSheet> {
         _twice = false;
         _again = false;
         _done = 'Received ${_ugx(_n)}. Receipt ${r['receiptNo']}. '
-            '${left > 0 ? 'Now owes ${_ugx(left)}.' : left < 0 ? 'Owes nothing, ${_ugx(-left)} paid ahead.' : 'Owes nothing now.'}';
+            '${left > 0 ? 'Now owes ${_ugx(left)}.' : left < 0 ? 'All paid, ${_ugx(-left)} paid ahead.' : 'All paid now.'}';
         _amount.clear();
         _ref.clear();
         _note.clear();

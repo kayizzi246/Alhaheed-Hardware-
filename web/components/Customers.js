@@ -643,7 +643,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
             >
               <span>
                 <span className="block text-[11.5px] font-bold uppercase tracking-wide text-ink-muted">Credit</span>
-                <span className="tnum text-[14px] font-bold text-ink">Owes {money(credit.owed)}</span>
+                <span className="tnum text-[14px] font-bold text-ink">Not paid: {money(credit.owed)}</span>
                 <span className="tnum ml-2 text-[11.5px] text-ink-muted">of {money(credit.limit)} · {credit.termsDays} days</span>
                 {credit.overdue > 0 && <span className="ml-2 text-[11.5px] font-semibold text-bad">{money(credit.overdue)} late</span>}
               </span>
