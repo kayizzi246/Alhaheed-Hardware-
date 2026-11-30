@@ -315,3 +315,13 @@
 
 @keyframes guideIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { [class*="guideIn"] { animation: none !important; } }
+
+/* Browser autofill paints fields pale blue; keep them the page's own colour. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: rgb(var(--text));
+  -webkit-box-shadow: 0 0 0 1000px rgb(var(--surface)) inset;
+  caret-color: rgb(var(--text));
+  transition: background-color 9999s ease-out 0s;
+}

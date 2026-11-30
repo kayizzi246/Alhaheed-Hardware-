@@ -408,26 +408,27 @@ class _Field extends StatelessWidget {
         onChanged: onChanged,
         textCapitalization: capitalisation,
         cursorColor: _brand,
-        style: _txt(15, color: _ink),
+        style: _txt(16, weight: FontWeight.w600, color: _ink),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: _txt(15, color: _light),
+          hintStyle: _txt(15.5, color: _light),
           counterText: '',
+          // White with a clear edge: it always looks like a box to type in.
           filled: true,
-          fillColor: _tile,
+          fillColor: _white,
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
+            borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
+            borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _brand, width: 1.5),
+            borderSide: const BorderSide(color: _brand, width: 2),
           ),
           errorStyle: _txt(12, color: _ember),
         ),
@@ -2356,7 +2357,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   final _name = TextEditingController();
   final _location = TextEditingController();
 
-  /// 'shop_delivery' | 'own_transport' | 'pickup'
+  /// 'shop_delivery' | 'own_transport'. Two choices only.
   String _delivery = 'shop_delivery';
 
   /// Their own delivery man: saved ones, the one chosen, or a new one.
@@ -2833,11 +2834,11 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Your delivery man', style: _txt(13, weight: FontWeight.w800, color: _ink)),
+            Text('Your delivery man', style: _title(18)),
             const SizedBox(height: 2),
-            Text('The store checks his name and plate before giving him the goods.',
-                style: _txt(11.5, color: _mid)),
-            const SizedBox(height: 10),
+            Text('The store checks his name and plate, then gives him the goods.',
+                style: _txt(13.5, color: _mid, height: 1.4)),
+            const SizedBox(height: 14),
             for (var i = 0; i < _drivers.length; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
@@ -2921,7 +2922,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 capitalisation: TextCapitalization.words,
                 onChanged: (_) => setState(() {}),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 16),
               _ask(Icons.phone_iphone_rounded, 'His phone'),
               _Field(
                 controller: _dPhone,
@@ -2929,7 +2930,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 keyboardType: TextInputType.phone,
                 onChanged: (_) => setState(() {}),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 16),
               _ask(Icons.two_wheeler_rounded, 'He comes with'),
               const SizedBox(height: 6),
               Wrap(children: [
@@ -2938,7 +2939,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 _vehicleChip('Truck', Icons.local_shipping_rounded),
                 _vehicleChip('Other', Icons.commute_rounded),
               ]),
-              const SizedBox(height: 4),
+              const SizedBox(height: 12),
               _ask(Icons.pin_rounded, 'Plate number'),
               _Field(
                 controller: _dPlate,
@@ -3027,12 +3028,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                     line: 'Your boda, car or truck picks it up at the shop.',
                   ),
                   if (_delivery == 'own_transport') _driverBox(),
-                  _deliveryOption(
-                    value: 'pickup',
-                    icon: Icons.storefront_outlined,
-                    title: 'I will collect it myself',
-                    line: 'Come to the counter with your order number.',
-                  ),
                 ]),
 
                 // No choice to make: everything goes on the customer's

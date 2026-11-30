@@ -415,26 +415,27 @@ class _Field extends StatelessWidget {
         onChanged: onChanged,
         textCapitalization: capitalisation,
         cursorColor: _brand,
-        style: _txt(15, color: _ink),
+        style: _txt(16, weight: FontWeight.w600, color: _ink),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: _txt(15, color: _light),
+          hintStyle: _txt(15.5, color: _light),
           counterText: '',
+          // White with a clear edge: it always looks like a box to type in.
           filled: true,
-          fillColor: _tile,
+          fillColor: _white,
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
+            borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
+            borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _brand, width: 1.5),
+            borderSide: const BorderSide(color: _brand, width: 2),
           ),
           errorStyle: _txt(12, color: _ember),
         ),
@@ -2561,7 +2562,7 @@ String _method(Object? m) => switch (m?.toString()) {
 
 String _deskName(String role) => switch (role) {
       'store' => 'Store Manager',
-      'cashier' => 'Cashier',
+      'cashier' => 'Accounts',
       'accounts' => 'Accounts',
       _ => 'Manager',
     };
@@ -3127,7 +3128,7 @@ class _OrderSheetState extends State<_OrderSheet> {
           return [
             _Field(
               controller: _text,
-              hint: 'Why is it going back? The cashier reads this.',
+              hint: 'Why is it going back? Accounts reads this.',
               maxLines: 2,
               autofocus: true,
               onChanged: again,
@@ -3583,7 +3584,7 @@ class _OrderSheetState extends State<_OrderSheet> {
                   _kv(Icons.tag_rounded, 'Transaction ID', payment['transaction_ref']),
                   _kv(Icons.account_balance_wallet_outlined, 'Amount',
                       _ugx(_int(payment['amount_paid']))),
-                  _kv(Icons.person_outline_rounded, 'Cashier', payment['cashier_name']),
+                  _kv(Icons.person_outline_rounded, 'Taken by', payment['cashier_name']),
                   _kv(Icons.schedule_rounded, 'Paid at',
                       _when(payment['created_at']?.toString())),
                   if (verified != 0)
@@ -4152,7 +4153,7 @@ class _RequestSheetState extends State<_RequestSheet> {
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final (paid, label) in const [
                   (true, 'Already paid'),
-                  (false, 'Cashier to pay'),
+                  (false, 'Accounts pays'),
                 ])
                   _Pressable(
                     scale: 0.96,
@@ -5357,7 +5358,7 @@ class _WorkersTabState extends State<_WorkersTab> {
         title: Text('Approve ${_monthName(_period)}?', style: _title(18)),
         content: Text(
             '$count payslips, ${_ugx(total)} in all. Approved payslips can '
-            'no longer be changed.\n\nThe cashier can pay them out from '
+            'no longer be changed.\n\nAccounts can pay them out from '
             'Expenses, or record that you paid them all in cash.',
             style: _txt(14, height: 1.45)),
         actions: [
@@ -5370,7 +5371,7 @@ class _WorkersTabState extends State<_WorkersTab> {
                   style: _txt(14, weight: FontWeight.w600, color: _brandDark))),
           TextButton(
               onPressed: () => Navigator.of(c).pop('approve'),
-              child: Text('Cashier pays',
+              child: Text('Accounts pays',
                   style: _txt(14, weight: FontWeight.w700, color: _brand))),
         ],
       ),
@@ -5694,7 +5695,7 @@ class _WorkersTabState extends State<_WorkersTab> {
                       switch ('${x['status']}') {
                         'paid' => const _Chip('Paid', bg: _greenPale, fg: _green),
                         'approved' =>
-                          const _Chip('With cashier', bg: _bluePale, fg: _blue),
+                          const _Chip('With Accounts', bg: _bluePale, fg: _blue),
                         _ => const _Chip('Draft', bg: _amberPale, fg: _amber),
                       },
                     ],
@@ -6048,7 +6049,7 @@ class _AdvanceSheetState extends State<_AdvanceSheet> {
               _Field(controller: _why, hint: 'What for'),
             ),
             _sheetLabel('THE MONEY'),
-            _pickOne(const [('paid', 'I have given it'), ('approve', 'Cashier pays it')],
+            _pickOne(const [('paid', 'I have given it'), ('approve', 'Accounts pays it')],
                 _settle, (v) => setState(() => _settle = v)),
             const SizedBox(height: 10),
             _pickOne(_payMethods, _method, (v) => setState(() => _method = v)),

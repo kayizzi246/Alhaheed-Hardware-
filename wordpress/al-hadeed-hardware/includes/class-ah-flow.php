@@ -281,7 +281,7 @@ class AH_Flow {
 		if ( 'credit' === $method ) {
 			$order->update_meta_data( '_ah_on_credit', 'yes' );
 		}
-		$order->set_status( 'ah-paid', 'credit' === $method ? 'Sold on credit at the cashier desk.' : 'Payment received at the cashier desk.' );
+		$order->set_status( 'ah-paid', 'credit' === $method ? 'Sold on loan at Accounts.' : 'Payment received at Accounts.' );
 		$order->save();
 
 		// One desk now: Accounts takes the money, and that is the check.

@@ -297,7 +297,7 @@ class AH_Ledger {
 			array_unshift( $todo, array( 'level' => 'bad', 'text' => sprintf( 'Cash missing from the till: UGX %s this month. See who.', number_format( -$tills['short'] ) ), 'link' => '/manager/exceptions' ) );
 		}
 		if ( $tills['notClosed'] ) {
-			array_unshift( $todo, array( 'level' => 'bad', 'text' => sprintf( '%d %s the cashier did not count the cash.', count( $tills['notClosed'] ), count( $tills['notClosed'] ) === 1 ? 'day' : 'days' ), 'link' => '/manager/exceptions' ) );
+			array_unshift( $todo, array( 'level' => 'bad', 'text' => sprintf( '%d %s Accounts did not count the cash.', count( $tills['notClosed'] ), count( $tills['notClosed'] ) === 1 ? 'day' : 'days' ), 'link' => '/manager/exceptions' ) );
 		}
 		$buying    = AH_Purchasing::overview();
 		$over      = array_filter( $buying['bills'], function ( $b ) { return $b['match'] && 'over_billed' === $b['match']['state'] && $b['owed'] > 0; } );

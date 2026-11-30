@@ -412,26 +412,27 @@ class _Field extends StatelessWidget {
         onChanged: onChanged,
         textCapitalization: capitalisation,
         cursorColor: _brand,
-        style: _txt(15, color: _ink),
+        style: _txt(16, weight: FontWeight.w600, color: _ink),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: _txt(15, color: _light),
+          hintStyle: _txt(15.5, color: _light),
           counterText: '',
+          // White with a clear edge: it always looks like a box to type in.
           filled: true,
-          fillColor: _tile,
+          fillColor: _white,
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
+            borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
+            borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _brand, width: 1.5),
+            borderSide: const BorderSide(color: _brand, width: 2),
           ),
           errorStyle: _txt(12, color: _ember),
         ),
@@ -807,10 +808,14 @@ Widget _initialTile(Map<String, dynamic> product, Color colour) => ColoredBox(
 /// which is nearer the truth and much easier to look at on a wall of
 /// twenty products.
 class _ProductPicture extends StatelessWidget {
-  const _ProductPicture({required this.product, required this.colour});
+  const _ProductPicture(
+      {required this.product, required this.colour, this.large = false});
 
   final Map<String, dynamic> product;
   final Color colour;
+
+  /// The product sheet: the whole item shows, sharp, nothing cut off.
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -824,10 +829,10 @@ class _ProductPicture extends StatelessWidget {
     // instantly next time, even on a slow line.
     return CachedNetworkImage(
       imageUrl: url,
-      fit: BoxFit.cover,
+      fit: large ? BoxFit.contain : BoxFit.cover,
       // The shelf is a grid of twenty; full-resolution decodes of all
       // of them is how a mid-range Android runs out of memory.
-      memCacheWidth: 420,
+      memCacheWidth: large ? 1100 : 420,
       fadeInDuration: const Duration(milliseconds: 150),
       placeholder: (_, __) => _fallback(dim: true),
       errorWidget: (_, __, ___) => _fallback(),
@@ -3411,19 +3416,43 @@ class _ProductSheetState extends State<_ProductSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // The photo, big enough to see what it is.
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: SizedBox(
-                height: 190,
-                width: double.infinity,
-                child: _ProductPicture(
-                    product: {...p, 'picture_small': p['picture']},
-                    colour: colour),
+            // The photo, big: the whole item shows. Tap to see it full screen.
+            _Pressable(
+              scale: 0.99,
+              onTap: '${p['picture'] ?? ''}'.isEmpty
+                  ? null
+                  : () => showDialog<void>(
+                        context: context,
+                        barrierColor: Colors.black,
+                        builder: (c) => GestureDetector(
+                          onTap: () => Navigator.of(c).pop(),
+                          child: InteractiveViewer(
+                            maxScale: 5,
+                            child: Center(
+                              child: CachedNetworkImage(
+                                  imageUrl: '${p['picture']}',
+                                  fit: BoxFit.contain),
+                            ),
+                          ),
+                        ),
+                      ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  height: (MediaQuery.sizeOf(context).width - 40)
+                      .clamp(240.0, 380.0)
+                      .toDouble(),
+                  width: double.infinity,
+                  color: _white,
+                  child: _ProductPicture(
+                      product: {...p, 'picture_small': p['picture']},
+                      colour: colour,
+                      large: true),
+                ),
               ),
             ),
-            const SizedBox(height: 14),
-            Text(p['name'] as String? ?? '', style: _title(18)),
+            const SizedBox(height: 16),
+            Text(p['name'] as String? ?? '', style: _title(22, weight: FontWeight.w900)),
             const SizedBox(height: 6),
             if (!_priced)
               const _Chip('Ask for the price', bg: _bluePale, fg: _blue)

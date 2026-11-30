@@ -408,26 +408,27 @@ class _Field extends StatelessWidget {
         onChanged: onChanged,
         textCapitalization: capitalisation,
         cursorColor: _brand,
-        style: _txt(15, color: _ink),
+        style: _txt(16, weight: FontWeight.w600, color: _ink),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: _txt(15, color: _light),
+          hintStyle: _txt(15.5, color: _light),
           counterText: '',
+          // White with a clear edge: it always looks like a box to type in.
           filled: true,
-          fillColor: _tile,
+          fillColor: _white,
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
+            borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
+            borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _brand, width: 1.5),
+            borderSide: const BorderSide(color: _brand, width: 2),
           ),
           errorStyle: _txt(12, color: _ember),
         ),
@@ -5887,7 +5888,7 @@ class _ApprovalsSheetState extends State<_ApprovalsSheet> {
               style: _txt(12, color: _mid)),
         ] else if (refusing) ...[
           const SizedBox(height: 10),
-          _Field(controller: _why, hint: 'Why? The cashier reads this.', autofocus: true, onChanged: (_) => setState(() {})),
+          _Field(controller: _why, hint: 'Why? Accounts reads this.', autofocus: true, onChanged: (_) => setState(() {})),
           const SizedBox(height: 8),
           Row(children: [
             Expanded(child: _bButton('Back', () => setState(() => _refusing = 0), tint: _mid)),

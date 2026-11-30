@@ -1,7 +1,7 @@
 'use client';
 import { ThemeToggle } from '@/components/Theme';
 import { list } from '@/lib/format';
-import { Alert, Button, Checkbox, Field, Input, Spinner } from '@/components/ui';
+import { Alert, Button, Checkbox, Input, Spinner } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -17,7 +17,7 @@ import { HOME } from '@/lib/roles';
  * that need no account. If the API is down, that panel says so before
  * anybody types a password and wonders why it was rejected.
  *
- * Two ways in, because a cashier who has forgotten a password at seven
+ * Two ways in, because a worker who has forgotten a password at seven
  * in the morning should not have to find the manager:
  *
  *   • phone or email, plus password
@@ -159,61 +159,68 @@ export default function LoginPage() {
     } catch (err) { setError(err.message); setBusy(false); setCode(''); }
   }
 
-  return (
-    <div className="grid min-h-dvh lg:grid-cols-[1fr_1.02fr]">
-      {/* ── The form ─────────────────────────────────────────────── */}
-      <main className="relative flex items-center justify-center bg-surface px-4 py-12 sm:px-10">
-        <div className="absolute right-5 top-5">
-          <ThemeToggle />
-        </div>
+  const label = 'mb-2 block text-[14px] font-semibold text-ink';
+  const box =
+    'h-[52px] rounded-xl border-line bg-surface text-[16px] sm:text-[16px] shadow-none ' +
+    'hover:border-line-firm focus:border-brand focus:ring-4 focus:ring-brand/15';
 
-        <div className="w-full max-w-[420px] [&_button]:text-[15px] [&_input]:text-[16px] [&_label]:text-[14px]">
-          <div className="mb-9 flex items-center gap-2.5">
-            <span className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-gradient-to-br from-fill to-fill-dark text-[13.5px] font-extrabold text-white shadow-sm">
+  return (
+    <div className="flex min-h-dvh bg-surface lg:p-3">
+      {/* ── The form ─────────────────────────────────────────────── */}
+      <main className="relative flex flex-1 flex-col px-5 py-6 sm:px-10">
+        <header className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-10 place-items-center rounded-xl bg-fill text-[13px] font-extrabold text-on-fill">
               AH
             </span>
-            <span className="font-display text-[28px] font-black leading-none tracking-[-.02em] text-ink">
-              Al Hadeed
-            </span>
+            <span className="font-display text-[22px] font-black tracking-[-.02em] text-ink">Al Hadeed</span>
           </div>
+          <ThemeToggle />
+        </header>
 
-          <h1 className="text-[32px] leading-[1.15] text-ink">Log in to your account</h1>
-          <p className="mb-7 mt-2 text-[15px] text-ink-muted">
-            {reachable === false
-              ? 'The shop cannot be reached just now.'
-              : 'Welcome back. Choose how you want to sign in:'}
+        <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-10">
+          <h1 className="font-display text-[34px] font-black leading-[1.1] tracking-[-.03em] text-ink sm:text-[40px]">
+            Sign in
+          </h1>
+          <p className="mt-2 text-[16px] text-ink-muted">
+            {reachable === false ? 'The shop cannot be reached just now.' : 'Staff panel. Welcome back.'}
           </p>
 
-          {/* The two ways in, side by side. The reference puts Google
-              and Facebook here; this shop has no such thing, and the
-              honest equivalent is the two methods it does have. */}
-          <div className="grid grid-cols-2 gap-3">
-            <MethodButton
-              on={mode === 'password'}
-              onClick={() => { setMode('password'); setError(''); }}
-              icon={Icon.key()}
-              label="Password"
-            />
-            <MethodButton
-              on={mode === 'code'}
-              onClick={() => { setMode('code'); setForgot(false); setError(''); setNote(''); }}
-              icon={Icon.phone()}
-              label="SMS code"
-            />
+          {/* One control, two ways in. */}
+          <div role="tablist" aria-label="How to sign in" className="mt-8 grid grid-cols-2 rounded-xl bg-surface-sunk p-1">
+            {[
+              ['password', 'Password', Icon.key()],
+              ['code', 'SMS code', Icon.phone()],
+            ].map(([key, text, icon]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={mode === key}
+                onClick={() => {
+                  setMode(key);
+                  setError('');
+                  if (key === 'code') { setForgot(false); setNote(''); }
+                }}
+                className={[
+                  'flex h-11 items-center justify-center gap-2 rounded-lg text-[15px] font-semibold',
+                  'transition-[background-color,color,box-shadow] duration-150 ease-out [&_svg]:size-[18px]',
+                  mode === key
+                    ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(16,24,40,.08)] ring-1 ring-line'
+                    : 'text-ink-muted hover:text-ink',
+                ].join(' ')}
+              >
+                {icon}
+                {text}
+              </button>
+            ))}
           </div>
 
-          <div className="my-6 flex items-center gap-3 text-[13.5px] text-ink-faint">
-            <span className="h-px flex-1 bg-line" />
-            {mode === 'password' ? 'your phone number and password' : 'we will text a code to your phone'}
-            <span className="h-px flex-1 bg-line" />
-          </div>
-
-          <div aria-live="polite">
+          <div aria-live="polite" className="mt-6 empty:hidden">
             {note && !error && <Alert kind="ok">{note}</Alert>}
             {forgot && mode === 'code' && !error && (
-              <p className="mb-4 rounded-sm border border-line bg-surface-2 px-3.5 py-3 text-[13.5px] leading-relaxed text-ink-2">
-                No problem. Sign in with a code sent to your phone instead. Once you are in,
-                ask the manager to set you a new password.
+              <p className="mb-4 rounded-xl bg-surface-2 px-4 py-3 text-[14px] leading-relaxed text-ink-2">
+                Sign in with a code sent to your phone. Then ask the manager for a new password.
               </p>
             )}
             {error && <Alert>{error}</Alert>}
@@ -223,86 +230,93 @@ export default function LoginPage() {
           </div>
 
           {mode === 'password' ? (
-            <form onSubmit={signInWithPassword} noValidate className="space-y-3.5">
-              <IconField icon={Icon.phone()}>
+            <form onSubmit={signInWithPassword} noValidate className="mt-6 space-y-5">
+              <div>
+                <label htmlFor="identifier" className={label}>Phone number</label>
                 <Input
                   id="identifier"
                   ref={firstField}
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="Phone number or email"
+                  placeholder="0772 123 456"
                   autoComplete="username"
                   autoCapitalize="none"
                   spellCheck="false"
                   enterKeyHint="next"
-                  className="h-14 rounded-2xl bg-surface-2 pl-12 text-[17px]"
+                  className={box}
                   required
                 />
-              </IconField>
-
-              <IconField icon={Icon.lock()}>
-                <Input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Password"
-                  autoComplete="current-password"
-                  enterKeyHint="go"
-                  className="h-14 rounded-2xl bg-surface-2 pl-12 pr-12 text-[17px]"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((s) => !s)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  aria-pressed={showPassword}
-                  tabIndex={-1}
-                  className="absolute inset-y-0 right-0 grid w-12 place-items-center text-ink-muted transition-colors hover:text-ink [&_svg]:size-5"
-                >
-                  {showPassword ? Icon.eyeOff() : Icon.eye()}
-                </button>
-              </IconField>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                <Checkbox
-                  label="Remember me"
-                  checked={remember}
-                  onChange={(e) => setRemember(e.target.checked)}
-                />
-                <button
-                  type="button"
-                  onClick={() => { setMode('code'); setForgot(true); setError(''); setNote(''); }}
-                  className="text-[13.5px] font-semibold text-brand-dark underline-offset-2 hover:underline"
-                >
-                  Forgot password?
-                </button>
               </div>
 
-              <Button size="lg" block className="mt-1.5 h-14 rounded-2xl text-[17px]" disabled={busy || !identifier.trim() || !password}>
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <label htmlFor="password" className="text-[14px] font-semibold text-ink">Password</label>
+                  <button
+                    type="button"
+                    onClick={() => { setMode('code'); setForgot(true); setError(''); setNote(''); }}
+                    className="text-[14px] font-semibold text-brand-dark hover:underline"
+                  >
+                    Forgot?
+                  </button>
+                </div>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Your password"
+                    autoComplete="current-password"
+                    enterKeyHint="go"
+                    className={box + ' pr-12'}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((s) => !s)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
+                    tabIndex={-1}
+                    className="absolute inset-y-0 right-0 grid w-12 place-items-center text-ink-muted hover:text-ink [&_svg]:size-5"
+                  >
+                    {showPassword ? Icon.eyeOff() : Icon.eye()}
+                  </button>
+                </div>
+              </div>
+
+              <Checkbox label="Keep me signed in" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+
+              <Button
+                size="lg"
+                block
+                className="h-[52px] rounded-xl text-[16px] font-bold"
+                disabled={busy || !identifier.trim() || !password}
+              >
                 {busy && <Spinner />}
-                {busy ? 'Signing in…' : 'Log in'}
+                {busy ? 'Signing in…' : 'Sign in'}
               </Button>
             </form>
           ) : (
-            <form onSubmit={codeSent ? signInWithCode : requestCode} noValidate className="space-y-3.5">
-              <IconField icon={Icon.phone()}>
+            <form onSubmit={codeSent ? signInWithCode : requestCode} noValidate className="mt-6 space-y-5">
+              <div>
+                <label htmlFor="phone" className={label}>Phone number</label>
                 <Input
                   id="phone"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Phone number on your account"
+                  placeholder="0772 123 456"
                   inputMode="tel"
                   autoComplete="tel"
                   disabled={codeSent}
                   enterKeyHint="go"
-                  className="h-14 rounded-2xl bg-surface-2 pl-12 text-[17px]"
+                  className={box}
                   required
                 />
-              </IconField>
+              </div>
 
               {codeSent && (
-                <Field hint={devCode ? `Test mode: your code is ${devCode}` : 'The 6-digit code we just texted you'}>
+                <div>
+                  <label htmlFor="code" className={label}>Code from the SMS</label>
                   <Input
                     id="code"
                     value={code}
@@ -312,19 +326,22 @@ export default function LoginPage() {
                     maxLength={6}
                     autoFocus
                     required
-                    className="tnum h-14 rounded-2xl bg-surface-2 text-center text-[24px] font-bold tracking-[.4em]"
+                    className={box + ' tnum text-center text-[24px] font-bold tracking-[.4em]'}
                   />
-                </Field>
+                  <p className="mt-2 text-[13.5px] text-ink-muted">
+                    {devCode ? `Test mode: your code is ${devCode}` : '6 numbers. Check your messages.'}
+                  </p>
+                </div>
               )}
 
               <Button
                 size="lg"
                 block
-                className="mt-1.5"
+                className="h-[52px] rounded-xl text-[16px] font-bold"
                 disabled={busy || (codeSent ? code.length !== 6 : phone.trim().length < 9)}
               >
                 {busy && <Spinner />}
-                {busy ? 'Please wait…' : codeSent ? 'Verify and log in' : 'Text me a code'}
+                {busy ? 'Please wait…' : codeSent ? 'Sign in' : 'Send me a code'}
               </Button>
 
               {codeSent && (
@@ -340,30 +357,23 @@ export default function LoginPage() {
             </form>
           )}
 
-          <p className="mt-7 text-center text-[13.5px] text-ink-muted">
-            No account?{' '}
-            <span className="font-semibold text-ink-2">
-              Ask the manager to set you up.
-            </span>
+          <p className="mt-8 text-center text-[14px] text-ink-muted">
+            No account? <span className="font-semibold text-ink-2">Ask the manager.</span>
           </p>
         </div>
+
+        <footer className="text-center text-[12.5px] text-ink-faint">© {new Date().getFullYear()} Al Hadeed Hardware</footer>
       </main>
 
-      {/* ── The shop ─────────────────────────────────────────────── */}
-      {/* A blue slab, not a near-black one. The two washes over it were
-          orange and red — left from when the brand was warm — and on a
-          navy they turned the whole panel muddy. They are light blue
-          now, which is the same trick doing the job it was meant to:
-          lifting the top-left so the panel is not a flat rectangle. */}
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-[rgb(var(--panel-from))] to-[rgb(var(--panel-to))] p-10 text-white lg:flex lg:flex-col lg:items-center lg:justify-center xl:p-14">
-
-        <div className="relative w-full max-w-[460px]">
+      {/* ── The shop: an inset, rounded panel ───────────────────── */}
+      <aside className="relative hidden w-[46%] max-w-[720px] overflow-hidden rounded-[28px] bg-gradient-to-br from-[rgb(var(--panel-from))] to-[rgb(var(--panel-to))] p-10 text-white lg:flex lg:flex-col lg:items-center lg:justify-center xl:p-14">
+        <div className="relative w-full max-w-[440px]">
           <OrderFlowArt />
 
-          <h2 className="mt-12 text-center font-display text-[26px] font-extrabold leading-[1.2] tracking-[-.02em]">
+          <h2 className="mt-12 text-center font-display text-[28px] font-black leading-[1.15] tracking-[-.02em]">
             {SLIDES[slide].title}
           </h2>
-          <p className="mx-auto mt-3 max-w-sm text-center text-[15px] leading-relaxed text-white/60">
+          <p className="mx-auto mt-3 max-w-sm text-center text-[15px] leading-relaxed text-white/65">
             {SLIDES[slide].line}
           </p>
 
@@ -383,11 +393,7 @@ export default function LoginPage() {
             ))}
           </div>
 
-          {/* The live figures stay: they are the one thing on this
-              panel that proves the shop is actually there. */}
           <div className="mt-11 flex items-stretch justify-center divide-x divide-white/10 border-t border-white/10 pt-7">
-            {/* Faded in once known, never a dash standing in for a
-                number. Space is held, so nothing jumps when they land. */}
             <Figure value={shop?.products} label="Products" first />
             <Figure value={shop?.inStock} label="In stock" />
             <Figure value={shop?.currency ?? 'UGX'} label="Currency" />
@@ -403,7 +409,7 @@ export default function LoginPage() {
 const SLIDES = [
   {
     title: 'Every order, end to end.',
-    line: 'From the customer’s phone to the cashier, to accounts, to the store, and nobody writes a slip.',
+    line: 'From the customer’s phone to Accounts, then the store. Nobody writes a slip.',
   },
   {
     title: 'The till adds itself up.',
@@ -415,38 +421,6 @@ const SLIDES = [
   },
 ];
 
-/** One of the two ways in. */
-function MethodButton({ on, onClick, icon, label }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={[
-        'flex items-center justify-center gap-2 rounded-sm border px-3 py-3 text-[14px] font-semibold',
-        'transition-[border-color,background-color,color,transform] duration-150 ease-out active:scale-[.98]',
-        on
-          ? 'border-brand bg-brand-soft text-brand-dark'
-          : 'border-line bg-surface text-ink-2 hover:border-line-firm hover:text-ink',
-      ].join(' ')}
-    >
-      <span className={on ? 'text-brand' : 'text-ink-muted'}>{icon}</span>
-      {label}
-    </button>
-  );
-}
-
-/** A field with a mark inside its left edge. */
-function IconField({ icon, children }) {
-  return (
-    <div className="relative">
-      <span className="pointer-events-none absolute inset-y-0 left-0 grid w-12 place-items-center text-ink-muted [&_svg]:size-5">
-        {icon}
-      </span>
-      {children}
-    </div>
-  );
-}
 
 /**
  * The picture on the dark panel.

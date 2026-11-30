@@ -297,7 +297,7 @@ class AH_Approvals {
 			return self::err( 'ah_not_allowed', 'This is above what you may approve. The owner decides it.', 403 );
 		}
 		if ( ! $approve && mb_strlen( $note ) < 3 ) {
-			return self::err( 'ah_need_reason', 'Say why it is refused. The cashier reads this.' );
+			return self::err( 'ah_need_reason', 'Say why it is refused. Accounts reads this.' );
 		}
 		$payload = json_decode( (string) $row['payload'], true ) ?: array();
 		$done    = '';

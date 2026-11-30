@@ -41,7 +41,7 @@ class AH_Workers {
 
 	const SLIP_STATUS = array(
 		'draft'    => 'Draft',
-		'approved' => 'Approved, waiting for the cashier',
+		'approved' => 'Approved, waiting for Accounts',
 		'paid'     => 'Paid',
 	);
 

@@ -227,7 +227,7 @@ class AH_Expenses {
 	public static function label( $status ) {
 		return array(
 			'raised'   => 'Waiting for the manager',
-			'approved' => 'Approved, waiting for the cashier',
+			'approved' => 'Approved, waiting for Accounts',
 			'declined' => 'Declined',
 			'paid'     => 'Paid',
 		)[ $status ] ?? $status;
@@ -395,7 +395,7 @@ class AH_Expenses {
 		self::tell_user(
 			(int) $row['raised_by'],
 			$approve
-				? sprintf( '%s: %s approved, UGX %s. The cashier will pay it out.', AH_Sms::shop_name(), $row['ref'], number_format( $amount ) )
+				? sprintf( '%s: %s approved, UGX %s. Accounts will pay it out.', AH_Sms::shop_name(), $row['ref'], number_format( $amount ) )
 				: sprintf( '%s: %s was declined. %s', AH_Sms::shop_name(), $row['ref'], $note )
 		);
 

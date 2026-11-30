@@ -167,7 +167,7 @@ class AH_Push {
 				'paid'             => 'Payment received',
 				'payment_verified' => 'Payment confirmed',
 				'released'         => 'Your order is ready',
-				'rejected'         => 'Please see the cashier',
+				'rejected'         => 'Please see Accounts',
 				'cancelled'        => 'Order cancelled',
 				'refunded'         => 'Refund approved',
 			);

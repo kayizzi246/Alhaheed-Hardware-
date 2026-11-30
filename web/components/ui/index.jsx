@@ -118,11 +118,11 @@ export const CardHead = ({ className, children, ...props }) => (
 );
 
 export const CardTitle = ({ className, ...props }) => (
-  <h2 className={cn('text-[15px] text-ink', className)} {...props} />
+  <h2 className={cn('text-[17px] text-ink', className)} {...props} />
 );
 
 export const CardNote = ({ className, ...props }) => (
-  <p className={cn('mt-0.5 text-[11.5px] text-ink-muted', className)} {...props} />
+  <p className={cn('mt-0.5 text-[12.5px] text-ink-muted', className)} {...props} />
 );
 
 export const CardBody = ({ className, ...props }) => (
