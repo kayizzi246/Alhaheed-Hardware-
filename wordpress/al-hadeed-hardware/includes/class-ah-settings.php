@@ -76,6 +76,7 @@ class AH_Settings {
 		add_action( 'admin_init', array( __CLASS__, 'register' ) );
 		add_action( 'admin_post_ah_test_sms', array( __CLASS__, 'test_sms' ) );
 		add_action( 'phpmailer_init', array( __CLASS__, 'mailer' ) );
+		add_action( 'update_option_' . self::OPTION, array( __CLASS__, 'log_change' ), 10, 2 );
 	}
 
 	/**
@@ -149,6 +150,26 @@ class AH_Settings {
 		set_transient( 'ah_test_sms_' . get_current_user_id(), $say, 60 );
 		wp_safe_redirect( wp_get_referer() ?: admin_url() );
 		exit;
+	}
+
+	/**
+	 * Every change to Settings goes in History: which boxes changed, and
+	 * by whom. Passwords and keys are named, never shown.
+	 */
+	public static function log_change( $old, $new ) {
+		if ( ! is_array( $old ) || ! is_array( $new ) || ! class_exists( 'AH_Flow' ) ) {
+			return;
+		}
+		$secret  = array( 'smtp_pass', 'sms_api_key', 'onesignal_api_key' );
+		$changed = array();
+		foreach ( $new as $k => $v ) {
+			if ( (string) ( $old[ $k ] ?? '' ) !== (string) $v ) {
+				$changed[] = in_array( $k, $secret, true ) ? $k . ' (hidden)' : $k . ' = ' . mb_substr( (string) $v, 0, 60 );
+			}
+		}
+		if ( $changed ) {
+			AH_Flow::log_event( 0, 'manager', 'settings_changed', null, null, get_current_user_id() ?: null, implode( '; ', $changed ) );
+		}
 	}
 
 	public static function sanitize( $input ) {

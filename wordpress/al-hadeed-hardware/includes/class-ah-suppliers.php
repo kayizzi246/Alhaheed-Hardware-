@@ -168,6 +168,7 @@ class AH_Suppliers {
 
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$t} WHERE id = %d", $wpdb->insert_id ), ARRAY_A );
 
+		AH_Flow::log_event( 0, 'manager', 'supplier_added', null, null, AH_Auth::current() ? AH_Auth::current()->ID : null, (string) $row['name'] );
 		return array( 'supplier' => self::shape( $row ) );
 	}
 
@@ -212,6 +213,7 @@ class AH_Suppliers {
 		$wpdb->update( $t, $fields, array( 'id' => $id ) );
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$t} WHERE id = %d", $id ), ARRAY_A );
 
+		AH_Flow::log_event( 0, 'manager', 'supplier_changed', null, null, AH_Auth::current() ? AH_Auth::current()->ID : null, (string) $row['name'] );
 		return array( 'supplier' => self::shape( $row ) );
 	}
 

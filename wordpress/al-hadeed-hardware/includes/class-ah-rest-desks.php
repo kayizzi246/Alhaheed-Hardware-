@@ -226,7 +226,7 @@ class AH_Rest_Desks {
 		foreach ( array_keys( $totals ) as $m ) {
 			$totals[ $m ] = (int) $wpdb->get_var(
 				$wpdb->prepare(
-					"SELECT COALESCE(SUM(amount_paid),0) FROM {$t}
+					"SELECT COALESCE(SUM(LEAST(amount_paid, amount_due)),0) FROM {$t}
 					  WHERE method = %s AND DATE(created_at) = %s AND cashier_id = %d",
 					$m,
 					$date,
@@ -273,10 +273,10 @@ class AH_Rest_Desks {
 			$row = $wpdb->get_row(
 				$wpdb->prepare(
 					"SELECT COUNT(*) AS c,
-					        COALESCE(SUM(amount_paid),0) AS collected,
-					        COALESCE(SUM(CASE WHEN verified = 1  THEN amount_paid END),0) AS verified,
-					        COALESCE(SUM(CASE WHEN verified = 0  THEN amount_paid END),0) AS pending,
-					        COALESCE(SUM(CASE WHEN verified = -1 THEN amount_paid END),0) AS rejected
+					        COALESCE(SUM(LEAST(amount_paid, amount_due)),0) AS collected,
+					        COALESCE(SUM(CASE WHEN verified = 1  THEN LEAST(amount_paid, amount_due) END),0) AS verified,
+					        COALESCE(SUM(CASE WHEN verified = 0  THEN LEAST(amount_paid, amount_due) END),0) AS pending,
+					        COALESCE(SUM(CASE WHEN verified = -1 THEN LEAST(amount_paid, amount_due) END),0) AS rejected
 					   FROM {$t} WHERE method = %s AND DATE(created_at) = %s",
 					$m,
 					$date
@@ -328,7 +328,7 @@ class AH_Rest_Desks {
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT DATE(created_at) AS day,
-				        COALESCE(SUM(amount_paid),0) AS total,
+				        COALESCE(SUM(LEAST(amount_paid, amount_due)),0) AS total,
 				        COUNT(*) AS receipts
 				   FROM {$t}
 				  WHERE verified = 1 AND DATE(created_at) BETWEEN %s AND %s
@@ -347,7 +347,7 @@ class AH_Rest_Desks {
 		foreach ( array( 'cash', 'mobile_money', 'card' ) as $m ) {
 			$r = $wpdb->get_row(
 				$wpdb->prepare(
-					"SELECT COALESCE(SUM(amount_paid),0) AS total, COUNT(*) AS receipts
+					"SELECT COALESCE(SUM(LEAST(amount_paid, amount_due)),0) AS total, COUNT(*) AS receipts
 					   FROM {$t}
 					  WHERE verified = 1 AND method = %s AND DATE(created_at) BETWEEN %s AND %s",
 					$m,
@@ -618,6 +618,11 @@ class AH_Rest_Desks {
 			'discount_asked'       => 'Discount asked',
 			'discount_approved'    => 'Discount given',
 			'discount_rejected'    => 'Discount refused',
+			'supplier_added'       => 'Supplier added',
+			'supplier_changed'     => 'Supplier changed',
+			'company_buyer_added'  => 'Company buyer added',
+			'company_buyer_changed' => 'Company buyer changed',
+			'settings_changed'     => 'Settings changed',
 			'loan_payment_refused' => 'Payment not found',
 			'approval_requested'   => 'Asked the owner',
 			'approval_approved'    => 'Owner approved',
@@ -651,6 +656,19 @@ class AH_Rest_Desks {
 			'payroll_started'      => 'Payroll drafted',
 			'payroll_approved'     => 'Payroll approved',
 			'data_exported'        => 'Data exported',
+			'order_refused'        => 'Order not taken',
+			'credit_opened'        => 'Loan account opened',
+			'credit_changed'       => 'Loan limit changed',
+			'credit_hold'          => 'Loan stopped',
+			'credit_active'        => 'Loan turned back on',
+			'credit_closed'        => 'Loan account closed',
+			'credit_payment'       => 'Loan payment received',
+			'credit_override'      => 'Loan allowed against the rules',
+			'credit_opening'       => 'Old loan added',
+			'credit_adjustment'    => 'Loan corrected',
+			'credit_sale'          => 'Taken on loan',
+			'account_deleted'      => 'Account deleted',
+			'expense_approved'     => 'Expense approved',
 			'part_released'        => $order ? "Part of {$no} delivered" : 'Part delivered',
 			'looked_up'            => $order ? "{$no} opened at the store" : 'Order opened at the store',
 		);

@@ -247,6 +247,7 @@ class AH_Rest_Company {
 			)
 		);
 
+		AH_Flow::log_event( 0, 'company', 'company_buyer_added', null, null, AH_Auth::current() ? AH_Auth::current()->ID : null, $user->display_name . ' · ' . $phone );
 		return array( 'staff' => AH_Shape::user( $user ) );
 	}
 
@@ -291,6 +292,8 @@ class AH_Rest_Company {
 
 		self::apply_fields( $id, $req );
 
+		$who = get_user_by( 'id', $id );
+		AH_Flow::log_event( 0, 'company', 'company_buyer_changed', null, null, AH_Auth::current() ? AH_Auth::current()->ID : null, $who ? $who->display_name : '#' . $id );
 		return array( 'staff' => AH_Shape::user( $id ) );
 	}
 

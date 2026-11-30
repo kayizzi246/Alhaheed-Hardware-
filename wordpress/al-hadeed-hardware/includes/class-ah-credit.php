@@ -275,6 +275,7 @@ class AH_Credit {
 			'opened_at'    => $now,
 			'updated_at'   => $now,
 		) );
+		AH_Flow::log_event( 0, 'customer', 'credit_opened', null, null, (int) $customer_id, sprintf( '%s · opened by itself · limit UGX %s', $user->display_name, number_format( (int) AH_Settings::get( 'credit_default_limit' ) ) ) );
 		return self::account( $customer_id );
 	}
 
@@ -420,7 +421,7 @@ class AH_Credit {
 		$out  = array();
 		$owed = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(amount),0) FROM {$ce} WHERE entry_date < %s", $from ) );
 		for ( $d = $from; $d <= $to; $d = gmdate( 'Y-m-d', strtotime( $d ) + DAY_IN_SECONDS ) ) {
-			$cash   = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(amount_paid),0) FROM {$pay} WHERE DATE(created_at) = %s AND method <> 'credit' AND verified <> -1", $d ) );
+			$cash   = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(LEAST(amount_paid, amount_due)),0) FROM {$pay} WHERE DATE(created_at) = %s AND method <> 'credit' AND verified <> -1", $d ) );
 			$credit = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(amount),0) FROM {$ce} WHERE entry_date = %s AND kind = 'sale'", $d ) );
 			$paid   = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(-amount),0) FROM {$ce} WHERE entry_date = %s AND kind = 'payment'", $d ) );
 			$moved  = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(amount),0) FROM {$ce} WHERE entry_date = %s", $d ) );

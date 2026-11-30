@@ -674,7 +674,7 @@ class AH_Rest {
 		$taken = function ( $method ) use ( $wpdb, $pay, $today ) {
 			return (int) $wpdb->get_var(
 				$wpdb->prepare(
-					"SELECT COALESCE(SUM(amount_paid),0) FROM {$pay}
+					"SELECT COALESCE(SUM(LEAST(amount_paid, amount_due)),0) FROM {$pay}
 					  WHERE method = %s AND DATE(created_at) = %s",
 					$method,
 					$today
@@ -1000,7 +1000,7 @@ class AH_Rest {
 		// it the order is filed in the company's name for the owner to see.
 		$limit = get_user_meta( $user->ID, 'ah_spending_limit', true );
 		if ( '' !== $limit && (int) $limit > 0 && AH_Shape::money( $order->get_total() ) > (int) $limit ) {
-			$order->delete( true );
+			self::refuse_order( $order );
 			return self::err( 'ah_over_limit', sprintf( 'This is over your spending limit of UGX %s per order.', number_format( (int) $limit ) ), 403 );
 		}
 		// Asked to buy on credit: checked now, so the customer knows before
@@ -1029,11 +1029,11 @@ class AH_Rest {
 			$first = AH_Credit::to_pay_first( $user->ID, AH_Shape::money( $order->get_total() ), $order->get_id() );
 			if ( null === $first ) {
 				$refused = AH_Credit::check( $order, AH_Shape::money( $order->get_total() ) );
-				$order->delete( true );
+				self::refuse_order( $order );
 				return $refused ?: self::err( 'ah_credit_refused', 'Credit cannot be used for this order.', 409 );
 			}
 			if ( $first > 0 ) {
-				$order->delete( true );
+				self::refuse_order( $order );
 				return new WP_Error( 'ah_pay_first', sprintf( 'Your loan is full. Make a payment of UGX %s first, then order.', number_format( $first ) ), array( 'status' => 409, 'payFirst' => $first ) );
 			}
 			$order->update_meta_data( '_ah_wants_credit', 'yes' );
@@ -1052,7 +1052,7 @@ class AH_Rest {
 		if ( ! empty( $want['amount'] ) ) {
 			$asked = AH_Discounts::ask( $order, (int) $want['amount'], (string) ( $want['note'] ?? '' ), $user );
 			if ( is_wp_error( $asked ) ) {
-				$order->delete( true );
+				self::refuse_order( $order );
 				return $asked;
 			}
 		}
@@ -1088,6 +1088,23 @@ class AH_Rest {
 	 *   neither        an anonymous walk-in — not everyone wants to give
 	 *                  a name to buy a box of nails
 	 */
+	/**
+	 * An order the shop would not take (over the limit, discount too big,
+	 * over a company buyer's ceiling). It is removed, and so is its "New
+	 * order" line, so History never shows an order that does not exist.
+	 * One line says what was tried instead.
+	 */
+	private static function refuse_order( $order ) {
+		global $wpdb;
+		$id   = $order->get_id();
+		$who  = trim( preg_replace( '/\s+/', ' ', $order->get_formatted_billing_full_name() ) ) ?: 'A customer';
+		$sum  = AH_Shape::money( $order->get_total() );
+		$user = $order->get_customer_id();
+		$order->delete( true );
+		$wpdb->delete( AH_Install::table( 'events' ), array( 'order_id' => $id ) );
+		AH_Flow::log_event( 0, 'customer', 'order_refused', null, null, $user ?: null, sprintf( '%s tried to order UGX %s. Not taken.', $who, number_format( $sum ) ) );
+	}
+
 	public static function counter_sale( $req ) {
 		$items = (array) $req->get_param( 'items' );
 		if ( ! $items ) {
@@ -1565,7 +1582,9 @@ class AH_Rest {
 		$pay   = AH_Install::table( 'payments' );
 
 		$sales_today = (int) $wpdb->get_var(
-			$wpdb->prepare( "SELECT COALESCE(SUM(amount_paid),0) FROM {$pay} WHERE DATE(created_at) = %s", $today )
+			// What was sold, not the note handed over (change went back),
+			// and never a payment Accounts sent back as wrong.
+			$wpdb->prepare( "SELECT COALESCE(SUM(LEAST(amount_paid, amount_due)),0) FROM {$pay} WHERE verified <> -1 AND DATE(created_at) = %s", $today )
 		);
 		$orders_today = count(
 			wc_get_orders(
@@ -1581,7 +1600,7 @@ class AH_Rest {
 		foreach ( array( 'cash', 'mobile_money', 'card' ) as $m ) {
 			$by_method[ $m ] = (int) $wpdb->get_var(
 				$wpdb->prepare(
-					"SELECT COALESCE(SUM(amount_paid),0) FROM {$pay} WHERE method = %s AND DATE(created_at) = %s",
+					"SELECT COALESCE(SUM(LEAST(amount_paid, amount_due)),0) FROM {$pay} WHERE method = %s AND verified <> -1 AND DATE(created_at) = %s",
 					$m,
 					$today
 				)
@@ -1606,7 +1625,7 @@ class AH_Rest {
 
 		$rows = $wpdb->get_results(
 			"SELECT DATE(created_at) AS day,
-			        COALESCE(SUM(amount_paid),0) AS total,
+			        COALESCE(SUM(LEAST(amount_paid, amount_due)),0) AS total,
 			        COUNT(*) AS receipts
 			   FROM {$pay}
 			  WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) AND verified = 1

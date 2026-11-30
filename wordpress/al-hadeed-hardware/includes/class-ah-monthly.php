@@ -100,7 +100,7 @@ class AH_Monthly {
 		// ── What came in ───────────────────────────────────────────────
 		$takings = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT COUNT(*) AS receipts, COALESCE(SUM(amount_paid),0) AS gross
+				"SELECT COUNT(*) AS receipts, COALESCE(SUM(LEAST(amount_paid, amount_due)),0) AS gross
 				   FROM {$pay} WHERE DATE(created_at) BETWEEN %s AND %s AND verified = 1",
 				$from,
 				$to
@@ -110,7 +110,7 @@ class AH_Monthly {
 
 		$by_method = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT method, COUNT(*) AS receipts, COALESCE(SUM(amount_paid),0) AS total
+				"SELECT method, COUNT(*) AS receipts, COALESCE(SUM(LEAST(amount_paid, amount_due)),0) AS total
 				   FROM {$pay} WHERE DATE(created_at) BETWEEN %s AND %s AND verified = 1
 				  GROUP BY method ORDER BY total DESC",
 				$from,
@@ -121,7 +121,7 @@ class AH_Monthly {
 
 		$by_day = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT DATE(created_at) AS day, COUNT(*) AS receipts, COALESCE(SUM(amount_paid),0) AS total
+				"SELECT DATE(created_at) AS day, COUNT(*) AS receipts, COALESCE(SUM(LEAST(amount_paid, amount_due)),0) AS total
 				   FROM {$pay} WHERE DATE(created_at) BETWEEN %s AND %s AND verified = 1
 				  GROUP BY day ORDER BY day",
 				$from,

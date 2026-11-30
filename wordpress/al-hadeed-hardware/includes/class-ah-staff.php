@@ -459,7 +459,7 @@ class AH_Staff {
 		$takings = array();
 		foreach ( array( 'today' => $today, 'month' => $month ) as $key => $from ) {
 			$row = $span(
-				"SELECT COUNT(*) AS receipts, COALESCE(SUM(amount_paid),0) AS total,
+				"SELECT COUNT(*) AS receipts, COALESCE(SUM(LEAST(amount_paid, amount_due)),0) AS total,
 				        SUM(method = 'cash') AS cash_n, COALESCE(SUM(IF(method = 'cash', amount_paid, 0)),0) AS cash,
 				        COALESCE(SUM(IF(method = 'mobile_money', amount_paid, 0)),0) AS momo,
 				        COALESCE(SUM(IF(method = 'card', amount_paid, 0)),0) AS card,
