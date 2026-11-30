@@ -111,28 +111,46 @@ class AH_Sms {
 			$one['senderid'] = $from;
 		}
 
-		$res = wp_remote_post(
+		// EgoSMS has two systems: the newer comms.egosms.co and the older
+		// www.egosms.co, and an account lives on one of them. Try the one
+		// that worked last time first; if it does not know the login, try
+		// the other, and remember whichever one accepted it.
+		$urls = array_values( array_unique( array_filter( array(
+			(string) get_option( 'ah_egosms_url_ok' ),
 			apply_filters( 'ah_egosms_url', 'https://comms.egosms.co/api/v1/json/' ),
+			'https://www.egosms.co/api/v1/json/',
+		) ) ) );
+		$body = wp_json_encode(
 			array(
-				'timeout' => 20,
-				'headers' => array( 'Content-Type' => 'application/json', 'Accept' => 'application/json' ),
-				'body'    => wp_json_encode(
-					array(
-						'method'   => 'SendSms',
-						'userdata' => array( 'username' => $user, 'password' => $pass ),
-						'msgdata'  => array( $one ),
-					)
-				),
+				'method'   => 'SendSms',
+				'userdata' => array( 'username' => $user, 'password' => $pass ),
+				'msgdata'  => array( $one ),
 			)
 		);
+		$json = null;
+		foreach ( $urls as $url ) {
+			$res = wp_remote_post( $url, array(
+				'timeout' => 20,
+				'headers' => array( 'Content-Type' => 'application/json', 'Accept' => 'application/json' ),
+				'body'    => $body,
+			) );
+			if ( is_wp_error( $res ) ) {
+				$json = array( 'Status' => 'Failed', 'Message' => $res->get_error_message() );
+				continue;
+			}
+			$json = json_decode( wp_remote_retrieve_body( $res ), true );
+			if ( ! is_array( $json ) || ! isset( $json['Status'] ) ) {
+				$json = array( 'Status' => 'Failed', 'Message' => 'HTTP ' . wp_remote_retrieve_response_code( $res ) . ', no status in the answer' );
+				continue;
+			}
+			$wrong_login = false !== stripos( (string) ( $json['Message'] ?? '' ), 'username or password' );
+			if ( ! $wrong_login ) {
+				// This system knows the account: use it from now on.
+				update_option( 'ah_egosms_url_ok', $url, false );
+				break;
+			}
+		}
 
-		if ( is_wp_error( $res ) ) {
-			return self::fail( 'egosms', $to, $res->get_error_message() );
-		}
-		$json = json_decode( wp_remote_retrieve_body( $res ), true );
-		if ( ! is_array( $json ) || ! isset( $json['Status'] ) ) {
-			return self::fail( 'egosms', $to, 'HTTP ' . wp_remote_retrieve_response_code( $res ) . ', no status in the answer' );
-		}
 		if ( 'OK' !== strtoupper( (string) $json['Status'] ) ) {
 			return self::fail( 'egosms', $to, isset( $json['Message'] ) ? (string) $json['Message'] : 'refused' );
 		}
