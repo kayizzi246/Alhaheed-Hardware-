@@ -1796,8 +1796,9 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.account_balance_wallet_rounded, 'Loans', 'In Loans, check payments customers sent and take loan payments.'),
   ]),
   'store': ('Store', [
-    (Icons.search_rounded, 'Find the order', 'Type the number from the receipt, like AH-115.'),
-    (Icons.inventory_2_rounded, 'Give the goods', 'Choose how many go now, then confirm. Only orders finished by Accounts can go.'),
+    (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
+    (Icons.check_circle_rounded, 'Received', 'Tap Received to say you have the order.'),
+    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes, take a photo of the goods on the truck, add a comment if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales, split by cash, MoMo and card.'),

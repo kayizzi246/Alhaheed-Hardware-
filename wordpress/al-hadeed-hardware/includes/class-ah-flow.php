@@ -432,7 +432,21 @@ class AH_Flow {
 		}
 
 		$what = implode( ', ', array_map( function ( $g ) { return $g[1] . ' ' . $g[0]->get_name(); }, $going ) );
-		$note = trim( $what . ( ! empty( $args['collected_by'] ) ? ' · collected by ' . $args['collected_by'] : '' ) );
+		$comment = trim( sanitize_textarea_field( (string) ( $args['comment'] ?? '' ) ) );
+		$note = trim( $what . ( ! empty( $args['collected_by'] ) ? ' · collected by ' . $args['collected_by'] : '' ) . ( '' !== $comment ? ' · Note: ' . $comment : '' ) );
+
+		// Every release keeps its photo of the goods on the truck, the
+		// store's comment, who and when.
+		$who      = get_user_by( 'id', (int) $user_id );
+		$releases = (array) $order->get_meta( '_ah_releases' );
+		$releases[] = array(
+			'at'      => current_time( 'mysql' ),
+			'by'      => $who ? $who->display_name : '',
+			'what'    => $what,
+			'comment' => $comment,
+			'photo'   => (string) ( $args['photo'] ?? '' ),
+		);
+		$order->update_meta_data( '_ah_releases', array_values( array_filter( $releases ) ) );
 
 		if ( $left > 0 ) {
 			// Part of it has gone; the order waits at the store for the rest.
@@ -594,7 +608,7 @@ class AH_Flow {
 		global $wpdb;
 		$user = $user_id ? get_user_by( 'id', $user_id ) : null;
 
-		$wpdb->insert(
+		$ok = $wpdb->insert(
 			AH_Install::table( 'events' ),
 			array(
 				'order_id'     => $order_id,
@@ -608,6 +622,10 @@ class AH_Flow {
 				'created_at'   => current_time( 'mysql' ),
 			)
 		);
+		// The manager hears about everything that happens in the shop.
+		if ( $ok && class_exists( 'AH_Push' ) ) {
+			AH_Push::tell_manager( (int) $wpdb->insert_id, (int) $order_id, (string) $action, $notes, $user_id );
+		}
 	}
 
 	/** Audit trail, then tell the customer. Done once, in one place. */

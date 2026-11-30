@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import DocButtons from '@/components/DocButtons';
+import ReleasePhoto from '@/components/ReleasePhoto';
 import { api, peek } from '@/lib/api';
 import { money, dateTime, statusLabel, methodLabel, list } from '@/lib/format';
 import {
@@ -90,6 +91,25 @@ export default function ManagerOrderDetail() {
           </TableWrap>
         </Card>
 
+        {(order.store_received || list(order.releases).length > 0) && (
+          <Card>
+            <CardHead><CardTitle>Store</CardTitle></CardHead>
+            <div className="space-y-4 p-4">
+              {order.store_received && (
+                <p className="text-[14px] text-ink-2">Received at the store by <b className="text-ink">{order.store_received.by}</b> · {dateTime(order.store_received.at)}</p>
+              )}
+              {list(order.releases).map((r, n) => (
+                <div key={n} className="space-y-2 rounded-xl border border-line p-3">
+                  <p className="text-[14px] font-semibold text-ink">Released: {r.what}</p>
+                  <p className="text-[13px] text-ink-muted">{r.by} · {dateTime(r.at)}</p>
+                  {r.comment && <p className="rounded-lg bg-warn-bg px-3 py-2 text-[14px] font-semibold text-warn">“{r.comment}”</p>}
+                  {r.hasPhoto && <ReleasePhoto orderId={order.id} n={n} />}
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+
         {order.payment && (
           <Card>
             <CardHead><CardTitle>Payment</CardTitle></CardHead>
@@ -101,6 +121,7 @@ export default function ManagerOrderDetail() {
                   {order.payment.transaction_ref && (
                     <Row k="Transaction ref"><span className="tnum">{order.payment.transaction_ref}</span></Row>
                   )}
+                  {order.ecn && <Row k="ECN from Venus"><span className="tnum font-bold text-ink">{order.ecn}</span></Row>}
                   <Row k="Paid"><span className="tnum font-semibold text-ink">{money(order.payment.amount_paid)}</span></Row>
                   <Row k="Taken by">{order.payment.cashier_name}</Row>
                   <Row k="Verified">

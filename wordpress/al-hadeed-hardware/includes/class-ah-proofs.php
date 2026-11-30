@@ -243,6 +243,22 @@ class AH_Proofs {
 		return $response;
 	}
 
+	/** A stored picture by its name (the store's release photos). */
+	public static function serve_file( $name ) {
+		$path = self::path( $name );
+		if ( ! $path || ! file_exists( $path ) ) {
+			return new WP_Error( 'ah_no_photo', 'No photo here', array( 'status' => 404 ) );
+		}
+		$ext  = pathinfo( $path, PATHINFO_EXTENSION );
+		$mime = array_search( $ext, self::TYPES, true );
+		self::$streaming = $path;
+		$response = new WP_REST_Response( null, 200 );
+		$response->header( 'Content-Type', $mime ? $mime : 'application/octet-stream' );
+		$response->header( 'Content-Length', (string) filesize( $path ) );
+		$response->header( 'Cache-Control', 'private, no-store' );
+		return $response;
+	}
+
 	/** Set by serve(), read by stream(). */
 	private static $streaming = null;
 

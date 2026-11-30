@@ -387,6 +387,22 @@ class AH_Rest {
 			)
 		);
 		register_rest_route(
+			$ns, '/store/orders/(?P<id>\d+)/received',
+			array(
+				'methods'             => $post,
+				'permission_callback' => self::desk( array( 'store', 'manager' ) ),
+				'callback'            => array( __CLASS__, 'store_received' ),
+			)
+		);
+		register_rest_route(
+			$ns, '/orders/(?P<id>\d+)/release-photo',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'permission_callback' => self::desk( array( 'store', 'accounts', 'manager' ) ),
+				'callback'            => array( __CLASS__, 'release_photo' ),
+			)
+		);
+		register_rest_route(
 			$ns, '/store/orders/(?P<id>\d+)/release',
 			array(
 				'methods'             => $post,
@@ -1574,21 +1590,68 @@ class AH_Rest {
 		return array( 'order' => $row );
 	}
 
+	/**
+	 * The store gives out goods: a photo of them loaded on the truck is
+	 * required, and a comment is optional ("2 damaged", "1 out of stock").
+	 */
 	public static function release( $req ) {
-		$user = AH_Auth::current();
-		return self::wrap(
-			AH_Flow::release_order(
-				(int) $req['id'],
-				array(
-					'collected_by'    => $req->get_param( 'collectedBy' ),
-					'delivery_status' => $req->get_param( 'deliveryStatus' ),
-					// { itemId: qty } for a part delivery; absent means all of it.
-					'lines'           => is_array( $req->get_param( 'lines' ) ) ? $req->get_param( 'lines' ) : null,
-				),
-				$user->ID
+		$user  = AH_Auth::current();
+		$files = $req->get_file_params();
+		if ( empty( $files['photo'] ) || UPLOAD_ERR_NO_FILE === (int) $files['photo']['error'] ) {
+			return self::err( 'ah_photo_needed', 'Take a photo of the goods on the truck first.', 400 );
+		}
+		$photo = AH_Proofs::store( $files['photo'] );
+		if ( is_wp_error( $photo ) ) {
+			return $photo;
+		}
+		// Sent as a form with the photo, so the lines may come as text.
+		$lines = $req->get_param( 'lines' );
+		if ( is_string( $lines ) ) {
+			$lines = json_decode( $lines, true );
+		}
+		$result = AH_Flow::release_order(
+			(int) $req['id'],
+			array(
+				'collected_by'    => $req->get_param( 'collectedBy' ),
+				'delivery_status' => $req->get_param( 'deliveryStatus' ),
+				// { itemId: qty } for a part delivery; absent means all of it.
+				'lines'           => is_array( $lines ) && $lines ? $lines : null,
+				'comment'         => (string) $req->get_param( 'comment' ),
+				'photo'           => $photo,
 			),
-			'order'
+			$user->ID
 		);
+		if ( is_wp_error( $result ) ) {
+			AH_Proofs::discard( $photo );
+		}
+		return self::wrap( $result, 'order' );
+	}
+
+	/** The store says it has the order and is getting it ready. */
+	public static function store_received( $req ) {
+		$user  = AH_Auth::current();
+		$order = wc_get_order( (int) $req['id'] );
+		if ( ! $order ) {
+			return self::err( 'ah_not_found', 'Order not found', 404 );
+		}
+		if ( 'payment_verified' !== AH_Statuses::to_api( $order->get_status() ) ) {
+			return self::err( 'ah_wrong_stage', 'This order is not waiting at the store.', 409 );
+		}
+		if ( ! $order->get_meta( '_ah_store_received' ) ) {
+			$order->update_meta_data( '_ah_store_received', array( 'at' => current_time( 'mysql' ), 'by' => $user->display_name ) );
+			$order->save();
+			AH_Flow::log_event( $order->get_id(), 'store', 'store_received', null, null, $user->ID, 'Received at the store' );
+		}
+		return array( 'order' => AH_Shape::order( $order, true ) );
+	}
+
+	/** One release's photo of the goods on the truck (?n=0 is the first). */
+	public static function release_photo( $req ) {
+		$order = wc_get_order( (int) $req['id'] );
+		$list  = $order ? (array) $order->get_meta( '_ah_releases' ) : array();
+		$n     = max( 0, (int) $req->get_param( 'n' ) );
+		$name  = $list[ $n ]['photo'] ?? '';
+		return AH_Proofs::serve_file( (string) $name );
 	}
 
 	public static function cash_book( $req ) {

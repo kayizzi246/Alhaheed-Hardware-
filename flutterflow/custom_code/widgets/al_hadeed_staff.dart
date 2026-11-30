@@ -33,6 +33,7 @@ import 'package:flutter/material.dart' hide RepeatMode;
 // ignore_for_file: unused_element
 
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
@@ -42,6 +43,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 
 // ═══════════════════════════════════════════════════════════════
 //  WHERE THE API LIVES
@@ -1796,8 +1798,9 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.account_balance_wallet_rounded, 'Loans', 'In Loans, check payments customers sent and take loan payments.'),
   ]),
   'store': ('Store', [
-    (Icons.search_rounded, 'Find the order', 'Type the number from the receipt, like AH-115.'),
-    (Icons.inventory_2_rounded, 'Give the goods', 'Choose how many go now, then confirm. Only orders finished by Accounts can go.'),
+    (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
+    (Icons.check_circle_rounded, 'Received', 'Tap Received to say you have the order.'),
+    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes, take a photo of the goods on the truck, add a comment if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales, split by cash, MoMo and card.'),
@@ -6682,21 +6685,25 @@ class _DeliveryState extends State<_Delivery> {
 
   double get _going => _now.values.fold(0.0, (a, b) => a + b);
 
-  Future<void> _confirm() async {
+  // Step 1: the store says it has the order.
+  bool _gotIt = false;
+  bool get _received => widget.order['store_received'] != null || _gotIt;
+
+  Future<void> _markReceived() async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await _apiPost('/api/store/orders/${_int(widget.order['id'])}/release', {
-        'lines': {
-          for (final e in _now.entries)
-            if (e.value > 0) '${e.key}': e.value,
-        },
-        'collectedBy': _who.text.trim(),
-      });
+      await _apiPost(
+          '/api/store/orders/${_int(widget.order['id'])}/received', {});
       HapticFeedback.mediumImpact();
-      await widget.onDone('Delivered. It is in the stock book.');
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _gotIt = true;
+        });
+      }
     } on _ApiError catch (e) {
       if (mounted) {
         setState(() {
@@ -6704,6 +6711,35 @@ class _DeliveryState extends State<_Delivery> {
           _error = e.message;
         });
       }
+    }
+  }
+
+  // Step 2: release, with a photo of the goods on the truck.
+  Future<void> _confirm() async {
+    final names = {for (final i in _items) _int(i['id']): '${i['product_name']}'};
+    final lines = {
+      for (final e in _now.entries)
+        if (e.value > 0) '${e.key}': e.value,
+    };
+    final going = [
+      for (final e in _now.entries)
+        if (e.value > 0) '${_qtyText(e.value)} ${names[e.key] ?? ''}',
+    ].join(', ');
+    final done = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _ReleaseSheet(
+        orderId: _int(widget.order['id']),
+        orderNo: '${widget.order['order_no']}',
+        lines: lines,
+        collectedBy: _who.text.trim(),
+        going: going,
+      ),
+    );
+    if (done == true) {
+      await widget.onDone('Released. The manager has been told.');
     }
   }
 
@@ -6781,7 +6817,7 @@ class _DeliveryState extends State<_Delivery> {
                     ],
                   ),
                 ),
-                if (can && _num(i['qty_to_deliver']) > 0) ...[
+                if (can && _received && _num(i['qty_to_deliver']) > 0) ...[
                   _Pressable(
                     scale: 0.85,
                     onTap: () => setState(() {
@@ -6809,7 +6845,18 @@ class _DeliveryState extends State<_Delivery> {
                 ],
               ]),
             ),
-          if (can) ...[
+          if (can && !_received) ...[
+            const SizedBox(height: 8),
+            if (_error != null) ...[
+              Text(_error!, style: _txt(13, color: _ember, height: 1.4)),
+              const SizedBox(height: 8),
+            ],
+            _BigButton('Received', _markReceived, busy: _busy, tint: _green),
+            const SizedBox(height: 6),
+            Text('Tap Received when you have this order. Then you can release it.',
+                textAlign: TextAlign.center, style: _txt(12, color: _mid)),
+          ],
+          if (can && _received) ...[
             const SizedBox(height: 8),
             _Field(
               controller: _who,
@@ -6824,7 +6871,7 @@ class _DeliveryState extends State<_Delivery> {
             _BigButton(
               _going == 0
                   ? 'Choose what goes now'
-                  : 'Confirm delivery of ${_qtyText(_going)}',
+                  : 'Release ${_qtyText(_going)}',
               _going == 0 ? null : _confirm,
               busy: _busy,
               tint: _green,
@@ -6834,6 +6881,191 @@ class _DeliveryState extends State<_Delivery> {
       ),
     );
   }
+}
+
+/// Releasing goods: a photo of them loaded on the truck is required, and
+/// a comment is optional ("2 damaged", "1 out of stock"). The manager is
+/// told, with both. Pops true once released.
+class _ReleaseSheet extends StatefulWidget {
+  const _ReleaseSheet(
+      {required this.orderId,
+      required this.orderNo,
+      required this.lines,
+      required this.collectedBy,
+      required this.going});
+  final int orderId;
+  final String orderNo;
+  final Map<String, double> lines;
+  final String collectedBy;
+  final String going;
+
+  @override
+  State<_ReleaseSheet> createState() => _ReleaseSheetState();
+}
+
+class _ReleaseSheetState extends State<_ReleaseSheet> {
+  Uint8List? _photo;
+  String _photoName = 'truck.jpg';
+  final _comment = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  Future<void> _take() async {
+    try {
+      final x = await ImagePicker().pickImage(
+          source: ImageSource.camera, maxWidth: 1600, imageQuality: 70);
+      if (x == null) return;
+      final bytes = await x.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _photo = bytes;
+        _photoName = x.name.isEmpty ? 'truck.jpg' : x.name;
+        _error = null;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _error = 'The camera did not open. Try again.');
+    }
+  }
+
+  Future<void> _release() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final req = http.MultipartRequest('POST',
+          Uri.parse(_apiBase).resolve('/api/store/orders/${widget.orderId}/release'))
+        ..headers.addAll(_headers())
+        ..fields['lines'] = jsonEncode(widget.lines)
+        ..fields['collectedBy'] = widget.collectedBy
+        ..fields['comment'] = _comment.text.trim()
+        ..files.add(http.MultipartFile.fromBytes('photo', _photo!,
+            filename: _photoName));
+      final res = await http.Response.fromStream(
+          await req.send().timeout(const Duration(seconds: 60)));
+      _unwrap(res);
+      HapticFeedback.mediumImpact();
+      if (mounted) Navigator.of(context).pop(true);
+    } on _ApiError catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = "Can't reach the shop. Check your connection.";
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _Sheet(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+              20, 4, 20, MediaQuery.paddingOf(context).bottom + 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Release ${widget.orderNo}', style: _title(22)),
+              const SizedBox(height: 4),
+              Text(widget.going, style: _txt(13.5, color: _mid, height: 1.4)),
+              const SizedBox(height: 16),
+              Text('1. Photo of the goods on the truck',
+                  style: _txt(14, weight: FontWeight.w800, color: _ink)),
+              const SizedBox(height: 8),
+              _Pressable(
+                scale: 0.98,
+                onTap: _busy ? null : _take,
+                child: Container(
+                  height: _photo == null ? 150 : 220,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: _brandPale,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: _photo == null
+                      ? Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.photo_camera_rounded,
+                                size: 40, color: _brand),
+                            const SizedBox(height: 8),
+                            Text('Take photo',
+                                style: _txt(16,
+                                    weight: FontWeight.w800, color: _brandDark)),
+                            Text('Needed before you release',
+                                style: _txt(12.5, color: _mid)),
+                          ],
+                        )
+                      : Stack(fit: StackFit.expand, children: [
+                          Image.memory(_photo!, fit: BoxFit.cover),
+                          Positioned(
+                            right: 10,
+                            bottom: 10,
+                            child: _Chip('Take again',
+                                bg: _white.withOpacity(0.92), fg: _ink),
+                          ),
+                        ]),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text('2. Comment (if any)',
+                  style: _txt(14, weight: FontWeight.w800, color: _ink)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final t in const [
+                  'All complete',
+                  '1 damaged',
+                  '2 damaged',
+                  'Out of stock',
+                  'Part given, rest later',
+                ])
+                  _Pressable(
+                    scale: 0.95,
+                    onTap: () => setState(() => _comment.text = t),
+                    child: _Chip(t,
+                        bg: _comment.text == t ? _onLime : _tile,
+                        fg: _comment.text == t ? _white : _inkSoft),
+                  ),
+              ]),
+              const SizedBox(height: 8),
+              _Field(
+                controller: _comment,
+                hint: 'Or type it: what was damaged, missing…',
+                maxLines: 2,
+                capitalisation: TextCapitalization.sentences,
+                onChanged: (_) => setState(() {}),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 10),
+                Text(_error!, style: _txt(13, color: _ember, height: 1.4)),
+              ],
+              const SizedBox(height: 16),
+              _BigButton(
+                _photo == null ? 'Take the photo first' : 'Released',
+                _photo == null ? null : _release,
+                busy: _busy,
+                tint: _green,
+              ),
+              const SizedBox(height: 6),
+              Text('The manager gets the photo and your comment.',
+                  textAlign: TextAlign.center,
+                  style: _txt(12, color: _mid)),
+            ],
+          ),
+        ),
+      );
 }
 
 /// The To release list opens the same delivery view, by number.

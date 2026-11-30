@@ -607,7 +607,7 @@ class AH_Rest_Desks {
 	}
 
 	/** What happened, in words; an order number only when there is one. */
-	private static function event_title( $event, $order ) {
+	public static function event_title( $event, $order ) {
 		$no    = $order ? AH_Shape::order_no( $order ) : 'an order';
 		$plain = array(
 			'products_deleted'     => 'Products deleted',
@@ -657,6 +657,7 @@ class AH_Rest_Desks {
 			'payroll_approved'     => 'Payroll approved',
 			'data_exported'        => 'Data exported',
 			'order_refused'        => 'Order not taken',
+			'store_received'       => $order ? "{$no} received at the store" : 'Received at the store',
 			'credit_opened'        => 'Loan account opened',
 			'credit_changed'       => 'Loan limit changed',
 			'credit_hold'          => 'Loan stopped',

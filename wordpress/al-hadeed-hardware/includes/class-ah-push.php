@@ -129,6 +129,30 @@ class AH_Push {
 		);
 	}
 
+	/**
+	 * Everything that happens goes to the manager: every line written to
+	 * History. Not the noise (an order opened, a PDF looked at), not what
+	 * already reaches the manager with its own message, and never the
+	 * manager's own actions back to themselves.
+	 */
+	public static function tell_manager( $event_id, $order_id, $action, $notes, $by ) {
+		$skip = array( 'looked_up', 'document_opened', 'credit_payment', 'discount_asked', 'loan_payment_told', 'credit_sale' );
+		if ( in_array( $action, $skip, true ) || ! self::ready() ) {
+			return;
+		}
+		$to = array_values( array_diff( self::desk( 'manager' ), array( (int) $by ) ) );
+		if ( ! $to ) {
+			return;
+		}
+		$order = $order_id ? wc_get_order( $order_id ) : null;
+		$title = class_exists( 'AH_Rest_Desks' )
+			? AH_Rest_Desks::event_title( array( 'action' => $action ), $order )
+			: ucfirst( str_replace( '_', ' ', $action ) );
+		$who  = $by ? get_user_by( 'id', (int) $by ) : null;
+		$body = trim( ( $who ? $who->display_name . ': ' : '' ) . (string) $notes );
+		self::send( $to, $title, '' !== $body ? $body : $title, array( 'kind' => 'event', 'event' => (int) $event_id, 'order' => $order ? AH_Shape::order_no( $order ) : null ) );
+	}
+
 	public static function on_move( $order, $to ) {
 		$no   = AH_Shape::order_no( $order );
 		$data = array( 'order' => $no, 'kind' => $to );
@@ -160,13 +184,13 @@ class AH_Push {
 				self::send( self::desk( 'store' ), 'Give out ' . $no, sprintf( '%s · paid and checked', $who ), $data );
 				break;
 			case 'released':
-				self::send( self::desk( 'manager' ), 'Delivered ' . $no, sprintf( '%s · %s', $who, $sum ), $data );
+				// The manager hears through tell_manager(), with the store's comment.
 				break;
 			case 'rejected':
 				self::send( array_merge( self::desk( 'cashier' ), self::desk( 'manager' ) ), 'Payment sent back ' . $no, sprintf( '%s · %s. Check it.', $who, $sum ), $data );
 				break;
 			case 'cancelled':
-				self::send( self::desk( 'manager' ), 'Cancelled ' . $no, sprintf( '%s · %s', $who, $sum ), $data );
+				// The manager hears through tell_manager().
 				break;
 		}
 	}

@@ -207,6 +207,10 @@ class AH_Shape {
 			// Part paid at the counter on a loan sale, and its own receipt.
 			'paid_now'         => (int) $order->get_meta( '_ah_paid_now' ),
 			'ecn'              => (string) $order->get_meta( '_ah_ecn' ) ?: null,
+			'store_received'   => $order->get_meta( '_ah_store_received' ) ?: null,
+			'releases'         => array_values( array_map( function ( $r ) {
+				return array( 'at' => $r['at'] ?? '', 'by' => $r['by'] ?? '', 'what' => $r['what'] ?? '', 'comment' => $r['comment'] ?? '', 'hasPhoto' => ! empty( $r['photo'] ) );
+			}, (array) $order->get_meta( '_ah_releases' ) ) ),
 			'discount'         => class_exists( 'AH_Discounts' ) ? AH_Discounts::for_order( $order ) : null,
 			// Money in for this order, and what is still to pay.
 			'paid_amount'      => self::paid_amount( $order ),
