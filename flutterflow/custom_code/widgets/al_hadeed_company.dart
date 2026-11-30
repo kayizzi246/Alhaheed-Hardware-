@@ -447,6 +447,12 @@ Map<String, dynamic> _unwrap(http.Response res) {
   }
 
   final error = body['error'];
+  // A sign-in that has run out: forget it, so the screen asks the person
+  // to sign in again instead of showing "you are not allowed to do that".
+  if (res.statusCode == 401 && _Session().token != null) {
+    _Session().signOut();
+    throw _ApiError('Please sign in again.', unauthorised: true);
+  }
   if (error != null) {
     throw _ApiError(
       error is String ? error : 'Something went wrong.',

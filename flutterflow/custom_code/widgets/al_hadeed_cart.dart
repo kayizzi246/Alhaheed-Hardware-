@@ -447,6 +447,12 @@ Map<String, dynamic> _unwrap(http.Response res) {
   }
 
   final error = body['error'];
+  // A sign-in that has run out: forget it, so the screen asks the person
+  // to sign in again instead of showing "you are not allowed to do that".
+  if (res.statusCode == 401 && _Session().token != null) {
+    _Session().signOut();
+    throw _ApiError('Please sign in again.', unauthorised: true);
+  }
   if (error != null) {
     throw _ApiError(
       error is String ? error : 'Something went wrong.',
@@ -2026,6 +2032,10 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   /// The customer's credit account, when the shop gives them one.
   Map<String, dynamic>? _credit;
   bool _onCredit = false;
+  // Asking the manager for a discount on this order.
+  bool _askDiscount = false;
+  final _discAmount = TextEditingController();
+  final _discNote = TextEditingController();
 
   bool _ready = false;
   bool _placing = false;
@@ -2041,6 +2051,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   void dispose() {
     _name.dispose();
     _location.dispose();
+    _discAmount.dispose();
+    _discNote.dispose();
     _dName.dispose();
     _dPhone.dispose();
     _dPlate.dispose();
@@ -2117,7 +2129,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
       _collectorOk &&
       (!_onCredit || _creditProblem == null) &&
       // Over the limit or late: no loan order until some is paid.
-      !(_onCredit && _payFirst > 0);
+      !(_onCredit && _payFirst > 0) &&
+      _discountOk;
 
   int _n(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
@@ -2170,6 +2183,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         'phone': _Details().phone.trim(),
         'fullName': _name.text.trim(),
         if (_onCredit) 'onCredit': true,
+        if (_askDiscount && _discWanted > 0)
+          'discount': {'amount': _discWanted, 'note': _discNote.text.trim()},
         if (_delivery == 'own_transport') 'collector': _collector,
       });
       if (_delivery == 'own_transport') await _Drivers.remember(_collector);
@@ -2643,6 +2658,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                     if (_onCredit && _payFirst > 0 && _creditProblem == null)
                       _payFirstBox(),
                   ]),
+
+                _discountCard(),
 
                 _totals(),
 
@@ -3146,6 +3163,110 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     );
   }
 
+  int get _discWanted =>
+      int.tryParse(_discAmount.text.replaceAll(RegExp('[^0-9]'), '')) ?? 0;
+
+  bool get _discountOk =>
+      !_askDiscount ||
+      (_discWanted >= 500 && _discWanted < _CartStore().subtotal);
+
+  /// "Ask for a discount": the customer types how much off they would
+  /// like. The manager answers; the customer gets a message either way.
+  Widget _discountCard() => Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: _white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: _cardShadow,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Pressable(
+              scale: 0.98,
+              onTap: () => setState(() => _askDiscount = !_askDiscount),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFFE08A), Color(0xFFFFC44D)],
+                      ),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: const Icon(Icons.local_offer_rounded,
+                        size: 20, color: Color(0xFF6B4A00)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Ask for a discount',
+                            style: _txt(14.5,
+                                weight: FontWeight.w800, color: _ink)),
+                        Text('The manager will answer you',
+                            style: _txt(12, color: _mid)),
+                      ],
+                    ),
+                  ),
+                  Switch.adaptive(
+                    value: _askDiscount,
+                    activeColor: _brand,
+                    onChanged: (v) => setState(() => _askDiscount = v),
+                  ),
+                ],
+              ),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: _ease,
+              child: !_askDiscount
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text('How much off? (UGX)',
+                              style: _txt(12,
+                                  weight: FontWeight.w700, color: _inkSoft)),
+                          const SizedBox(height: 6),
+                          _Field(
+                            controller: _discAmount,
+                            hint: 'e.g. 50000',
+                            keyboardType: TextInputType.number,
+                            onChanged: (_) => setState(() {}),
+                          ),
+                          const SizedBox(height: 8),
+                          _Field(
+                            controller: _discNote,
+                            hint: 'Why? (if you want)',
+                            capitalisation: TextCapitalization.sentences,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                              _discWanted >= _CartStore().subtotal && _discWanted > 0
+                                  ? 'The discount must be less than ${_ugx(_CartStore().subtotal)}.'
+                                  : _discWanted >= 500
+                                      ? 'If yes, you pay ${_ugx(_CartStore().subtotal - _discWanted)}. You get a message.'
+                                      : 'Your order waits until the manager answers.',
+                              style: _txt(12,
+                                  color: _discWanted >= _CartStore().subtotal && _discWanted > 0
+                                      ? _ember
+                                      : _mid,
+                                  height: 1.4)),
+                        ],
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      );
+
   Future<void> _reloadCredit() async {
     try {
       final r = await _apiGet('/api/me/credit');
@@ -3255,6 +3376,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     if (_overLimit) return 'Over your spending limit';
     if (_onCredit && _creditProblem != null) return 'Loan cannot be used';
     if (_onCredit && _payFirst > 0) return 'Make a payment first';
+    if (!_discountOk) return 'Type the discount you want';
     if (_Details().phone.trim().length < 9) return 'Add your phone number';
     if (_name.text.trim().length < 2) return 'Add your name';
     if (_needsLocation && _location.text.trim().isEmpty) {
@@ -3442,6 +3564,31 @@ class _OrderPlacedSheet extends StatelessWidget {
                 ],
               ),
             ),
+            if ((order['discount'] as Map?)?['status'] == 'pending') ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: _amberPale,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.local_offer_rounded, size: 18, color: _amber),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'You asked for ${_ugx(((order['discount'] as Map)['asked'] as num).toInt())} off. '
+                        'The manager will answer. You get a message.',
+                        style: _txt(12.5, color: _amber, height: 1.45),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(16),

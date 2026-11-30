@@ -447,6 +447,12 @@ Map<String, dynamic> _unwrap(http.Response res) {
   }
 
   final error = body['error'];
+  // A sign-in that has run out: forget it, so the screen asks the person
+  // to sign in again instead of showing "you are not allowed to do that".
+  if (res.statusCode == 401 && _Session().token != null) {
+    _Session().signOut();
+    throw _ApiError('Please sign in again.', unauthorised: true);
+  }
   if (error != null) {
     throw _ApiError(
       error is String ? error : 'Something went wrong.',
@@ -2531,6 +2537,15 @@ class _OrderCard extends StatelessWidget {
                     ].join(' · '),
                     style: _txt(12, color: _mid)),
               ),
+              // Asked for a discount: the manager answers before payment.
+              if (order['discount'] is Map) ...[
+                switch ((order['discount'] as Map)['status']) {
+                  'pending' => const _Chip('Discount: wait for manager', bg: _amberPale, fg: _amber),
+                  'approved' => _Chip('${_shortUgx(_int((order['discount'] as Map)['given']))} off', bg: _greenPale, fg: _green),
+                  _ => const _Chip('No discount', bg: _tile, fg: _mid),
+                },
+                const SizedBox(width: 6),
+              ],
               if (order['credit_approval'] is Map &&
                   (order['credit_approval'] as Map)['status'] != 'approved') ...[
                 (order['credit_approval'] as Map)['status'] == 'pending'

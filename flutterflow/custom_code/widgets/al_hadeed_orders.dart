@@ -447,6 +447,12 @@ Map<String, dynamic> _unwrap(http.Response res) {
   }
 
   final error = body['error'];
+  // A sign-in that has run out: forget it, so the screen asks the person
+  // to sign in again instead of showing "you are not allowed to do that".
+  if (res.statusCode == 401 && _Session().token != null) {
+    _Session().signOut();
+    throw _ApiError('Please sign in again.', unauthorised: true);
+  }
   if (error != null) {
     throw _ApiError(
       error is String ? error : 'Something went wrong.',
@@ -1938,6 +1944,9 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
       });
     } on _ApiError catch (e) {
       if (!mounted) return;
+      // Signed out because the sign-in ran out: show the signed-out
+      // screen, not an error.
+      if (e.unauthorised) return _load();
       setState(() {
         _error = e.message;
         _loading = false;
@@ -2117,15 +2126,203 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
       );
     }
 
+    // Grouped by day, newest first. Each day says whether it is all
+    // paid, or what is still to pay.
+    final days = <String, List<Map<String, dynamic>>>{};
+    for (final o in _orders) {
+      final d = '${o['created_at'] ?? ''}';
+      days.putIfAbsent(d.length >= 10 ? d.substring(0, 10) : '', () => []).add(o);
+    }
+    var spent = 0, paid = 0, balance = 0;
+    for (final o in _orders) {
+      if (_gone(o)) continue;
+      spent += _num(o['total']);
+      paid += _num(o['paid_amount']);
+      balance += _num(o['balance']);
+    }
+
+    final rows = <Widget>[_rise(_summary(spent, paid, balance), 0)];
+    var i = 1;
+    for (final e in days.entries) {
+      rows.add(_rise(_dayHead(e.key, e.value), i++));
+      for (final o in e.value) {
+        rows.add(_rise(_orderCard(o), i++));
+      }
+    }
+
     return RefreshIndicator(
       color: _brand,
       onRefresh: _load,
-      child: ListView.builder(
+      child: ListView(
         physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics()),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
-        itemCount: _orders.length,
-        itemBuilder: (_, i) => _rise(_orderCard(_orders[i]), i),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+        children: rows,
+      ),
+    );
+  }
+
+  int _num(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+
+  bool _gone(Map<String, dynamic> o) =>
+      const ['cancelled', 'refunded'].contains(o['status']);
+
+  /// The top card: everything bought, what is paid, what is left.
+  Widget _summary(int spent, int paid, int balance) {
+    Widget fig(String label, String value, Color tone) => Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label,
+                  style: _txt(11, color: _white.withOpacity(0.62))),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(value,
+                    style: _title(16, weight: FontWeight.w800, color: tone)),
+              ),
+            ],
+          ),
+        );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1C3A12), _navy],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(color: Color(0x330E201A), blurRadius: 22, offset: Offset(0, 10)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: _lime.withOpacity(0.18),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Icon(Icons.receipt_long_rounded,
+                    size: 18, color: _lime),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text('${_orders.where((o) => !_gone(o)).length} orders',
+                    style: _txt(13.5,
+                        weight: FontWeight.w700, color: _white)),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: balance == 0 ? _lime : const Color(0xFFFFB74D),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(balance == 0 ? 'All paid' : 'To pay',
+                    style: _txt(11.5,
+                        weight: FontWeight.w800, color: _onLime)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              fig('Bought', _ugx(spent), _white),
+              fig('Paid', _ugx(paid), _lime),
+              fig('Balance', _ugx(balance),
+                  balance > 0 ? const Color(0xFFFFB74D) : _white),
+            ],
+          ),
+          if (spent > 0) ...[
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: (paid / spent).clamp(0.0, 1.0),
+                minHeight: 6,
+                backgroundColor: _white.withOpacity(0.12),
+                color: _lime,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _dayName(String ymd) {
+    final d = DateTime.tryParse(ymd);
+    if (d == null) return 'Earlier';
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final diff = today.difference(DateTime(d.year, d.month, d.day)).inDays;
+    if (diff == 0) return 'Today';
+    if (diff == 1) return 'Yesterday';
+    const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${wd[d.weekday - 1]} ${d.day} ${mo[d.month - 1]}';
+  }
+
+  /// One day: its name, and Paid, or the balance still to pay.
+  Widget _dayHead(String ymd, List<Map<String, dynamic>> list) {
+    final live = list.where((o) => !_gone(o)).toList();
+    final total = live.fold<int>(0, (a, o) => a + _num(o['total']));
+    final paid = live.fold<int>(0, (a, o) => a + _num(o['paid_amount']));
+    final left = live.fold<int>(0, (a, o) => a + _num(o['balance']));
+    final allPaid = live.isNotEmpty && left == 0;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 16, 2, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_dayName(ymd),
+                    style: _title(16, weight: FontWeight.w800)),
+                const SizedBox(height: 1),
+                Text(
+                    live.isEmpty
+                        ? 'Cancelled'
+                        : 'Paid ${_ugx(paid)} of ${_ugx(total)}',
+                    style: _txt(11.5, color: _mid)),
+              ],
+            ),
+          ),
+          if (live.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
+              decoration: BoxDecoration(
+                color: allPaid ? _greenPale : _amberPale,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                      allPaid
+                          ? Icons.check_circle_rounded
+                          : Icons.schedule_rounded,
+                      size: 14,
+                      color: allPaid ? _green : _amber),
+                  const SizedBox(width: 4),
+                  Text(allPaid ? 'Paid' : 'Balance ${_ugx(left)}',
+                      style: _txt(11.5,
+                          weight: FontWeight.w800,
+                          color: allPaid ? _green : _amber)),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -2134,86 +2331,192 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
     final status = o['status'] as String? ?? '';
     final (bg, fg) = _statusColours(status);
     final showWho = _scope == 'company';
+    final total = _num(o['total']);
+    final paid = _num(o['paid_amount']);
+    final left = _num(o['balance']);
+    final gone = _gone(o);
+    final d = (o['discount'] as Map?)?.cast<String, dynamic>();
+    final loan = o['on_credit'] == true || o['wants_credit'] == true;
 
     return _Pressable(
       scale: 0.98,
       onTap: () => _openOrder((o['id'] as num).toInt()),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(16),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: _white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           boxShadow: _cardShadow,
         ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                Text('#${o['order_no'] ?? ''}',
-                    style: _title(15.5, weight: FontWeight.w800)),
-                const SizedBox(width: 8),
-                _Chip(_statusLabel(status), bg: bg, fg: fg),
-                if (o['on_credit'] == true || o['wants_credit'] == true) ...[
-                  const SizedBox(width: 5),
-                  _Chip(
-                      (o['credit_pay_first'] as num? ?? 0) > 0
-                          ? 'Pay ${_shortUgx((o['credit_pay_first'] as num).toInt())} first'
-                          : 'On loan',
-                      bg: _amberPale,
-                      fg: _amber),
-                ],
-                const Spacer(),
-                Text(_ugx((o['total'] as num?)?.toInt() ?? 0),
-                    style: _title(15.5, weight: FontWeight.w800)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(
+                      gone
+                          ? Icons.close_rounded
+                          : left == 0
+                              ? Icons.check_rounded
+                              : loan
+                                  ? Icons.account_balance_wallet_rounded
+                                  : Icons.shopping_bag_rounded,
+                      size: 20,
+                      color: fg),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    [
-                      '${o['item_count'] ?? 0} '
-                          '${(o['item_count'] as num?)?.toInt() == 1 ? 'item' : 'items'}',
-                      if (showWho) '${o['ordered_by_name'] ?? ''}',
-                      _when(o['created_at'] as String?),
-                    ].where((s) => s.isNotEmpty).join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _txt(12.5, color: _mid),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('#${o['order_no'] ?? ''}',
+                          style: _title(15, weight: FontWeight.w800)),
+                      const SizedBox(height: 2),
+                      Text(
+                        [
+                          _shortTime(o['created_at'] as String?),
+                          '${o['item_count'] ?? 0} '
+                              '${(o['item_count'] as num?)?.toInt() == 1 ? 'item' : 'items'}',
+                          if (showWho) '${o['ordered_by_name'] ?? ''}',
+                        ].where((s) => s.isNotEmpty).join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _txt(12, color: _mid),
+                      ),
+                    ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded,
-                    size: 20, color: _light),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(_ugx(total),
+                        style: _title(15,
+                            weight: FontWeight.w800,
+                            color: gone ? _light : _ink)),
+                    const SizedBox(height: 4),
+                    _Chip(_statusLabel(status), bg: bg, fg: fg),
+                  ],
+                ),
               ],
             ),
-            if (status == 'pending_payment') ...[
-              const SizedBox(height: 10),
+            if (!gone) ...[
+              const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.all(10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                 decoration: BoxDecoration(
-                  color: _brandPale,
-                  borderRadius: BorderRadius.circular(11),
+                  color: _tile,
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.storefront_outlined,
-                        size: 15, color: _brandDark),
-                    const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        'Waiting for you at the cashier. Give them '
-                        '#${o['order_no'] ?? ''}.',
-                        style: _txt(12, color: _brandDark, height: 1.35),
+                      child: Text.rich(
+                        TextSpan(children: [
+                          TextSpan(
+                              text: 'Paid ',
+                              style: _txt(12, color: _mid)),
+                          TextSpan(
+                              text: _ugx(paid),
+                              style: _txt(12.5,
+                                  weight: FontWeight.w800, color: _green)),
+                        ]),
                       ),
                     ),
+                    if (left == 0)
+                      Row(children: [
+                        const Icon(Icons.verified_rounded,
+                            size: 15, color: _green),
+                        const SizedBox(width: 4),
+                        Text('Paid',
+                            style: _txt(12.5,
+                                weight: FontWeight.w800, color: _green)),
+                      ])
+                    else
+                      Text.rich(TextSpan(children: [
+                        TextSpan(
+                            text: loan ? 'On loan ' : 'Balance ',
+                            style: _txt(12, color: _mid)),
+                        TextSpan(
+                            text: _ugx(left),
+                            style: _txt(12.5,
+                                weight: FontWeight.w800, color: _amber)),
+                      ])),
                   ],
                 ),
               ),
             ],
+            if (d != null) ...[
+              const SizedBox(height: 8),
+              _discountLine(d),
+            ],
+            if (status == 'pending_payment' &&
+                !(d != null && d['status'] == 'pending')) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(Icons.storefront_rounded,
+                      size: 15, color: _brandDark),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Pay at the cashier. Show #${o['order_no'] ?? ''}.',
+                      style: _txt(12, color: _brandDark),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
+      ),
+    );
+  }
+
+  /// The discount the customer asked for, and the manager's answer.
+  Widget _discountLine(Map<String, dynamic> d) {
+    final st = d['status'];
+    final (icon, tone, bg, text) = switch (st) {
+      'approved' => (
+          Icons.local_offer_rounded,
+          _green,
+          _greenPale,
+          'Discount given: ${_ugx(_num(d['given']))} off'
+        ),
+      'rejected' => (
+          Icons.do_not_disturb_on_rounded,
+          _ember,
+          _emberPale,
+          'No discount${'${d['reply'] ?? ''}'.isNotEmpty ? ': ${d['reply']}' : ''}'
+        ),
+      _ => (
+          Icons.hourglass_top_rounded,
+          _amber,
+          _amberPale,
+          'Discount of ${_ugx(_num(d['asked']))} asked. Waiting for the manager.'
+        ),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        children: [
+          Icon(icon, size: 15, color: tone),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(text,
+                style: _txt(12, weight: FontWeight.w700, color: tone)),
+          ),
+        ],
       ),
     );
   }

@@ -104,6 +104,12 @@ class AH_Flow {
 			);
 		}
 
+		// The customer asked for a discount and the manager has not
+		// answered: taking the full price now would be wrong either way.
+		if ( class_exists( 'AH_Discounts' ) && AH_Discounts::waiting( $order ) ) {
+			return new WP_Error( 'ah_discount_waiting', 'The customer asked for a discount. Wait for the manager to answer.', array( 'status' => 409 ) );
+		}
+
 		$method = isset( $args['method'] ) ? $args['method'] : '';
 		if ( ! in_array( $method, array( 'cash', 'mobile_money', 'card', 'credit' ), true ) ) {
 			return new WP_Error( 'ah_bad_method', 'Unknown payment method', array( 'status' => 400 ) );

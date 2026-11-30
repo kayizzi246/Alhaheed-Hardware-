@@ -206,6 +206,10 @@ class AH_Shape {
 			'on_credit'        => 'yes' === $order->get_meta( '_ah_on_credit' ),
 			// Part paid at the counter on a loan sale, and its own receipt.
 			'paid_now'         => (int) $order->get_meta( '_ah_paid_now' ),
+			'discount'         => class_exists( 'AH_Discounts' ) ? AH_Discounts::for_order( $order ) : null,
+			// Money in for this order, and what is still to pay.
+			'paid_amount'      => self::paid_amount( $order ),
+			'balance'          => self::balance_of( $order ),
 			'paid_now_receipt' => (string) $order->get_meta( '_ah_paid_now_receipt' ),
 			'wants_credit'     => 'yes' === $order->get_meta( '_ah_wants_credit' ),
 			// A loan waiting for the owner, or the owner's answer.
@@ -241,6 +245,29 @@ class AH_Shape {
 	}
 
 	/** "AH-10427" — the number the customer reads out at the counter. */
+	/**
+	 * Money in for an order. Paid at the cashier: all of it. On loan:
+	 * only the part paid on the day. Not paid yet, or cancelled: nothing.
+	 */
+	public static function paid_amount( $order ) {
+		$stage = AH_Statuses::to_api( $order->get_status() );
+		if ( ! in_array( $stage, array( 'paid', 'payment_verified', 'released' ), true ) ) {
+			return 0;
+		}
+		if ( 'yes' === $order->get_meta( '_ah_on_credit' ) ) {
+			return (int) $order->get_meta( '_ah_paid_now' );
+		}
+		return self::money( $order->get_total() );
+	}
+
+	/** What is still to pay on an order. Nothing on a cancelled one. */
+	public static function balance_of( $order ) {
+		if ( in_array( AH_Statuses::to_api( $order->get_status() ), array( 'cancelled', 'refunded' ), true ) ) {
+			return 0;
+		}
+		return max( 0, self::money( $order->get_total() ) - self::paid_amount( $order ) );
+	}
+
 	public static function order_no( $order ) {
 		$custom = $order->get_meta( '_ah_order_no' );
 		if ( $custom ) {

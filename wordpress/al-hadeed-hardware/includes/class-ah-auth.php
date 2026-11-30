@@ -24,7 +24,12 @@ defined( 'ABSPATH' ) || exit;
 
 class AH_Auth {
 
-	const TTL = 12 * HOUR_IN_SECONDS; // one working day
+	const TTL = 12 * HOUR_IN_SECONDS; // staff: one working day
+
+	// Customers stay signed in on their phone, like any shop app. Before
+	// this they were thrown out every 12 hours and their Orders screen
+	// said "Sorry, you are not allowed to do that".
+	const CUSTOMER_TTL = 90 * DAY_IN_SECONDS;
 
 	private static function secret() {
 		// Distinct from WordPress's own cookies, so a token from here is
@@ -46,7 +51,7 @@ class AH_Auth {
 			array(
 				'uid' => (int) $user_id,
 				'iat' => time(),
-				'exp' => time() + self::TTL,
+				'exp' => time() + ( AH_Roles::desk_of( get_user_by( 'id', (int) $user_id ) ) ? self::TTL : self::CUSTOMER_TTL ),
 			)
 		);
 		$body = self::b64( $payload );

@@ -438,6 +438,7 @@ class AH_Rest {
 		AH_Approvals::routes();
 		AH_Docs::routes();
 		AH_PayNotices::routes();
+		AH_Discounts::routes();
 
 		// Writing to suppliers from inside the shop, instead of the
 		// cashier opening a mail app and typing it out again.
@@ -1033,6 +1034,16 @@ class AH_Rest {
 			$order->update_meta_data( '_ah_company_id', $company );
 			$order->update_meta_data( '_ah_company_name', (string) get_user_meta( $user->ID, 'ah_company_name', true ) );
 			$order->save();
+		}
+
+		// Asked for a discount: the manager is told and decides.
+		$want = (array) $req->get_param( 'discount' );
+		if ( ! empty( $want['amount'] ) ) {
+			$asked = AH_Discounts::ask( $order, (int) $want['amount'], (string) ( $want['note'] ?? '' ), $user );
+			if ( is_wp_error( $asked ) ) {
+				$order->delete( true );
+				return $asked;
+			}
 		}
 
 		$note = trim( (string) $req->get_param( 'notes' ) );

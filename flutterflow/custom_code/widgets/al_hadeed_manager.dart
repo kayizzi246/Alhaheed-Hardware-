@@ -447,6 +447,12 @@ Map<String, dynamic> _unwrap(http.Response res) {
   }
 
   final error = body['error'];
+  // A sign-in that has run out: forget it, so the screen asks the person
+  // to sign in again instead of showing "you are not allowed to do that".
+  if (res.statusCode == 401 && _Session().token != null) {
+    _Session().signOut();
+    throw _ApiError('Please sign in again.', unauthorised: true);
+  }
   if (error != null) {
     throw _ApiError(
       error is String ? error : 'Something went wrong.',
@@ -2052,32 +2058,41 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
           // because there is nothing here to compare.
           // The day's sales, as the panel shows it: deep blue, the week
           // drawn faintly in its corner.
+          // The day at a glance: deep green glass, the money split by
+          // how it came in.
           Container(
             width: double.infinity,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              gradient: _heroGradient,
-              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF1F4214), _navy],
+              ),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: const [
+                BoxShadow(color: Color(0x380E201A), blurRadius: 26, offset: Offset(0, 12)),
+              ],
             ),
             child: Stack(
               children: [
                 Positioned(
-                  right: -50,
-                  top: -70,
+                  right: -60,
+                  top: -80,
                   child: Container(
-                    width: 200,
-                    height: 200,
+                    width: 220,
+                    height: 220,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(colors: [
-                        _white.withOpacity(0),
-                        _white.withOpacity(0),
+                        _lime.withOpacity(0.30),
+                        _lime.withOpacity(0),
                       ]),
                     ),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -2087,29 +2102,79 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
                             width: 34,
                             height: 34,
                             decoration: BoxDecoration(
-                              color: _white.withOpacity(0.16),
+                              color: _lime.withOpacity(0.18),
                               borderRadius: BorderRadius.circular(11),
-                              border: Border.all(
-                                  color: _white.withOpacity(0.22)),
                             ),
-                            child: const Icon(Icons.payments_outlined,
-                                size: 18, color: _onLime),
+                            child: const Icon(Icons.payments_rounded,
+                                size: 18, color: _lime),
                           ),
                           const SizedBox(width: 10),
-                          Text('Sales today',
-                              style: _txt(13,
-                                  weight: FontWeight.w600,
-                                  color: _onLime.withOpacity(0.85))),
+                          Expanded(
+                            child: Text('Sales today',
+                                style: _txt(13.5,
+                                    weight: FontWeight.w700,
+                                    color: _white.withOpacity(0.85))),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: _white.withOpacity(0.10),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text('${d['ordersToday'] ?? 0} orders',
+                                style: _txt(11.5, weight: FontWeight.w700, color: _white)),
+                          ),
                         ],
                       ),
+                      const SizedBox(height: 14),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(_ugx((d['salesToday'] as num?)?.toInt() ?? 0),
+                            style: _title(32, weight: FontWeight.w900, color: _white)),
+                      ),
                       const SizedBox(height: 16),
-                      Text(_ugx((d['salesToday'] as num?)?.toInt() ?? 0),
-                          style: _title(31,
-                              weight: FontWeight.w800, color: _onLime)),
-                      const SizedBox(height: 8),
-                      Text('${d['ordersToday'] ?? 0} orders today',
-                          style:
-                              _txt(13, color: _onLime.withOpacity(0.8))),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: _white.withOpacity(0.07),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: _white.withOpacity(0.08)),
+                        ),
+                        child: Row(
+                          children: [
+                            for (final (k, label, icon) in const [
+                              ('cash', 'Cash', Icons.payments_outlined),
+                              ('mobile_money', 'Mobile Money', Icons.phone_iphone_rounded),
+                              ('card', 'Card', Icons.credit_card_rounded),
+                            ])
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(children: [
+                                      Icon(icon, size: 13, color: _lime),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(label,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: _txt(11, color: _white.withOpacity(0.6))),
+                                      ),
+                                    ]),
+                                    const SizedBox(height: 3),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(_shortUgx((byMethod[k] as num?)?.toInt() ?? 0),
+                                          style: _txt(14, weight: FontWeight.w800, color: _white)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -2121,25 +2186,6 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
           Row(
             children: [
               Expanded(
-                  child: _tile('Cash', _ugx(
-                      (byMethod['cash'] as num?)?.toInt() ?? 0),
-                      icon: Icons.payments_outlined, accent: _green)),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: _tile('Mobile Money', _ugx(
-                      (byMethod['mobile_money'] as num?)?.toInt() ?? 0),
-                      icon: Icons.phone_iphone_rounded, accent: _brand)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                  child: _tile('Card', _ugx(
-                      (byMethod['card'] as num?)?.toInt() ?? 0),
-                      icon: Icons.credit_card_rounded, accent: _blue)),
-              const SizedBox(width: 10),
-              Expanded(
                 child: _tile(
                   'Low stock',
                   '${lowStock.length}',
@@ -2148,10 +2194,15 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
                   accent: lowStock.isEmpty ? _green : _ember,
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: _tile('Refunds to check', '${refunds.length}',
+                      icon: Icons.undo_rounded, accent: refunds.isEmpty ? _green : _amber)),
             ],
           ),
 
           const SizedBox(height: 14),
+          const _DiscountsCard(),
           const _PayChecks(),
           const _ApprovalsCard(),
           const _BooksCard(),
@@ -4985,6 +5036,210 @@ class _SupplierSheetState extends State<_SupplierSheet> {
 // ═══════════════════════════════════════════════════════════════
 
 /// On the home screen when something waits for this person to decide.
+/// "Discount asked": a customer placed an order and asked for money off.
+/// Only the manager answers. Give (the amount can be changed) or Refuse;
+/// the customer gets a notification and an SMS either way.
+class _DiscountsCard extends StatefulWidget {
+  const _DiscountsCard();
+
+  @override
+  State<_DiscountsCard> createState() => _DiscountsCardState();
+}
+
+class _DiscountsCardState extends State<_DiscountsCard> {
+  List<Map<String, dynamic>> _list = const [];
+  int? _busy;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await _apiGet('/api/manager/discounts');
+      if (!mounted) return;
+      setState(() => _list = [
+            for (final d in (r['discounts'] as List? ?? const []))
+              (d as Map).cast<String, dynamic>(),
+          ]);
+    } on _ApiError {
+      // Older plugin, or offline: nothing to show.
+    }
+  }
+
+  Future<void> _answer(Map<String, dynamic> d, bool yes) async {
+    final amount = TextEditingController(text: '${_bn(d['asked'])}');
+    final note = TextEditingController();
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) {
+          final v = _bn(amount.text.replaceAll(RegExp('[^0-9]'), ''));
+          final total = _bn(d['total']);
+          final ok = !yes || (v > 0 && v < total);
+          return AlertDialog(
+            backgroundColor: _white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Text(yes ? 'Give a discount' : 'Refuse the discount',
+                style: _title(18, weight: FontWeight.w800)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('${d['customer']} · ${d['orderNo']} · ${_ugx(total)}',
+                    style: _txt(13, color: _mid)),
+                const SizedBox(height: 10),
+                if (yes) ...[
+                  _Field(
+                    controller: amount,
+                    hint: 'Amount off (UGX)',
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => set(() {}),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(ok ? 'They will pay ${_ugx(total - v)}.' : 'Must be less than ${_ugx(total)}.',
+                      style: _txt(12.5, weight: FontWeight.w700, color: ok ? _green : _ember)),
+                  const SizedBox(height: 10),
+                ],
+                _Field(controller: note, hint: 'Message to the customer (if you want)'),
+              ],
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(c, false),
+                  child: Text('Back', style: _txt(14, weight: FontWeight.w700, color: _mid))),
+              TextButton(
+                  onPressed: ok ? () => Navigator.pop(c, true) : null,
+                  child: Text(yes ? 'Give it' : 'Refuse',
+                      style: _txt(14, weight: FontWeight.w800, color: yes ? _green : _ember))),
+            ],
+          );
+        },
+      ),
+    );
+    final give = _bn(amount.text.replaceAll(RegExp('[^0-9]'), ''));
+    final msg = note.text.trim();
+    amount.dispose();
+    note.dispose();
+    if (go != true) return;
+    setState(() => _busy = _bn(d['id']));
+    try {
+      await _apiPost('/api/manager/discounts/${d['id']}/${yes ? 'approve' : 'reject'}', {
+        if (yes) 'amount': give,
+        'note': msg,
+      });
+      HapticFeedback.mediumImpact();
+      if (mounted) _toast(context, yes ? 'Discount given. The customer was told.' : 'Refused. The customer was told.');
+    } on _ApiError catch (e) {
+      if (mounted) _toast(context, e.message, bad: true);
+    }
+    if (!mounted) return;
+    setState(() => _busy = null);
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_list.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _bHead('DISCOUNT ASKED', trailing: '${_list.length} waiting'),
+        for (final (i, d) in _list.indexed) _rise(_card(d), i),
+      ]),
+    );
+  }
+
+  Widget _card(Map<String, dynamic> d) {
+    final items = [
+      for (final it in (d['items'] as List? ?? const [])) (it as Map).cast<String, dynamic>(),
+    ];
+    final busy = _busy == _bn(d['id']);
+    final total = _bn(d['total']);
+    final asked = _bn(d['asked']);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: _white, borderRadius: BorderRadius.circular(18), boxShadow: _cardShadow),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFFFC44D)]),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Icon(Icons.local_offer_rounded, size: 20, color: Color(0xFF6B4A00)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${d['customer']}',
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: _txt(14, weight: FontWeight.w800, color: _ink)),
+              Text('${d['orderNo']} · ${items.length} ${items.length == 1 ? 'item' : 'items'} · ${_ugx(total)}',
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: _txt(11.5, color: _mid)),
+            ]),
+          ),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('Asks', style: _txt(10.5, color: _mid)),
+            Text('-${_ugx(asked)}', style: _txt(14.5, weight: FontWeight.w900, color: _amber)),
+          ]),
+        ]),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(12)),
+          child: Column(children: [
+            for (final it in items.take(4))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(children: [
+                  Expanded(
+                    child: Text('${it['qty']} × ${it['name']}',
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: _txt(12, color: _inkSoft)),
+                  ),
+                  Text(_ugx(_bn(it['total'])), style: _txt(12, weight: FontWeight.w700, color: _ink)),
+                ]),
+              ),
+            if (items.length > 4)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text('and ${items.length - 4} more', style: _txt(11.5, color: _mid)),
+              ),
+          ]),
+        ),
+        if ('${d['note'] ?? ''}'.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text('"${d['note']}"', style: _txt(12.5, color: _inkSoft, height: 1.4)),
+        ],
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: _Pressable(
+              scale: 0.98,
+              onTap: busy ? null : () => _answer(d, false),
+              child: Container(
+                height: 46,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: _emberPale, borderRadius: BorderRadius.circular(23)),
+                child: Text('Refuse', style: _txt(14.5, weight: FontWeight.w700, color: _ember)),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: _bButton('Give discount', busy ? null : () => _answer(d, true), busy: busy)),
+        ]),
+      ]),
+    );
+  }
+}
+
 class _ApprovalsCard extends StatefulWidget {
   const _ApprovalsCard();
 

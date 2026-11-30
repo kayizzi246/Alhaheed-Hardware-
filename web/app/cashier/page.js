@@ -110,6 +110,8 @@ export default function CashierQueue() {
                     <span className="tnum font-display text-[14px] font-bold text-ink">{o.order_no}</span>
                     {o.credit_approval?.status === 'pending' && <span className="ml-2 rounded-full bg-info-bg px-2 py-0.5 text-[10.5px] font-bold text-info">Waiting for the owner</span>}
                     {o.credit_approval?.status === 'rejected' && <span className="ml-2 rounded-full bg-bad-bg px-2 py-0.5 text-[10.5px] font-bold text-bad" title={o.credit_approval.note || ''}>Loan refused</span>}
+                    {o.discount?.status === 'pending' && <span className="ml-2 rounded-full bg-warn-bg px-2 py-0.5 text-[10.5px] font-bold text-warn">Discount: wait for manager</span>}
+                    {o.discount?.status === 'approved' && <span className="ml-2 rounded-full bg-ok-bg px-2 py-0.5 text-[10.5px] font-bold text-ok">{money(o.discount.given)} off</span>}
                     {o.wants_credit && !o.credit_approval && <span className="ml-2 rounded-full bg-warn-bg px-2 py-0.5 text-[10.5px] font-bold text-warn">{o.credit_pay_first > 0 ? `Credit · pay ${money(o.credit_pay_first)} first` : 'Wants credit'}</span>}
                     <StatusChip status={o.status}>Pending</StatusChip>
                   </div>
