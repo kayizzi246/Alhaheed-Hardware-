@@ -267,6 +267,20 @@ class AH_Settings {
 					<p class="description" style="margin-bottom:12px">Login codes and the order
 					confirmation. <strong>log</strong> writes the message to the server's error
 					log and sends nothing, free, and useful while setting up.</p>
+					<?php
+					// The last SMS the shop tried, and what the gateway said.
+					$last = get_option( 'ah_sms_last' );
+					if ( is_array( $last ) ) {
+						printf(
+							'<p style="padding:10px 12px;border-radius:8px;background:%s;color:%s"><strong>Last SMS (%s, to %s): %s</strong></p>',
+							$last['ok'] ? '#e6f6ed' : '#fdecec',
+							$last['ok'] ? '#0e7444' : '#c02b2b',
+							esc_html( $last['at'] ),
+							esc_html( $last['to'] ),
+							$last['ok'] ? 'sent' : esc_html( 'not sent. The gateway said: ' . $last['why'] )
+						);
+					}
+					?>
 					<table class="form-table">
 						<tr>
 							<th><label for="ah_sms_provider">Gateway</label></th>

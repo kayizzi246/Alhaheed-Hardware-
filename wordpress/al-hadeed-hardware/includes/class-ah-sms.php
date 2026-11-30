@@ -137,6 +137,7 @@ class AH_Sms {
 			return self::fail( 'egosms', $to, isset( $json['Message'] ) ? (string) $json['Message'] : 'refused' );
 		}
 		// EgoSMS's code finds this message again in its delivery reports.
+		update_option( 'ah_sms_last', array( 'ok' => true, 'at' => current_time( 'mysql' ), 'to' => $to, 'why' => '' ), false );
 		return array( 'ok' => true, 'provider' => 'egosms', 'to' => $to, 'code' => (string) ( $json['MsgFollowUpUniqueCode'] ?? '' ), 'cost' => $json['Cost'] ?? null );
 	}
 
@@ -237,6 +238,8 @@ class AH_Sms {
 
 	private static function fail( $provider, $to, $error ) {
 		error_log( "[Al Hadeed SMS] to {$to} failed: {$error}" );
+		// Shown on the Settings page, so a failure is never a mystery.
+		update_option( 'ah_sms_last', array( 'ok' => false, 'at' => current_time( 'mysql' ), 'to' => $to, 'why' => $error ), false );
 		return array( 'ok' => false, 'provider' => $provider, 'to' => $to, 'error' => $error );
 	}
 
