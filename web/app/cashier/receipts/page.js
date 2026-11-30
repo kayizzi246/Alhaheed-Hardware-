@@ -137,7 +137,7 @@ function ReceiptModal({ receiptNo, onClose }) {
           <Row k="Customer" v={receipt.customer} />
           {receipt.customer !== receipt.orderedBy && <Row k="Ordered by" v={receipt.orderedBy} />}
           <Row k="Date" v={dateTime(receipt.dateTime)} />
-          <Row k="Cashier" v={receipt.cashier} />
+          <Row k="Taken by" v={receipt.cashier} />
         </dl>
 
         <TableWrap>

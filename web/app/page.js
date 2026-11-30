@@ -459,8 +459,7 @@ function IconField({ icon, children }) {
 function OrderFlowArt() {
   const desks = [
     ['Customer', 'orders on the app', 'AH-204'],
-    ['Cashier', 'takes the money', 'UGX 185,000'],
-    ['Accounts', 'checks the till', 'Verified'],
+    ['Accounts', 'takes the money, approves', 'UGX 185,000'],
     ['Store', 'releases the goods', 'Collected'],
   ];
 

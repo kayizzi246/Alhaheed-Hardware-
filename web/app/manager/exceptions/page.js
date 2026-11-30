@@ -9,7 +9,7 @@ import {
   Table, TableWrap, Td, Th, Tr } from '@/components/ui';
 
 const back = (days) => new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
-const DESK = { cashier: 'Cashier', accounts: 'Accounts', store: 'Store', manager: 'Manager', customer: 'Customer', left: 'Left' };
+const DESK = { cashier: 'Accounts', accounts: 'Accounts', store: 'Store', manager: 'Manager', customer: 'Customer', left: 'Left' };
 
 /**
  * Who did what out of the ordinary.
@@ -94,7 +94,7 @@ export default function Exceptions() {
           <CardHead><CardTitle>Days the cash was not counted</CardTitle></CardHead>
           <TableWrap>
             <Table>
-              <thead><tr><Th>Date</Th><Th>Cashier</Th><Th num>Cash the book expected</Th></tr></thead>
+              <thead><tr><Th>Date</Th><Th>Accounts</Th><Th num>Cash the book expected</Th></tr></thead>
               <tbody>
                 {tills.notClosed.map((n, i) => (
                   <Tr key={i}><Td className="tnum">{n.date}</Td><Td className="font-semibold text-ink">{n.cashier}</Td><Td num className="font-semibold text-bad">{money(n.expected)}</Td></Tr>
@@ -117,7 +117,7 @@ export default function Exceptions() {
         ) : (
           <TableWrap>
             <Table>
-              <thead><tr><Th>Date</Th><Th>Cashier</Th><Th num>Expected</Th><Th num>Counted</Th><Th num>Difference</Th><Th>Why</Th></tr></thead>
+              <thead><tr><Th>Date</Th><Th>Accounts</Th><Th num>Expected</Th><Th num>Counted</Th><Th num>Difference</Th><Th>Why</Th></tr></thead>
               <tbody>
                 {tills.closes.map((c) => (
                   <Tr key={c.id}>

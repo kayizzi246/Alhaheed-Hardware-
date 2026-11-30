@@ -13,7 +13,7 @@ import {
 import { Icon } from '@/components/icons';
 import { PasswordField, SignInCard, passwordProblem } from '@/components/StaffBits';
 
-const ROLE_LABEL = { cashier: 'Cashier', accounts: 'Accounts', store: 'Store Manager', manager: 'Manager' };
+const ROLE_LABEL = { cashier: 'Accounts', accounts: 'Accounts', store: 'Store Manager', manager: 'Manager' };
 
 // What the audit trail calls things, in the words the shop uses.
 const ACTION_LABEL = {
@@ -138,7 +138,7 @@ export default function StaffMember() {
       )}
 
       {/* The figures that matter for their desk. */}
-      {s.desk === 'cashier' && (
+      {(s.desk === 'cashier' || s.desk === 'accounts') && (
         <Stats>
           <Stat label="Taken today" icon={Icon.cash()} value={shortMoney(t.today?.total)} note={`${t.today?.receipts || 0} receipts · ${money(t.today?.total)}`} lead />
           <Stat label="Taken this month" icon={Icon.chart()} tone="neutral" value={shortMoney(t.month?.total)} note={`${t.month?.receipts || 0} receipts`} />

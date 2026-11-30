@@ -8,7 +8,7 @@ import { buildCatalogue, buildReport, saveBook } from '@/lib/workbook';
 
 const KIND = { expense: 'Expense', stock_use: 'Stock used in the shop', float: 'Cash float', advance: 'Staff advance' };
 const SPEND = { raised: 'Waiting for the manager', approved: 'Approved, not yet paid', declined: 'Declined', paid: 'Paid' };
-const DESK = { cashier: 'Cashier', accounts: 'Accounts', store: 'Store', manager: 'Manager' };
+const DESK = { cashier: 'Accounts', accounts: 'Accounts', store: 'Store', manager: 'Manager' };
 const words = (s) => String(s || '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const slug = (s) => String(s || 'shop').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '');
 const day = (s) => new Date(`${s}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -69,7 +69,7 @@ export function reportSpec(d) {
         { h: 'Customer', key: 'customer', width: 28 },
         { h: 'Method', key: 'method', width: 16 },
         { h: 'Transaction ID', key: 'transaction_ref', width: 22 },
-        { h: 'Cashier', key: 'cashier', width: 20 },
+        { h: 'Taken by', key: 'cashier', width: 20 },
         { h: 'Accounts', key: 'state', width: 14 },
         { h: 'Amount (UGX)', key: 'amount', type: 'money', width: 17, total: true },
       ] },

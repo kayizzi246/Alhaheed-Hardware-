@@ -144,7 +144,7 @@ export default function VerifyPayments() {
               <thead>
                 <tr>
                   <Th>Order</Th><Th>Receipt</Th><Th>Customer</Th><Th>Method</Th>
-                  <Th>Reference</Th><Th num>Amount</Th><Th>Cashier</Th><Th />
+                  <Th>Reference</Th><Th num>Amount</Th><Th>Taken by</Th><Th />
                 </tr>
               </thead>
               <tbody>

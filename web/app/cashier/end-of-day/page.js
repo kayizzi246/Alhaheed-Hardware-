@@ -55,7 +55,7 @@ export default function EndOfDayPage() {
             <TableWrap>
               <Table>
                 <tbody>
-                  <Tr><Td>Cashier</Td><Td num>{data.cashier}</Td></Tr>
+                  <Tr><Td>Taken by</Td><Td num>{data.cashier}</Td></Tr>
                   <Tr><Td>Date</Td><Td num>{data.date}</Td></Tr>
                   <Tr>
                     <Td className="font-medium text-ink">Cash in the till</Td>
