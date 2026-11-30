@@ -32,13 +32,13 @@ export const NAV = {
   manager: [
     { href: '/manager', label: 'Today', icon: 'home' },
     { href: '/manager/orders', label: 'Orders', icon: 'queue' },
-    { href: '/manager/approvals', label: 'Say yes or no', icon: 'check' },
+    { href: '/manager/products', label: 'Products', icon: 'box' },
     { href: '/manager/stock', label: 'Stock', icon: 'scales' },
+    { href: '/manager/approvals', label: 'Approve', icon: 'check' },
     { href: '/manager/credit', label: 'Loans', icon: 'cash' },
     { href: '/manager/staff', label: 'Staff', icon: 'user' },
     { href: '/manager/reports', label: 'Reports', icon: 'chart' },
 
-    { href: '/manager/products', label: 'Products and prices', icon: 'box', more: true },
     { href: '/manager/purchasing', label: 'Buying stock', icon: 'mail', more: true },
     { href: '/manager/customers', label: 'Customers', icon: 'people', more: true },
     { href: '/manager/expenses', label: 'Expenses', icon: 'cash', more: true },
