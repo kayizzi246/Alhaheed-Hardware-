@@ -29,6 +29,9 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
   // is a way to pay, within the limit.
   const [credit, setCredit] = useState(null);
   const [override, setOverride] = useState('');
+  // The ECN number from Venus. No ECN, no approval.
+  const [ecn, setEcn] = useState('');
+  const ecnOk = ecn.trim().length >= 3;
   const isManager = getUser()?.role === 'manager';
   const [first, setFirst] = useState({ amount: '', method: 'cash', ref: '', busy: false, done: '' });
   const loadCredit = () => {
@@ -180,6 +183,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
             paidNow: partNow,
             paidMethod: part.method,
             paidRef: part.ref.trim(),
+            ecn: ecn.trim(),
           },
         });
         if (res.order?.credit_approval?.status === 'pending') {
@@ -196,6 +200,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
         method,
         amountPaid: String(Math.trunc(paid)),
         transactionRef: needsRef ? normaliseRef(ref) : '',
+        ecn: ecn.trim(),
       };
 
       let res;
@@ -237,11 +242,11 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
           <Button
             type="submit"
             form="pay"
-            disabled={onCredit
+            disabled={!ecnOk || (onCredit
               ? busy || !partOk || order.credit_approval?.status === 'pending' || (blocked && !(isManager && override.trim().length >= 5))
-              : busy || reading !== null || paid < order.total || (needsRef && (!normaliseRef(ref) || dupe))}
+              : busy || reading !== null || paid < order.total || (needsRef && (!normaliseRef(ref) || dupe)))}
           >
-            {busy ? 'Recording…' : onCredit ? (isManager ? (partNow ? `Take ${money(partNow)}, ${money(onLoan)} on loan` : 'Put on loan & send to Accounts') : 'Ask the owner to approve the loan') : 'Confirm & send to Accounts'}
+            {busy ? 'Recording…' : onCredit ? (isManager ? (partNow ? `Take ${money(partNow)}, ${money(onLoan)} on loan` : 'Put on loan & approve') : 'Ask the owner to approve the loan') : 'Approve & send to the store'}
           </Button>
         </>
       }
@@ -461,6 +466,15 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
           </>
         )}
         </>)}
+        <Field label="ECN number from Venus" hint={ecnOk ? 'It is saved with this order.' : 'Needed. The order cannot be approved without it.'}>
+          <Input
+            value={ecn}
+            onChange={(e) => setEcn(e.target.value.toUpperCase())}
+            placeholder="Type the ECN from Venus"
+            autoComplete="off"
+            className={cn('h-12 text-[16px] font-bold tracking-wide', !ecnOk && 'border-warn')}
+          />
+        </Field>
       </form>
     </Modal>
   );

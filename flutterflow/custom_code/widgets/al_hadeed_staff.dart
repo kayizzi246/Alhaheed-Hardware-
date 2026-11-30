@@ -2967,6 +2967,30 @@ class _OrderSheetState extends State<_OrderSheet> {
   final _partRef = TextEditingController();
   String _partHow = 'cash';
 
+  // The ECN number from Venus: no ECN, no approval.
+  final _ecn = TextEditingController();
+  bool get _ecnOk => _ecn.text.trim().length >= 3;
+
+  Widget _ecnField() => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('ECN number from Venus',
+              style: _txt(13, weight: FontWeight.w800, color: _ink)),
+          const SizedBox(height: 6),
+          _Field(
+            controller: _ecn,
+            hint: 'Type the ECN from Venus',
+            capitalisation: TextCapitalization.characters,
+            onChanged: (_) => setState(() {}),
+          ),
+          if (!_ecnOk) ...[
+            const SizedBox(height: 4),
+            Text('Needed. The order cannot be approved without it.',
+                style: _txt(12, color: _amber, weight: FontWeight.w600)),
+          ],
+        ]),
+      );
+
   int get _id => _int(widget.order['id']);
 
   @override
@@ -2980,6 +3004,7 @@ class _OrderSheetState extends State<_OrderSheet> {
     _text.dispose();
     _part.dispose();
     _partRef.dispose();
+    _ecn.dispose();
     super.dispose();
   }
 
@@ -3102,14 +3127,18 @@ class _OrderSheetState extends State<_OrderSheet> {
               onChanged: again,
             ),
           ],
+          _ecnField(),
           const SizedBox(height: 12),
           _BigButton(
-            'Received ${_ugx(_int(widget.order['total']))}',
-            ok
+            _ecnOk
+                ? 'Approve ${_ugx(_int(widget.order['total']))}'
+                : 'Type the ECN first',
+            ok && _ecnOk
                 ? () => _send('/api/cashier/orders/$_id/payment', {
                       'method': _how,
                       'amountPaid': _int(_full!['total']),
                       'transactionRef': needsRef ? _text.text.trim() : null,
+                      'ecn': _ecn.text.trim(),
                     })
                 : null,
             busy: _busy,
@@ -3301,6 +3330,7 @@ class _OrderSheetState extends State<_OrderSheet> {
               style: _txt(12.5, weight: FontWeight.w600, color: _ember)),
         ),
       ],
+      if (!waiting) _ecnField(),
       const SizedBox(height: 12),
       _BigButton(
         waiting
@@ -3310,8 +3340,9 @@ class _OrderSheetState extends State<_OrderSheet> {
                 : part > 0
                     ? 'Take ${_shortUgx(part)}, ${_shortUgx(onLoan)} on loan'
                     : 'Put ${_shortUgx(total)} on loan',
-        _full != null && !waiting && (blocked == null || !boss) && refOk && ap?['status'] != 'rejected'
+        _full != null && !waiting && (blocked == null || !boss) && refOk && _ecnOk && ap?['status'] != 'rejected'
             ? () => _send('/api/cashier/orders/$_id/payment', {
+                  'ecn': _ecn.text.trim(),
                   'method': 'credit',
                   'paidNow': part,
                   'paidMethod': _partHow,

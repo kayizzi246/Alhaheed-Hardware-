@@ -104,6 +104,20 @@ class AH_Flow {
 			);
 		}
 
+		// The ECN number from Venus: every approved order carries one, and
+		// one ECN belongs to one order. Without it nothing is approved.
+		$ecn = strtoupper( preg_replace( '/\s+/', '', sanitize_text_field( (string) ( $args['ecn'] ?? '' ) ) ) );
+		if ( '' === $ecn ) {
+			return new WP_Error( 'ah_ecn_required', 'Type the ECN number from Venus. The order cannot be approved without it.', array( 'status' => 400 ) );
+		}
+		global $wpdb;
+		$ecn_on = $wpdb->get_var( $wpdb->prepare( 'SELECT order_id FROM ' . AH_Install::table( 'payments' ) . ' WHERE ecn = %s AND order_id <> %d LIMIT 1', $ecn, $order->get_id() ) );
+		if ( $ecn_on ) {
+			$other = wc_get_order( (int) $ecn_on );
+			return new WP_Error( 'ah_ecn_used', sprintf( 'ECN %s is already on order %s. Check the number in Venus.', $ecn, $other ? AH_Shape::order_no( $other ) : '#' . $ecn_on ), array( 'status' => 409 ) );
+		}
+		$args['ecn'] = $ecn;
+
 		// The customer asked for a discount and the manager has not
 		// answered: taking the full price now would be wrong either way.
 		if ( class_exists( 'AH_Discounts' ) && AH_Discounts::waiting( $order ) ) {
@@ -213,6 +227,7 @@ class AH_Flow {
 				'amount_paid'     => $paid,
 				'method'          => $method,
 				'transaction_ref' => $ref ? $ref : null,
+				'ecn'             => $ecn,
 				'proof_file'      => ! empty( $args['proof_file'] ) ? $args['proof_file'] : null,
 				'cashier_id'      => $cashier_id,
 				'cashier_name'    => $cashier ? $cashier->display_name : '',
@@ -262,6 +277,7 @@ class AH_Flow {
 			AH_Approvals::withdraw_for_order( $order->get_id(), 'Paid by ' . $method . ' instead' );
 		}
 		$order->update_meta_data( '_ah_receipt_no', $receipt_no );
+		$order->update_meta_data( '_ah_ecn', $ecn );
 		if ( 'credit' === $method ) {
 			$order->update_meta_data( '_ah_on_credit', 'yes' );
 		}
@@ -271,7 +287,7 @@ class AH_Flow {
 		// One desk now: Accounts takes the money, and that is the check.
 		// The order goes straight to the store, with one SMS to the
 		// customer (the "checked, ready" one), not two.
-		self::log_event( $order->get_id(), 'cashier', 'payment_received', 'pending_payment', 'paid', $cashier_id, "Receipt {$receipt_no}" );
+		self::log_event( $order->get_id(), 'cashier', 'payment_received', 'pending_payment', 'paid', $cashier_id, "Receipt {$receipt_no} · ECN {$ecn}" );
 		self::verify_payment( $order->get_id(), true, 'Taken and checked by Accounts', $cashier_id );
 		return AH_Shape::order( wc_get_order( $order->get_id() ), true );
 	}

@@ -391,6 +391,7 @@ class AH_Admin {
 						'method'          => sanitize_text_field( wp_unslash( $_POST['method'] ?? '' ) ),
 						'amount_paid'     => (int) ( $_POST['amount_paid'] ?? 0 ),
 						'transaction_ref' => sanitize_text_field( wp_unslash( $_POST['transaction_ref'] ?? '' ) ),
+						'ecn'             => sanitize_text_field( wp_unslash( $_POST['ecn'] ?? '' ) ),
 					),
 					$user->ID
 				);
@@ -528,6 +529,7 @@ class AH_Admin {
 					<label class="ah-ref">
 						<span>Transaction reference</span>
 						<input type="text" name="transaction_ref" placeholder="Needed for mobile money and card">
+						<input type="text" name="ecn" placeholder="ECN number from Venus" required>
 					</label>
 					<button class="button button-primary ah-go">Receive payment</button>
 				</div>',

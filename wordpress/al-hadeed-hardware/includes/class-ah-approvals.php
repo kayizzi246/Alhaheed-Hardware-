@@ -216,6 +216,7 @@ class AH_Approvals {
 			'paid_now'    => (int) ( $args['paid_now'] ?? 0 ),
 			'paid_method' => (string) ( $args['paid_method'] ?? 'cash' ),
 			'paid_ref'    => (string) ( $args['paid_ref'] ?? '' ),
+			'ecn'         => (string) ( $args['ecn'] ?? '' ),
 			'total'       => AH_Shape::money( $order->get_total() ),
 			'orderNo'     => AH_Shape::order_no( $order ),
 		), $order );

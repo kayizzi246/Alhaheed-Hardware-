@@ -439,6 +439,13 @@ class AH_Rest {
 		AH_Docs::routes();
 		AH_PayNotices::routes();
 		AH_Discounts::routes();
+		// The day's orders with their Venus ECN numbers, for the manager.
+		register_rest_route( self::NS, '/manager/ecn-report', array(
+			'methods'             => WP_REST_Server::READABLE,
+			'permission_callback' => self::desk( array( 'manager' ) ),
+			'callback'            => array( __CLASS__, 'ecn_report' ),
+		) );
+
 		// Anyone may ask: the app checks this before anything else.
 		register_rest_route( self::NS, '/app/version', array(
 			'methods'             => WP_REST_Server::READABLE,
@@ -1105,6 +1112,59 @@ class AH_Rest {
 		AH_Flow::log_event( 0, 'customer', 'order_refused', null, null, $user ?: null, sprintf( '%s tried to order UGX %s. Not taken.', $who, number_format( $sum ) ) );
 	}
 
+	/**
+	 * Every order approved on one day, with its ECN number from Venus,
+	 * what it came to, how it was paid and who approved it. Orders with
+	 * no ECN (from before the rule) are counted on their own.
+	 */
+	public static function ecn_report( $req ) {
+		global $wpdb;
+		$day = (string) $req->get_param( 'date' );
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $day ) ) {
+			$day = current_time( 'Y-m-d' );
+		}
+		$rows = (array) $wpdb->get_results( $wpdb->prepare(
+			'SELECT * FROM ' . AH_Install::table( 'payments' ) . ' WHERE DATE(created_at) = %s ORDER BY created_at, id',
+			$day
+		), ARRAY_A );
+		$lines = array();
+		$total = 0;
+		$by    = array();
+		$no    = 0;
+		foreach ( $rows as $r ) {
+			$order = wc_get_order( (int) $r['order_id'] );
+			$sale  = min( (int) $r['amount_paid'], (int) $r['amount_due'] );
+			$back  = -1 === (int) $r['verified'];
+			if ( ! $back ) {
+				$total += $sale;
+				$by[ $r['method'] ] = ( $by[ $r['method'] ] ?? 0 ) + $sale;
+			}
+			if ( '' === (string) $r['ecn'] ) {
+				$no++;
+			}
+			$lines[] = array(
+				'time'     => substr( $r['created_at'], 11, 5 ),
+				'orderId'  => (int) $r['order_id'],
+				'orderNo'  => $order ? AH_Shape::order_no( $order ) : '#' . $r['order_id'],
+				'customer' => $order ? ( trim( $order->get_formatted_billing_full_name() ) ?: 'Walk-in customer' ) : '',
+				'ecn'      => (string) $r['ecn'],
+				'receipt'  => $r['receipt_no'],
+				'amount'   => $sale,
+				'method'   => $r['method'],
+				'by'       => $r['cashier_name'],
+				'sentBack' => $back,
+			);
+		}
+		return array(
+			'date'      => $day,
+			'orders'    => count( $lines ),
+			'total'     => $total,
+			'byMethod'  => $by,
+			'withoutEcn' => $no,
+			'lines'     => $lines,
+		);
+	}
+
 	public static function counter_sale( $req ) {
 		$items = (array) $req->get_param( 'items' );
 		if ( ! $items ) {
@@ -1463,6 +1523,7 @@ class AH_Rest {
 				'paid_now'        => (int) $req->get_param( 'paidNow' ),
 				'paid_method'     => (string) $req->get_param( 'paidMethod' ),
 				'paid_ref'        => (string) $req->get_param( 'paidRef' ),
+				'ecn'             => (string) $req->get_param( 'ecn' ),
 			),
 			$user->ID
 		);

@@ -20,6 +20,14 @@ const G = {
       ['💰', 'Credit customers', 'Who owes the shop and how much. Click Open credit for more.'],
     ],
   },
+  '/manager/ecn': {
+    title: 'Daily ECN report',
+    steps: [
+      ['🧾', 'One ECN per order', 'Accounts types the ECN from Venus before approving each order.'],
+      ['📅', 'Pick a day', 'Choose the date. You see every order approved that day.'],
+      ['✅', 'Check with Venus', 'Each ECN and the total should match Venus. Print it if you want.'],
+    ],
+  },
   '/manager/credit': {
     title: 'Loans (credit)',
     steps: [
@@ -86,7 +94,8 @@ const G = {
     steps: [
       ['🧍', 'Customers waiting', 'Each line is an order waiting to be paid.'],
       ['💵', 'Take the money', 'Click the order, choose Cash, MoMo, card or On account, then confirm.'],
-      ['📦', 'Then the store', 'When you take the money, the order goes straight to the store. Nobody else checks it.'],
+      ['🧾', 'ECN from Venus', 'Type the ECN number from Venus last. Without it the order cannot be approved.'],
+      ['📦', 'Then the store', 'When you approve, the order goes straight to the store.'],
       ['🏷️', 'Discount waiting', 'If it says wait for manager, the manager must answer first.'],
     ],
   },

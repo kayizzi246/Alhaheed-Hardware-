@@ -59,6 +59,7 @@ export const NAV = {
     { group: 'Reports' },
     { href: '/manager/reports', label: 'Reports', icon: 'chart' },
     { href: '/manager/monthly', label: 'Month report', icon: 'receipt' },
+    { href: '/manager/ecn', label: 'Daily ECN report', icon: 'receipt' },
     { href: '/manager/exceptions', label: 'Staff checks', icon: 'scales' },
     { href: '/manager/audit', label: 'History', icon: 'clock' },
   ],
