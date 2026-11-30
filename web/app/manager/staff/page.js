@@ -8,7 +8,7 @@ import { cn } from '@/lib/cn';
 import { list, dateTime } from '@/lib/format';
 import {
   Alert, Button, Card, CardHead, CardTitle, Chip, Empty, Field, Input, Loading,
-  Modal, PageHead, Select, Stat, Stats, Table, TableWrap, Td, Th, Tr, LoadFailed } from '@/components/ui';
+  Modal, PageHead, Select, Table, TableWrap, Td, Th, Tr, LoadFailed } from '@/components/ui';
 import { Icon } from '@/components/icons';
 
 const ROLE_LABEL = {
@@ -56,7 +56,6 @@ export default function ManagerStaff() {
 
   useEffect(() => { load(); }, [load]);
 
-  const count = (role) => (staff || []).filter((s) => s.role === role || (role === 'accounts' && s.role === 'cashier')).length;
 
   return (
     <>
@@ -70,14 +69,8 @@ export default function ManagerStaff() {
       <Alert>{error}</Alert>
       <Alert kind="ok" onDone={() => setNotice('')}>{notice}</Alert>
 
-      <Stats>
-        {Object.keys(ROLE_LABEL).map((r) => (
-          <Stat key={r} label={ROLE_LABEL[r]} value={count(r)} icon={{ cashier: Icon.cash(), accounts: Icon.check(), store: Icon.box(), manager: Icon.user() }[r]} tone="neutral" />
-        ))}
-      </Stats>
-
       <Card className="mb-4">
-        <CardHead><CardTitle>Workers who can sign in</CardTitle></CardHead>
+        <CardHead><CardTitle>Who can sign in</CardTitle></CardHead>
         {!staff ? (
           error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading staff…</Loading>
         ) : staff.length === 0 ? (

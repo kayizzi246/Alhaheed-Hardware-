@@ -11,47 +11,45 @@
  * nine; without grouping that is a list nobody reads to the bottom of.
  */
 export const NAV = {
-  // Accounts takes the money and checks it: the cashier's work and
-  // the accountant's, one desk. Taking a payment is the check.
+  // Accounts: the few things done every day, in plain words. The rest
+  // waits under More, closed, so the menu is short to read.
   accounts: [
     { href: '/cashier', label: 'Orders to pay', icon: 'queue' },
-    { href: '/cashier/sale', label: 'New Sale', icon: 'box' },
-    { href: '/cashier/receipts', label: 'Receipts', icon: 'receipt' },
-    { href: '/cashier/customers', label: 'Customers', icon: 'people' },
+    { href: '/cashier/sale', label: 'New sale', icon: 'box' },
     { href: '/cashier/credit', label: 'Loans', icon: 'cash' },
-    { href: '/accounts/cash-book', label: 'Cash Book', icon: 'cash' },
-    { href: '/cashier/end-of-day', label: 'End of Day', icon: 'clock' },
-    { href: '/accounts/expenses', label: 'Expenses', icon: 'cash' },
-    { href: '/accounts/reconciliation', label: 'Reconciliation', icon: 'scales' },
-    { href: '/accounts/reports', label: 'Reports', icon: 'chart' },
-    { href: '/accounts', label: 'Older payments to check', icon: 'check' },
+    { href: '/accounts/cash-book', label: 'Cash book', icon: 'receipt' },
+    { href: '/cashier/end-of-day', label: 'Close the day', icon: 'clock' },
+
+    { href: '/cashier/receipts', label: 'Receipts', icon: 'receipt', more: true },
+    { href: '/cashier/customers', label: 'Customers', icon: 'people', more: true },
+    { href: '/accounts/expenses', label: 'Expenses', icon: 'cash', more: true },
+    { href: '/accounts/reconciliation', label: 'Check the money', icon: 'scales', more: true },
+    { href: '/accounts/reports', label: 'Reports', icon: 'chart', more: true },
+    { href: '/accounts', label: 'Older payments', icon: 'check', more: true },
   ],
+  // The manager: today, orders, what needs a yes, stock, loans, staff,
+  // reports. Everything else is one tap away under More.
   manager: [
-    { href: '/manager', label: 'Dashboard', icon: 'home' },
-    { href: '/manager/orders', label: 'All Orders', icon: 'queue' },
-    { href: '/manager/approvals', label: 'Owner approval', icon: 'check' },
-
-    { group: 'Stock' },
+    { href: '/manager', label: 'Today', icon: 'home' },
+    { href: '/manager/orders', label: 'Orders', icon: 'queue' },
+    { href: '/manager/approvals', label: 'Say yes or no', icon: 'check' },
     { href: '/manager/stock', label: 'Stock', icon: 'scales' },
-    { href: '/manager/products', label: 'Products', icon: 'box' },
-    { href: '/manager/purchasing', label: 'Buying', icon: 'mail' },
-    { href: '/manager/margins', label: 'Profit & zakat', icon: 'chart' },
-
-    { group: 'Shop' },
-    { href: '/manager/customers', label: 'Customers', icon: 'people' },
     { href: '/manager/credit', label: 'Loans', icon: 'cash' },
-    { href: '/manager/books', label: 'Debts & books', icon: 'scales' },
-    { href: '/manager/workers', label: 'Workers & pay', icon: 'people' },
-    { href: '/manager/staff', label: 'Staff logins', icon: 'user' },
-    { href: '/manager/expenses', label: 'Expenses', icon: 'cash' },
-    { href: '/manager/suppliers', label: 'Suppliers', icon: 'mail' },
-
-    { group: 'Reports' },
+    { href: '/manager/staff', label: 'Staff', icon: 'user' },
     { href: '/manager/reports', label: 'Reports', icon: 'chart' },
-    { href: '/manager/monthly', label: 'Month report', icon: 'receipt' },
-    { href: '/manager/ecn', label: 'Daily ECN report', icon: 'receipt' },
-    { href: '/manager/exceptions', label: 'Staff checks', icon: 'scales' },
-    { href: '/manager/audit', label: 'History', icon: 'clock' },
+
+    { href: '/manager/products', label: 'Products and prices', icon: 'box', more: true },
+    { href: '/manager/purchasing', label: 'Buying stock', icon: 'mail', more: true },
+    { href: '/manager/customers', label: 'Customers', icon: 'people', more: true },
+    { href: '/manager/expenses', label: 'Expenses', icon: 'cash', more: true },
+    { href: '/manager/workers', label: 'Workers and pay', icon: 'people', more: true },
+    { href: '/manager/suppliers', label: 'Suppliers', icon: 'mail', more: true },
+    { href: '/manager/books', label: 'Debts and books', icon: 'scales', more: true },
+    { href: '/manager/margins', label: 'Profit and zakat', icon: 'chart', more: true },
+    { href: '/manager/monthly', label: 'Month report', icon: 'receipt', more: true },
+    { href: '/manager/ecn', label: 'ECN report', icon: 'receipt', more: true },
+    { href: '/manager/exceptions', label: 'Staff checks', icon: 'scales', more: true },
+    { href: '/manager/audit', label: 'History', icon: 'clock', more: true },
   ],
 };
 

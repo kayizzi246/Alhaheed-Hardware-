@@ -34,6 +34,8 @@ export default function Shell({ allow, children }) {
   const router = useRouter();
 
   const [user, setUser] = useState(null);
+  // The pages used now and then wait under More, closed.
+  const [moreOpen, setMoreOpen] = useState(false);
   const [unread, setUnread] = useState(() => peek('/api/notifications')?.unread ?? 0);
   const [menuOpen, setMenuOpen] = useState(false); // the phone rail
   const [accountOpen, setAccountOpen] = useState(false);
@@ -125,38 +127,27 @@ export default function Shell({ allow, children }) {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-2.5 py-3">
-          {items.map((item, i) =>
-            item.group ? (
-              <p
-                key={`g${i}`}
-                className="mb-1 mt-4 px-2.5 font-display text-[10.5px] font-bold uppercase tracking-[.08em] text-white/60"
+          {items.filter((i) => i.href && !i.more).map((item) => (
+            <NavLink key={item.href} item={item} on={item === current} big />
+          ))}
+          {items.some((i) => i.more) && (
+            <>
+              <button
+                type="button"
+                onClick={() => setMoreOpen((m) => !m)}
+                aria-expanded={moreOpen || !!current?.more}
+                className="mt-3 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.5 font-display text-[14px] font-semibold text-white/70 transition-colors duration-150 hover:bg-white/[.06] hover:text-white [&_svg]:size-[18px]"
               >
-                {item.group}
-              </p>
-            ) : (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={item === current ? 'page' : undefined}
-                className={cn(
-                  'relative mb-px flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] [&_svg]:size-[17px]',
-                  'font-display text-[13px] font-medium transition-colors duration-150 ease-out',
-                  item === current
-                    ? 'bg-white/[.09] font-semibold text-white ring-1 ring-inset ring-white/[.06]'
-                    : 'text-white/75 hover:bg-white/[.06] hover:text-white'
-                )}
-              >
-                {/* A bar as well as a tint, so the current row is still
-                    obvious to anyone who cannot pick the tint out. */}
-                {item === current && (
-                  <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-fill" />
-                )}
-                <span className={cn('shrink-0 transition-colors duration-150', item === current ? 'text-white' : 'text-white/65')}>
-                  {Icon[item.icon]?.()}
+                <span className={cn('transition-transform duration-200', moreOpen || current?.more ? 'rotate-90' : '')}>
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 5l5 5-5 5" /></svg>
                 </span>
-                {item.label}
-              </Link>
-            )
+                More
+              </button>
+              {(moreOpen || current?.more) &&
+                items.filter((i) => i.href && i.more).map((item) => (
+                  <NavLink key={item.href} item={item} on={item === current} />
+                ))}
+            </>
           )}
         </nav>
 
@@ -500,5 +491,26 @@ function Offline() {
         ? 'You are offline. Nothing you do now will save. It will work again once the internet is back.'
         : 'Back online.'}
     </div>
+  );
+}
+
+/** One row of the menu. The everyday ones are bigger. */
+function NavLink({ item, on, big }) {
+  return (
+    <Link
+      href={item.href}
+      aria-current={on ? 'page' : undefined}
+      className={cn(
+        'relative mb-0.5 flex items-center gap-3 rounded-lg px-2.5 font-display transition-colors duration-150 ease-out',
+        big ? 'py-2.5 text-[15px] [&_svg]:size-[19px]' : 'py-[7px] text-[13.5px] [&_svg]:size-[16px]',
+        on
+          ? 'bg-white/[.09] font-bold text-white ring-1 ring-inset ring-white/[.06]'
+          : big ? 'font-semibold text-white/85 hover:bg-white/[.06] hover:text-white' : 'font-medium text-white/65 hover:bg-white/[.06] hover:text-white'
+      )}
+    >
+      {on && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-fill" />}
+      <span className={cn('shrink-0', on ? 'text-white' : 'text-white/65')}>{Icon[item.icon]?.()}</span>
+      {item.label}
+    </Link>
   );
 }

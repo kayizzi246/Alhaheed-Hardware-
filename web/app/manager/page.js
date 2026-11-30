@@ -9,7 +9,7 @@ import { money, shortMoney, time, statusLabel, list } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import {
   Alert, Button, Card, CardBody, CardHead, CardNote, CardTitle,
-  Fresh, Skeleton, StatusChip, Table, TableWrap, Td, Th, Tr } from '@/components/ui';
+  Fresh, Skeleton, StatusChip } from '@/components/ui';
 import { usePoll } from '@/lib/live';
 import { Icon } from '@/components/icons';
 import { useDismissed } from '@/lib/dismissed';
@@ -39,10 +39,6 @@ export default function ManagerConsole() {
   // coming back to it is instant; the fresh figures replace it a
   // moment later.
   const [d, setD] = useState(() => peek('/api/manager/dashboard'));
-  const [best, setBest] = useState(() => {
-    const r = peek('/api/reports/best-sellers?period=weekly');
-    return r ? list(r.products).slice(0, 5) : null;
-  });
   const [recent, setRecent] = useState(() => {
     const r = peek('/api/orders?limit=7');
     return r ? list(r.orders).slice(0, 7) : null;
@@ -53,9 +49,8 @@ export default function ManagerConsole() {
   const { hide, visible } = useDismissed();
 
   const load = useCallback(async () => {
-    const [dash, sellers, orders, stock, owed] = await Promise.allSettled([
+    const [dash, orders, stock, owed] = await Promise.allSettled([
       api('/api/manager/dashboard'),
-      api('/api/reports/best-sellers?period=weekly'),
       api('/api/orders?limit=7'),
       api('/api/manager/stock/control'),
       api('/api/credit'),
@@ -64,11 +59,10 @@ export default function ManagerConsole() {
     if (owed.status === 'fulfilled') setCredit(owed.value);
 
     if (dash.status === 'fulfilled') setD(dash.value);
-    if (sellers.status === 'fulfilled') setBest(list(sellers.value.products).slice(0, 5));
     if (orders.status === 'fulfilled') setRecent(list(orders.value.orders).slice(0, 7));
 
-    const failed = [dash, sellers, orders].filter((r) => r.status === 'rejected');
-    setError(failed.length === 3 ? failed[0].reason.message : '');
+    const failed = [dash, orders].filter((r) => r.status === 'rejected');
+    setError(failed.length === 2 ? failed[0].reason.message : '');
     if (dash.status === 'rejected') throw dash.reason; // lets the poll back off
   }, []);
 
@@ -86,7 +80,6 @@ export default function ManagerConsole() {
 
   const stage = d.byStage || {};
   const waiting = (stage.cashier || 0) + (stage.accounts || 0) + (stage.store || 0);
-  const avgOrder = d.ordersToday ? Math.round(d.salesToday / d.ordersToday) : 0;
   const low = list(d.lowStock);
   const shown = visible(todo);
 
@@ -141,12 +134,11 @@ export default function ManagerConsole() {
       {/* ── The row of figures ─────────────────────────────────────── */}
       {/* Two across on a phone, the day's sales across the top. One per
           row put five tiles between the manager and everything else. */}
-      <div className="mb-3 grid grid-cols-2 gap-2.5 md:grid-cols-4 2xl:grid-cols-5">
+      <div className="mb-3 grid grid-cols-2 gap-2.5 md:grid-cols-3 2xl:grid-cols-4">
         {/* Sales across the top until there is room for all five in a row,
             so no width leaves an empty gap. */}
         <Tile wide hero icon={Icon.cash()} label="Sales today" value={money(d.salesToday)} note={delta === null ? (d.salesToday ? 'first sales this week' : 'nothing yet') : `${delta >= 0 ? '↑' : '↓'} ${Math.abs(delta)}% vs average`} href="/manager/reports" />
         <Tile icon={Icon.receipt()} label="Orders today" value={String(d.ordersToday)} note={waiting ? `${waiting} still open` : 'all done'} href="/manager/orders" />
-        <Tile icon={Icon.chart()} label="Average order" value={money(avgOrder)} note="today" />
         <Tile icon={Icon.clock()} label="Waiting" value={String(waiting)} note="at Accounts or the store" tone={waiting ? 'warn' : 'ok'} href="/manager/orders" />
         <Tile icon={Icon.box()} label="Low on stock" value={String(low.length)} note={low.length ? 'buy soon' : 'all stocked'} tone={low.length ? 'bad' : 'ok'} href="/manager/stock" />
       </div>
@@ -155,63 +147,11 @@ export default function ManagerConsole() {
       <ApprovalsCard />
       {credit?.summary && <CreditCard c={credit} />}
 
-      {/* ── Trajectory and funnel ──────────────────────────────────── */}
-      <div className="mb-3 grid gap-3 xl:grid-cols-2">
-        {/* Said plainly, because beside "Sales today" a chart reading
-            UGX 0 for today looks like a fault: it only counts a payment
-            once Accounts has checked it. */}
-        <Panel title="Checked money, last 7 days">
-
-          <Trajectory days={days} average={average} />
-        </Panel>
-
-        <Panel title="Where orders are">
-          <Funnel byStage={stage} />
-        </Panel>
-      </div>
-
-      {/* ── Mix, sellers, and what just happened ───────────────────── */}
-      <div className="mb-3 grid gap-3 xl:grid-cols-3">
-        <Panel title="How today was paid">
-          <Mix byMethod={d.byMethod || {}} />
-        </Panel>
-
-        <Panel title="Best sellers this week">
-          <Sellers rows={best} />
-        </Panel>
-
-        <Panel title="Latest orders" link={{ href: '/manager/orders', label: 'All orders' }}>
-          <Latest rows={recent} />
-        </Panel>
-      </div>
-
-      {low.length > 0 && (
-        <Panel
-          title={`Running low: ${low.length} ${low.length === 1 ? 'product' : 'products'}`}
-          link={{ href: '/manager/products', label: 'Open products' }}
-          flush
-        >
-          <TableWrap>
-            <Table>
-              <thead>
-                <tr><Th>Product</Th><Th>Code</Th><Th num>Left</Th><Th num>Reorder at</Th></tr>
-              </thead>
-              <tbody>
-                {low.map((p) => (
-                  <Tr key={p.id}>
-                    <Td className="font-semibold text-ink">{p.name}</Td>
-                    <Td className="tnum text-ink-muted">{p.code}</Td>
-                    <Td num className={p.stock_available === 0 ? 'font-bold text-bad' : 'font-semibold text-warn'}>
-                      {p.stock_available} {p.unit}
-                    </Td>
-                    <Td num className="text-ink-muted">{p.reorder_level}</Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </TableWrap>
-        </Panel>
-      )}
+      {/* Kept short on purpose: charts and long lists live in Reports
+          and Stock. Here, only the latest orders. */}
+      <Panel title="Latest orders" link={{ href: '/manager/orders', label: 'All orders' }}>
+        <Latest rows={recent} />
+      </Panel>
     </>
   );
 }
@@ -311,196 +251,6 @@ function Panel({ title, note, link, flush, children }) {
 const None = ({ children }) => (
   <p className="py-4 text-center text-[13px] text-ink-muted">{children}</p>
 );
-
-/** How tall the tallest bar is. A definite height, so a % resolves. */
-const TRACK = 90;
-
-/** Seven bars. One series, so no legend — the title names it. */
-function Trajectory({ days, average }) {
-  const [picked, setPicked] = useState(null);
-  const [hover, setHover] = useState(null);
-  if (!days.length) return <None>No verified sales in the last week.</None>;
-
-  const max = Math.max(1, ...days.map((d) => d.total));
-  const active = hover ?? picked ?? days.length - 1;
-  const chosen = days[active];
-  const dayName = (iso) => {
-    const d = new Date(iso + 'T00:00:00');
-    return Number.isNaN(d.getTime())
-      ? String(iso).slice(5)
-      : d.toLocaleDateString('en-GB', { weekday: 'short' });
-  };
-
-  return (
-    <>
-      <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <strong className="tnum font-display text-[16px] font-extrabold leading-none text-ink">
-          {money(chosen.total)}
-        </strong>
-        <span className="text-[13px] text-ink-muted">
-          {dayName(chosen.day)} {String(chosen.day).slice(5)} · {chosen.receipts} verified{' '}
-          {chosen.receipts === 1 ? 'receipt' : 'receipts'}
-        </span>
-      </div>
-
-      <div className="relative flex items-end gap-2">
-        {average > 0 && (
-          // The line sits in its own track, which stops above the day
-          // names. Measured against the whole chart it came out 22px
-          // low every time and printed "avg UGX 121K" across "Sun".
-          <div className="pointer-events-none absolute inset-x-0 top-0" style={{ height: TRACK }}>
-            <div
-              className="absolute inset-x-0 border-t border-dashed border-line-firm"
-              style={{ bottom: `${(average / max) * 100}%` }}
-            >
-              <span className="absolute -top-[9px] left-0 bg-surface pr-1.5 text-[12px] text-ink-faint">
-                avg {shortMoney(average)}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {days.map((d, i) => (
-          <button
-            key={d.day}
-            type="button"
-            onClick={() => setPicked(i)}
-            onMouseEnter={() => setHover(i)}
-            onMouseLeave={() => setHover(null)}
-            onFocus={() => setHover(i)}
-            onBlur={() => setHover(null)}
-            aria-label={`${d.day}: ${money(d.total)}`}
-            className="group flex min-w-0 flex-1 flex-col items-stretch gap-1.5"
-          >
-            <span className="flex items-end" style={{ height: TRACK }}>
-              <span
-                className={cn(
-                  'w-full rounded-md transition-[height,background-color] duration-200 ease-out',
-                  i === active ? 'bg-fill' : 'bg-fill/35 group-hover:bg-fill/60'
-                )}
-                style={{ height: Math.max(4, Math.round((d.total / max) * TRACK)) }}
-              />
-            </span>
-            <span className={cn('text-center text-[13px]', i === active ? 'font-semibold text-ink' : 'text-ink-muted')}>
-              {dayName(d.day)}
-            </span>
-          </button>
-        ))}
-      </div>
-    </>
-  );
-}
-
-/**
- * The pipeline as a funnel, which is what it is: every order enters at
- * the cashier and leaves from the store, and the width of each bar is
- * how many are sitting there now.
- */
-function Funnel({ byStage }) {
-  const steps = [
-    { key: 'accounts', label: 'Waiting for Accounts', hint: 'to pay and approve', status: 'pending_payment' },
-    { key: 'store', label: 'At the store', hint: 'being picked', status: 'payment_verified' },
-    { key: 'done', label: 'Released', hint: 'with the customer', status: 'released' },
-  ];
-  // One Accounts desk: waiting to pay and waiting to be checked are one place.
-  byStage = { ...byStage, accounts: (byStage.cashier ?? 0) + (byStage.accounts ?? 0) };
-  const max = Math.max(1, ...steps.map((s) => byStage[s.key] ?? 0));
-
-  return (
-    <ol className="space-y-1">
-      {steps.map((s, i) => {
-        const n = byStage[s.key] ?? 0;
-        const busy = n > 0 && s.key !== 'done';
-        return (
-          <li key={s.key}>
-            <Link
-              href={`/manager/orders?status=${s.status}`}
-              className="flex items-center gap-2.5 rounded-lg px-1.5 py-1 transition-colors duration-150 hover:bg-surface-2"
-            >
-              <span className={cn('tnum grid size-6 shrink-0 place-items-center rounded-lg text-[13px] font-bold', busy ? 'bg-brand-soft text-brand' : 'bg-surface-sunk text-ink-muted')}>
-                {i + 1}
-              </span>
-              <span className="w-[160px] shrink-0">
-                <b className="block text-[13px] font-semibold text-ink">{s.label}</b>
-              </span>
-              <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-sunk">
-                <span
-                  className={cn(
-                    'block h-full rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]',
-                    busy
-                      ? 'bg-[linear-gradient(90deg,rgb(var(--brand)/0.65),rgb(var(--brand)))]'
-                      : 'bg-[linear-gradient(90deg,rgb(var(--green)/0.65),rgb(var(--green)))]'
-                  )}
-                  style={{ width: `${Math.max(3, (n / max) * 100)}%` }}
-                />
-              </span>
-              <span className="tnum w-7 shrink-0 text-right text-[14px] font-bold text-ink">{n}</span>
-            </Link>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-/** Three figures that add up to the total, so one bar and a key. */
-function Mix({ byMethod }) {
-  const parts = [
-    { key: 'cash', label: 'Cash', value: byMethod.cash || 0, colour: 'var(--cat-a)' },
-    { key: 'mobile_money', label: 'Mobile Money', value: byMethod.mobile_money || 0, colour: 'var(--cat-b)' },
-    { key: 'card', label: 'Card', value: byMethod.card || 0, colour: 'var(--cat-c)' },
-  ];
-  const total = parts.reduce((s, p) => s + p.value, 0);
-  if (!total) return <None>Nothing taken yet today.</None>;
-
-  return (
-    <>
-      <div
-        role="img"
-        aria-label={parts.map((p) => `${p.label} ${money(p.value)}`).join(', ')}
-        className="flex h-3 gap-[3px]"
-      >
-        {parts.filter((p) => p.value > 0).map((p) => (
-          <span key={p.key} className="rounded-full" style={{ flexGrow: p.value, background: p.colour }} />
-        ))}
-      </div>
-
-      <ul className="mt-2.5 space-y-1.5">
-        {parts.map((p) => (
-          <li key={p.key} className="flex items-center gap-2.5 text-[13px]">
-            <span className="size-2.5 shrink-0 rounded-full ring-2 ring-surface" style={{ background: p.colour, boxShadow: `0 0 0 3px color-mix(in srgb, ${p.colour} 22%, transparent)` }} />
-            <span className="flex-1 text-ink-2">{p.label}</span>
-            <span className="tnum text-ink-muted">{Math.round((p.value / total) * 100)}%</span>
-            <span className="tnum w-[104px] text-right font-semibold text-ink">{money(p.value)}</span>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-function Sellers({ rows }) {
-  if (!rows) return <None>Loading…</None>;
-  if (!rows.length) return <None>Nothing sold this week yet.</None>;
-  const max = Math.max(...rows.map((r) => r.revenue), 1);
-
-  return (
-    <ul className="space-y-1.5">
-      {rows.map((r) => (
-        <li key={r.product_id} className="flex items-center gap-2.5 text-[13px]">
-          <span className="w-[116px] shrink-0 truncate text-ink-2" title={r.product_name}>
-            {r.product_name}
-          </span>
-          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-sunk">
-            <span className="block h-full rounded-full bg-brand" style={{ width: `${(r.revenue / max) * 100}%` }} />
-          </span>
-          <span className="tnum w-14 shrink-0 text-right text-ink-muted">{r.qty_sold} {r.unit}</span>
-          <span className="tnum w-[70px] shrink-0 text-right font-semibold text-ink">{shortMoney(r.revenue)}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function Latest({ rows }) {
   if (!rows) return <None>Loading…</None>;
