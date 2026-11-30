@@ -1,4 +1,4 @@
-import { Inter, Manrope } from 'next/font/google';
+import { Poppins } from 'next/font/google';
 import { THEME_SCRIPT } from '@/components/Theme';
 import './globals.css';
 
@@ -21,17 +21,11 @@ import './globals.css';
  * than fetched from Google at runtime: no third-party request, and no
  * jump when it arrives.
  */
-const inter = Inter({
+// Poppins everywhere: text at 400-600, headings at its real 900.
+const poppins = Poppins({
   subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800', '900'],
   variable: '--font-sans',
-  display: 'swap',
-});
-
-// Headings: Manrope at its heaviest. Body, forms and tables stay Inter.
-const manrope = Manrope({
-  subsets: ['latin'],
-  weight: ['700', '800'],
-  variable: '--font-display',
   display: 'swap',
 });
 
@@ -42,7 +36,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${inter.variable} ${manrope.variable}`} suppressHydrationWarning>
+    <html lang="en" className={poppins.variable} suppressHydrationWarning>
       <head>
         {/* Sets the theme before the first paint. Anything later than
             this is a white flash in a dark room. */}

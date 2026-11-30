@@ -177,12 +177,12 @@ function CreditCard({ c }) {
       </div>
       <div className="grid gap-4 p-3.5 2xl:grid-cols-[1.1fr_1fr]">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {fig('Owed to the shop', money(s.owed))}
+          {fig('Not paid yet', money(Math.max(0, s.owed)))}
           {fig('Late', money(s.overdue), s.overdue ? 'text-bad' : 'text-ok')}
           {fig('Taken on loan today', money(s.soldToday))}
           {fig('Paid in today', money(s.paidToday), 'text-ok')}
           <p className="col-span-2 text-[13px] text-ink-muted sm:col-span-4">
-            {s.owing} owe · {s.overdueCount} late · {s.nearLimit} near their limit · {s.onHold} stopped
+            {s.owing} not paid · {s.overdueCount} late{s.paidAhead > 0 ? ` · ${money(s.paidAhead)} paid ahead` : ''}
           </p>
         </div>
         <ul className="space-y-1.5">

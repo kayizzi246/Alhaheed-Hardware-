@@ -201,13 +201,10 @@
      back: tight tracking on an already-narrow face closes the
      counters and words start running together. */
   /* Every heading: Manrope at its heaviest (800 is the most it has). */
+  /* Every heading: Poppins at 900, its real heaviest weight. */
   h1, h2, h3, h4 {
     @apply font-display;
-    font-weight: 800 !important;
-    /* Manrope stops at 800. A hairline of the same colour around each
-       letter gives the 900 look without the blur of a faked bold. */
-    -webkit-text-stroke: 0.3px currentColor;
-    paint-order: stroke fill;
+    font-weight: 900 !important;
     letter-spacing: -0.012em;
   }
 

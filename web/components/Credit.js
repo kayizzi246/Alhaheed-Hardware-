@@ -128,7 +128,7 @@ export default function Credit() {
       {s && (
         <>
           <div className="mb-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
-            <Stat hero label="Owed to the shop" value={money(s.owed)} note={`${s.owing} ${s.owing === 1 ? 'customer' : 'customers'}`} icon={Icon.cash()} />
+            <Stat hero label="Not paid yet" value={money(Math.max(0, s.owed))} note={`${s.owing} ${s.owing === 1 ? 'customer' : 'customers'}`} icon={Icon.cash()} />
             <Stat label="Late" value={money(s.overdue)} note={`${s.overdueCount} past their days`} tone={s.overdue ? 'bad' : 'ok'} icon={Icon.clock()} />
             <Stat label="Taken on loan today" value={money(s.soldToday)} note={`${money(s.soldMonth)} this month`} icon={Icon.receipt()} />
             <Stat label="Paid in today" value={money(s.paidToday)} note={`${money(s.paidMonth)} this month`} tone="ok" icon={Icon.check()} />

@@ -136,18 +136,12 @@ TextStyle _font(
     color: color,
     height: height,
     letterSpacing: s * _trackingFor(s),
-    // Manrope stops at 800. A hair of the same colour beside each letter
-    // gives headings the 900 look without a blurry faked bold.
-    shadows: family == _display
-        ? [Shadow(color: color, offset: Offset(s * 0.018, 0))]
-        : null,
   );
   // Each weight is its own font file. Asking google_fonts with the
   // weight loads the real one; a family name alone only loads regular,
   // and bold is then faked and looks thin.
-  return family == _display
-      ? GoogleFonts.manrope(textStyle: base)
-      : GoogleFonts.inter(textStyle: base);
+  // Poppins everywhere, the same as the web panel.
+  return GoogleFonts.poppins(textStyle: base);
 }
 
 /// Loaded once by google_fonts, then cached on the phone.
@@ -164,7 +158,7 @@ Widget _rise(Widget w, [int i = 0]) => w
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
     _font(size,
-        weight: FontWeight.w800, color: color, height: 1.15, family: _display);
+        weight: FontWeight.w900, color: color, height: 1.15, family: _display);
 
 TextStyle _txt(double size,
         {FontWeight weight = FontWeight.w400,
@@ -1111,7 +1105,7 @@ class _LoanStripState extends State<_LoanStrip> {
               : full
                   ? 'Pay ${_ugx(store.payFirst)} to order again'
                   : owed <= 0
-                      ? 'You owe nothing'
+                      ? 'All paid'
                       : 'You can still take ${_ugx(_n(a['available']))}';
           return Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -1386,8 +1380,8 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
         _head(
             'Make a payment',
             s.payFirst > 0
-                ? 'You owe ${_ugx(owed)}. Pay ${_ugx(s.payFirst)} or more to order on loan again.'
-                : 'You owe ${_ugx(owed < 0 ? 0 : owed)}. How will you pay?'),
+                ? 'Not paid: ${_ugx(owed)}. Pay ${_ugx(s.payFirst)} or more to order on loan again.'
+                : 'Not paid: ${_ugx(owed < 0 ? 0 : owed)}. How will you pay?'),
         const SizedBox(height: 16),
         _wayTile(0, 'mobile', Icons.phone_iphone_rounded, 'Mobile Money',
             'MTN or Airtel', const Color(0xFFFFC400), const Color(0xFFFFF7D6)),
@@ -1743,11 +1737,11 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   'shop': ('The shop', [
     (Icons.search_rounded, 'Find what you need', 'Type in the search box, or tap a group like Cement.'),
     (Icons.add_circle_rounded, 'Add to your order', 'Tap + on an item. It goes in your Cart.'),
-    (Icons.account_balance_wallet_rounded, 'Your loan', 'At the top you see what you owe and your limit. Tap Make a payment to pay.'),
+    (Icons.account_balance_wallet_rounded, 'Your loan', 'At the top you see what is not paid and your limit. Tap Make a payment to pay.'),
   ]),
   'cart': ('Your order', [
     (Icons.shopping_cart_rounded, 'Check your items', 'Change how many with − and +.'),
-    (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Choose On my account. It adds to what you owe.'),
+    (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Choose On my account. It adds to what is not paid.'),
     (Icons.local_offer_rounded, 'Want a discount?', 'Switch on Ask for a discount and type how much. The manager answers.'),
     (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an SMS with the order number.'),
   ]),
@@ -1761,12 +1755,12 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.receipt_long_rounded, 'Statement', 'Download a statement of everything you took and paid.'),
   ]),
   'cashier': ('Accounts', [
-    (Icons.people_alt_rounded, 'Orders to pay', 'Each card is an order. Tap it, take the money or put it on the loan.'),
+    (Icons.people_alt_rounded, 'Orders', 'Each card is an order. Tap it, take the money or put it on the loan.'),
     (Icons.payments_rounded, 'Take the money', 'Tap the order, choose how they pay, then confirm.'),
     (Icons.account_balance_wallet_rounded, 'Loans', 'In the Loans tab, check payments customers sent and take loan payments.'),
   ]),
   'accounts': ('Accounts', [
-    (Icons.payments_rounded, 'Orders to pay', 'Tap an order. Take cash, Mobile Money or card, or put it on the loan.'),
+    (Icons.payments_rounded, 'Orders', 'Tap an order. Take cash, Mobile Money or card, or put it on the loan.'),
     (Icons.inventory_2_rounded, 'Then the store', 'When you finish, the order goes to the store to give out the goods.'),
     (Icons.account_balance_wallet_rounded, 'Loans', 'In Loans, check payments customers sent and take loan payments.'),
   ]),

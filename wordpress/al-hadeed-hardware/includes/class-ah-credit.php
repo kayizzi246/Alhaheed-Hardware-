@@ -390,7 +390,10 @@ class AH_Credit {
 
 		return array(
 			'summary'  => array(
-				'owed'          => array_sum( wp_list_pluck( $list, 'owed' ) ),
+				// Only what customers still owe. Money paid ahead is kept apart,
+				// or one big prepayment makes the shop look owed a minus.
+				'owed'          => array_sum( array_filter( wp_list_pluck( $list, 'owed' ), function ( $v ) { return $v > 0; } ) ),
+				'paidAhead'     => -array_sum( array_filter( wp_list_pluck( $list, 'owed' ), function ( $v ) { return $v < 0; } ) ),
 				'overdue'       => array_sum( wp_list_pluck( $list, 'overdue' ) ),
 				'limits'        => array_sum( wp_list_pluck( $list, 'limit' ) ),
 				'customers'     => count( array_filter( $list, function ( $a ) { return 'none' !== $a['status'] && 'closed' !== $a['status']; } ) ),

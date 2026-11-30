@@ -90,7 +90,7 @@ const G = {
     ],
   },
   '/cashier': {
-    title: 'Orders to pay',
+    title: 'Orders',
     steps: [
       ['🧍', 'Customers waiting', 'Each line is an order waiting to be paid.'],
       ['💵', 'Take the money', 'Click the order, choose Cash, MoMo, card or On account, then confirm.'],
