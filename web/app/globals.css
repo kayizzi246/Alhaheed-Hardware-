@@ -189,7 +189,9 @@
     @apply bg-bg text-ink font-sans;
     font-size: 13px;
     line-height: 1.5;
-    font-feature-settings: 'cv11', 'ss01';
+    /* Poppins runs large for its size: this brings every size down a
+       little, everywhere, without touching each page. */
+    font-size-adjust: 0.5;
   }
 
   /* Manrope carries headings. The weight is set where the size is. */

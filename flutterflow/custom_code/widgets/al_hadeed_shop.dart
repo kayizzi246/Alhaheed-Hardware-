@@ -133,7 +133,7 @@ TextStyle _font(
   double height = 1.3,
   String? family,
 }) {
-  final s = size * _ui * 0.92; // one size step smaller everywhere
+  final s = size * _ui * 0.85; // Poppins runs large: two steps smaller everywhere
   final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
