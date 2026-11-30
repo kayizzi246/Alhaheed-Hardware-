@@ -2401,6 +2401,9 @@ class _OrderNowBar extends StatelessWidget {
         listenable: _CartStore(),
         builder: (context, _) {
           final n = _CartStore().count;
+          // Only once something is in the cart: before that there is
+          // nothing to order.
+          if (n == 0) return const SizedBox.shrink();
           return Center(
             child: FractionallySizedBox(
               widthFactor: 0.86,
@@ -2451,7 +2454,7 @@ class _OrderNowBar extends StatelessWidget {
                 ),
               ),
             ),
-          );
+          ).animate().slideY(begin: 0.6, duration: 220.ms, curve: _ease).fadeIn(duration: 160.ms);
         },
       );
 }
