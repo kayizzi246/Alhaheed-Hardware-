@@ -1169,7 +1169,8 @@ class _LoanStripState extends State<_LoanStrip> {
           if (!_Session().signedIn || _Session().isStaff || a == null) {
             return const SizedBox.shrink();
           }
-          final owed = _n(a['owed']);
+          // Orders taken but not yet booked at the cashier are owed too.
+          final owed = _n(a['owed']) + _n(a['waiting']);
           final limit = _n(a['limit']);
           if (limit <= 0 && owed <= 0) return const SizedBox.shrink();
           final share = limit > 0 ? (owed / limit).clamp(0.0, 1.0) : 1.0;
@@ -2335,12 +2336,16 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
               controller: _search,
               onChanged: (v) => setState(() => _query = v),
               cursorColor: _brand,
-              style: _txt(15, color: _ink),
+              style: _txt(17, weight: FontWeight.w600, color: _ink),
               decoration: InputDecoration(
                 hintText: 'Search cement, iron bars, paint…',
-                hintStyle: _txt(14.5, color: _light),
-                prefixIcon:
-                    const Icon(Icons.search_rounded, size: 20, color: _light),
+                hintStyle: _txt(16.5, color: _light),
+                prefixIcon: const Padding(
+                  padding: EdgeInsets.only(left: 14, right: 8),
+                  child: Icon(Icons.search_rounded, size: 26, color: _brand),
+                ),
+                prefixIconConstraints:
+                    const BoxConstraints(minWidth: 48, minHeight: 48),
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
@@ -2353,24 +2358,24 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                       ),
                 filled: true,
                 fillColor: _white,
-                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                contentPadding: const EdgeInsets.symmetric(vertical: 20),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(18),
                   borderSide: BorderSide.none,
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(18),
                   borderSide: BorderSide.none,
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: _brand, width: 1.5),
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: const BorderSide(color: _brand, width: 2),
                 ),
               ),
             ),
           ),
           SizedBox(
-            height: 34,
+            height: 48,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -2462,19 +2467,19 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
           _subId = null;
         }),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 22),
           alignment: Alignment.center,
           decoration: on
-              ? _liquid(tint: _lime, radius: 17)
+              ? _liquid(tint: _lime, radius: 24)
               : BoxDecoration(
                   color: _white,
-                  borderRadius: BorderRadius.circular(17),
+                  borderRadius: BorderRadius.circular(24),
                   boxShadow: _cardShadow,
                 ),
           child: Text(label,
-              style: _txt(13,
-                  weight: on ? FontWeight.w700 : FontWeight.w500,
-                  color: on ? _onLime : _inkSoft)),
+              style: _txt(16,
+                  weight: on ? FontWeight.w800 : FontWeight.w600,
+                  color: on ? _onLime : _ink)),
         ),
       ),
     );

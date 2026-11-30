@@ -44,6 +44,10 @@ class AH_Settings {
 			'onesignal_app_id'  => '',
 			'onesignal_api_key' => '',
 			// Where customers send money for their loan, shown in the app.
+			// Every customer can buy on their account up to a limit.
+			'credit_default_limit' => 10000000,
+			'credit_default_days'  => 30,
+			'credit_payback_pct'   => 30,
 			'pay_mtn_number'    => '',
 			'pay_mtn_name'      => '',
 			'pay_airtel_number' => '',
@@ -288,6 +292,35 @@ class AH_Settings {
 							<td><input id="ah_sms_url" class="regular-text" type="url"
 								name="<?php echo esc_attr( self::OPTION ); ?>[sms_url]"
 								value="<?php echo esc_attr( $o['sms_url'] ); ?>"></td>
+						</tr>
+					</table>
+				</div>
+
+				<div class="ah-card">
+					<h2 style="margin-top:0">Buying on account</h2>
+					<p class="description" style="margin-bottom:12px">
+						Every customer can take goods now and pay later, up to a limit.
+						You can change the limit for one customer in the app or on Credit.
+					</p>
+					<table class="form-table">
+						<tr>
+							<th><label for="ah_credit_default_limit">Limit for a new customer (UGX)</label></th>
+							<td><input id="ah_credit_default_limit" class="regular-text" type="number" min="0" step="1000"
+								name="<?php echo esc_attr( self::OPTION ); ?>[credit_default_limit]"
+								value="<?php echo esc_attr( $o['credit_default_limit'] ); ?>"></td>
+						</tr>
+						<tr>
+							<th><label for="ah_credit_default_days">Days to pay each order</label></th>
+							<td><input id="ah_credit_default_days" type="number" min="1" max="365"
+								name="<?php echo esc_attr( self::OPTION ); ?>[credit_default_days]"
+								value="<?php echo esc_attr( $o['credit_default_days'] ); ?>"></td>
+						</tr>
+						<tr>
+							<th><label for="ah_credit_payback_pct">At the limit, pay back first (%)</label></th>
+							<td><input id="ah_credit_payback_pct" type="number" min="0" max="100"
+								name="<?php echo esc_attr( self::OPTION ); ?>[credit_payback_pct]"
+								value="<?php echo esc_attr( $o['credit_payback_pct'] ); ?>">
+								<p class="description">When a customer reaches the limit, they must pay at least this part of what they owe before buying again.</p></td>
 						</tr>
 					</table>
 				</div>

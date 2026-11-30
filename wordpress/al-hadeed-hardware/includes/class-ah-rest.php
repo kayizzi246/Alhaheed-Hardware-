@@ -1015,7 +1015,7 @@ class AH_Rest {
 		// and the customer is told how much. Stopped or no credit: refused,
 		// because paying would not help.
 		if ( filter_var( $req->get_param( 'onCredit' ), FILTER_VALIDATE_BOOLEAN ) ) {
-			$first = AH_Credit::to_pay_first( $user->ID, AH_Shape::money( $order->get_total() ) );
+			$first = AH_Credit::to_pay_first( $user->ID, AH_Shape::money( $order->get_total() ), $order->get_id() );
 			if ( null === $first ) {
 				$refused = AH_Credit::check( $order, AH_Shape::money( $order->get_total() ) );
 				$order->delete( true );

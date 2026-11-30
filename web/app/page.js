@@ -235,7 +235,7 @@ export default function LoginPage() {
                   autoCapitalize="none"
                   spellCheck="false"
                   enterKeyHint="next"
-                  className="bg-surface-2 pl-11"
+                  className="h-14 rounded-2xl bg-surface-2 pl-12 text-[17px]"
                   required
                 />
               </IconField>
@@ -249,7 +249,7 @@ export default function LoginPage() {
                   placeholder="Password"
                   autoComplete="current-password"
                   enterKeyHint="go"
-                  className="bg-surface-2 pl-11 pr-11"
+                  className="h-14 rounded-2xl bg-surface-2 pl-12 pr-12 text-[17px]"
                   required
                 />
                 <button
@@ -258,7 +258,7 @@ export default function LoginPage() {
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
                   tabIndex={-1}
-                  className="absolute inset-y-0 right-0 grid w-11 place-items-center text-ink-muted transition-colors hover:text-ink"
+                  className="absolute inset-y-0 right-0 grid w-12 place-items-center text-ink-muted transition-colors hover:text-ink [&_svg]:size-5"
                 >
                   {showPassword ? Icon.eyeOff() : Icon.eye()}
                 </button>
@@ -279,7 +279,7 @@ export default function LoginPage() {
                 </button>
               </div>
 
-              <Button size="lg" block className="mt-1.5" disabled={busy || !identifier.trim() || !password}>
+              <Button size="lg" block className="mt-1.5 h-14 rounded-2xl text-[17px]" disabled={busy || !identifier.trim() || !password}>
                 {busy && <Spinner />}
                 {busy ? 'Signing in…' : 'Log in'}
               </Button>
@@ -296,7 +296,7 @@ export default function LoginPage() {
                   autoComplete="tel"
                   disabled={codeSent}
                   enterKeyHint="go"
-                  className="bg-surface-2 pl-11"
+                  className="h-14 rounded-2xl bg-surface-2 pl-12 text-[17px]"
                   required
                 />
               </IconField>
@@ -312,7 +312,7 @@ export default function LoginPage() {
                     maxLength={6}
                     autoFocus
                     required
-                    className="tnum bg-surface-2 text-center text-[22px] font-bold tracking-[.4em]"
+                    className="tnum h-14 rounded-2xl bg-surface-2 text-center text-[24px] font-bold tracking-[.4em]"
                   />
                 </Field>
               )}
@@ -440,7 +440,7 @@ function MethodButton({ on, onClick, icon, label }) {
 function IconField({ icon, children }) {
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute inset-y-0 left-0 grid w-11 place-items-center text-ink-muted">
+      <span className="pointer-events-none absolute inset-y-0 left-0 grid w-12 place-items-center text-ink-muted [&_svg]:size-5">
         {icon}
       </span>
       {children}

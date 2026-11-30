@@ -185,7 +185,7 @@ const fieldBase =
   'disabled:cursor-not-allowed disabled:opacity-60';
 
 export const Input = React.forwardRef(({ className, ...props }, ref) => (
-  <input ref={ref} className={cn(fieldBase, 'h-9', className)} {...props} />
+  <input ref={ref} className={cn(fieldBase, 'h-11 text-[14.5px]', className)} {...props} />
 ));
 Input.displayName = 'Input';
 

@@ -1092,7 +1092,8 @@ class _LoanStripState extends State<_LoanStrip> {
           if (!_Session().signedIn || _Session().isStaff || a == null) {
             return const SizedBox.shrink();
           }
-          final owed = _n(a['owed']);
+          // Orders taken but not yet booked at the cashier are owed too.
+          final owed = _n(a['owed']) + _n(a['waiting']);
           final limit = _n(a['limit']);
           if (limit <= 0 && owed <= 0) return const SizedBox.shrink();
           final share = limit > 0 ? (owed / limit).clamp(0.0, 1.0) : 1.0;

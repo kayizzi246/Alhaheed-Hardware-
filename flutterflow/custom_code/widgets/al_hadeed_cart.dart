@@ -1092,7 +1092,8 @@ class _LoanStripState extends State<_LoanStrip> {
           if (!_Session().signedIn || _Session().isStaff || a == null) {
             return const SizedBox.shrink();
           }
-          final owed = _n(a['owed']);
+          // Orders taken but not yet booked at the cashier are owed too.
+          final owed = _n(a['owed']) + _n(a['waiting']);
           final limit = _n(a['limit']);
           if (limit <= 0 && owed <= 0) return const SizedBox.shrink();
           final share = limit > 0 ? (owed / limit).clamp(0.0, 1.0) : 1.0;
@@ -2032,6 +2033,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   /// The customer's credit account, when the shop gives them one.
   Map<String, dynamic>? _credit;
   bool _onCredit = false;
+  // At the limit: the part of what is owed to pay back before buying more.
+  int _pct = 0;
   // Asking the manager for a discount on this order.
   bool _askDiscount = false;
   final _discAmount = TextEditingController();
@@ -2076,6 +2079,10 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
       try {
         final r = await _apiGet('/api/me/credit');
         _credit = (r['account'] as Map?)?.cast<String, dynamic>();
+        _pct = _n(r['paybackPct']);
+        // Every customer buys on their account unless they choose to
+        // pay at the cashier.
+        if (_creditProblem == null) _onCredit = true;
       } on _ApiError {
         _credit = null;
       }
@@ -2148,8 +2155,18 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   int get _payFirst {
     final c = _credit;
     if (c == null || _creditProblem != null) return 0;
-    final over = _n(c['owed']) + _CartStore().subtotal - _n(c['limit']);
-    return [0, _n(c['overdue']), over].reduce((a, b) => a > b ? a : b);
+    final owed = _owedAll;
+    final over = owed + _CartStore().subtotal - _n(c['limit']);
+    if (over <= 0) return _n(c['overdue']);
+    final part = owed > 0 ? (owed * _pct / 100).ceil() : 0;
+    return [_n(c['overdue']), over, part].reduce((a, b) => a > b ? a : b);
+  }
+
+  /// Owed on the books, plus orders taken and not yet booked.
+  int get _owedAll {
+    final c = _credit;
+    if (c == null) return 0;
+    return _n(c['owed']) + _n(c['waiting']);
   }
 
   /// A company's staff member can be given a ceiling per order. The
@@ -2648,11 +2665,11 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                     _payOption(
                       credit: true,
                       icon: Icons.account_balance_wallet_outlined,
-                      title: 'Take on loan',
+                      title: 'On my account',
                       line: _creditProblem ??
                           (_payFirst > 0
-                              ? 'Your loan is full. Pay ${_ugx(_payFirst)} first.'
-                              : '${_ugx(_n(_credit!['available']))} left. Pay within ${_n(_credit!['termsDays'])} days.'),
+                              ? 'You reached your limit. Pay ${_ugx(_payFirst)} first.'
+                              : 'Take it now, pay later. ${_ugx(_n(_credit!['available']))} left of your limit.'),
                       bad: _creditProblem != null,
                     ),
                     if (_onCredit && _payFirst > 0 && _creditProblem == null)
@@ -3057,7 +3074,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 boxShadow: _cardShadow,
               ),
               child: Column(children: [
-                _totalRow('You owe now', _ugx(_n(_credit!['owed']))),
+                _totalRow('You owe now', _ugx(_owedAll)),
                 const SizedBox(height: 7),
                 _totalRow('This order', '+${_ugx(subtotal)}'),
                 if (_payFirst > 0) ...[
@@ -3071,7 +3088,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 Row(children: [
                   Text('You will owe', style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
                   const Spacer(),
-                  Text(_ugx(_n(_credit!['owed']) + subtotal - _payFirst),
+                  Text(_ugx(_owedAll + subtotal - _payFirst),
                       style: _txt(14.5, weight: FontWeight.w800, color: _ink)),
                 ]),
                 const SizedBox(height: 3),
@@ -3129,9 +3146,9 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
           Text(
               waiting
                   ? 'When the shop confirms it, you can order on loan. Or pay at the cashier now.'
-                  : 'You owe ${_ugx(_n(_credit!['owed']))}. Your limit is ${_ugx(_n(_credit!['limit']))}'
+                  : 'You owe ${_ugx(_owedAll)}. Your limit is ${_ugx(_n(_credit!['limit']))}'
                       '${_n(_credit!['overdue']) > 0 ? ' and ${_ugx(_n(_credit!['overdue']))} is late' : ''}. '
-                      'Pay ${_ugx(_payFirst)} to order this on loan.',
+                      'Pay ${_ugx(_payFirst)} to take this on your account.',
               style: _txt(13, color: _inkSoft, height: 1.45)),
           const SizedBox(height: 12),
           _Pressable(

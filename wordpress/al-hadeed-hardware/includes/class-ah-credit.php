@@ -224,12 +224,14 @@ class AH_Credit {
 	 * limit. 0 when it fits now. Null when credit cannot be used at all
 	 * (no account, stopped or closed): then paying does not help.
 	 */
-	public static function to_pay_first( $customer_id, $more ) {
-		$acc = self::account( $customer_id );
+	public static function to_pay_first( $customer_id, $more, $except_order = 0 ) {
+		$acc = self::ensure_account( $customer_id );
 		if ( ! $acc || 'active' !== $acc['status'] ) {
 			return null;
 		}
-		$owed  = self::balance( $customer_id );
+		// Orders taken in the app count from the moment they are placed,
+		// not only once the cashier books them.
+		$owed  = self::balance( $customer_id ) + self::waiting_orders( $customer_id, $except_order );
 		$today = current_time( 'Y-m-d' );
 		$late  = 0;
 		foreach ( self::open_bills( $customer_id ) as $b ) {
@@ -237,7 +239,70 @@ class AH_Credit {
 				$late += $b['left'];
 			}
 		}
-		return max( 0, $late, $owed + (int) $more - (int) $acc['credit_limit'] );
+		$over = $owed + (int) $more - (int) $acc['credit_limit'];
+		if ( $over <= 0 ) {
+			return $late > 0 ? $late : 0;
+		}
+		// At the limit: pay back at least the part the manager set, and
+		// enough to fit this order.
+		$pct = max( 0, min( 100, (int) AH_Settings::get( 'credit_payback_pct' ) ) );
+		return max( $late, $over, (int) ceil( max( 0, $owed ) * $pct / 100 ) );
+	}
+
+	/**
+	 * Every customer may buy on account: the account opens by itself the
+	 * first time it is needed, with the limit and days from Settings.
+	 * Staff never get one. A closed or stopped account stays as it is.
+	 */
+	public static function ensure_account( $customer_id ) {
+		global $wpdb;
+		$acc = self::account( $customer_id );
+		if ( $acc ) {
+			return $acc;
+		}
+		$user = get_user_by( 'id', (int) $customer_id );
+		if ( ! $user || AH_Roles::desk_of( $user ) ) {
+			return null;
+		}
+		$now = current_time( 'mysql' );
+		$wpdb->insert( self::t( 'credit_accounts' ), array(
+			'customer_id'  => (int) $customer_id,
+			'credit_limit' => max( 0, (int) AH_Settings::get( 'credit_default_limit' ) ),
+			'terms_days'   => max( 1, (int) AH_Settings::get( 'credit_default_days' ) ?: 30 ),
+			'status'       => 'active',
+			'note'         => 'Opened by itself',
+			'opened_by'    => 0,
+			'opened_at'    => $now,
+			'updated_at'   => $now,
+		) );
+		return self::account( $customer_id );
+	}
+
+	/**
+	 * Orders the customer placed on account that the cashier has not
+	 * booked yet: they already count against the limit.
+	 */
+	public static function waiting_orders( $customer_id, $except_order = 0 ) {
+		if ( ! function_exists( 'wc_get_orders' ) ) {
+			return 0;
+		}
+		$ids = wc_get_orders( array(
+			'customer_id' => (int) $customer_id,
+			'status'      => array( 'pending', 'on-hold', 'ah-rejected' ),
+			'limit'       => 100,
+			'return'      => 'ids',
+		) );
+		$sum = 0;
+		foreach ( $ids as $id ) {
+			if ( (int) $id === (int) $except_order ) {
+				continue;
+			}
+			$o = wc_get_order( $id );
+			if ( $o && 'yes' === $o->get_meta( '_ah_wants_credit' ) && 'yes' !== $o->get_meta( '_ah_on_credit' ) ) {
+				$sum += AH_Shape::money( $o->get_total() );
+			}
+		}
+		return $sum;
 	}
 
 	/** Why more cannot go on this account now, in plain words, or null. */
@@ -440,11 +505,12 @@ class AH_Credit {
 	/** The customer's own credit, for the app. */
 	public static function mine( $req ) {
 		$user = AH_Auth::current( $req );
-		$acc  = self::account( $user->ID );
+		$acc  = self::ensure_account( $user->ID );
 		if ( ! $acc && 0 === self::balance( $user->ID ) ) {
 			return array( 'account' => null );
 		}
-		$owed = self::balance( $user->ID );
+		$waiting = self::waiting_orders( $user->ID );
+		$owed    = self::balance( $user->ID );
 		$late = 0;
 		foreach ( self::open_bills( $user->ID ) as $b ) {
 			if ( $b['due'] < current_time( 'Y-m-d' ) ) {
@@ -455,10 +521,16 @@ class AH_Credit {
 		return array(
 			// What must be paid before anything more can go on the loan:
 			// what is late, and anything above the limit.
-			'payFirst'  => max( 0, $late, $owed - $limit ),
+			'payFirst'  => $acc && 'active' === $acc['status'] ? (int) self::to_pay_first( $user->ID, 0 ) : 0,
+			// Orders taken but not yet booked by the cashier: already owed.
+			'waiting'   => $waiting,
 			'payTo'     => class_exists( 'AH_PayNotices' ) ? AH_PayNotices::pay_to() : null,
 			'notices'   => class_exists( 'AH_PayNotices' ) ? AH_PayNotices::mine( $user->ID ) : array(),
-			'account'   => self::summary( $user->ID, $acc ),
+			'paybackPct' => (int) AH_Settings::get( 'credit_payback_pct' ),
+			'account'   => array_merge( self::summary( $user->ID, $acc ), array(
+				'waiting'   => $waiting,
+				'available' => max( 0, $limit - $owed - $waiting ),
+			) ),
 			'bills'     => self::open_bills( $user->ID ),
 			'statement' => self::statement( $user->ID, 100 ),
 		);

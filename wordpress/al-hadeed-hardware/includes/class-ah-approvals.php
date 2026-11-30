@@ -189,18 +189,26 @@ class AH_Approvals {
 			return null;
 		}
 		$rules = self::rules( $by );
-		if ( ! $rules['canRequest'] ) {
-			return self::err( 'ah_no_loan_right', 'You are not allowed to sell on loan. Take cash, or ask the owner.', 403 );
-		}
 		if ( self::pending_for( 'credit_sale', $order->get_id() ) ) {
 			return self::err( 'ah_waiting', 'This loan is already waiting for the owner.', 409 );
 		}
 		$customer = (int) $order->get_customer_id();
+		// The customer took it on account in the app, within the limit the
+		// manager set: that limit is the approval. Nothing waits.
+		if ( $customer && 'yes' === $order->get_meta( '_ah_wants_credit' ) && 0 === AH_Credit::to_pay_first( $customer, $on_loan, $order->get_id() ) ) {
+			return null;
+		}
+		if ( ! $rules['canRequest'] ) {
+			return self::err( 'ah_no_loan_right', 'You are not allowed to sell on loan. Take cash, or ask the owner.', 403 );
+		}
+		if ( $customer ) {
+			AH_Credit::ensure_account( $customer );
+		}
 		if ( ! $customer || ! AH_Credit::account( $customer ) ) {
 			return self::err( 'ah_no_account', 'This customer has no loan account. The manager opens one first.', 409 );
 		}
 		// Small and within the customer's limit: the cashier may finish it.
-		if ( $on_loan <= $rules['autoUpTo'] && 0 === AH_Credit::to_pay_first( $customer, $on_loan ) ) {
+		if ( $on_loan <= $rules['autoUpTo'] && 0 === AH_Credit::to_pay_first( $customer, $on_loan, $order->get_id() ) ) {
 			return null;
 		}
 		return self::ask( 'credit_sale', $order->get_id(), $customer, get_user_by( 'id', $customer )->display_name, $on_loan, $by, array(
