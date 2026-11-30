@@ -280,6 +280,19 @@ class AH_Settings {
 							$last['ok'] ? 'sent' : esc_html( 'not sent. The gateway said: ' . $last['why'] )
 						);
 					}
+					// The credit left on EgoSMS: no credit, no SMS.
+					if ( 'egosms' === ( $o['sms_provider'] ?? '' ) && class_exists( 'AH_Sms' ) ) {
+						$left = AH_Sms::egosms_balance();
+						if ( null !== $left ) {
+							printf(
+								'<p style="padding:10px 12px;border-radius:8px;background:%s;color:%s"><strong>EgoSMS balance: UGX %s%s</strong></p>',
+								(float) $left < 50 ? '#fdecec' : '#e6f6ed',
+								(float) $left < 50 ? '#c02b2b' : '#0e7444',
+								esc_html( number_format( (float) $left ) ),
+								(float) $left < 50 ? '. Too low to send. Top up EgoSMS.' : ''
+							);
+						}
+					}
 					?>
 					<table class="form-table">
 						<tr>
@@ -323,7 +336,8 @@ class AH_Settings {
 							<td><input id="ah_sms_sender_id" class="regular-text" type="text"
 								name="<?php echo esc_attr( self::OPTION ); ?>[sms_sender_id]"
 								value="<?php echo esc_attr( $o['sms_sender_id'] ); ?>"
-								placeholder="AL HADEED"></td>
+								placeholder="Empty: sends as EgoSMS" maxlength="11">
+								<p class="description">Leave empty to send as <strong>EgoSMS</strong>. To send as AL HADEED, EgoSMS must approve that name first; then type it here (11 letters at most).</p></td>
 						</tr>
 						<tr>
 							<th><label for="ah_sms_url">Generic gateway URL</label></th>

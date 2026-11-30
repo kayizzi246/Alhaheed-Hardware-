@@ -129,7 +129,7 @@ export default function CashierQueue() {
 
                 <div className="flex w-full shrink-0 items-center justify-between gap-3 sm:w-auto sm:justify-end">
                   <span className="tnum font-display text-[14px] font-bold text-ink">{money(o.total)}</span>
-                  <Button onClick={() => setPaying(o)}>Receive payment</Button>
+                  <Button onClick={() => setPaying(o)}>Open order</Button>
                 </div>
               </li>
             ))}

@@ -93,6 +93,37 @@ class AH_Sms {
 	 * It answers HTTP 200 even when it refuses the message, so `Status` in
 	 * the body is what must be read.
 	 */
+	/** The EgoSMS credit left, or null if it cannot be read. */
+	public static function egosms_balance( $user = null, $pass = null ) {
+		$user = null === $user ? trim( self::option( 'sms_username' ) ) : $user;
+		$pass = null === $pass ? self::option( 'sms_api_key' ) : $pass;
+		if ( '' === $user || '' === $pass ) {
+			return null;
+		}
+		$url = (string) get_option( 'ah_egosms_url_ok' ) ?: 'https://comms.egosms.co/api/v1/json/';
+		$res = wp_remote_post( $url, array(
+			'timeout' => 15,
+			'headers' => array( 'Content-Type' => 'application/json', 'Accept' => 'application/json' ),
+			'body'    => wp_json_encode( array(
+				'method'   => 'Balance',
+				'userdata' => array( 'username' => $user, 'password' => $pass ),
+			) ),
+		) );
+		if ( is_wp_error( $res ) ) {
+			return null;
+		}
+		$json = json_decode( wp_remote_retrieve_body( $res ), true );
+		if ( ! is_array( $json ) || 'OK' !== strtoupper( (string) ( $json['Status'] ?? '' ) ) ) {
+			return null;
+		}
+		foreach ( array( 'Balance', 'balance', 'Credit' ) as $k ) {
+			if ( isset( $json[ $k ] ) && is_numeric( $json[ $k ] ) ) {
+				return (string) $json[ $k ];
+			}
+		}
+		return null;
+	}
+
 	private static function via_egosms( $to, $message ) {
 		$user = trim( self::option( 'sms_username' ) );
 		$pass = self::option( 'sms_api_key' );
@@ -100,15 +131,19 @@ class AH_Sms {
 			return self::fail( 'egosms', $to, 'API username or API password is not set' );
 		}
 
-		$one = array(
+		// Always a sender name: the older www.egosms.co system refuses a
+		// message without one ("Message Values Empty"). 11 characters at
+		// most; EgoSMS's own name when the shop has not set one.
+		$from = substr( trim( self::option( 'sms_sender_id' ) ), 0, 11 );
+		$one  = array(
 			// International, without the plus.
 			'number'   => ltrim( $to, '+' ),
-			'message'  => $message,
-			'priority' => 0,
+			'message'  => trim( (string) $message ),
+			'senderid' => '' !== $from ? $from : 'EgoSMS',
+			'priority' => '0',
 		);
-		$from = trim( self::option( 'sms_sender_id' ) );
-		if ( '' !== $from ) {
-			$one['senderid'] = $from;
+		if ( '' === $one['message'] ) {
+			return self::fail( 'egosms', $to, 'The message was empty' );
 		}
 
 		// EgoSMS has two systems: the newer comms.egosms.co and the older
@@ -152,7 +187,17 @@ class AH_Sms {
 		}
 
 		if ( 'OK' !== strtoupper( (string) $json['Status'] ) ) {
-			return self::fail( 'egosms', $to, isset( $json['Message'] ) ? (string) $json['Message'] : 'refused' );
+			$why = isset( $json['Message'] ) ? (string) $json['Message'] : 'refused';
+			// "Cannot be billed" is nearly always no credit left: say how
+			// much there is, so the fix (top up) is obvious.
+			$left = self::egosms_balance( $user, $pass );
+			if ( null !== $left ) {
+				$why .= '. Account balance: UGX ' . $left . ( (float) $left < 50 ? '. Top up EgoSMS.' : '.' );
+			}
+			if ( 'EgoSMS' !== $one['senderid'] && false !== stripos( $why, 'empty' ) ) {
+				$why .= ' If the balance is fine, the Sender ID "' . $one['senderid'] . '" may not be approved on EgoSMS: clear the Sender ID box to send as EgoSMS.';
+			}
+			return self::fail( 'egosms', $to, $why );
 		}
 		// EgoSMS's code finds this message again in its delivery reports.
 		update_option( 'ah_sms_last', array( 'ok' => true, 'at' => current_time( 'mysql' ), 'to' => $to, 'why' => '' ), false );

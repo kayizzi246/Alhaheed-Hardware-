@@ -47,6 +47,13 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
       .catch(() => {});
   };
   useEffect(() => { loadCredit(); }, [order.customer_id, order.wants_credit]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // What they bought, so Accounts sees the goods before taking the money.
+  const [full, setFull] = useState(null);
+  useEffect(() => {
+    api(`/api/orders/${order.id}`).then((r) => setFull(r.order)).catch(() => setFull({ items: [] }));
+  }, [order.id]);
+  const items = full?.items || [];
   // What they must pay off first for this to fit: what is late, and
   // enough to bring the total under the limit.
   const payFirst = credit && credit.status === 'active'
@@ -231,7 +238,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
 
   return (
     <Modal
-      title={`Receive payment: ${order.order_no}`}
+      title={`Order ${order.order_no}`}
       description={`${order.company_name || order.ordered_by_name} · ${order.item_count} ${
         order.item_count === 1 ? 'item' : 'items'
       }`}
@@ -254,13 +261,40 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
       <form id="pay" onSubmit={submit} className="space-y-4">
         <Alert>{error}</Alert>
 
-        <div className="rounded-sm border border-line bg-surface-2 px-4 py-3">
-          <span className="block text-[11px] font-bold uppercase tracking-[.07em] text-ink-muted">
-            Amount due
-          </span>
-          <strong className="tnum mt-1 block font-display text-[20px] font-extrabold leading-none text-ink">
-            {money(order.total)}
-          </strong>
+        {/* What they bought, then what they pay. */}
+        <div className="overflow-hidden rounded-sm border border-line">
+          <div className="bg-surface-2 px-4 py-2.5 text-[12px] font-bold uppercase tracking-[.07em] text-ink-muted">
+            What they bought
+          </div>
+          {!full ? (
+            <p className="px-4 py-3 text-[14px] text-ink-muted">Loading…</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {items.map((i) => (
+                <li key={i.id} className="flex items-center gap-3 px-4 py-2.5 text-[14px]">
+                  <span className="min-w-0 flex-1">
+                    <b className="block truncate font-semibold text-ink">{i.product_name}</b>
+                    <span className="tnum text-[13px] text-ink-muted">
+                      {Number(i.quantity)} {i.unit || ''} × {money(i.unit_price)}
+                    </span>
+                  </span>
+                  <b className="tnum shrink-0 font-semibold text-ink">{money(i.line_total)}</b>
+                </li>
+              ))}
+              {Number(full.delivery_fee) > 0 && (
+                <li className="flex items-center px-4 py-2.5 text-[14px]">
+                  <span className="flex-1 text-ink-muted">Delivery</span>
+                  <b className="tnum font-semibold text-ink">{money(full.delivery_fee)}</b>
+                </li>
+              )}
+            </ul>
+          )}
+          <div className="flex items-center justify-between border-t border-line bg-surface-2 px-4 py-3">
+            <span className="text-[14px] font-bold text-ink">Total to pay</span>
+            <strong className="tnum font-display text-[22px] font-extrabold leading-none text-ink">
+              {money(order.total)}
+            </strong>
+          </div>
         </div>
 
         <Field label="How did they pay?">
