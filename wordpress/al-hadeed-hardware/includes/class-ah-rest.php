@@ -437,6 +437,7 @@ class AH_Rest {
 		AH_Books::routes();
 		AH_Approvals::routes();
 		AH_Docs::routes();
+		AH_PayNotices::routes();
 
 		// Writing to suppliers from inside the shop, instead of the
 		// cashier opening a mail app and typing it out again.
@@ -1009,9 +1010,9 @@ class AH_Rest {
 			}
 		}
 
-		// Over the limit or late: the order is still taken, and the
-		// customer is told how much to pay first. Stopped or no credit:
-		// refused, because paying would not help.
+		// Over the limit or late: refused until some of the loan is paid,
+		// and the customer is told how much. Stopped or no credit: refused,
+		// because paying would not help.
 		if ( filter_var( $req->get_param( 'onCredit' ), FILTER_VALIDATE_BOOLEAN ) ) {
 			$first = AH_Credit::to_pay_first( $user->ID, AH_Shape::money( $order->get_total() ) );
 			if ( null === $first ) {
@@ -1019,11 +1020,12 @@ class AH_Rest {
 				$order->delete( true );
 				return $refused ?: self::err( 'ah_credit_refused', 'Credit cannot be used for this order.', 409 );
 			}
+			if ( $first > 0 ) {
+				$order->delete( true );
+				return new WP_Error( 'ah_pay_first', sprintf( 'Your loan is full. Make a payment of UGX %s first, then order.', number_format( $first ) ), array( 'status' => 409, 'payFirst' => $first ) );
+			}
 			$order->update_meta_data( '_ah_wants_credit', 'yes' );
 			$order->save();
-			if ( $first > 0 ) {
-				AH_Credit::ask_to_pay_first( $order, $first );
-			}
 		}
 
 		$company = (int) get_user_meta( $user->ID, 'ah_company_id', true );

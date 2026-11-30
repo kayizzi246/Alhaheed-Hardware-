@@ -949,7 +949,8 @@ class _Header extends StatelessWidget {
             Padding(
               padding: EdgeInsets.fromLTRB(
                   16, MediaQuery.paddingOf(context).top + 10, 14, 14),
-              child: Row(
+              child: Column(children: [
+              Row(
                 children: [
                   Container(
                     width: 40,
@@ -981,9 +982,753 @@ class _Header extends StatelessWidget {
                   if (trailing != null) trailing!,
                 ],
               ),
+              // A customer sees their loan here, with the way to pay it.
+              const _LoanStrip(),
+              ]),
             ),
           ],
         ),
+      );
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  THE CUSTOMER'S LOAN: IN THE HEADER, AND PAYING IT
+// ═══════════════════════════════════════════════════════════════
+
+/// The signed-in customer's loan, fetched once a minute at most and
+/// shared by every screen, so the header never waits on it twice.
+class _LoanStore extends ChangeNotifier {
+  factory _LoanStore() => _instance;
+  _LoanStore._();
+  static final _LoanStore _instance = _LoanStore._();
+
+  Map<String, dynamic>? data;
+  DateTime? _at;
+  String? _for;
+  bool _busy = false;
+
+  Map<String, dynamic>? get account =>
+      (data?['account'] as Map?)?.cast<String, dynamic>();
+  Map<String, dynamic> get payTo =>
+      (data?['payTo'] as Map?)?.cast<String, dynamic>() ?? const {};
+  List<Map<String, dynamic>> get notices => [
+        for (final n in (data?['notices'] as List? ?? const []))
+          (n as Map).cast<String, dynamic>(),
+      ];
+  int get payFirst => (data?['payFirst'] as num?)?.toInt() ?? 0;
+  int get waiting => notices.where((n) => n['status'] == 'pending').length;
+
+  Future<void> load({bool force = false}) async {
+    final s = _Session();
+    if (!s.signedIn || s.isStaff) {
+      if (data != null) {
+        data = null;
+        notifyListeners();
+      }
+      return;
+    }
+    if (_busy) return;
+    if (!force &&
+        _for == s.token &&
+        _at != null &&
+        DateTime.now().difference(_at!).inSeconds < 60) return;
+    _busy = true;
+    try {
+      data = await _apiGet('/api/me/credit');
+      _at = DateTime.now();
+      _for = s.token;
+      notifyListeners();
+    } catch (_) {
+      // The header simply shows nothing: the screen still works.
+    } finally {
+      _busy = false;
+    }
+  }
+}
+
+/// Opens the "Make a payment" sheet. True when something was sent.
+Future<bool> _openPayLoan(BuildContext context, {int? suggest}) async {
+  final sent = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _PayLoanSheet(suggest: suggest),
+  );
+  await _LoanStore().load(force: true);
+  return sent == true;
+}
+
+/// The loan, in the header: what is owed against the limit the manager
+/// set, a bar that fills as it nears the limit, and the way to pay.
+class _LoanStrip extends StatefulWidget {
+  const _LoanStrip();
+
+  @override
+  State<_LoanStrip> createState() => _LoanStripState();
+}
+
+class _LoanStripState extends State<_LoanStrip> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _LoanStore().load());
+  }
+
+  int _n(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([_LoanStore(), _Session()]),
+        builder: (context, _) {
+          final store = _LoanStore();
+          final a = store.account;
+          if (!_Session().signedIn || _Session().isStaff || a == null) {
+            return const SizedBox.shrink();
+          }
+          final owed = _n(a['owed']);
+          final limit = _n(a['limit']);
+          if (limit <= 0 && owed <= 0) return const SizedBox.shrink();
+          final share = limit > 0 ? (owed / limit).clamp(0.0, 1.0) : 1.0;
+          final full = store.payFirst > 0;
+          final fill = full
+              ? _ember
+              : share >= 0.8
+                  ? _amber
+                  : _onLime;
+          final line = store.waiting > 0
+              ? 'Payment being checked'
+              : full
+                  ? 'Pay ${_ugx(store.payFirst)} to order again'
+                  : owed <= 0
+                      ? 'You owe nothing'
+                      : '${_ugx(_n(a['available']))} left';
+          return Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+              decoration: BoxDecoration(
+                color: _white.withOpacity(0.32),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: _white.withOpacity(0.45)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('MY LOAN',
+                            style: _txt(10.5,
+                                weight: FontWeight.w800,
+                                color: _onLime.withOpacity(0.62))),
+                        const SizedBox(height: 2),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(_ugx(owed < 0 ? 0 : owed),
+                              style: _title(19,
+                                  weight: FontWeight.w900, color: _onLime)),
+                        ),
+                        Text('of ${_ugx(limit)} limit',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _txt(11.5,
+                                weight: FontWeight.w600,
+                                color: _onLime.withOpacity(0.7))),
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: Stack(
+                            children: [
+                              Container(
+                                  height: 6,
+                                  color: _onLime.withOpacity(0.12)),
+                              FractionallySizedBox(
+                                widthFactor: share.toDouble(),
+                                child: Container(
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: fill,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                              ).animate().scaleX(
+                                  begin: 0,
+                                  alignment: Alignment.centerLeft,
+                                  duration: 700.ms,
+                                  curve: _ease),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Icon(
+                                store.waiting > 0
+                                    ? Icons.hourglass_top_rounded
+                                    : full
+                                        ? Icons.error_rounded
+                                        : Icons.check_circle_rounded,
+                                size: 13,
+                                color: full && store.waiting == 0
+                                    ? _ember
+                                    : _onLime.withOpacity(0.75)),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(line,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _txt(11.5,
+                                      weight: FontWeight.w700,
+                                      color: full && store.waiting == 0
+                                          ? _ember
+                                          : _onLime.withOpacity(0.85))),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  _Pressable(
+                    scale: 0.94,
+                    onTap: () => _openPayLoan(context),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF1F3A12), _onLime],
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: const [
+                          BoxShadow(
+                              color: Color(0x40102108),
+                              blurRadius: 14,
+                              offset: Offset(0, 6)),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 30,
+                            height: 30,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: _lime,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.payments_rounded,
+                                size: 17, color: _onLime),
+                          ),
+                          const SizedBox(height: 6),
+                          Text('Make a\npayment',
+                              textAlign: TextAlign.center,
+                              style: _txt(12,
+                                  weight: FontWeight.w800,
+                                  color: _white,
+                                  height: 1.15)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+}
+
+/// "Make a payment": Mobile Money, the bank, or someone bringing cash.
+/// The customer tells the shop what they sent; a cashier checks the
+/// money came and only then takes it off the loan.
+class _PayLoanSheet extends StatefulWidget {
+  const _PayLoanSheet({this.suggest});
+
+  /// How much to put in the amount box: what this order needs.
+  final int? suggest;
+
+  @override
+  State<_PayLoanSheet> createState() => _PayLoanSheetState();
+}
+
+class _PayLoanSheetState extends State<_PayLoanSheet> {
+  String? _way; // mobile | bank | someone
+  String _network = 'mtn';
+  final _amount = TextEditingController();
+  final _ref = TextEditingController();
+  final _payer = TextEditingController();
+  final _payerPhone = TextEditingController();
+  bool _sending = false;
+  bool _sent = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final first = widget.suggest ?? _LoanStore().payFirst;
+    if (first > 0) _amount.text = '$first';
+    final mobile = (_LoanStore().payTo['mobile'] as List?) ?? const [];
+    if (mobile.isNotEmpty) {
+      _network = ((mobile.first as Map)['key'] ?? 'mtn').toString();
+    }
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _ref.dispose();
+    _payer.dispose();
+    _payerPhone.dispose();
+    super.dispose();
+  }
+
+  int get _money => int.tryParse(_amount.text.replaceAll(RegExp('[^0-9]'), '')) ?? 0;
+
+  bool get _ready {
+    if (_money < 1000 || _sending) return false;
+    if (_way == 'someone') return _payer.text.trim().length >= 2;
+    return _ref.text.trim().length >= 4;
+  }
+
+  Future<void> _send() async {
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await _apiPost('/api/me/credit/notice', {
+        'amount': _money,
+        'how': _way == 'mobile' ? _network : _way,
+        if (_way != 'someone') 'ref': _ref.text.trim(),
+        if (_way == 'someone') 'payer': _payer.text.trim(),
+        if (_way == 'someone') 'payerPhone': _payerPhone.text.trim(),
+      });
+      HapticFeedback.mediumImpact();
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _sent = true;
+      });
+      _LoanStore().load(force: true);
+    } on _ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _error = e.message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _Sheet(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+          child: AnimatedSwitcher(
+            duration: 220.ms,
+            switchInCurve: _ease,
+            child: _sent
+                ? _done()
+                : _way == null
+                    ? _choose()
+                    : _form(),
+          ),
+        ),
+      );
+
+  Widget _head(String title, String line, {VoidCallback? back}) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (back != null) ...[
+            _Pressable(
+              scale: 0.9,
+              onTap: back,
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                    color: _tile, borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.arrow_back_rounded,
+                    size: 18, color: _ink),
+              ),
+            ),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: _title(20, weight: FontWeight.w900)),
+                const SizedBox(height: 3),
+                Text(line, style: _txt(13, color: _mid, height: 1.4)),
+              ],
+            ),
+          ),
+        ],
+      );
+
+  Widget _choose() {
+    final s = _LoanStore();
+    final a = s.account ?? const {};
+    final owed = (a['owed'] as num?)?.toInt() ?? 0;
+    return Column(
+      key: const ValueKey('choose'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _head(
+            'Make a payment',
+            s.payFirst > 0
+                ? 'You owe ${_ugx(owed)}. Pay ${_ugx(s.payFirst)} or more to order on loan again.'
+                : 'You owe ${_ugx(owed < 0 ? 0 : owed)}. How will you pay?'),
+        const SizedBox(height: 16),
+        _wayTile(0, 'mobile', Icons.phone_iphone_rounded, 'Mobile Money',
+            'MTN or Airtel', const Color(0xFFFFC400), const Color(0xFFFFF7D6)),
+        _wayTile(1, 'bank', Icons.account_balance_rounded, 'Bank',
+            'Pay into the shop\'s account', _blue, _bluePale),
+        _wayTile(2, 'someone', Icons.directions_walk_rounded,
+            'Send someone', 'They bring cash to the shop', _green, _greenPale),
+        for (final n in s.notices.take(3)) _noticeRow(n),
+      ],
+    );
+  }
+
+  Widget _wayTile(int i, String key, IconData icon, String title, String line,
+          Color tone, Color bg) =>
+      _rise(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _Pressable(
+              scale: 0.97,
+              onTap: () => setState(() {
+                _way = key;
+                _error = null;
+              }),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: _white,
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: _cardShadow,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                          color: bg, borderRadius: BorderRadius.circular(14)),
+                      child: Icon(icon,
+                          size: 23,
+                          color: key == 'mobile' ? const Color(0xFF7A5B00) : tone),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title,
+                              style: _txt(15.5,
+                                  weight: FontWeight.w800, color: _ink)),
+                          const SizedBox(height: 2),
+                          Text(line, style: _txt(12.5, color: _mid)),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded,
+                        size: 22, color: _light),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          i);
+
+  Widget _noticeRow(Map<String, dynamic> n) {
+    final st = n['status'];
+    final tone = st == 'confirmed'
+        ? _green
+        : st == 'rejected'
+            ? _ember
+            : _amber;
+    final label = st == 'confirmed'
+        ? 'Received'
+        : st == 'rejected'
+            ? 'Not found'
+            : 'Being checked';
+    final amount = (n['amount'] as num?)?.toInt() ?? 0;
+    final why = (n['reason'] ?? '').toString();
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+          color: _tile, borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        children: [
+          Icon(
+              st == 'confirmed'
+                  ? Icons.check_circle_rounded
+                  : st == 'rejected'
+                      ? Icons.cancel_rounded
+                      : Icons.hourglass_top_rounded,
+              size: 18,
+              color: tone),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${_ugx(amount)} · ${n['howLabel'] ?? ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _txt(13, weight: FontWeight.w700, color: _ink)),
+                if (st == 'rejected' && why.isNotEmpty)
+                  Text(why, style: _txt(12, color: _ember)),
+              ],
+            ),
+          ),
+          Text(label, style: _txt(12, weight: FontWeight.w800, color: tone)),
+        ],
+      ),
+    );
+  }
+
+  Widget _copyLine(String label, String value) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(
+          children: [
+            SizedBox(
+                width: 78,
+                child: Text(label, style: _txt(12, color: _mid))),
+            Expanded(
+              child: Text(value,
+                  style: _txt(14.5, weight: FontWeight.w800, color: _ink)),
+            ),
+            _Pressable(
+              scale: 0.9,
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: value));
+                _toast(context, 'Copied');
+              },
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                    color: _white, borderRadius: BorderRadius.circular(10)),
+                child: Text('Copy',
+                    style:
+                        _txt(12, weight: FontWeight.w800, color: _brand)),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _whereTo() {
+    final to = _LoanStore().payTo;
+    final rows = <Widget>[];
+    if (_way == 'mobile') {
+      final ways = [
+        for (final w in (to['mobile'] as List? ?? const []))
+          (w as Map).cast<String, dynamic>(),
+      ];
+      final pick = ways.where((w) => w['key'] == _network).toList();
+      if (ways.length > 1 || ways.isEmpty) {
+        rows.add(Row(
+          children: [
+            for (final k in const ['mtn', 'airtel'])
+              if (ways.isEmpty || ways.any((w) => w['key'] == k))
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: _Pressable(
+                    scale: 0.94,
+                    onTap: () => setState(() => _network = k),
+                    child: _Chip(k == 'mtn' ? 'MTN' : 'Airtel',
+                        bg: _network == k ? _onLime : _white,
+                        fg: _network == k ? _white : _ink),
+                  ),
+                ),
+          ],
+        ));
+      }
+      if (pick.isNotEmpty) {
+        rows
+          ..add(_copyLine('Send to', '${pick.first['number']}'))
+          ..add(_copyLine('Name', '${pick.first['name']}'));
+      }
+    } else if (_way == 'bank' && to['bank'] is Map) {
+      final b = (to['bank'] as Map).cast<String, dynamic>();
+      rows
+        ..add(_copyLine('Bank', '${b['bank']}'))
+        ..add(_copyLine('Account', '${b['account']}'))
+        ..add(_copyLine('Name', '${b['name']}'));
+      if ('${b['branch'] ?? ''}'.isNotEmpty) {
+        rows.add(_copyLine('Branch', '${b['branch']}'));
+      }
+    }
+    final missing = _way != 'someone' &&
+        !rows.any((w) => w is Padding);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      decoration: BoxDecoration(
+          color: _brandPale, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+              _way == 'someone'
+                  ? '1. Give them the money'
+                  : '1. Send the money here',
+              style: _txt(13, weight: FontWeight.w800, color: _brandDark)),
+          if (_way == 'someone')
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                  'They pay at the cashier and get a receipt for you.',
+                  style: _txt(12.5, color: _inkSoft, height: 1.4)),
+            ),
+          if (missing)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('Call the shop for the number.',
+                  style: _txt(12.5, color: _inkSoft)),
+            ),
+          ...rows,
+        ],
+      ),
+    );
+  }
+
+  Widget _form() {
+    final someone = _way == 'someone';
+    return Column(
+      key: ValueKey('form$_way'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _head(
+            _way == 'mobile'
+                ? 'Mobile Money'
+                : _way == 'bank'
+                    ? 'Bank'
+                    : 'Send someone',
+            someone
+                ? 'Tell us who is coming with the money.'
+                : 'Send it, then tell us the transaction ID.',
+            back: () => setState(() {
+                  _way = null;
+                  _error = null;
+                })),
+        const SizedBox(height: 14),
+        _whereTo(),
+        const SizedBox(height: 14),
+        Text(someone ? '2. Who is coming' : '2. Tell us you paid',
+            style: _txt(13, weight: FontWeight.w800, color: _ink)),
+        const SizedBox(height: 8),
+        _Field(
+          controller: _amount,
+          hint: 'Amount, UGX',
+          keyboardType: TextInputType.number,
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 8),
+        if (someone) ...[
+          _Field(
+            controller: _payer,
+            hint: 'Their name',
+            capitalisation: TextCapitalization.words,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          _Field(
+            controller: _payerPhone,
+            hint: 'Their phone (if you have it)',
+            keyboardType: TextInputType.phone,
+            onChanged: (_) => setState(() {}),
+          ),
+        ] else
+          _Field(
+            controller: _ref,
+            hint: 'Transaction ID from the message',
+            capitalisation: TextCapitalization.characters,
+            onChanged: (_) => setState(() {}),
+          ),
+        if (_error != null) ...[
+          const SizedBox(height: 10),
+          Text(_error!, style: _txt(13, color: _ember, weight: FontWeight.w600)),
+        ],
+        const SizedBox(height: 16),
+        _Pressable(
+          scale: 0.97,
+          onTap: _ready ? _send : null,
+          child: AnimatedOpacity(
+            duration: 160.ms,
+            opacity: _ready ? 1 : 0.45,
+            child: Container(
+              height: 54,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: _heroGradient,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: _cardShadow,
+              ),
+              child: _sending
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2.4, color: _onLime))
+                  : Text(someone ? 'Send' : 'I have paid',
+                      style: _txt(16, weight: FontWeight.w900, color: _onLime)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text('The shop checks it, then takes it off your loan. You get an SMS.',
+            textAlign: TextAlign.center,
+            style: _txt(11.5, color: _light, height: 1.4)),
+      ],
+    );
+  }
+
+  Widget _done() => Column(
+        key: const ValueKey('done'),
+        children: [
+          const SizedBox(height: 10),
+          Container(
+            width: 72,
+            height: 72,
+            decoration: const BoxDecoration(
+                color: _greenPale, shape: BoxShape.circle),
+            child:
+                const Icon(Icons.check_rounded, size: 40, color: _green),
+          ).animate().scale(
+              begin: const Offset(0.8, 0.8), duration: 320.ms, curve: _ease),
+          const SizedBox(height: 14),
+          Text('Sent', style: _title(22, weight: FontWeight.w900)),
+          const SizedBox(height: 6),
+          Text(
+              _way == 'someone'
+                  ? 'When they pay at the shop, it comes off your loan.'
+                  : 'The shop will check it and take it off your loan. You get an SMS.',
+              textAlign: TextAlign.center,
+              style: _txt(13.5, color: _mid, height: 1.45)),
+          const SizedBox(height: 20),
+          _Pressable(
+            scale: 0.97,
+            onTap: () => Navigator.of(context).pop(true),
+            child: Container(
+              height: 50,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  color: _tile, borderRadius: BorderRadius.circular(16)),
+              child: Text('Done',
+                  style: _txt(15, weight: FontWeight.w800, color: _ink)),
+            ),
+          ),
+        ],
       );
 }
 
@@ -1370,7 +2115,9 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
       (!_needsLocation || _location.text.trim().isNotEmpty) &&
       !_overLimit &&
       _collectorOk &&
-      (!_onCredit || _creditProblem == null);
+      (!_onCredit || _creditProblem == null) &&
+      // Over the limit or late: no loan order until some is paid.
+      !(_onCredit && _payFirst > 0);
 
   int _n(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
@@ -1889,20 +2636,12 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                       title: 'Take on loan',
                       line: _creditProblem ??
                           (_payFirst > 0
-                              ? 'Pay ${_ugx(_payFirst)} off your loan at the shop first, then take the goods. You can order now.'
+                              ? 'Your loan is full. Pay ${_ugx(_payFirst)} first.'
                               : '${_ugx(_n(_credit!['available']))} left. Pay within ${_n(_credit!['termsDays'])} days.'),
                       bad: _creditProblem != null,
                     ),
                     if (_onCredit && _payFirst > 0 && _creditProblem == null)
-                      _notice(
-                        icon: Icons.info_outline_rounded,
-                        tone: _amber,
-                        bg: _amberPale,
-                        text: 'You owe ${_ugx(_n(_credit!['owed']))} of your ${_ugx(_n(_credit!['limit']))} limit'
-                            '${_n(_credit!['overdue']) > 0 ? ', and ${_ugx(_n(_credit!['overdue']))} is late' : ''}. '
-                            'To collect or have this delivered, first pay ${_ugx(_payFirst)} at the shop. '
-                            'The cashier then puts the order on your loan.',
-                      ),
+                      _payFirstBox(),
                   ]),
 
                 _totals(),
@@ -2306,7 +3045,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 _totalRow('This order', '+${_ugx(subtotal)}'),
                 if (_payFirst > 0) ...[
                   const SizedBox(height: 7),
-                  _totalRow('Pay first at the shop', '-${_ugx(_payFirst)}', good: true),
+                  _totalRow('Pay first', '-${_ugx(_payFirst)}', good: true),
                 ],
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 9),
@@ -2343,6 +3082,79 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                   color: good ? _green : (muted ? _mid : _ink))),
         ],
       );
+
+  /// The loan is full or late: no checkout on loan. Says how much to
+  /// pay, and the button to pay it is right here.
+  Widget _payFirstBox() {
+    final waiting = _LoanStore().waiting > 0;
+    return Container(
+      margin: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: waiting ? _amberPale : _emberPale,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(waiting ? Icons.hourglass_top_rounded : Icons.block_rounded,
+                  size: 20, color: waiting ? _amber : _ember),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(waiting ? 'Your payment is being checked' : 'Make some payment first',
+                    style: _txt(14.5, weight: FontWeight.w800, color: waiting ? _amber : _ember)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+              waiting
+                  ? 'When the shop confirms it, you can order on loan. Or pay at the cashier now.'
+                  : 'You owe ${_ugx(_n(_credit!['owed']))}. Your limit is ${_ugx(_n(_credit!['limit']))}'
+                      '${_n(_credit!['overdue']) > 0 ? ' and ${_ugx(_n(_credit!['overdue']))} is late' : ''}. '
+                      'Pay ${_ugx(_payFirst)} to order this on loan.',
+              style: _txt(13, color: _inkSoft, height: 1.45)),
+          const SizedBox(height: 12),
+          _Pressable(
+            scale: 0.97,
+            onTap: () async {
+              await _openPayLoan(context, suggest: _payFirst);
+              await _reloadCredit();
+            },
+            child: Container(
+              height: 46,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _onLime,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.payments_rounded, size: 18, color: _lime),
+                  const SizedBox(width: 8),
+                  Text('Make a payment',
+                      style: _txt(14.5, weight: FontWeight.w800, color: _white)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _reloadCredit() async {
+    try {
+      final r = await _apiGet('/api/me/credit');
+      _credit = (r['account'] as Map?)?.cast<String, dynamic>();
+    } on _ApiError {
+      return;
+    }
+    if (mounted) setState(() {});
+  }
 
   Widget _notice({
     required IconData icon,
@@ -2442,6 +3254,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   String _whatIsMissing() {
     if (_overLimit) return 'Over your spending limit';
     if (_onCredit && _creditProblem != null) return 'Loan cannot be used';
+    if (_onCredit && _payFirst > 0) return 'Make a payment first';
     if (_Details().phone.trim().length < 9) return 'Add your phone number';
     if (_name.text.trim().length < 2) return 'Add your name';
     if (_needsLocation && _location.text.trim().isEmpty) {

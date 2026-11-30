@@ -122,6 +122,8 @@ export default function Credit() {
         <Card><p className="p-4 text-[12.5px] text-ink-2">Find the customer under <b>Customers</b> to take a payment on their credit.</p></Card>
       )}
 
+      <PayChecks onDone={(msg) => { setNote(msg); load(); }} />
+
       {s && (
         <>
           <div className="mb-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
@@ -547,6 +549,92 @@ function TakePayment({ a, onClose, onDone }) {
         )}
       </div>
     </Modal>
+  );
+}
+
+/**
+ * Payments to check: a customer said in the app that they sent money for
+ * their loan (Mobile Money, bank, or someone bringing cash). Look for the
+ * money, then Received (off the loan, with a receipt) or Not found (the
+ * customer gets an SMS saying why).
+ */
+function PayChecks({ onDone }) {
+  const [rows, setRows] = useState([]);
+  const [busy, setBusy] = useState(0);
+  const [refusing, setRefusing] = useState(null);
+  const [why, setWhy] = useState('');
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    try { setRows(list((await api('/api/credit/notices')).notices)); } catch { setRows([]); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  async function received(n) {
+    if (!window.confirm(n.how === 'someone'
+      ? `Did ${n.payer} give you ${money(n.amount)} in cash?`
+      : `Did ${money(n.amount)} come in? Transaction ID ${n.ref}.`)) return;
+    setBusy(n.id);
+    setError('');
+    try {
+      const r = await api(`/api/credit/notices/${n.id}/confirm`, { method: 'POST', body: {} });
+      onDone(`${n.customer}: ${money(n.amount)} taken off the loan. Receipt ${r.receiptNo}.`);
+      load();
+    } catch (e) { setError(e.message); }
+    setBusy(0);
+  }
+
+  async function refuse() {
+    const n = refusing;
+    setBusy(n.id);
+    setError('');
+    try {
+      await api(`/api/credit/notices/${n.id}/reject`, { method: 'POST', body: { note: why.trim() } });
+      setRefusing(null);
+      setWhy('');
+      onDone(`${n.customer} was told the payment was not found.`);
+      load();
+    } catch (e) { setError(e.message); }
+    setBusy(0);
+  }
+
+  if (!rows.length) return null;
+  return (
+    <Card className="mb-3">
+      <CardHead><CardTitle>Payments to check · {rows.length}</CardTitle></CardHead>
+      <Alert>{error}</Alert>
+      <ul className="divide-y divide-line">
+        {rows.map((n) => (
+          <li key={n.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-semibold text-ink">{n.customer} <span className="font-normal text-ink-muted">· {n.phone}</span></p>
+              <p className="truncate text-[12px] text-ink-2">
+                {n.how === 'someone' ? `Sending ${n.payer}${n.payerPhone ? ` · ${n.payerPhone}` : ''}` : `${n.howLabel} · ${n.ref}`}
+                <span className="text-ink-muted"> · {n.createdAt?.slice(0, 16)}</span>
+              </p>
+            </div>
+            <b className="text-[14px] tabular-nums text-ink">{money(n.amount)}</b>
+            <div className="flex gap-1.5">
+              <Button size="sm" variant="outline" disabled={busy === n.id} onClick={() => { setRefusing(n); setWhy(''); }}>Not found</Button>
+              <Button size="sm" variant="good" disabled={busy === n.id} onClick={() => received(n)}>{busy === n.id ? '…' : 'Received'}</Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {refusing && (
+        <Modal title="Payment not found" onClose={() => setRefusing(null)} footer={<><Button variant="outline" onClick={() => setRefusing(null)}>Back</Button><Button variant="danger" disabled={why.trim().length < 3 || busy} onClick={refuse}>Tell the customer</Button></>}>
+          <div className="space-y-3">
+            <p className="text-[12.5px] text-ink-2">{refusing.customer} · {money(refusing.amount)}. The customer reads this by SMS.</p>
+            <div className="flex flex-wrap gap-1.5">
+              {['Money not found', 'Wrong amount', 'Nobody came'].map((t) => (
+                <Button key={t} size="sm" variant={why === t ? 'primary' : 'outline'} onClick={() => setWhy(t)}>{t}</Button>
+              ))}
+            </div>
+            <Field label="Why"><Input value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
+          </div>
+        </Modal>
+      )}
+    </Card>
   );
 }
 

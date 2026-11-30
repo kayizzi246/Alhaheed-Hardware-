@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 class AH_Install {
 
 	/** Bumped when the tables change, so an upgrade re-runs dbDelta. */
-	const DB_VERSION = '1.12.0';
+	const DB_VERSION = '1.13.0';
 
 	public static function activate() {
 		self::tables();
@@ -508,6 +508,29 @@ class AH_Install {
 			PRIMARY KEY (id),
 			KEY status (status),
 			KEY ref (kind, ref_id)
+		) {$charset};";
+
+		// "I have paid": a customer tells the shop about money sent for
+		// their loan. Nothing comes off until a cashier confirms it.
+		$sql[] = "CREATE TABLE {$p}ah_pay_notices (
+			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			customer_id  BIGINT UNSIGNED NOT NULL,
+			amount       BIGINT          NOT NULL DEFAULT 0,
+			how          VARCHAR(12)     NOT NULL,
+			ref          VARCHAR(64)     NULL,
+			payer_name   VARCHAR(191)    NULL,
+			payer_phone  VARCHAR(32)     NULL,
+			note         TEXT            NULL,
+			status       VARCHAR(12)     NOT NULL DEFAULT 'pending',
+			created_at   DATETIME        NOT NULL,
+			decided_by   BIGINT UNSIGNED NULL,
+			decided_name VARCHAR(191)    NULL,
+			decided_at   DATETIME        NULL,
+			reason       TEXT            NULL,
+			receipt_no   VARCHAR(40)     NULL,
+			PRIMARY KEY (id),
+			KEY status (status),
+			KEY customer (customer_id)
 		) {$charset};";
 
 		// One-time codes for phone login, for customers who order on the

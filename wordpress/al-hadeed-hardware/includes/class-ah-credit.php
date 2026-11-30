@@ -444,7 +444,20 @@ class AH_Credit {
 		if ( ! $acc && 0 === self::balance( $user->ID ) ) {
 			return array( 'account' => null );
 		}
+		$owed = self::balance( $user->ID );
+		$late = 0;
+		foreach ( self::open_bills( $user->ID ) as $b ) {
+			if ( $b['due'] < current_time( 'Y-m-d' ) ) {
+				$late += $b['left'];
+			}
+		}
+		$limit = $acc ? (int) $acc['credit_limit'] : 0;
 		return array(
+			// What must be paid before anything more can go on the loan:
+			// what is late, and anything above the limit.
+			'payFirst'  => max( 0, $late, $owed - $limit ),
+			'payTo'     => class_exists( 'AH_PayNotices' ) ? AH_PayNotices::pay_to() : null,
+			'notices'   => class_exists( 'AH_PayNotices' ) ? AH_PayNotices::mine( $user->ID ) : array(),
 			'account'   => self::summary( $user->ID, $acc ),
 			'bills'     => self::open_bills( $user->ID ),
 			'statement' => self::statement( $user->ID, 100 ),

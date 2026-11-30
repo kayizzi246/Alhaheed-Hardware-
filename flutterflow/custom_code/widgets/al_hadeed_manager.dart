@@ -949,7 +949,8 @@ class _Header extends StatelessWidget {
             Padding(
               padding: EdgeInsets.fromLTRB(
                   16, MediaQuery.paddingOf(context).top + 10, 14, 14),
-              child: Row(
+              child: Column(children: [
+              Row(
                 children: [
                   Container(
                     width: 40,
@@ -981,9 +982,753 @@ class _Header extends StatelessWidget {
                   if (trailing != null) trailing!,
                 ],
               ),
+              // A customer sees their loan here, with the way to pay it.
+              const _LoanStrip(),
+              ]),
             ),
           ],
         ),
+      );
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  THE CUSTOMER'S LOAN: IN THE HEADER, AND PAYING IT
+// ═══════════════════════════════════════════════════════════════
+
+/// The signed-in customer's loan, fetched once a minute at most and
+/// shared by every screen, so the header never waits on it twice.
+class _LoanStore extends ChangeNotifier {
+  factory _LoanStore() => _instance;
+  _LoanStore._();
+  static final _LoanStore _instance = _LoanStore._();
+
+  Map<String, dynamic>? data;
+  DateTime? _at;
+  String? _for;
+  bool _busy = false;
+
+  Map<String, dynamic>? get account =>
+      (data?['account'] as Map?)?.cast<String, dynamic>();
+  Map<String, dynamic> get payTo =>
+      (data?['payTo'] as Map?)?.cast<String, dynamic>() ?? const {};
+  List<Map<String, dynamic>> get notices => [
+        for (final n in (data?['notices'] as List? ?? const []))
+          (n as Map).cast<String, dynamic>(),
+      ];
+  int get payFirst => (data?['payFirst'] as num?)?.toInt() ?? 0;
+  int get waiting => notices.where((n) => n['status'] == 'pending').length;
+
+  Future<void> load({bool force = false}) async {
+    final s = _Session();
+    if (!s.signedIn || s.isStaff) {
+      if (data != null) {
+        data = null;
+        notifyListeners();
+      }
+      return;
+    }
+    if (_busy) return;
+    if (!force &&
+        _for == s.token &&
+        _at != null &&
+        DateTime.now().difference(_at!).inSeconds < 60) return;
+    _busy = true;
+    try {
+      data = await _apiGet('/api/me/credit');
+      _at = DateTime.now();
+      _for = s.token;
+      notifyListeners();
+    } catch (_) {
+      // The header simply shows nothing: the screen still works.
+    } finally {
+      _busy = false;
+    }
+  }
+}
+
+/// Opens the "Make a payment" sheet. True when something was sent.
+Future<bool> _openPayLoan(BuildContext context, {int? suggest}) async {
+  final sent = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _PayLoanSheet(suggest: suggest),
+  );
+  await _LoanStore().load(force: true);
+  return sent == true;
+}
+
+/// The loan, in the header: what is owed against the limit the manager
+/// set, a bar that fills as it nears the limit, and the way to pay.
+class _LoanStrip extends StatefulWidget {
+  const _LoanStrip();
+
+  @override
+  State<_LoanStrip> createState() => _LoanStripState();
+}
+
+class _LoanStripState extends State<_LoanStrip> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _LoanStore().load());
+  }
+
+  int _n(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([_LoanStore(), _Session()]),
+        builder: (context, _) {
+          final store = _LoanStore();
+          final a = store.account;
+          if (!_Session().signedIn || _Session().isStaff || a == null) {
+            return const SizedBox.shrink();
+          }
+          final owed = _n(a['owed']);
+          final limit = _n(a['limit']);
+          if (limit <= 0 && owed <= 0) return const SizedBox.shrink();
+          final share = limit > 0 ? (owed / limit).clamp(0.0, 1.0) : 1.0;
+          final full = store.payFirst > 0;
+          final fill = full
+              ? _ember
+              : share >= 0.8
+                  ? _amber
+                  : _onLime;
+          final line = store.waiting > 0
+              ? 'Payment being checked'
+              : full
+                  ? 'Pay ${_ugx(store.payFirst)} to order again'
+                  : owed <= 0
+                      ? 'You owe nothing'
+                      : '${_ugx(_n(a['available']))} left';
+          return Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+              decoration: BoxDecoration(
+                color: _white.withOpacity(0.32),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: _white.withOpacity(0.45)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('MY LOAN',
+                            style: _txt(10.5,
+                                weight: FontWeight.w800,
+                                color: _onLime.withOpacity(0.62))),
+                        const SizedBox(height: 2),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(_ugx(owed < 0 ? 0 : owed),
+                              style: _title(19,
+                                  weight: FontWeight.w900, color: _onLime)),
+                        ),
+                        Text('of ${_ugx(limit)} limit',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _txt(11.5,
+                                weight: FontWeight.w600,
+                                color: _onLime.withOpacity(0.7))),
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: Stack(
+                            children: [
+                              Container(
+                                  height: 6,
+                                  color: _onLime.withOpacity(0.12)),
+                              FractionallySizedBox(
+                                widthFactor: share.toDouble(),
+                                child: Container(
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: fill,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                              ).animate().scaleX(
+                                  begin: 0,
+                                  alignment: Alignment.centerLeft,
+                                  duration: 700.ms,
+                                  curve: _ease),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Icon(
+                                store.waiting > 0
+                                    ? Icons.hourglass_top_rounded
+                                    : full
+                                        ? Icons.error_rounded
+                                        : Icons.check_circle_rounded,
+                                size: 13,
+                                color: full && store.waiting == 0
+                                    ? _ember
+                                    : _onLime.withOpacity(0.75)),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(line,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _txt(11.5,
+                                      weight: FontWeight.w700,
+                                      color: full && store.waiting == 0
+                                          ? _ember
+                                          : _onLime.withOpacity(0.85))),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  _Pressable(
+                    scale: 0.94,
+                    onTap: () => _openPayLoan(context),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF1F3A12), _onLime],
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: const [
+                          BoxShadow(
+                              color: Color(0x40102108),
+                              blurRadius: 14,
+                              offset: Offset(0, 6)),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 30,
+                            height: 30,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: _lime,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.payments_rounded,
+                                size: 17, color: _onLime),
+                          ),
+                          const SizedBox(height: 6),
+                          Text('Make a\npayment',
+                              textAlign: TextAlign.center,
+                              style: _txt(12,
+                                  weight: FontWeight.w800,
+                                  color: _white,
+                                  height: 1.15)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+}
+
+/// "Make a payment": Mobile Money, the bank, or someone bringing cash.
+/// The customer tells the shop what they sent; a cashier checks the
+/// money came and only then takes it off the loan.
+class _PayLoanSheet extends StatefulWidget {
+  const _PayLoanSheet({this.suggest});
+
+  /// How much to put in the amount box: what this order needs.
+  final int? suggest;
+
+  @override
+  State<_PayLoanSheet> createState() => _PayLoanSheetState();
+}
+
+class _PayLoanSheetState extends State<_PayLoanSheet> {
+  String? _way; // mobile | bank | someone
+  String _network = 'mtn';
+  final _amount = TextEditingController();
+  final _ref = TextEditingController();
+  final _payer = TextEditingController();
+  final _payerPhone = TextEditingController();
+  bool _sending = false;
+  bool _sent = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final first = widget.suggest ?? _LoanStore().payFirst;
+    if (first > 0) _amount.text = '$first';
+    final mobile = (_LoanStore().payTo['mobile'] as List?) ?? const [];
+    if (mobile.isNotEmpty) {
+      _network = ((mobile.first as Map)['key'] ?? 'mtn').toString();
+    }
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _ref.dispose();
+    _payer.dispose();
+    _payerPhone.dispose();
+    super.dispose();
+  }
+
+  int get _money => int.tryParse(_amount.text.replaceAll(RegExp('[^0-9]'), '')) ?? 0;
+
+  bool get _ready {
+    if (_money < 1000 || _sending) return false;
+    if (_way == 'someone') return _payer.text.trim().length >= 2;
+    return _ref.text.trim().length >= 4;
+  }
+
+  Future<void> _send() async {
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await _apiPost('/api/me/credit/notice', {
+        'amount': _money,
+        'how': _way == 'mobile' ? _network : _way,
+        if (_way != 'someone') 'ref': _ref.text.trim(),
+        if (_way == 'someone') 'payer': _payer.text.trim(),
+        if (_way == 'someone') 'payerPhone': _payerPhone.text.trim(),
+      });
+      HapticFeedback.mediumImpact();
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _sent = true;
+      });
+      _LoanStore().load(force: true);
+    } on _ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _error = e.message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _Sheet(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+          child: AnimatedSwitcher(
+            duration: 220.ms,
+            switchInCurve: _ease,
+            child: _sent
+                ? _done()
+                : _way == null
+                    ? _choose()
+                    : _form(),
+          ),
+        ),
+      );
+
+  Widget _head(String title, String line, {VoidCallback? back}) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (back != null) ...[
+            _Pressable(
+              scale: 0.9,
+              onTap: back,
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                    color: _tile, borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.arrow_back_rounded,
+                    size: 18, color: _ink),
+              ),
+            ),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: _title(20, weight: FontWeight.w900)),
+                const SizedBox(height: 3),
+                Text(line, style: _txt(13, color: _mid, height: 1.4)),
+              ],
+            ),
+          ),
+        ],
+      );
+
+  Widget _choose() {
+    final s = _LoanStore();
+    final a = s.account ?? const {};
+    final owed = (a['owed'] as num?)?.toInt() ?? 0;
+    return Column(
+      key: const ValueKey('choose'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _head(
+            'Make a payment',
+            s.payFirst > 0
+                ? 'You owe ${_ugx(owed)}. Pay ${_ugx(s.payFirst)} or more to order on loan again.'
+                : 'You owe ${_ugx(owed < 0 ? 0 : owed)}. How will you pay?'),
+        const SizedBox(height: 16),
+        _wayTile(0, 'mobile', Icons.phone_iphone_rounded, 'Mobile Money',
+            'MTN or Airtel', const Color(0xFFFFC400), const Color(0xFFFFF7D6)),
+        _wayTile(1, 'bank', Icons.account_balance_rounded, 'Bank',
+            'Pay into the shop\'s account', _blue, _bluePale),
+        _wayTile(2, 'someone', Icons.directions_walk_rounded,
+            'Send someone', 'They bring cash to the shop', _green, _greenPale),
+        for (final n in s.notices.take(3)) _noticeRow(n),
+      ],
+    );
+  }
+
+  Widget _wayTile(int i, String key, IconData icon, String title, String line,
+          Color tone, Color bg) =>
+      _rise(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _Pressable(
+              scale: 0.97,
+              onTap: () => setState(() {
+                _way = key;
+                _error = null;
+              }),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: _white,
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: _cardShadow,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                          color: bg, borderRadius: BorderRadius.circular(14)),
+                      child: Icon(icon,
+                          size: 23,
+                          color: key == 'mobile' ? const Color(0xFF7A5B00) : tone),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title,
+                              style: _txt(15.5,
+                                  weight: FontWeight.w800, color: _ink)),
+                          const SizedBox(height: 2),
+                          Text(line, style: _txt(12.5, color: _mid)),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded,
+                        size: 22, color: _light),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          i);
+
+  Widget _noticeRow(Map<String, dynamic> n) {
+    final st = n['status'];
+    final tone = st == 'confirmed'
+        ? _green
+        : st == 'rejected'
+            ? _ember
+            : _amber;
+    final label = st == 'confirmed'
+        ? 'Received'
+        : st == 'rejected'
+            ? 'Not found'
+            : 'Being checked';
+    final amount = (n['amount'] as num?)?.toInt() ?? 0;
+    final why = (n['reason'] ?? '').toString();
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+          color: _tile, borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        children: [
+          Icon(
+              st == 'confirmed'
+                  ? Icons.check_circle_rounded
+                  : st == 'rejected'
+                      ? Icons.cancel_rounded
+                      : Icons.hourglass_top_rounded,
+              size: 18,
+              color: tone),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${_ugx(amount)} · ${n['howLabel'] ?? ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _txt(13, weight: FontWeight.w700, color: _ink)),
+                if (st == 'rejected' && why.isNotEmpty)
+                  Text(why, style: _txt(12, color: _ember)),
+              ],
+            ),
+          ),
+          Text(label, style: _txt(12, weight: FontWeight.w800, color: tone)),
+        ],
+      ),
+    );
+  }
+
+  Widget _copyLine(String label, String value) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(
+          children: [
+            SizedBox(
+                width: 78,
+                child: Text(label, style: _txt(12, color: _mid))),
+            Expanded(
+              child: Text(value,
+                  style: _txt(14.5, weight: FontWeight.w800, color: _ink)),
+            ),
+            _Pressable(
+              scale: 0.9,
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: value));
+                _toast(context, 'Copied');
+              },
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                    color: _white, borderRadius: BorderRadius.circular(10)),
+                child: Text('Copy',
+                    style:
+                        _txt(12, weight: FontWeight.w800, color: _brand)),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _whereTo() {
+    final to = _LoanStore().payTo;
+    final rows = <Widget>[];
+    if (_way == 'mobile') {
+      final ways = [
+        for (final w in (to['mobile'] as List? ?? const []))
+          (w as Map).cast<String, dynamic>(),
+      ];
+      final pick = ways.where((w) => w['key'] == _network).toList();
+      if (ways.length > 1 || ways.isEmpty) {
+        rows.add(Row(
+          children: [
+            for (final k in const ['mtn', 'airtel'])
+              if (ways.isEmpty || ways.any((w) => w['key'] == k))
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: _Pressable(
+                    scale: 0.94,
+                    onTap: () => setState(() => _network = k),
+                    child: _Chip(k == 'mtn' ? 'MTN' : 'Airtel',
+                        bg: _network == k ? _onLime : _white,
+                        fg: _network == k ? _white : _ink),
+                  ),
+                ),
+          ],
+        ));
+      }
+      if (pick.isNotEmpty) {
+        rows
+          ..add(_copyLine('Send to', '${pick.first['number']}'))
+          ..add(_copyLine('Name', '${pick.first['name']}'));
+      }
+    } else if (_way == 'bank' && to['bank'] is Map) {
+      final b = (to['bank'] as Map).cast<String, dynamic>();
+      rows
+        ..add(_copyLine('Bank', '${b['bank']}'))
+        ..add(_copyLine('Account', '${b['account']}'))
+        ..add(_copyLine('Name', '${b['name']}'));
+      if ('${b['branch'] ?? ''}'.isNotEmpty) {
+        rows.add(_copyLine('Branch', '${b['branch']}'));
+      }
+    }
+    final missing = _way != 'someone' &&
+        !rows.any((w) => w is Padding);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      decoration: BoxDecoration(
+          color: _brandPale, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+              _way == 'someone'
+                  ? '1. Give them the money'
+                  : '1. Send the money here',
+              style: _txt(13, weight: FontWeight.w800, color: _brandDark)),
+          if (_way == 'someone')
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                  'They pay at the cashier and get a receipt for you.',
+                  style: _txt(12.5, color: _inkSoft, height: 1.4)),
+            ),
+          if (missing)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('Call the shop for the number.',
+                  style: _txt(12.5, color: _inkSoft)),
+            ),
+          ...rows,
+        ],
+      ),
+    );
+  }
+
+  Widget _form() {
+    final someone = _way == 'someone';
+    return Column(
+      key: ValueKey('form$_way'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _head(
+            _way == 'mobile'
+                ? 'Mobile Money'
+                : _way == 'bank'
+                    ? 'Bank'
+                    : 'Send someone',
+            someone
+                ? 'Tell us who is coming with the money.'
+                : 'Send it, then tell us the transaction ID.',
+            back: () => setState(() {
+                  _way = null;
+                  _error = null;
+                })),
+        const SizedBox(height: 14),
+        _whereTo(),
+        const SizedBox(height: 14),
+        Text(someone ? '2. Who is coming' : '2. Tell us you paid',
+            style: _txt(13, weight: FontWeight.w800, color: _ink)),
+        const SizedBox(height: 8),
+        _Field(
+          controller: _amount,
+          hint: 'Amount, UGX',
+          keyboardType: TextInputType.number,
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 8),
+        if (someone) ...[
+          _Field(
+            controller: _payer,
+            hint: 'Their name',
+            capitalisation: TextCapitalization.words,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          _Field(
+            controller: _payerPhone,
+            hint: 'Their phone (if you have it)',
+            keyboardType: TextInputType.phone,
+            onChanged: (_) => setState(() {}),
+          ),
+        ] else
+          _Field(
+            controller: _ref,
+            hint: 'Transaction ID from the message',
+            capitalisation: TextCapitalization.characters,
+            onChanged: (_) => setState(() {}),
+          ),
+        if (_error != null) ...[
+          const SizedBox(height: 10),
+          Text(_error!, style: _txt(13, color: _ember, weight: FontWeight.w600)),
+        ],
+        const SizedBox(height: 16),
+        _Pressable(
+          scale: 0.97,
+          onTap: _ready ? _send : null,
+          child: AnimatedOpacity(
+            duration: 160.ms,
+            opacity: _ready ? 1 : 0.45,
+            child: Container(
+              height: 54,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: _heroGradient,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: _cardShadow,
+              ),
+              child: _sending
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2.4, color: _onLime))
+                  : Text(someone ? 'Send' : 'I have paid',
+                      style: _txt(16, weight: FontWeight.w900, color: _onLime)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text('The shop checks it, then takes it off your loan. You get an SMS.',
+            textAlign: TextAlign.center,
+            style: _txt(11.5, color: _light, height: 1.4)),
+      ],
+    );
+  }
+
+  Widget _done() => Column(
+        key: const ValueKey('done'),
+        children: [
+          const SizedBox(height: 10),
+          Container(
+            width: 72,
+            height: 72,
+            decoration: const BoxDecoration(
+                color: _greenPale, shape: BoxShape.circle),
+            child:
+                const Icon(Icons.check_rounded, size: 40, color: _green),
+          ).animate().scale(
+              begin: const Offset(0.8, 0.8), duration: 320.ms, curve: _ease),
+          const SizedBox(height: 14),
+          Text('Sent', style: _title(22, weight: FontWeight.w900)),
+          const SizedBox(height: 6),
+          Text(
+              _way == 'someone'
+                  ? 'When they pay at the shop, it comes off your loan.'
+                  : 'The shop will check it and take it off your loan. You get an SMS.',
+              textAlign: TextAlign.center,
+              style: _txt(13.5, color: _mid, height: 1.45)),
+          const SizedBox(height: 20),
+          _Pressable(
+            scale: 0.97,
+            onTap: () => Navigator.of(context).pop(true),
+            child: Container(
+              height: 50,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  color: _tile, borderRadius: BorderRadius.circular(16)),
+              child: Text('Done',
+                  style: _txt(15, weight: FontWeight.w800, color: _ink)),
+            ),
+          ),
+        ],
       );
 }
 
@@ -1407,6 +2152,7 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
           ),
 
           const SizedBox(height: 14),
+          const _PayChecks(),
           const _ApprovalsCard(),
           const _BooksCard(),
           const SizedBox(height: 8),
@@ -2498,10 +3244,13 @@ class _LoansListState extends State<_LoansList> {
     super.dispose();
   }
 
+  int _tick = 0;
+
   Future<void> _load() async {
     try {
       final r = await _apiGet('/api/credit');
       if (mounted) setState(() {
+        _tick++;
         _d = r;
         _error = null;
       });
@@ -2546,6 +3295,7 @@ class _LoansListState extends State<_LoansList> {
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
         children: [
           ...widget.top,
+          _PayChecks(key: ValueKey(_tick), onDone: _load),
           if (s != null && widget.summary) ...[
             Row(children: [
               Expanded(
@@ -2694,6 +3444,316 @@ class _LoansListState extends State<_LoansList> {
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// "Payments to check": a customer says they sent money for their loan
+/// (Mobile Money, bank, or someone bringing cash). The cashier looks for
+/// it, then taps Received (it comes off the loan, with a receipt) or
+/// Not found (the customer gets an SMS saying why).
+class _PayChecks extends StatefulWidget {
+  const _PayChecks({super.key, this.onDone});
+
+  /// Called after one is dealt with, so the list around it can refresh.
+  final VoidCallback? onDone;
+
+  @override
+  State<_PayChecks> createState() => _PayChecksState();
+}
+
+class _PayChecksState extends State<_PayChecks> {
+  List<Map<String, dynamic>> _list = const [];
+  int? _busy;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await _apiGet('/api/credit/notices');
+      if (!mounted) return;
+      setState(() => _list = [
+            for (final n in (r['notices'] as List? ?? const []))
+              (n as Map).cast<String, dynamic>(),
+          ]);
+    } on _ApiError {
+      // Not this desk's to see, or offline: show nothing.
+    }
+  }
+
+  Future<void> _received(Map<String, dynamic> n) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: _white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Did the money come?', style: _title(18, weight: FontWeight.w800)),
+        content: Text(
+            n['how'] == 'someone'
+                ? '${n['payer']} gave you ${_ugx(_bn(n['amount']))} in cash?'
+                : 'Check your ${n['how'] == 'bank' ? 'bank' : 'phone'}: ${_ugx(_bn(n['amount']))}, ID ${n['ref']}.',
+            style: _txt(14, color: _inkSoft, height: 1.45)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text('Not yet', style: _txt(14, weight: FontWeight.w700, color: _mid))),
+          TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text('Yes, it came', style: _txt(14, weight: FontWeight.w800, color: _green))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _busy = _bn(n['id']));
+    try {
+      final r = await _apiPost('/api/credit/notices/${n['id']}/confirm', {});
+      HapticFeedback.mediumImpact();
+      if (mounted) _toast(context, 'Taken off the loan. Receipt ${r['receiptNo']}.');
+    } on _ApiError catch (e) {
+      if (mounted) _toast(context, e.message, bad: true);
+    }
+    if (!mounted) return;
+    setState(() => _busy = null);
+    await _load();
+    widget.onDone?.call();
+  }
+
+  Future<void> _notFound(Map<String, dynamic> n) async {
+    final why = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          backgroundColor: _white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Not found', style: _title(18, weight: FontWeight.w800)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('The customer reads this.', style: _txt(13, color: _mid)),
+              const SizedBox(height: 10),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final t in const ['Money not found', 'Wrong amount', 'Nobody came'])
+                  _Pressable(
+                    scale: 0.95,
+                    onTap: () => set(() => why.text = t),
+                    child: _Chip(t, bg: why.text == t ? _onLime : _tile, fg: why.text == t ? _white : _ink),
+                  ),
+              ]),
+              const SizedBox(height: 10),
+              _Field(controller: why, hint: 'Or type why', onChanged: (_) => set(() {})),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(c),
+                child: Text('Back', style: _txt(14, weight: FontWeight.w700, color: _mid))),
+            TextButton(
+                onPressed: why.text.trim().length < 3 ? null : () => Navigator.pop(c, why.text.trim()),
+                child: Text('Send', style: _txt(14, weight: FontWeight.w800, color: _ember))),
+          ],
+        ),
+      ),
+    );
+    why.dispose();
+    if (reason == null) return;
+    setState(() => _busy = _bn(n['id']));
+    try {
+      await _apiPost('/api/credit/notices/${n['id']}/reject', {'note': reason});
+      if (mounted) _toast(context, 'The customer was told.');
+    } on _ApiError catch (e) {
+      if (mounted) _toast(context, e.message, bad: true);
+    }
+    if (!mounted) return;
+    setState(() => _busy = null);
+    await _load();
+    widget.onDone?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_list.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _bHead('PAYMENTS TO CHECK', trailing: '${_list.length} waiting'),
+        for (final (i, n) in _list.indexed) _rise(_card(n), i),
+      ]),
+    );
+  }
+
+  Widget _card(Map<String, dynamic> n) {
+    final someone = n['how'] == 'someone';
+    final busy = _busy == _bn(n['id']);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: _cardShadow,
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: someone ? _greenPale : n['how'] == 'bank' ? _bluePale : const Color(0xFFFFF7D6),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+                someone
+                    ? Icons.directions_walk_rounded
+                    : n['how'] == 'bank'
+                        ? Icons.account_balance_rounded
+                        : Icons.phone_iphone_rounded,
+                size: 20,
+                color: someone ? _green : n['how'] == 'bank' ? _blue : const Color(0xFF7A5B00)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${n['customer']}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
+              Text(
+                  someone
+                      ? 'Sending ${n['payer']}${'${n['payerPhone'] ?? ''}'.isNotEmpty ? ' · ${n['payerPhone']}' : ''}'
+                      : '${n['howLabel']} · ${n['ref']}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _txt(11.5, color: _mid)),
+            ]),
+          ),
+          Text(_ugx(_bn(n['amount'])), style: _txt(14, weight: FontWeight.w800, color: _ink)),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: _Pressable(
+              scale: 0.98,
+              onTap: busy ? null : () => _notFound(n),
+              child: Container(
+                height: 46,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: _emberPale, borderRadius: BorderRadius.circular(23)),
+                child: Text('Not found', style: _txt(14.5, weight: FontWeight.w700, color: _ember)),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: _bButton('Received', busy ? null : () => _received(n), busy: busy)),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// The manager changes how much this customer may owe.
+class _LimitEditor extends StatefulWidget {
+  const _LimitEditor({required this.customerId, required this.limit, required this.onSaved});
+  final int customerId;
+  final int limit;
+  final ValueChanged<Map<String, dynamic>> onSaved;
+
+  @override
+  State<_LimitEditor> createState() => _LimitEditorState();
+}
+
+class _LimitEditorState extends State<_LimitEditor> {
+  bool _open = false;
+  bool _busy = false;
+  String? _error;
+  late final _c = TextEditingController(text: '${widget.limit}');
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  int get _v => _bn(_c.text.replaceAll(RegExp('[^0-9]'), ''));
+
+  Future<void> _save() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _apiPost('/api/manager/credit/${widget.customerId}', {'limit': _v});
+      final r = await _apiGet('/api/credit/${widget.customerId}');
+      HapticFeedback.mediumImpact();
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _open = false;
+      });
+      _toast(context, 'Limit is now ${_ugx(_v)}');
+      widget.onSaved(r);
+    } on _ApiError catch (e) {
+      if (mounted) setState(() {
+        _busy = false;
+        _error = e.message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_open) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: _bButton('Change limit', () => setState(() => _open = true), tint: _onLime),
+      );
+    }
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: _white, borderRadius: BorderRadius.circular(16), boxShadow: _cardShadow),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Text('Loan limit', style: _title(16, weight: FontWeight.w800)),
+          const Spacer(),
+          GestureDetector(
+            onTap: () => setState(() => _open = false),
+            child: Text('Cancel', style: _txt(13, weight: FontWeight.w700, color: _mid)),
+          ),
+        ]),
+        const SizedBox(height: 4),
+        Text('The most this customer may owe.', style: _txt(12, color: _mid)),
+        const SizedBox(height: 10),
+        _Field(
+          controller: _c,
+          hint: 'UGX',
+          keyboardType: TextInputType.number,
+          autofocus: true,
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 8),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final m in const [5, 10, 20, 35, 50])
+            _Pressable(
+              scale: 0.95,
+              onTap: () => setState(() => _c.text = '${m * 1000000}'),
+              child: _Chip('${m}M',
+                  bg: _v == m * 1000000 ? _onLime : _brandPale,
+                  fg: _v == m * 1000000 ? _white : _brandDark),
+            ),
+        ]),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(_error!, style: _txt(12.5, color: _ember)),
+        ],
+        const SizedBox(height: 12),
+        _bButton('Save ${_ugx(_v)}', _v > 0 && _v != widget.limit ? _save : null, busy: _busy),
+      ]),
     );
   }
 }
@@ -2858,6 +3918,13 @@ class _LoanSheetState extends State<_LoanSheet> {
                     }))
               else
                 _payForm(a),
+              // Only the manager sets how much a customer may owe.
+              if (_Session().role == 'manager')
+                _LimitEditor(
+                  customerId: widget.customerId,
+                  limit: _bn(a['limit']),
+                  onSaved: (r) => setState(() => _d = r),
+                ),
               if (bills.isNotEmpty) ...[
                 _bHead('BILLS NOT YET PAID', trailing: 'oldest paid first'),
                 for (final b in bills)

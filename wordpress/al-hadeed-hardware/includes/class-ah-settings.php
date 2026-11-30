@@ -43,6 +43,15 @@ class AH_Settings {
 			// Push notifications to phones, through OneSignal.
 			'onesignal_app_id'  => '',
 			'onesignal_api_key' => '',
+			// Where customers send money for their loan, shown in the app.
+			'pay_mtn_number'    => '',
+			'pay_mtn_name'      => '',
+			'pay_airtel_number' => '',
+			'pay_airtel_name'   => '',
+			'pay_bank_name'     => '',
+			'pay_bank_account'  => '',
+			'pay_bank_holder'   => '',
+			'pay_bank_branch'   => '',
 		);
 	}
 
@@ -280,6 +289,36 @@ class AH_Settings {
 								name="<?php echo esc_attr( self::OPTION ); ?>[sms_url]"
 								value="<?php echo esc_attr( $o['sms_url'] ); ?>"></td>
 						</tr>
+					</table>
+				</div>
+
+				<div class="ah-card">
+					<h2 style="margin-top:0">How customers pay the shop</h2>
+					<p class="description" style="margin-bottom:12px">
+						Shown in the app when a customer taps Make a payment on their loan.
+						Leave a box empty and that way is not offered.
+					</p>
+					<table class="form-table">
+						<?php
+						foreach ( array(
+							'pay_mtn_number'    => array( 'MTN Mobile Money number', '0772 000 000' ),
+							'pay_mtn_name'      => array( 'Name on the MTN number', 'Al Hadeed Hardware' ),
+							'pay_airtel_number' => array( 'Airtel Money number', '0752 000 000' ),
+							'pay_airtel_name'   => array( 'Name on the Airtel number', 'Al Hadeed Hardware' ),
+							'pay_bank_name'     => array( 'Bank', 'Stanbic Bank' ),
+							'pay_bank_holder'   => array( 'Account name', 'Al Hadeed Hardware Ltd' ),
+							'pay_bank_account'  => array( 'Account number', '9030 0000 00000' ),
+							'pay_bank_branch'   => array( 'Branch', 'Kampala Road' ),
+						) as $key => list( $label, $hint ) ) :
+							?>
+							<tr>
+								<th><label for="ah_<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label></th>
+								<td><input id="ah_<?php echo esc_attr( $key ); ?>" class="regular-text" type="text"
+									name="<?php echo esc_attr( self::OPTION ); ?>[<?php echo esc_attr( $key ); ?>]"
+									value="<?php echo esc_attr( $o[ $key ] ); ?>"
+									placeholder="<?php echo esc_attr( $hint ); ?>"></td>
+							</tr>
+						<?php endforeach; ?>
 					</table>
 				</div>
 

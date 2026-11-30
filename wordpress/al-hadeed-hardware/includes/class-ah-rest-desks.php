@@ -614,6 +614,8 @@ class AH_Rest_Desks {
 			'picture_removed'      => 'Picture removed',
 			'orders_deleted'       => 'Orders deleted',
 			'credit_deleted'       => 'Loan account deleted',
+			'loan_payment_told'    => 'Customer says they paid',
+			'loan_payment_refused' => 'Payment not found',
 			'approval_requested'   => 'Asked the owner',
 			'approval_approved'    => 'Owner approved',
 			'approval_rejected'    => 'Owner refused',
