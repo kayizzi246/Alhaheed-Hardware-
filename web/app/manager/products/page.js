@@ -666,7 +666,7 @@ function ProductForm({ product, categories, suppliers, onClose, onDone, onDelete
 
 const Section = ({ title, children }) => (
   <section className="space-y-4">
-    <h3 className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-ink-muted">{title}</h3>
+    <h3 className="text-[15px] font-bold uppercase tracking-[0.06em] text-ink-muted">{title}</h3>
     {children}
   </section>
 );
@@ -897,7 +897,7 @@ function History({ product, onClose, onStock, onEdit, onDelete }) {
       </dl>
 
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-ink-muted">Stock history</h3>
+        <h3 className="text-[15px] font-bold uppercase tracking-[0.06em] text-ink-muted">Stock history</h3>
         <Segmented
           label="Show"
           value={kind}

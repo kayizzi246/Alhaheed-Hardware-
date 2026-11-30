@@ -121,6 +121,14 @@ export function GuideButton() {
   const [open, setOpen] = useState(false);
   const [i, setI] = useState(0);
 
+  // A new page starts its own guide from the first step, closed. The
+  // step number from the last page must never carry over: a page with
+  // fewer steps would have nothing at that number.
+  useEffect(() => {
+    setI(0);
+    setOpen(false);
+  }, [key]);
+
   // First visit to a page: show it once by itself.
   useEffect(() => {
     if (!key) return;
@@ -148,9 +156,10 @@ export function GuideButton() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  if (!guide) return null;
-  const [icon, head, text] = guide.steps[i];
-  const last = i === guide.steps.length - 1;
+  if (!guide || !guide.steps.length) return null;
+  const at = Math.min(Math.max(i, 0), guide.steps.length - 1);
+  const [icon, head, text] = guide.steps[at];
+  const last = at === guide.steps.length - 1;
 
   return (
     <>
@@ -174,25 +183,25 @@ export function GuideButton() {
             className="w-full max-w-[420px] animate-[guideIn_220ms_cubic-bezier(.23,1,.32,1)] rounded-[22px] bg-surface p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[12px] font-bold uppercase tracking-wide text-ink-muted">{guide.title} · {i + 1} of {guide.steps.length}</span>
+              <span className="text-[12px] font-bold uppercase tracking-wide text-ink-muted">{guide.title} · {at + 1} of {guide.steps.length}</span>
               <button type="button" onClick={close} className="text-[13px] font-semibold text-ink-muted hover:text-ink">Skip</button>
             </div>
-            <div key={i} className="animate-[guideIn_200ms_ease-out]">
+            <div key={at} className="animate-[guideIn_200ms_ease-out]">
               <div className="mt-5 grid size-16 place-items-center rounded-2xl bg-brand-soft text-[32px]">{icon}</div>
               <h2 className="mt-4 text-[24px] leading-tight text-ink">{head}</h2>
               <p className="mt-2 text-[16px] leading-relaxed text-ink-2">{text}</p>
             </div>
             <div className="mt-6 flex items-center gap-1.5">
               {guide.steps.map((_, n) => (
-                <span key={n} className={cn('h-2 rounded-full transition-all duration-200', n === i ? 'w-6 bg-brand' : 'w-2 bg-line-firm')} />
+                <span key={n} className={cn('h-2 rounded-full transition-all duration-200', n === at ? 'w-6 bg-brand' : 'w-2 bg-line-firm')} />
               ))}
               <div className="ml-auto flex gap-2">
-                {i > 0 && (
-                  <button type="button" onClick={() => setI(i - 1)} className="h-11 rounded-xl border border-line px-4 text-[15px] font-semibold text-ink hover:border-line-firm">Back</button>
+                {at > 0 && (
+                  <button type="button" onClick={() => setI(at - 1)} className="h-11 rounded-xl border border-line px-4 text-[15px] font-semibold text-ink hover:border-line-firm">Back</button>
                 )}
                 <button
                   type="button"
-                  onClick={() => (last ? close() : setI(i + 1))}
+                  onClick={() => (last ? close() : setI(at + 1))}
                   className="h-11 rounded-xl bg-fill px-5 text-[15px] font-bold text-on-fill transition-transform active:scale-[.97]"
                 >
                   {last ? 'Got it' : 'Next'}

@@ -132,25 +132,31 @@ TextStyle _font(
   String? family,
 }) {
   final s = size * _ui * 0.92; // one size step smaller everywhere
-  return TextStyle(
-    // Plus Jakarta Sans: one modern, premium face on every screen.
-    fontFamily: family ?? _face,
-    fontFamilyFallback: _isApple
-        ? const ['.SF UI Display', '.SF UI Text', 'Helvetica Neue']
-        : null,
+  final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
     color: color,
     height: height,
     letterSpacing: s * _trackingFor(s),
+    // Manrope stops at 800. A hair of the same colour beside each letter
+    // gives headings the 900 look without a blurry faked bold.
+    shadows: family == _display
+        ? [Shadow(color: color, offset: Offset(s * 0.018, 0))]
+        : null,
   );
+  // Each weight is its own font file. Asking google_fonts with the
+  // weight loads the real one; a family name alone only loads regular,
+  // and bold is then faked and looks thin.
+  return family == _display
+      ? GoogleFonts.manrope(textStyle: base)
+      : GoogleFonts.inter(textStyle: base);
 }
 
 /// Loaded once by google_fonts, then cached on the phone.
-final String? _face = GoogleFonts.inter().fontFamily;
+// Text: Inter. Headings: Manrope (see _font).
 
 /// Headings: Manrope at its heaviest (800 is the most it has).
-final String? _display = GoogleFonts.manrope().fontFamily;
+const String _display = 'display';
 
 /// Cards and rows rise into place, one after another.
 Widget _rise(Widget w, [int i = 0]) => w
@@ -1137,7 +1143,7 @@ class _LoanStripState extends State<_LoanStrip> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('YOU OWE THE SHOP',
+                        Text('LOAN NOT PAID',
                             style: _txt(10.5,
                                 weight: FontWeight.w800,
                                 color: _onLime.withOpacity(0.62))),

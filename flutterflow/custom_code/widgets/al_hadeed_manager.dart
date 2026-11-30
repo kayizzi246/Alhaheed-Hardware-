@@ -132,25 +132,31 @@ TextStyle _font(
   String? family,
 }) {
   final s = size * _ui * 0.92; // one size step smaller everywhere
-  return TextStyle(
-    // Plus Jakarta Sans: one modern, premium face on every screen.
-    fontFamily: family ?? _face,
-    fontFamilyFallback: _isApple
-        ? const ['.SF UI Display', '.SF UI Text', 'Helvetica Neue']
-        : null,
+  final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
     color: color,
     height: height,
     letterSpacing: s * _trackingFor(s),
+    // Manrope stops at 800. A hair of the same colour beside each letter
+    // gives headings the 900 look without a blurry faked bold.
+    shadows: family == _display
+        ? [Shadow(color: color, offset: Offset(s * 0.018, 0))]
+        : null,
   );
+  // Each weight is its own font file. Asking google_fonts with the
+  // weight loads the real one; a family name alone only loads regular,
+  // and bold is then faked and looks thin.
+  return family == _display
+      ? GoogleFonts.manrope(textStyle: base)
+      : GoogleFonts.inter(textStyle: base);
 }
 
 /// Loaded once by google_fonts, then cached on the phone.
-final String? _face = GoogleFonts.inter().fontFamily;
+// Text: Inter. Headings: Manrope (see _font).
 
 /// Headings: Manrope at its heaviest (800 is the most it has).
-final String? _display = GoogleFonts.manrope().fontFamily;
+const String _display = 'display';
 
 /// Cards and rows rise into place, one after another.
 Widget _rise(Widget w, [int i = 0]) => w
@@ -1137,7 +1143,7 @@ class _LoanStripState extends State<_LoanStrip> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('YOU OWE THE SHOP',
+                        Text('LOAN NOT PAID',
                             style: _txt(10.5,
                                 weight: FontWeight.w800,
                                 color: _onLime.withOpacity(0.62))),
@@ -2295,6 +2301,9 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
           // because there is nothing here to compare.
           // The day's sales, as the panel shows it: deep blue, the week
           // drawn faintly in its corner.
+          // A warm hello, then the day.
+          _greeting(),
+          const SizedBox(height: 14),
           // The day at a glance: deep green glass, the money split by
           // how it came in.
           Container(
@@ -2444,8 +2453,7 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
           const _ApprovalsCard(),
           const _BooksCard(),
           const SizedBox(height: 8),
-          Text('ORDERS BY STAGE (LIVE)',
-              style: _txt(11.5, weight: FontWeight.w700, color: _light)),
+          _homeHead('Where orders are', 'Live. Tap a desk to see its orders.'),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -2466,16 +2474,14 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
 
           if (refunds.isNotEmpty) ...[
             const SizedBox(height: 22),
-            Text('REFUNDS WAITING ON YOU',
-                style: _txt(11.5, weight: FontWeight.w700, color: _light)),
+            _homeHead('Refunds waiting', 'These need your answer.'),
             const SizedBox(height: 10),
             for (final r in refunds) _refundCard(r),
           ],
 
           if (lowStock.isNotEmpty) ...[
             const SizedBox(height: 22),
-            Text('LOW STOCK',
-                style: _txt(11.5, weight: FontWeight.w700, color: _light)),
+            _homeHead('Running low', 'Buy these soon.'),
             const SizedBox(height: 10),
             Container(
               decoration: BoxDecoration(
@@ -2584,30 +2590,71 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
         ),
       );
 
+  /// A section title on the home screen: big and heavy, with one plain
+  /// line under it.
+  Widget _homeHead(String title, String line) => Padding(
+        padding: const EdgeInsets.only(left: 2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: _title(19)),
+            const SizedBox(height: 2),
+            Text(line, style: _txt(12.5, color: _mid)),
+          ],
+        ),
+      );
+
+  Widget _greeting() {
+    final now = DateTime.now();
+    final hello = now.hour < 12
+        ? 'Good morning'
+        : now.hour < 17
+            ? 'Good afternoon'
+            : 'Good evening';
+    final first = _Session().fullName.trim().split(' ').first;
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    return Padding(
+      padding: const EdgeInsets.only(left: 2, top: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('${days[now.weekday - 1]} ${now.day} ${months[now.month - 1]}'.toUpperCase(),
+              style: _txt(11.5, weight: FontWeight.w700, color: _brand)),
+          const SizedBox(height: 4),
+          Text(first.isEmpty ? hello : '$hello, $first', style: _title(26)),
+        ],
+      ),
+    );
+  }
+
   Widget _stageTile(String label, String key, Map<String, dynamic> byStage,
       {bool tappable = true}) {
     final n = (byStage[key] as num?)?.toInt() ?? 0;
+    final busy = n > 0 && tappable;
     return Expanded(
       child: _Pressable(
         scale: 0.95,
-        onTap: tappable && n > 0 ? () => _openStage(key, label) : null,
+        onTap: busy ? () => _openStage(key, label) : null,
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(vertical: 16),
           decoration: BoxDecoration(
-            color: _white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-                color: n > 0 && tappable
-                    ? _brand.withOpacity(0.22)
-                    : _hairline.withOpacity(0.7)),
+            gradient: busy
+                ? const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFF4FBEA), _white],
+                  )
+                : null,
+            color: busy ? null : _white,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: _cardShadow,
           ),
           child: Column(
             children: [
-              // Blue where a desk has work; quiet where it has none.
+              // Green where a desk has work; quiet where it has none.
               Text('$n',
-                  style: _title(22,
-                      weight: FontWeight.w800,
-                      color: n > 0 && tappable ? _brand : _ink)),
+                  style: _title(24, color: busy ? _brand : _ink)),
               const SizedBox(height: 3),
               Text(label,
                   maxLines: 1,

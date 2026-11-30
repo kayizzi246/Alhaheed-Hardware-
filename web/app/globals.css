@@ -204,6 +204,10 @@
   h1, h2, h3, h4 {
     @apply font-display;
     font-weight: 800 !important;
+    /* Manrope stops at 800. A hairline of the same colour around each
+       letter gives the 900 look without the blur of a faked bold. */
+    -webkit-text-stroke: 0.3px currentColor;
+    paint-order: stroke fill;
     letter-spacing: -0.012em;
   }
 

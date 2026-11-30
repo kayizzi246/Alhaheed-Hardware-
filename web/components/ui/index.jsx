@@ -118,7 +118,7 @@ export const CardHead = ({ className, children, ...props }) => (
 );
 
 export const CardTitle = ({ className, ...props }) => (
-  <h2 className={cn('text-[13.5px] font-bold text-ink', className)} {...props} />
+  <h2 className={cn('text-[15px] text-ink', className)} {...props} />
 );
 
 export const CardNote = ({ className, ...props }) => (
@@ -488,7 +488,7 @@ export const Spinner = ({ className }) => (
 export const PageHead = ({ title, sub, children }) => (
   <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
     <div className="min-w-0">
-      <h1 className="text-[18px] leading-tight tracking-[-0.02em] text-ink">{title}</h1>
+      <h1 className="text-[24px] leading-tight tracking-[-0.02em] text-ink">{title}</h1>
       {sub && <p className="mt-1 text-[12.5px] text-ink-muted">{sub}</p>}
     </div>
     {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}

@@ -262,7 +262,7 @@ const BLANK = {
 function Section({ title, children }) {
   return (
     <section className="space-y-3">
-      <h3 className="text-[11.5px] font-bold uppercase tracking-[.06em] text-ink-muted">{title}</h3>
+      <h3 className="text-[15px] font-bold uppercase tracking-[.06em] text-ink-muted">{title}</h3>
       {children}
     </section>
   );

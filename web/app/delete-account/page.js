@@ -88,7 +88,7 @@ export default function DeleteAccount() {
 
       <Card className="mt-4">
         <CardBody>
-          <h2 className="text-[13.5px] font-bold text-ink">What happens</h2>
+          <h2 className="text-[15px] font-bold text-ink">What happens</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-[12.5px] leading-relaxed text-ink-2">
             <li><b>Deleted at once:</b> your account, name, phone number, email, addresses and sign-in.</li>
             <li><b>Kept without your name:</b> past orders, receipts and payment records, because the shop must keep its accounts. A payment screenshot sent to the shop stays with its receipt.</li>

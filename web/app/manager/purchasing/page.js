@@ -456,7 +456,7 @@ function ShowPo({ id, onClose, onBill }) {
           </TableWrap>
           {!!list(po.deliveries).length && (
             <div>
-              <h3 className="mb-1 text-[11.5px] font-bold uppercase tracking-[0.06em] text-ink-muted">Deliveries</h3>
+              <h3 className="mb-1 text-[15px] font-bold uppercase tracking-[0.06em] text-ink-muted">Deliveries</h3>
               <ul className="space-y-0.5 text-[11.5px] text-ink-2">
                 {po.deliveries.map((d) => <li key={d.id}>{d.day} · {d.ref} · {d.qty} {d.name} · {d.user_name}</li>)}
               </ul>

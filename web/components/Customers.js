@@ -509,7 +509,7 @@ function CounterSale({ start, onClose, onAdded, onSold }) {
           </p>
         ) : (
           <section className="space-y-4">
-            <h3 className="text-[11.5px] font-bold uppercase tracking-[.08em] text-ink-muted">The customer</h3>
+            <h3 className="text-[15px] font-bold uppercase tracking-[.08em] text-ink-muted">The customer</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Name">
                 <Input value={form.fullName} onChange={set('fullName')} placeholder="Ssebunya Moses" autoFocus={!start.phone} />
@@ -554,7 +554,7 @@ function CounterSale({ start, onClose, onAdded, onSold }) {
 
         <section className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-[11.5px] font-bold uppercase tracking-[.08em] text-ink-muted">What they are buying</h3>
+            <h3 className="text-[15px] font-bold uppercase tracking-[.08em] text-ink-muted">What they are buying</h3>
             <span className="tnum text-[11.5px] text-ink-muted">{count} {count === 1 ? 'item' : 'items'}</span>
           </div>
 
@@ -659,7 +659,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
 
           {list(data.topItems).length > 0 && (
             <section>
-              <h3 className="mb-2 text-[11.5px] font-bold uppercase tracking-[.08em] text-ink-muted">What they buy most</h3>
+              <h3 className="mb-2 text-[15px] font-bold uppercase tracking-[.08em] text-ink-muted">What they buy most</h3>
               <ul className="flex flex-wrap gap-2">
                 {data.topItems.map((t) => (
                   <li key={t.name} className="rounded-full border border-line px-3 py-1 text-[11.5px] text-ink">
@@ -671,7 +671,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
           )}
 
           <section>
-            <h3 className="mb-2 text-[11.5px] font-bold uppercase tracking-[.08em] text-ink-muted">Every sale</h3>
+            <h3 className="mb-2 text-[15px] font-bold uppercase tracking-[.08em] text-ink-muted">Every sale</h3>
             {orders.length === 0 ? (
               <p className="rounded-sm border border-dashed border-line px-4 py-8 text-center text-[12px] text-ink-muted">
                 Nothing bought yet.{canSell ? ' Use New sale for them to ring up what they are taking.' : ''}

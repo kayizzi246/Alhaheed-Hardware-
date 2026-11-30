@@ -282,7 +282,7 @@ export function ApprovalsCard() {
   return (
     <section className="mb-3 overflow-hidden rounded-xl border border-warn/40 bg-warn-bg/40">
       <div className="flex items-center justify-between border-b border-warn/30 px-3.5 py-2">
-        <h2 className="text-[13px] font-bold text-ink">Waiting for your approval · {rows.length}</h2>
+        <h2 className="text-[15px] font-bold text-ink">Waiting for your approval · {rows.length}</h2>
         <Link href="/manager/approvals" className="text-[12px] font-semibold text-brand-dark hover:underline">Decide →</Link>
       </div>
       <ul className="divide-y divide-warn/20">

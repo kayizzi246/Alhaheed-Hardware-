@@ -94,7 +94,7 @@ export default function ManagerConsole() {
     <>
       <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[17px] leading-tight text-ink">Today</h1>
+          <h1 className="text-[24px] leading-tight text-ink">Today</h1>
           <p className="text-[11.5px] text-ink-muted">
             {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
@@ -110,7 +110,7 @@ export default function ManagerConsole() {
       {shown.length > 0 && (
         <section className="mb-3 overflow-hidden rounded-xl border border-line bg-surface">
           <div className="flex items-center justify-between gap-3 border-b border-line px-3.5 py-2">
-            <h2 className="flex items-center gap-2 text-[12px] font-bold text-ink">
+            <h2 className="flex items-center gap-2 text-[14px] text-ink">
               Check these
               <span className="tnum rounded-full bg-bad-bg px-2 py-px text-[11.5px] font-bold text-bad">{shown.length}</span>
             </h2>
@@ -141,8 +141,10 @@ export default function ManagerConsole() {
       {/* ── The row of figures ─────────────────────────────────────── */}
       {/* Two across on a phone, the day's sales across the top. One per
           row put five tiles between the manager and everything else. */}
-      <div className="mb-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
-        <Tile hero icon={Icon.cash()} label="Sales today" value={money(d.salesToday)} note={delta === null ? (d.salesToday ? 'first sales this week' : 'nothing yet') : `${delta >= 0 ? '↑' : '↓'} ${Math.abs(delta)}% vs average`} href="/manager/reports" />
+      <div className="mb-3 grid grid-cols-2 gap-2.5 md:grid-cols-4 2xl:grid-cols-5">
+        {/* Sales across the top until there is room for all five in a row,
+            so no width leaves an empty gap. */}
+        <Tile wide hero icon={Icon.cash()} label="Sales today" value={money(d.salesToday)} note={delta === null ? (d.salesToday ? 'first sales this week' : 'nothing yet') : `${delta >= 0 ? '↑' : '↓'} ${Math.abs(delta)}% vs average`} href="/manager/reports" />
         <Tile icon={Icon.receipt()} label="Orders today" value={String(d.ordersToday)} note={waiting ? `${waiting} still open` : 'all done'} href="/manager/orders" />
         <Tile icon={Icon.chart()} label="Average order" value={money(avgOrder)} note="today" />
         <Tile icon={Icon.clock()} label="Waiting" value={String(waiting)} note="cashier, accounts, store" tone={waiting ? 'warn' : 'ok'} href="/manager/orders" />
@@ -224,16 +226,16 @@ function CreditCard({ c }) {
   const fig = (label, value, tone) => (
     <div className="min-w-0">
       <span className="block text-[11.5px] font-semibold text-ink-muted">{label}</span>
-      <b className={cn('tnum block truncate text-[15px] font-extrabold', tone || 'text-ink')}>{value}</b>
+      <b className={cn('tnum block truncate text-[16px] font-extrabold sm:text-[18px]', tone || 'text-ink')}>{value}</b>
     </div>
   );
   return (
     <section className="mb-3 overflow-hidden rounded-xl border border-line bg-surface">
       <div className="flex items-center justify-between border-b border-line px-3.5 py-2">
-        <h2 className="text-[13px] font-bold text-ink">Loans</h2>
+        <h2 className="text-[15px] text-ink">Loans</h2>
         <Link href="/manager/credit" className="text-[12px] font-semibold text-brand-dark hover:underline">Open loans →</Link>
       </div>
-      <div className="grid gap-3 p-3.5 lg:grid-cols-[1.1fr_1fr]">
+      <div className="grid gap-4 p-3.5 2xl:grid-cols-[1.1fr_1fr]">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {fig('Owed to the shop', money(s.owed))}
           {fig('Late', money(s.overdue), s.overdue ? 'text-bad' : 'text-ok')}
@@ -261,7 +263,7 @@ function CreditCard({ c }) {
 }
 
 /** One small figure. Small on purpose: the whole day fits on one screen. */
-function Tile({ label, value, note, hero, tone, href, icon }) {
+function Tile({ label, value, note, hero, tone, href, icon, wide }) {
   const chip = hero
     ? 'bg-on-fill/10 text-on-fill'
     : tone === 'bad' ? 'bg-bad-bg text-bad' : tone === 'warn' ? 'bg-warn-bg text-warn' : tone === 'ok' ? 'bg-ok-bg text-ok' : 'bg-brand-soft text-brand';
@@ -271,12 +273,13 @@ function Tile({ label, value, note, hero, tone, href, icon }) {
         <span className={cn('text-[11.5px] font-semibold', hero ? 'text-on-fill/80' : 'text-ink-muted')}>{label}</span>
         {icon && <span className={cn('grid size-7 shrink-0 place-items-center rounded-lg [&>svg]:size-4', chip)}>{icon}</span>}
       </span>
-      <span className={cn('tnum mt-1 block truncate font-display text-[18px] font-extrabold leading-tight tracking-tight', hero ? 'text-on-fill' : tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : 'text-ink')}>{value}</span>
+      <span className={cn('tnum mt-1 block truncate font-display text-[20px] sm:text-[22px] font-extrabold leading-tight tracking-tight', hero ? 'text-on-fill' : tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : 'text-ink')}>{value}</span>
       {note && <span className={cn('mt-0.5 block truncate text-[11.5px]', hero ? 'text-on-fill/75' : 'text-ink-muted')}>{note}</span>}
     </>
   );
   const cls = cn(
-    'block rounded-xl border px-3.5 py-3 transition-[background-color,transform] duration-150 active:scale-[0.98]',
+    'block min-w-0 rounded-xl border px-3.5 py-3 transition-[background-color,transform] duration-150 active:scale-[0.98]',
+    wide && 'col-span-2 md:col-span-4 2xl:col-span-1',
     hero ? 'border-transparent bg-fill hover:bg-[#86c445]' : 'border-line bg-surface hover:border-line-firm hover:bg-surface-2'
   );
   return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
@@ -288,7 +291,7 @@ function Panel({ title, note, link, flush, children }) {
     <Card>
       <CardHead className="items-center px-3.5 py-2 sm:px-3.5">
         <div className="min-w-0">
-          <CardTitle className="text-[12px]">{title}</CardTitle>
+          <CardTitle>{title}</CardTitle>
           {note && <CardNote className="text-[11.5px]">{note}</CardNote>}
         </div>
         {link && (
