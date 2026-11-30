@@ -2352,6 +2352,7 @@ class AlHadeedCart extends StatefulWidget {
 
 class _AlHadeedCartState extends State<AlHadeedCart> {
   bool _sessionRead = false;
+  bool _hideTop = false;
   final _name = TextEditingController();
   final _location = TextEditingController();
 
@@ -2631,7 +2632,18 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
               listenable: Listenable.merge([_CartStore(), _Details()]),
               builder: (_, __) => Column(
                 children: [
-                  _Header(
+                  // Scrolling down hides the top bar, so the form has
+                  // the whole screen. Scrolling up brings it back.
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 200),
+                    curve: _ease,
+                    alignment: Alignment.topCenter,
+                    child: _hideTop
+                        ? Container(
+                            width: double.infinity,
+                            height: MediaQuery.paddingOf(context).top,
+                            color: _lime)
+                        : _Header(
                     guide: 'cart',
                     subtitle: _CartStore().lines.isEmpty
                         ? 'Your order'
@@ -2649,8 +2661,27 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                                   size: 19, color: _onLime),
                             ),
                           ),
+                    ),
                   ),
-                  Expanded(child: _body()),
+                  Expanded(
+                    child: NotificationListener<ScrollUpdateNotification>(
+                      onNotification: (n) {
+                        if (n.metrics.axis != Axis.vertical) return false;
+                        // Only a finger moving the page counts: the list
+                        // resizing when the bar hides must not bring it back.
+                        if (n.dragDetails == null && n.metrics.pixels > 0) return false;
+                        final d = n.scrollDelta ?? 0;
+                        final hide = n.metrics.pixels > 24 && d > 2
+                            ? true
+                            : (d < -2 || n.metrics.pixels <= 0)
+                                ? false
+                                : _hideTop;
+                        if (hide != _hideTop) setState(() => _hideTop = hide);
+                        return false;
+                      },
+                      child: _body(),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -2679,6 +2710,18 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         if (mounted) setState(() {});
       });
 
+  /// A clear label over a box: an icon and a few words.
+  Widget _ask(IconData icon, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 8, left: 2),
+        child: Row(children: [
+          Icon(icon, size: 18, color: _brand),
+          const SizedBox(width: 7),
+          Expanded(
+              child: Text(text,
+                  style: _txt(15, weight: FontWeight.w800, color: _ink))),
+        ]),
+      );
+
   /// One numbered step of the page, in its own card.
   Widget _section(int n, String title, List<Widget> children, {Widget? trailing}) =>
       Container(
@@ -2693,17 +2736,17 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
           children: [
             Row(children: [
               Container(
-                width: 22,
-                height: 22,
+                width: 30,
+                height: 30,
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(color: _lime, shape: BoxShape.circle),
-                child: Text('$n', style: _txt(11.5, weight: FontWeight.w800, color: _onLime)),
+                child: Text('$n', style: _title(15, color: _onLime)),
               ),
-              const SizedBox(width: 8),
-              Expanded(child: Text(title, style: _title(14.5, weight: FontWeight.w800))),
+              const SizedBox(width: 10),
+              Expanded(child: Text(title, style: _title(20, weight: FontWeight.w900))),
               if (trailing != null) trailing,
             ]),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
             ...children,
           ],
         ),
@@ -2871,21 +2914,23 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
               ),
             if (_driver == -1) ...[
               const SizedBox(height: 10),
+              _ask(Icons.person_rounded, 'His name'),
               _Field(
                 controller: _dName,
-                hint: 'His name',
+                hint: 'Type his name',
                 capitalisation: TextCapitalization.words,
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 8),
+              _ask(Icons.phone_iphone_rounded, 'His phone'),
               _Field(
                 controller: _dPhone,
-                hint: 'His phone number',
+                hint: '0772 123 456',
                 keyboardType: TextInputType.phone,
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 10),
-              Text('What is he coming with?', style: _txt(12, weight: FontWeight.w700, color: _inkSoft)),
+              _ask(Icons.two_wheeler_rounded, 'He comes with'),
               const SizedBox(height: 6),
               Wrap(children: [
                 _vehicleChip('Boda boda', Icons.two_wheeler_rounded),
@@ -2894,9 +2939,10 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 _vehicleChip('Other', Icons.commute_rounded),
               ]),
               const SizedBox(height: 4),
+              _ask(Icons.pin_rounded, 'Plate number'),
               _Field(
                 controller: _dPlate,
-                hint: 'Plate number, e.g. UFA 123B',
+                hint: 'UFA 123B',
                 capitalisation: TextCapitalization.characters,
                 onChanged: (_) => setState(() {}),
               ),
@@ -2955,11 +3001,13 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 ],
               ] else ...[
                 _section(2, 'Who is ordering', [
+                  _ask(Icons.phone_iphone_rounded, 'Your phone'),
                   _phoneRow(),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 14),
+                  _ask(Icons.person_rounded, 'Your name'),
                   _Field(
                     controller: _name,
-                    hint: 'Your name',
+                    hint: 'Type your name',
                     capitalisation: TextCapitalization.words,
                     onChanged: (_) => setState(() {}),
                   ),
@@ -3129,11 +3177,11 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title,
-                        style: _txt(14,
-                            weight: FontWeight.w600,
+                        style: _txt(15.5,
+                            weight: FontWeight.w800,
                             color: on ? _brandDark : _ink)),
                     const SizedBox(height: 2),
-                    Text(line, style: _txt(12, color: _mid, height: 1.35)),
+                    Text(line, style: _txt(13, color: _mid, height: 1.35)),
                   ],
                 ),
               ),
@@ -3561,10 +3609,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text('How much off? (UGX)',
-                              style: _txt(12,
-                                  weight: FontWeight.w700, color: _inkSoft)),
-                          const SizedBox(height: 6),
+                          _ask(Icons.local_offer_rounded, 'How much off? (UGX)'),
                           _Field(
                             controller: _discAmount,
                             hint: 'e.g. 50000',
@@ -3572,9 +3617,10 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                             onChanged: (_) => setState(() {}),
                           ),
                           const SizedBox(height: 8),
+                          _ask(Icons.chat_bubble_rounded, 'Why? (you can leave it empty)'),
                           _Field(
                             controller: _discNote,
-                            hint: 'Why? (if you want)',
+                            hint: 'Type here',
                             capitalisation: TextCapitalization.sentences,
                           ),
                           const SizedBox(height: 8),

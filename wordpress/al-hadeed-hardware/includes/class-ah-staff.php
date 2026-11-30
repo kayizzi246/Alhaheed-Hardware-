@@ -211,6 +211,11 @@ class AH_Staff {
 		if ( ! $phone ) {
 			return new WP_Error( 'ah_bad_phone', 'Enter the phone number they will sign in with', array( 'status' => 400 ) );
 		}
+		// A Uganda number is +256 and 9 digits. One digit too many and the
+		// person can never get an SMS, and signing in gets confusing.
+		if ( 0 === strpos( $phone, '+256' ) && ! preg_match( '/^\+256\d{9}$/', $phone ) ) {
+			return new WP_Error( 'ah_bad_phone', 'Check the phone number. It should be like 0772 123 456 (10 digits).', array( 'status' => 400 ) );
+		}
 		if ( AH_Auth::user_by_phone( $phone ) ) {
 			return new WP_Error(
 				'ah_phone_taken',
