@@ -765,7 +765,7 @@ Color _categoryColour(String? name) {
 String _statusLabel(String status) => switch (status) {
       'pending_payment' => 'Pending payment',
       'paid' => 'Paid',
-      'payment_verified' => 'Verifying',
+      'payment_verified' => 'Ready at the store',
       'packed' => 'Being packed',
       'released' => 'Completed',
       'cancelled' => 'Cancelled',
@@ -2510,13 +2510,18 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
 
     // Grouped by day, newest first. Each day says whether it is all
     // paid, or what is still to pay.
+    // The screen is today's statement. Earlier days are in Previous
+    // statements at the bottom.
+    final now = DateTime.now();
+    final ymd = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final todays = _orders.where((o) => '${o['created_at'] ?? ''}'.startsWith(ymd)).toList();
+    _todayCount = todays.where((o) => !_gone(o)).length;
     final days = <String, List<Map<String, dynamic>>>{};
-    for (final o in _orders) {
-      final d = '${o['created_at'] ?? ''}';
-      days.putIfAbsent(d.length >= 10 ? d.substring(0, 10) : '', () => []).add(o);
+    for (final o in todays) {
+      days.putIfAbsent(ymd, () => []).add(o);
     }
     var spent = 0, paid = 0, balance = 0;
-    for (final o in _orders) {
+    for (final o in todays) {
       if (_gone(o)) continue;
       spent += _num(o['total']);
       paid += _num(o['paid_amount']);
@@ -2531,6 +2536,14 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
         rows.add(_rise(_orderCard(o), i++));
       }
     }
+    if (todays.isEmpty) {
+      rows.add(Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Text('No orders today yet.',
+            textAlign: TextAlign.center, style: _txt(14, color: _mid)),
+      ));
+    }
+    rows.add(_rise(_statements(ymd, todays.isNotEmpty), i++));
 
     return RefreshIndicator(
       color: _brand,
@@ -2545,6 +2558,91 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
   }
 
   int _num(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+
+  int _todayCount = 0;
+
+  /// At the foot of the list: today's statement as a PDF, and earlier
+  /// statements for any days the customer picks. They look like the
+  /// shop's Venus "Cash and Credit Sales Detailed Report".
+  Widget _statements(String today, bool any) => Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (any)
+            _Pressable(
+              scale: 0.98,
+              onTap: () => _openSales(today, today),
+              child: Container(
+                height: 54,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _lime,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.picture_as_pdf_rounded, size: 20, color: _onLime),
+                  const SizedBox(width: 8),
+                  Text("Today's statement",
+                      style: _txt(15.5, weight: FontWeight.w800, color: _onLime)),
+                ]),
+              ),
+            ),
+          const SizedBox(height: 10),
+          _Pressable(
+            scale: 0.98,
+            onTap: _askPeriod,
+            child: Container(
+              height: 54,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: _cardShadow,
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.history_rounded, size: 20, color: _brand),
+                const SizedBox(width: 8),
+                Text('Previous statements',
+                    style: _txt(15.5, weight: FontWeight.w800, color: _ink)),
+              ]),
+            ),
+          ),
+        ]),
+      );
+
+  Future<void> _openSales(String from, String to) async {
+    try {
+      final r = await _apiGet('/api/docs/link?type=sales&from=$from&to=$to');
+      await launchURL('${r['url']}');
+    } on _ApiError catch (e) {
+      if (mounted) _toast(context, e.message, bad: true);
+    }
+  }
+
+  /// One day, or from one day to another.
+  Future<void> _askPeriod() async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(now.year - 3),
+      lastDate: now,
+      initialDateRange: DateTimeRange(
+          start: now.subtract(const Duration(days: 1)),
+          end: now.subtract(const Duration(days: 1))),
+      helpText: 'Choose the days',
+      saveText: 'Show',
+      builder: (c, child) => Theme(
+        data: Theme.of(c).copyWith(
+          colorScheme: Theme.of(c).colorScheme.copyWith(
+              primary: _brand, onPrimary: _white, secondary: _lime),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked == null) return;
+    String d(DateTime t) =>
+        '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+    await _openSales(d(picked.start), d(picked.end));
+  }
 
   bool _gone(Map<String, dynamic> o) =>
       const ['cancelled', 'refunded'].contains(o['status']);
@@ -2598,7 +2696,7 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text('${_orders.where((o) => !_gone(o)).length} orders',
+                child: Text('Today · $_todayCount orders',
                     style: _txt(13.5,
                         weight: FontWeight.w700, color: _white)),
               ),

@@ -60,6 +60,11 @@ class AH_Docs {
 			$r = self::receipt_row( (string) $id );
 			return $r ? (int) $r['customer'] : self::err( 'ah_not_found', 'There is no recorded payment with that receipt number', 404 );
 		}
+		if ( 'sales' === $type ) {
+			// "customer:from:to"; customer 0 means everyone (staff only).
+			$who = (int) explode( ':', (string) $id )[0];
+			return $who ? ( get_user_by( 'id', $who ) ? $who : self::err( 'ah_not_found', 'Customer not found', 404 ) ) : 0;
+		}
 		if ( 'statement' === $type ) {
 			return get_user_by( 'id', (int) $id ) ? (int) $id : self::err( 'ah_not_found', 'Customer not found', 404 );
 		}
@@ -121,6 +126,21 @@ class AH_Docs {
 		if ( 'statement' === $type && ( '' === $id || ! self::staff( $me ) ) ) {
 			$id = (string) $me->ID;
 		}
+		// The sales report: a period, for this customer (staff may ask for
+		// one customer, or 0 for everyone).
+		if ( 'sales' === $type ) {
+			$from = (string) $req->get_param( 'from' );
+			$to   = (string) $req->get_param( 'to' ) ?: $from;
+			$ok   = '/^\d{4}-\d{2}-\d{2}$/';
+			if ( ! preg_match( $ok, $from ) || ! preg_match( $ok, $to ) ) {
+				return self::err( 'ah_bad_dates', 'Choose the days' );
+			}
+			if ( $to < $from ) {
+				list( $from, $to ) = array( $to, $from );
+			}
+			$who = self::staff( $me ) ? (int) $req->get_param( 'customer' ) : (int) $me->ID;
+			$id  = $who . ':' . $from . ':' . $to;
+		}
 		$ok = self::allowed( $me, $type, $id );
 		if ( is_wp_error( $ok ) ) {
 			return $ok;
@@ -153,6 +173,10 @@ class AH_Docs {
 				break;
 			case 'receipt':
 				list( $pdf, $name ) = self::receipt( (string) $d['i'] );
+				break;
+			case 'sales':
+				list( $who, $from, $to ) = array_pad( explode( ':', (string) $d['i'] ), 3, '' );
+				list( $pdf, $name ) = self::sales_report( (int) $who, $from, $to ?: $from );
 				break;
 			default:
 				list( $pdf, $name ) = self::statement( (int) $d['i'] );
@@ -462,6 +486,187 @@ class AH_Docs {
 	// -----------------------------------------------------------------
 	// 3. The loan statement
 	// -----------------------------------------------------------------
+
+	/**
+	 * "Cash and Credit Sales Detailed Report", laid out like the one Venus
+	 * prints: the period, then every line sold, cash sales first and then
+	 * credit sales, each with its total, and the grand total.
+	 *
+	 * $who is a customer id, or 0 for every customer (staff only).
+	 * Reference is the ECN from Venus and the shop's order number.
+	 */
+	public static function sales_report( $who, $from, $to ) {
+		global $wpdb;
+		$pay  = AH_Install::table( 'payments' );
+		$rows = (array) $wpdb->get_results( $wpdb->prepare(
+			"SELECT * FROM {$pay} WHERE verified <> -1 AND DATE(created_at) BETWEEN %s AND %s ORDER BY created_at, id",
+			$from,
+			$to
+		), ARRAY_A );
+
+		$cash   = array();
+		$credit = array();
+		$sum    = array( 'cash' => 0, 'credit' => 0 );
+		$seen   = array();
+		foreach ( $rows as $r ) {
+			$order = wc_get_order( (int) $r['order_id'] );
+			if ( ! $order || isset( $seen[ $order->get_id() ] ) ) {
+				continue;
+			}
+			if ( $who && (int) $order->get_customer_id() !== (int) $who ) {
+				continue;
+			}
+			$seen[ $order->get_id() ] = true;
+			$kind = 'credit' === $r['method'] ? 'credit' : 'cash';
+			$ref  = trim( (string) $r['ecn'] );
+			$ref  = '' !== $ref ? $ref . ' - ' . AH_Shape::order_no( $order ) : AH_Shape::order_no( $order );
+			$name = 'cash' === $kind ? 'Cash Sale' : ( trim( $order->get_formatted_billing_full_name() ) ?: 'Customer' );
+			if ( 'credit' === $kind && $order->get_customer_id() ) {
+				$u    = get_user_by( 'id', (int) $order->get_customer_id() );
+				$name = $u ? $u->display_name : $name;
+			}
+			foreach ( $order->get_items() as $it ) {
+				$qty    = (float) $it->get_quantity();
+				$amount = AH_Shape::money( $it->get_total() );
+				$line   = array(
+					'date'  => self::venus_day( $r['created_at'] ),
+					'ref'   => $ref,
+					'who'   => $name,
+					'item'  => $it->get_name(),
+					'qty'   => $qty,
+					'price' => $qty > 0 ? (int) round( $amount / $qty ) : $amount,
+					'amt'   => $amount,
+				);
+				$sum[ $kind ] += $amount;
+				if ( 'cash' === $kind ) {
+					$cash[] = $line;
+				} else {
+					$credit[] = $line;
+				}
+			}
+			// A discount the manager gave is a line of its own, so the
+			// totals agree with what was actually charged.
+			foreach ( $order->get_fees() as $fee ) {
+				$amount = AH_Shape::money( $fee->get_total() );
+				$line   = array( 'date' => self::venus_day( $r['created_at'] ), 'ref' => $ref, 'who' => $name, 'item' => $fee->get_name(), 'qty' => 1, 'price' => $amount, 'amt' => $amount );
+				$sum[ $kind ] += $amount;
+				if ( 'cash' === $kind ) {
+					$cash[] = $line;
+				} else {
+					$credit[] = $line;
+				}
+			}
+		}
+
+		$red    = array( 0.48, 0.07, 0.05 );
+		$brown  = array( 0.72, 0.28, 0.05 );
+		$green  = array( 0.13, 0.62, 0.27 );
+		$black  = array( 0.05, 0.05, 0.05 );
+		$period = sprintf( 'For the Period starting : %s   Ending: %s', self::venus_day( $from ), self::venus_day( $to ) );
+		$printed = wp_date( 'l, F j, Y' );
+
+		$p = new AH_Pdf( AH_Pdf::A4_W, AH_Pdf::A4_H, false, 'Cash and Credit Sales Detailed Report' );
+		// Columns: x for left-aligned, right edge for numbers.
+		$L = 60;
+		$R = $p->w - 55;
+		$c = array( 'date' => $L, 'ref' => $L + 78, 'who' => $L + 172, 'item' => $L + 252, 'qty' => $R - 118, 'price' => $R - 52, 'amt' => $R );
+
+		$foot = function () use ( $p, $printed, $black ) {
+			$p->text( 64, $p->h - 52, $printed, 9.5, true, $black );
+			$p->text( $p->w / 2 + 70, $p->h - 52, 'Page {page} of {pages}', 9.5, true, $black, 'center' );
+		};
+		$bar = function ( $y ) use ( $p, $L, $R, $c, $red ) {
+			$p->line( $L, $y, $R, $y, $red, 1.4 );
+			$p->text( $c['date'], $y + 13, 'Date', 8.5, false, array( 0.1, 0.1, 0.1 ) );
+			$p->text( $c['ref'], $y + 13, 'Reference', 8.5, false, array( 0.1, 0.1, 0.1 ) );
+			$p->text( $c['ref'] + 66, $y + 13, 'Stock Item', 8.5, false, array( 0.1, 0.1, 0.1 ) );
+			$p->text( $c['qty'], $y + 13, 'Qty', 8.5, false, array( 0.1, 0.1, 0.1 ), 'right' );
+			$p->text( $c['price'], $y + 13, 'Unit Price', 8.5, false, array( 0.1, 0.1, 0.1 ), 'right' );
+			$p->text( $c['amt'], $y + 13, 'Amount', 8.5, false, array( 0.1, 0.1, 0.1 ), 'right' );
+			$p->line( $L, $y + 19, $R, $y + 19, $red, 1.4 );
+			return $y + 36;
+		};
+
+		// First page: the heading, centred.
+		$p->text( $p->w / 2, 74, strtoupper( self::shop() ), 15, true, $green, 'center' );
+		$p->text( $p->w / 2, 108, 'Cash and Credit Sales Detailed Report', 12.5, false, $green, 'center' );
+		$p->text( $p->w / 2 - 20, 140, $period, 9.5, true, $red, 'center' );
+		$y = $bar( 155 );
+
+		$section = function ( $title, $lines, $total ) use ( $p, &$y, $L, $R, $c, $red, $brown, $black, $bar, $foot ) {
+			$under = function ( $x, $yy, $s, $align = 'left' ) use ( $p, $black ) {
+				$w  = AH_Pdf::width( $s, 9, false );
+				$x0 = 'right' === $align ? $x - $w : $x;
+				$p->text( $x, $yy, $s, 9, false, $black, $align );
+				$p->line( $x0, $yy + 2, $x0 + $w, $yy + 2, $black, 0.6 );
+			};
+			$room = function ( $need ) use ( $p, &$y, $bar, $foot ) {
+				if ( $y + $need > $p->h - 80 ) {
+					$foot();
+					$p->add_page();
+					$y = $bar( 60 );
+				}
+			};
+			$room( 60 );
+			$tw = AH_Pdf::width( $title, 11, true );
+			$p->text( $L + 2, $y, $title, 11, true, $brown );
+			$p->line( $L + 2, $y + 2.5, $L + 2 + $tw, $y + 2.5, $brown, 0.8 );
+			$y += 18;
+			$under( $c['date'], $y, 'Date' );
+			$under( $c['ref'] + 4, $y, 'Reference' );
+			$under( $c['who'], $y, 'Customer' );
+			$under( $c['item'], $y, 'Stock Item' );
+			$under( $c['qty'], $y, 'Qty', 'right' );
+			$under( $c['price'], $y, 'Unit Price', 'right' );
+			$under( $c['amt'], $y, 'Amount', 'right' );
+			$y += 18;
+			foreach ( $lines as $l ) {
+				$room( 18 );
+				$q = rtrim( rtrim( number_format( $l['qty'], 2, '.', '' ), '0' ), '.' );
+				$p->text( $c['date'], $y, $l['date'], 9.5, false, $black );
+				$p->text( $c['ref'] + 44, $y, AH_Pdf::fit( $l['ref'], 9.5, 92 ), 9.5, false, $black, 'center' );
+				$p->text( $c['who'], $y, AH_Pdf::fit( $l['who'], 8.5, 74 ), 8.5, false, $black );
+				$p->text( $c['item'], $y, AH_Pdf::fit( $l['item'], 8.5, $c['qty'] - $c['item'] - 22 ), 8.5, false, $black );
+				$p->text( $c['qty'], $y, $q, 9.5, false, $black, 'right' );
+				$p->text( $c['price'], $y, number_format( $l['price'] ), 9.5, false, $black, 'right' );
+				$p->text( $c['amt'], $y, number_format( $l['amt'] ), 9.5, false, $black, 'right' );
+				$y += 18.5;
+			}
+			if ( ! $lines ) {
+				$p->text( $L + 2, $y, 'None in this period', 9, false, array( 0.4, 0.4, 0.4 ) );
+				$y += 18;
+			}
+			$room( 24 );
+			$p->line( $L, $y - 11, $R, $y - 11, $black, 0.6 );
+			$p->text( $L + 6, $y + 1, 'Total ' . $title, 10, true, $red );
+			$p->text( $c['amt'], $y + 1, number_format( $total ), 10, true, $red, 'right' );
+			$p->line( $L, $y + 7, $R, $y + 7, $red, 0.6 );
+			$y += 34;
+		};
+
+		$section( 'Cash Sale', $cash, $sum['cash'] );
+		$section( 'Credit Sale', $credit, $sum['credit'] );
+
+		$y -= 4;
+		if ( $y > $p->h - 100 ) {
+			$foot();
+			$p->add_page();
+			$y = 80;
+		}
+		$p->text( $L + 4, $y, 'Grand Total', 10, true, $red );
+		$p->text( $c['amt'], $y, number_format( $sum['cash'] + $sum['credit'] ), 10, true, $red, 'right' );
+		$p->line( $L, $y + 6, $R, $y + 6, $red, 0.6 );
+		$foot();
+
+		$tag = $from === $to ? $from : $from . '-to-' . $to;
+		return array( $p->output(), 'sales-report-' . $tag . '.pdf' );
+	}
+
+	/** "26-Nov-26", the way Venus writes a date. */
+	private static function venus_day( $d ) {
+		$t = strtotime( (string) $d );
+		return $t ? gmdate( 'd-M-y', $t ) : (string) $d;
+	}
 
 	public static function statement( $customer_id ) {
 		$a     = AH_Credit::summary( $customer_id );
