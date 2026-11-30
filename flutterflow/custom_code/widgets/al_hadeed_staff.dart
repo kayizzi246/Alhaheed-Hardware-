@@ -24,6 +24,11 @@ import 'package:flutter/material.dart' hide RepeatMode;
 // Spelling and capitals both matter. Then switch on "Width and Height
 // (required)" — this widget already accepts them — and Save.
 //
+// DEPENDENCY: this widget needs the camera package. In the widget's
+// right panel, under Dependencies, add:   image_picker: ^1.1.2
+// Without it the build fails with "Couldn't resolve the package
+// 'image_picker'". Also switch on Settings → Permissions → Camera.
+//
 // The desks on a phone — cashier, accounts, store, manager.
 
 
