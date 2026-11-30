@@ -42,6 +42,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 // ═══════════════════════════════════════════════════════════════
 //  WHERE THE API LIVES
@@ -4665,6 +4666,21 @@ class _CustomerHomeState extends State<_CustomerHome> {
 //  DOCUMENTS — order summary, receipts and the loan statement, as PDF
 // ═══════════════════════════════════════════════════════════════
 
+/// Opens a PDF from the shop. A phone's in-app browser cannot draw a
+/// PDF and shows a white page, so on a phone the file is handed to the
+/// phone itself: it downloads and opens in the PDF viewer.
+Future<void> _openPdf(String url) async {
+  if (kIsWeb) {
+    await launchURL(url);
+    return;
+  }
+  final u = Uri.parse(url.contains('download=') ? url : '$url&download=1');
+  try {
+    if (await launchUrl(u, mode: LaunchMode.externalApplication)) return;
+  } catch (_) {}
+  await launchURL(u.toString());
+}
+
 /// Asks the shop for a link to one of the customer's own documents and
 /// opens it. The phone's browser shows the PDF, with Download, Share and
 /// Print. The link works for ten minutes only.
@@ -4674,7 +4690,7 @@ Future<void> _openDoc(BuildContext context, String type, String id,
     final r = await _apiGet(
         '/api/docs/link?type=$type&id=${Uri.encodeQueryComponent(id)}');
     final url = '${r['url']}';
-    await launchURL(download ? '$url&download=1' : url);
+    await _openPdf(download ? '$url&download=1' : url);
   } on _ApiError catch (e) {
     if (context.mounted) _toast(context, e.message, bad: true);
   }

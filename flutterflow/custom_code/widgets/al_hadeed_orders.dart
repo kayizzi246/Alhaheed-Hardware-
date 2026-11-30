@@ -42,6 +42,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 // ═══════════════════════════════════════════════════════════════
 //  WHERE THE API LIVES
@@ -2583,31 +2584,21 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
   Future<void> _openSales(String from, String to) async {
     try {
       final r = await _apiGet('/api/docs/link?type=sales&from=$from&to=$to');
-      await launchURL('${r['url']}');
+      await _openPdf('${r['url']}');
     } on _ApiError catch (e) {
       if (mounted) _toast(context, e.message, bad: true);
     }
   }
 
-  /// One day, or from one day to another.
+  /// Which days: quick choices in plain words, or any days on a
+  /// calendar in the app's own colours.
   Future<void> _askPeriod() async {
-    final now = DateTime.now();
-    final picked = await showDateRangePicker(
+    final picked = await showModalBottomSheet<DateTimeRange>(
       context: context,
-      firstDate: DateTime(now.year - 3),
-      lastDate: now,
-      initialDateRange: DateTimeRange(
-          start: now.subtract(const Duration(days: 1)),
-          end: now.subtract(const Duration(days: 1))),
-      helpText: 'Choose the days',
-      saveText: 'Show',
-      builder: (c, child) => Theme(
-        data: Theme.of(c).copyWith(
-          colorScheme: Theme.of(c).colorScheme.copyWith(
-              primary: _brand, onPrimary: _white, secondary: _lime),
-        ),
-        child: child!,
-      ),
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _PeriodSheet(),
     );
     if (picked == null) return;
     String d(DateTime t) =>
@@ -3641,6 +3632,154 @@ class _ConfirmSheet extends StatelessWidget {
 //  DOCUMENTS — order summary, receipts and the loan statement, as PDF
 // ═══════════════════════════════════════════════════════════════
 
+/// "Previous statements": pick the days. Pops the range.
+class _PeriodSheet extends StatelessWidget {
+  const _PeriodSheet();
+
+  Future<void> _calendar(BuildContext context) async {
+    final now = DateTime.now();
+    final nav = Navigator.of(context);
+    final r = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(now.year - 3),
+      lastDate: now,
+      helpText: 'Choose the days',
+      saveText: 'Show',
+      builder: (c, child) => Theme(
+        data: ThemeData(
+          useMaterial3: true,
+          brightness: Brightness.light,
+          scaffoldBackgroundColor: _bg,
+          colorScheme: const ColorScheme.light(
+            primary: _brand,
+            onPrimary: _white,
+            secondary: _lime,
+            onSecondary: _onLime,
+            surface: _white,
+            onSurface: _ink,
+          ),
+          datePickerTheme: DatePickerThemeData(
+            backgroundColor: _white,
+            headerBackgroundColor: _lime,
+            headerForegroundColor: _onLime,
+            rangeSelectionBackgroundColor: _brandPale,
+            rangePickerBackgroundColor: _white,
+            rangePickerHeaderBackgroundColor: _lime,
+            rangePickerHeaderForegroundColor: _onLime,
+            todayForegroundColor: WidgetStatePropertyAll(_brand),
+            dayStyle: _txt(15, weight: FontWeight.w600),
+            rangePickerHeaderHeadlineStyle: _title(24, color: _onLime),
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (r != null) nav.pop(r);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yest = today.subtract(const Duration(days: 1));
+    final choices = <(IconData, String, DateTimeRange)>[
+      (Icons.today_rounded, 'Yesterday', DateTimeRange(start: yest, end: yest)),
+      (Icons.date_range_rounded, 'Last 7 days',
+          DateTimeRange(start: today.subtract(const Duration(days: 6)), end: today)),
+      (Icons.calendar_view_month_rounded, 'This month',
+          DateTimeRange(start: DateTime(now.year, now.month, 1), end: today)),
+      (Icons.history_rounded, 'Last month',
+          DateTimeRange(
+              start: DateTime(now.year, now.month - 1, 1),
+              end: DateTime(now.year, now.month, 0))),
+    ];
+    return _Sheet(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+            20, 4, 20, MediaQuery.paddingOf(context).bottom + 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Previous statements', style: _title(22)),
+            const SizedBox(height: 4),
+            Text('Which days?', style: _txt(14, color: _mid)),
+            const SizedBox(height: 16),
+            for (final (icon, label, range) in choices)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _Pressable(
+                  scale: 0.98,
+                  onTap: () => Navigator.of(context).pop(range),
+                  child: Container(
+                    height: 58,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: _tile,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                            color: _brandPale,
+                            borderRadius: BorderRadius.circular(11)),
+                        child: Icon(icon, size: 19, color: _brand),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: Text(label,
+                              style: _txt(16,
+                                  weight: FontWeight.w700, color: _ink))),
+                      const Icon(Icons.chevron_right_rounded,
+                          size: 22, color: _light),
+                    ]),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 6),
+            _Pressable(
+              scale: 0.98,
+              onTap: () => _calendar(context),
+              child: Container(
+                height: 54,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _lime,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.calendar_month_rounded,
+                      size: 20, color: _onLime),
+                  const SizedBox(width: 8),
+                  Text('Pick days on the calendar',
+                      style: _txt(15.5,
+                          weight: FontWeight.w800, color: _onLime)),
+                ]),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens a PDF from the shop. A phone's in-app browser cannot draw a
+/// PDF and shows a white page, so on a phone the file is handed to the
+/// phone itself: it downloads and opens in the PDF viewer.
+Future<void> _openPdf(String url) async {
+  if (kIsWeb) {
+    await launchURL(url);
+    return;
+  }
+  final u = Uri.parse(url.contains('download=') ? url : '$url&download=1');
+  try {
+    if (await launchUrl(u, mode: LaunchMode.externalApplication)) return;
+  } catch (_) {}
+  await launchURL(u.toString());
+}
+
 /// Asks the shop for a link to one of the customer's own documents and
 /// opens it. The phone's browser shows the PDF, with Download, Share and
 /// Print. The link works for ten minutes only.
@@ -3650,7 +3789,7 @@ Future<void> _openDoc(BuildContext context, String type, String id,
     final r = await _apiGet(
         '/api/docs/link?type=$type&id=${Uri.encodeQueryComponent(id)}');
     final url = '${r['url']}';
-    await launchURL(download ? '$url&download=1' : url);
+    await _openPdf(download ? '$url&download=1' : url);
   } on _ApiError catch (e) {
     if (context.mounted) _toast(context, e.message, bad: true);
   }

@@ -45,6 +45,7 @@ import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 // ═══════════════════════════════════════════════════════════════
 //  WHERE THE API LIVES
@@ -819,15 +820,17 @@ class _ProductPicture extends StatelessWidget {
 
     if (url == null || url.isEmpty) return _fallback();
 
-    return Image.network(
-      url,
+    // Kept on the phone after the first look: the shelf opens
+    // instantly next time, even on a slow line.
+    return CachedNetworkImage(
+      imageUrl: url,
       fit: BoxFit.cover,
       // The shelf is a grid of twenty; full-resolution decodes of all
       // of them is how a mid-range Android runs out of memory.
-      cacheWidth: 420,
-      errorBuilder: (_, __, ___) => _fallback(),
-      loadingBuilder: (_, child, progress) =>
-          progress == null ? child : _fallback(dim: true),
+      memCacheWidth: 420,
+      fadeInDuration: const Duration(milliseconds: 150),
+      placeholder: (_, __) => _fallback(dim: true),
+      errorWidget: (_, __, ___) => _fallback(),
     );
   }
 
@@ -2389,6 +2392,71 @@ class AlHadeedShop extends StatefulWidget {
   State<AlHadeedShop> createState() => _AlHadeedShopState();
 }
 
+/// The wide "Order now" button floating over the shop, just above the
+/// bottom bar. With items in the cart it says how many and the total.
+class _OrderNowBar extends StatelessWidget {
+  const _OrderNowBar();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _CartStore(),
+        builder: (context, _) {
+          final n = _CartStore().count;
+          return Center(
+            child: FractionallySizedBox(
+              widthFactor: 0.86,
+              child: _Pressable(
+                scale: 0.97,
+                onTap: () => Navigator.of(context).pushReplacement(
+                    PageRouteBuilder(
+                  pageBuilder: (_, __, ___) => const AlHadeedCart(),
+                  transitionDuration: const Duration(milliseconds: 180),
+                  transitionsBuilder: (_, a, __, c) =>
+                      FadeTransition(opacity: a, child: c),
+                )),
+                child: Container(
+                  height: 58,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: _onLime,
+                    borderRadius: BorderRadius.circular(29),
+                  ),
+                  child: Row(children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                          color: _lime, shape: BoxShape.circle),
+                      child: n == 0
+                          ? const Icon(Icons.shopping_cart_rounded,
+                              size: 20, color: _onLime)
+                          : Text('$n',
+                              style: _title(16, color: _onLime)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text('Order now',
+                          style: _title(18, color: _white)),
+                    ),
+                    if (n > 0)
+                      Text(_ugx(_CartStore().subtotal),
+                          style: _txt(13.5,
+                              weight: FontWeight.w700,
+                              color: _white.withOpacity(0.85))),
+                    const SizedBox(width: 6),
+                    const Icon(Icons.arrow_forward_rounded,
+                        size: 22, color: _lime),
+                    const SizedBox(width: 10),
+                  ]),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+}
+
 class _AlHadeedShopState extends State<AlHadeedShop> {
   bool _sessionRead = false;
   final _search = TextEditingController();
@@ -2561,7 +2629,14 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                     ),
                   ),
                 ),
-                Expanded(child: _body(mq)),
+                Expanded(
+                  child: Stack(children: [
+                    _body(mq),
+                    // Order now: always in reach, just above the bar.
+                    const Positioned(
+                        left: 0, right: 0, bottom: 10, child: _OrderNowBar()),
+                  ]),
+                ),
               ],
             ),
             bottomNavigationBar: const _BottomBar(current: 'shop'),
@@ -2632,7 +2707,8 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(10, 2, 10, 16),
+              // Room under the last row for the Order now bar.
+              padding: const EdgeInsets.fromLTRB(10, 2, 10, 90),
               sliver: SliverGrid(
                 gridDelegate:
                     const SliverGridDelegateWithFixedCrossAxisCount(
