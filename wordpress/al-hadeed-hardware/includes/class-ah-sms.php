@@ -136,7 +136,8 @@ class AH_Sms {
 		if ( 'OK' !== strtoupper( (string) $json['Status'] ) ) {
 			return self::fail( 'egosms', $to, isset( $json['Message'] ) ? (string) $json['Message'] : 'refused' );
 		}
-		return array( 'ok' => true, 'provider' => 'egosms', 'to' => $to );
+		// EgoSMS's code finds this message again in its delivery reports.
+		return array( 'ok' => true, 'provider' => 'egosms', 'to' => $to, 'code' => (string) ( $json['MsgFollowUpUniqueCode'] ?? '' ), 'cost' => $json['Cost'] ?? null );
 	}
 
 	private static function via_africastalking( $to, $message ) {

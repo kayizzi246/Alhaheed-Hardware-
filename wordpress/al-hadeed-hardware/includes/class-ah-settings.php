@@ -48,6 +48,9 @@ class AH_Settings {
 			'credit_default_limit' => 10000000,
 			'credit_default_days'  => 30,
 			'credit_payback_pct'   => 30,
+			// The oldest app that may still be used. Older phones are asked to update.
+			'app_min_version'      => '1.0.0',
+			'app_update_url'       => '',
 			'pay_mtn_number'    => '',
 			'pay_mtn_name'      => '',
 			'pay_airtel_number' => '',
@@ -292,6 +295,29 @@ class AH_Settings {
 							<td><input id="ah_sms_url" class="regular-text" type="url"
 								name="<?php echo esc_attr( self::OPTION ); ?>[sms_url]"
 								value="<?php echo esc_attr( $o['sms_url'] ); ?>"></td>
+						</tr>
+					</table>
+				</div>
+
+				<div class="ah-card">
+					<h2 style="margin-top:0">App updates</h2>
+					<p class="description" style="margin-bottom:12px">
+						When you publish a new app, type its version here. Phones with an older
+						app see "Update the app" and cannot go on until they update.
+					</p>
+					<table class="form-table">
+						<tr>
+							<th><label for="ah_app_min_version">Oldest app allowed</label></th>
+							<td><input id="ah_app_min_version" type="text" placeholder="1.0.0"
+								name="<?php echo esc_attr( self::OPTION ); ?>[app_min_version]"
+								value="<?php echo esc_attr( $o['app_min_version'] ); ?>">
+								<p class="description">Like 1.2.0. Leave 1.0.0 to let every app in.</p></td>
+						</tr>
+						<tr>
+							<th><label for="ah_app_update_url">Where to get the new app</label></th>
+							<td><input id="ah_app_update_url" class="regular-text" type="url" placeholder="https://play.google.com/store/apps/details?id=..."
+								name="<?php echo esc_attr( self::OPTION ); ?>[app_update_url]"
+								value="<?php echo esc_attr( $o['app_update_url'] ); ?>"></td>
 						</tr>
 					</table>
 				</div>

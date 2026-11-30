@@ -439,6 +439,17 @@ class AH_Rest {
 		AH_Docs::routes();
 		AH_PayNotices::routes();
 		AH_Discounts::routes();
+		// Anyone may ask: the app checks this before anything else.
+		register_rest_route( self::NS, '/app/version', array(
+			'methods'             => WP_REST_Server::READABLE,
+			'permission_callback' => '__return_true',
+			'callback'            => function () {
+				return array(
+					'min' => (string) AH_Settings::get( 'app_min_version' ) ?: '1.0.0',
+					'url' => (string) AH_Settings::get( 'app_update_url' ),
+				);
+			},
+		) );
 
 		// Writing to suppliers from inside the shop, instead of the
 		// cashier opening a mail app and typing it out again.

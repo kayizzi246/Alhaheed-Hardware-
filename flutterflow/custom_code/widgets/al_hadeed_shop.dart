@@ -1085,6 +1085,8 @@ class _Header extends StatelessWidget {
               ),
               // A customer sees their loan here, with the way to pay it.
               const _LoanStrip(),
+              // An app the shop no longer allows stops here.
+              const _UpdateCheck(),
               ]),
             ),
           ],
@@ -2057,6 +2059,142 @@ class _GuideSheetState extends State<_GuideSheet> {
   }
 }
 
+// ═══════════════════════════════════════════════════════════════
+//  MUST UPDATE: an app older than the one the shop allows stops here.
+//  Raise _appVersion with every new app you publish, then type the
+//  same number in Settings → App updates on the website.
+// ═══════════════════════════════════════════════════════════════
+
+const String _appVersion = '1.0.0';
+
+/// True when version a is older than b ("1.2.0" < "1.10.0").
+bool _olderThan(String a, String b) {
+  List<int> p(String v) =>
+      v.split('.').map((x) => int.tryParse(x.trim()) ?? 0).toList();
+  final x = p(a), y = p(b);
+  for (var i = 0; i < 3; i++) {
+    final m = i < x.length ? x[i] : 0, n = i < y.length ? y[i] : 0;
+    if (m != n) return m < n;
+  }
+  return false;
+}
+
+/// Sits in the header, draws nothing. Asks the shop once per launch.
+class _UpdateCheck extends StatefulWidget {
+  const _UpdateCheck();
+
+  @override
+  State<_UpdateCheck> createState() => _UpdateCheckState();
+}
+
+class _UpdateCheckState extends State<_UpdateCheck> {
+  static bool _asked = false;
+  static bool _showing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_asked) return;
+    _asked = true;
+    _check();
+  }
+
+  Future<void> _check() async {
+    try {
+      final r = await _apiGet('/api/app/version');
+      final min = '${r['min'] ?? '1.0.0'}';
+      if (!_olderThan(_appVersion, min) || !mounted || _showing) return;
+      _showing = true;
+      await Navigator.of(context, rootNavigator: true).push(PageRouteBuilder(
+        opaque: true,
+        pageBuilder: (_, __, ___) => _UpdateScreen(url: '${r['url'] ?? ''}'),
+        transitionsBuilder: (_, a, __, c) =>
+            FadeTransition(opacity: a, child: c),
+      ));
+      _showing = false;
+    } catch (_) {
+      // Offline or an older website: carry on.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+class _UpdateScreen extends StatelessWidget {
+  const _UpdateScreen({required this.url});
+  final String url;
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+        // The back button cannot get round it.
+        canPop: false,
+        child: Scaffold(
+          backgroundColor: _bg,
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(28, 20, 28, 28),
+              child: Column(
+                children: [
+                  const Spacer(),
+                  Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFA6DD6A), _lime],
+                      ),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: const Icon(Icons.system_update_rounded,
+                        size: 48, color: _onLime),
+                  ).animate().scale(
+                      begin: const Offset(0.85, 0.85),
+                      duration: 400.ms,
+                      curve: _ease),
+                  const SizedBox(height: 24),
+                  Text('Update the app',
+                      textAlign: TextAlign.center, style: _title(28)),
+                  const SizedBox(height: 10),
+                  Text(
+                      'A new Al Hadeed app is ready. Update it to keep using the shop.',
+                      textAlign: TextAlign.center,
+                      style: _txt(16.5, color: _inkSoft, height: 1.5)),
+                  const Spacer(),
+                  if (url.isNotEmpty)
+                    _Pressable(
+                      scale: 0.97,
+                      onTap: () => launchURL(url),
+                      child: Container(
+                        height: 58,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: _lime,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Text('Update now',
+                            style: _txt(17,
+                                weight: FontWeight.w800, color: _onLime)),
+                      ),
+                    )
+                  else
+                    Text('Ask the shop for the new app.',
+                        textAlign: TextAlign.center,
+                        style: _txt(15, weight: FontWeight.w700, color: _ink)),
+                  const SizedBox(height: 10),
+                  Text('Your orders and loan are safe.',
+                      textAlign: TextAlign.center,
+                      style: _txt(13, color: _mid)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 /// Every screen's "nothing here yet" and "that did not work" state.
 class _Empty extends StatelessWidget {
   const _Empty({
@@ -2711,13 +2849,11 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 22),
           alignment: Alignment.center,
-          decoration: on
-              ? _liquid(tint: _lime, radius: 24)
-              : BoxDecoration(
-                  color: _white,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: _cardShadow,
-                ),
+          // Flat: no shadow, no rim. Green when chosen.
+          decoration: BoxDecoration(
+            color: on ? _lime : _white,
+            borderRadius: BorderRadius.circular(24),
+          ),
           child: Text(label,
               style: _txt(16,
                   weight: on ? FontWeight.w800 : FontWeight.w600,
