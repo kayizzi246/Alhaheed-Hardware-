@@ -226,7 +226,7 @@ class AH_Shape {
 		);
 
 		if ( ! $full ) {
-			return $row;
+			return self::for_desk( $row );
 		}
 
 		$row['items']   = self::items( $order );
@@ -241,7 +241,7 @@ class AH_Shape {
 			unset( $row['payment']['proof_file'] );
 		}
 		$row['events']  = AH_Flow::events_for( $order->get_id() );
-		return $row;
+		return self::for_desk( $row );
 	}
 
 	/** "AH-10427" — the number the customer reads out at the counter. */
@@ -249,6 +249,37 @@ class AH_Shape {
 	 * Money in for an order. Paid at the cashier: all of it. On loan:
 	 * only the part paid on the day. Not paid yet, or cancelled: nothing.
 	 */
+	/**
+	 * The store gives out goods; money is not its business. For a store
+	 * login every amount is taken out of the order: totals, prices, what
+	 * was paid, the receipt and the discount. Only the goods remain.
+	 */
+	public static function for_desk( $row ) {
+		$me = class_exists( 'AH_Auth' ) ? AH_Auth::current() : null;
+		if ( ! $me || 'store' !== AH_Roles::desk_of( $me ) ) {
+			return $row;
+		}
+		foreach ( array( 'subtotal', 'delivery_fee', 'total', 'paid_now', 'paid_now_receipt', 'paid_amount', 'balance', 'discount', 'credit_pay_first', 'credit_approval', 'payment' ) as $k ) {
+			unset( $row[ $k ] );
+		}
+		if ( ! empty( $row['items'] ) && is_array( $row['items'] ) ) {
+			foreach ( $row['items'] as &$it ) {
+				unset( $it['unit_price'], $it['line_total'], $it['price'], $it['total'] );
+			}
+			unset( $it );
+		}
+		if ( ! empty( $row['events'] ) && is_array( $row['events'] ) ) {
+			foreach ( $row['events'] as &$ev ) {
+				// Receipt lines and payment notes carry amounts.
+				if ( isset( $ev['notes'] ) && preg_match( '/UGX|R-\d|receipt/i', (string) $ev['notes'] ) ) {
+					$ev['notes'] = null;
+				}
+			}
+			unset( $ev );
+		}
+		return $row;
+	}
+
 	public static function paid_amount( $order ) {
 		$stage = AH_Statuses::to_api( $order->get_status() );
 		if ( ! in_array( $stage, array( 'paid', 'payment_verified', 'released' ), true ) ) {

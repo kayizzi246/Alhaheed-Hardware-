@@ -12,15 +12,13 @@ import {
 import { Icon } from '@/components/icons';
 
 const ROLE_LABEL = {
-  cashier: 'Cashier',
   accounts: 'Accounts',
   store: 'Store Manager',
   manager: 'Manager',
 };
 
 const REACH = [
-  ['Cashier', 'Takes the money from customers and gives receipts.'],
-  ['Accounts', 'Checks every payment is real, and keeps the cash book.'],
+  ['Accounts', 'Takes the money, puts orders on loans, gives receipts and keeps the cash book. Then the order goes to the store.'],
   ['Store Manager', 'Gives the goods to the customer after payment.'],
   ['Manager', 'Sees and controls everything: prices, stock, staff and loans.'],
 ];
@@ -58,7 +56,7 @@ export default function ManagerStaff() {
 
   useEffect(() => { load(); }, [load]);
 
-  const count = (role) => (staff || []).filter((s) => s.role === role).length;
+  const count = (role) => (staff || []).filter((s) => s.role === role || (role === 'accounts' && s.role === 'cashier')).length;
 
   return (
     <>
@@ -103,7 +101,7 @@ export default function ManagerStaff() {
                         {s.fullName}
                       </Link>
                     </Td>
-                    <Td>{ROLE_LABEL[s.role] || s.role}</Td>
+                    <Td>{ROLE_LABEL[s.role] || (s.role === 'cashier' ? 'Accounts' : s.role)}</Td>
                     <Td className="tnum">{s.phone || ''}</Td>
                     <Td className="tnum text-ink-muted">{s.lastSeen ? dateTime(s.lastSeen) : 'not yet'}</Td>
                     <Td>
@@ -180,7 +178,6 @@ export default function ManagerStaff() {
 }
 
 const DESKS = [
-  ['cashier', 'Cashier'],
   ['accounts', 'Accounts'],
   ['store', 'Store Manager'],
   ['manager', 'Manager'],
@@ -194,7 +191,7 @@ const DESKS = [
  * by SMS.
  */
 function HireDialog({ onClose, onDone }) {
-  const [form, setForm] = useState({ fullName: '', phone: '', email: '', desk: 'cashier', password: makePassword(), workerId: '' });
+  const [form, setForm] = useState({ fullName: '', phone: '', email: '', desk: 'accounts', password: makePassword(), workerId: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [hired, setHired] = useState(null);
@@ -214,7 +211,7 @@ function HireDialog({ onClose, onDone }) {
     if (j.includes('account')) return 'accounts';
     if (j.includes('store')) return 'store';
     if (j.includes('manag')) return 'manager';
-    return 'cashier';
+    return 'accounts';
   };
 
   function pick(id) {

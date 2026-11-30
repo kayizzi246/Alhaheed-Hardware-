@@ -268,8 +268,12 @@ class AH_Flow {
 		$order->set_status( 'ah-paid', 'credit' === $method ? 'Sold on credit at the cashier desk.' : 'Payment received at the cashier desk.' );
 		$order->save();
 
-		self::after_move( $order, 'cashier', 'payment_received', 'pending_payment', 'paid', $cashier_id, "Receipt {$receipt_no}" );
-		return AH_Shape::order( $order, true );
+		// One desk now: Accounts takes the money, and that is the check.
+		// The order goes straight to the store, with one SMS to the
+		// customer (the "checked, ready" one), not two.
+		self::log_event( $order->get_id(), 'cashier', 'payment_received', 'pending_payment', 'paid', $cashier_id, "Receipt {$receipt_no}" );
+		self::verify_payment( $order->get_id(), true, 'Taken and checked by Accounts', $cashier_id );
+		return AH_Shape::order( wc_get_order( $order->get_id() ), true );
 	}
 
 	// -----------------------------------------------------------------

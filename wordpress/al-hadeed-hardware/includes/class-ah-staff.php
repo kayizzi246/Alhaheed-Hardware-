@@ -152,7 +152,6 @@ class AH_Staff {
 	/** The desks a manager may hire into, and the role behind each. */
 	public static function desks() {
 		return array(
-			'cashier'  => array( 'ah_cashier', 'Cashier' ),
 			'accounts' => array( 'ah_accounts', 'Accounts' ),
 			'store'    => array( 'ah_store', 'Store Manager' ),
 			'manager'  => array( 'ah_manager', 'Manager' ),
@@ -197,6 +196,10 @@ class AH_Staff {
 		$phone = AH_Sms::normalise_phone( $req->get_param( 'phone' ) );
 		$email = sanitize_email( (string) $req->get_param( 'email' ) );
 		$desk  = (string) $req->get_param( 'desk' );
+		// The cashier's work is done by Accounts now.
+		if ( 'cashier' === $desk ) {
+			$desk = 'accounts';
+		}
 
 		$desks = self::desks();
 		if ( ! isset( $desks[ $desk ] ) ) {
@@ -311,6 +314,10 @@ class AH_Staff {
 		}
 
 		$desk  = $req->get_param( 'desk' );
+		// The cashier's work is done by Accounts now.
+		if ( 'cashier' === $desk ) {
+			$desk = 'accounts';
+		}
 		$desks = self::desks();
 		if ( $desk && isset( $desks[ $desk ] ) ) {
 			$user->set_role( $desks[ $desk ][0] );

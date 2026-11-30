@@ -21,12 +21,20 @@ export const NAV = {
     { href: '/cashier/end-of-day', label: 'End of Day', icon: 'clock' },
     { href: '/cashier/expenses', label: 'Expenses', icon: 'cash' },
   ],
+  // Accounts takes the money and checks it: the cashier's work and
+  // the accountant's, one desk. Taking a payment is the check.
   accounts: [
-    { href: '/accounts', label: 'Verify Payments', icon: 'check' },
+    { href: '/cashier', label: 'Orders to pay', icon: 'queue' },
+    { href: '/cashier/sale', label: 'New Sale', icon: 'box' },
+    { href: '/cashier/receipts', label: 'Receipts', icon: 'receipt' },
+    { href: '/cashier/customers', label: 'Customers', icon: 'people' },
+    { href: '/cashier/credit', label: 'Loans', icon: 'cash' },
     { href: '/accounts/cash-book', label: 'Cash Book', icon: 'cash' },
-    { href: '/accounts/reconciliation', label: 'Reconciliation', icon: 'scales' },
+    { href: '/cashier/end-of-day', label: 'End of Day', icon: 'clock' },
     { href: '/accounts/expenses', label: 'Expenses', icon: 'cash' },
+    { href: '/accounts/reconciliation', label: 'Reconciliation', icon: 'scales' },
     { href: '/accounts/reports', label: 'Reports', icon: 'chart' },
+    { href: '/accounts', label: 'Older payments to check', icon: 'check' },
   ],
   manager: [
     { href: '/manager', label: 'Dashboard', icon: 'home' },
@@ -59,7 +67,7 @@ export const NAV = {
 /** Where each desk lands after signing in. Also the list of who may sign in. */
 export const HOME = {
   cashier: '/cashier',
-  accounts: '/accounts',
+  accounts: '/cashier',
   manager: '/manager',
 };
 

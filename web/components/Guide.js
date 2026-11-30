@@ -82,10 +82,11 @@ const G = {
     ],
   },
   '/cashier': {
-    title: 'Waiting to pay',
+    title: 'Orders to pay',
     steps: [
       ['🧍', 'Customers waiting', 'Each line is an order waiting to be paid.'],
       ['💵', 'Take the money', 'Click the order, choose Cash, MoMo, card or On account, then confirm.'],
+      ['📦', 'Then the store', 'When you take the money, the order goes straight to the store. Nobody else checks it.'],
       ['🏷️', 'Discount waiting', 'If it says wait for manager, the manager must answer first.'],
     ],
   },

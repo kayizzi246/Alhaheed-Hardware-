@@ -1495,8 +1495,8 @@ class AH_Rest {
 		$row    = AH_Shape::order( $order, true );
 		$status = $row['status'];
 		$say    = array(
-			'pending_payment'  => 'Not paid yet. Send the customer to the cashier.',
-			'paid'             => 'Paid, but Accounts has not checked the payment yet. Do not release.',
+			'pending_payment'  => 'Not paid yet. Send the customer to Accounts.',
+			'paid'             => 'Accounts has not finished this order yet. Do not release.',
 			'rejected'         => 'The payment was rejected. Do not release.',
 			'payment_verified' => 'Paid and checked. Ready to deliver.',
 			'released'         => 'Everything on this order has already been delivered.',

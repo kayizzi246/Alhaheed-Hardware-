@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 class AH_Install {
 
 	/** Bumped when the tables change, so an upgrade re-runs dbDelta. */
-	const DB_VERSION = '1.14.0';
+	const DB_VERSION = '1.15.0';
 
 	public static function activate() {
 		self::tables();
@@ -583,6 +583,13 @@ class AH_Install {
 		self::one_figure();
 		if ( class_exists( 'AH_Books' ) ) {
 			AH_Books::seed_accounts();
+		}
+		// Cashier and Accounts are one desk now: every cashier becomes Accounts.
+		foreach ( get_users( array( 'role' => 'ah_cashier' ) ) as $u ) {
+			$u->set_role( 'ah_accounts' );
+			if ( class_exists( 'AH_Flow' ) ) {
+				AH_Flow::log_event( 0, 'manager', 'staff_moved', null, null, null, $u->display_name . ' · Cashier is now Accounts' );
+			}
 		}
 		update_option( 'ah_db_version', self::DB_VERSION );
 	}

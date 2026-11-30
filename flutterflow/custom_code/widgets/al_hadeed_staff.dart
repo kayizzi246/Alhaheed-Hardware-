@@ -1785,18 +1785,19 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.person_rounded, 'Your details', 'Your name and phone. The shop uses them to reach you.'),
     (Icons.receipt_long_rounded, 'Statement', 'Download a statement of everything you took and paid.'),
   ]),
-  'cashier': ('Cashier', [
-    (Icons.people_alt_rounded, 'People waiting', 'Each card is an order to be paid.'),
+  'cashier': ('Accounts', [
+    (Icons.people_alt_rounded, 'Orders to pay', 'Each card is an order. Tap it, take the money or put it on the loan.'),
     (Icons.payments_rounded, 'Take the money', 'Tap the order, choose how they pay, then confirm.'),
     (Icons.account_balance_wallet_rounded, 'Loans', 'In the Loans tab, check payments customers sent and take loan payments.'),
   ]),
   'accounts': ('Accounts', [
-    (Icons.fact_check_rounded, 'Check each payment', 'Make sure the money is really there.'),
-    (Icons.verified_rounded, 'Verify or send back', 'Tap Verify if it is right. If not, send it back and say why.'),
+    (Icons.payments_rounded, 'Orders to pay', 'Tap an order. Take cash, Mobile Money or card, or put it on the loan.'),
+    (Icons.inventory_2_rounded, 'Then the store', 'When you finish, the order goes to the store to give out the goods.'),
+    (Icons.account_balance_wallet_rounded, 'Loans', 'In Loans, check payments customers sent and take loan payments.'),
   ]),
   'store': ('Store', [
     (Icons.search_rounded, 'Find the order', 'Type the number from the receipt, like AH-115.'),
-    (Icons.inventory_2_rounded, 'Give the goods', 'Choose how many go now, then confirm. Only paid orders can go.'),
+    (Icons.inventory_2_rounded, 'Give the goods', 'Choose how many go now, then confirm. Only orders finished by Accounts can go.'),
   ]),
   'manager': ('Your shop today', [
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales, split by cash, MoMo and card.'),
@@ -2350,12 +2351,14 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
           ),
           account,
         ],
-      'cashier' => [
+      // Cashier and Accounts are one desk: take the money, and that is
+      // the check. The order goes straight to the store.
+      'cashier' || 'accounts' => [
           (
             'To pay',
             Icons.payments_outlined,
             Icons.payments_rounded,
-            orders('Waiting to pay', '/api/cashier/queue', 'Nobody is waiting',
+            orders('Orders to pay', '/api/cashier/queue', 'Nobody is waiting',
                 action: 'pay')
           ),
           (
@@ -2385,22 +2388,6 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
             Icons.account_balance_wallet_outlined,
             Icons.account_balance_wallet_rounded,
             const _LoansTab()
-          ),
-          (
-            'Expenses',
-            Icons.request_quote_outlined,
-            Icons.request_quote_rounded,
-            requests()
-          ),
-          account,
-        ],
-      'accounts' => [
-          (
-            'To verify',
-            Icons.fact_check_outlined,
-            Icons.fact_check_rounded,
-            orders('To verify', '/api/accounts/queue', 'Nothing to check',
-                action: 'verify')
           ),
           (
             'Cash book',
@@ -2559,6 +2546,9 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
         ),
       );
 }
+
+/// The store gives out goods; it never sees money.
+bool get _seesMoney => _Session().role != 'store';
 
 int _int(Object? v) =>
     v is num ? v.toInt() : int.tryParse(v?.toString() ?? '') ?? 0;
@@ -2900,8 +2890,9 @@ class _OrderCard extends StatelessWidget {
               Text('${order['order_no']}',
                   style: _title(16, weight: FontWeight.w800)),
               const Spacer(),
-              Text(_ugx(_int(order['total'])),
-                  style: _title(16, weight: FontWeight.w800)),
+              if (_seesMoney)
+                Text(_ugx(_int(order['total'])),
+                    style: _title(16, weight: FontWeight.w800)),
             ]),
             const SizedBox(height: 5),
             Text(
@@ -3460,9 +3451,11 @@ class _OrderSheetState extends State<_OrderSheet> {
                     _Chip('${o['status_label'] ?? _statusLabel(status)}',
                         bg: _white, fg: sfg),
                   ]),
-                  const SizedBox(height: 6),
-                  Text(_ugx(_int(o['total'])),
-                      style: _title(24, weight: FontWeight.w800)),
+                  if (_seesMoney) ...[
+                    const SizedBox(height: 6),
+                    Text(_ugx(_int(o['total'])),
+                        style: _title(24, weight: FontWeight.w800)),
+                  ],
                   const SizedBox(height: 4),
                   Text(
                       [
@@ -3539,7 +3532,9 @@ class _OrderSheetState extends State<_OrderSheet> {
                                         weight: FontWeight.w600, color: _ink)),
                                 Text(
                                     [
-                                      '${_qtyText(_num(i['quantity']))} ${i['unit'] ?? ''} × ${_ugx(_int(i['unit_price']))}',
+                                      _seesMoney
+                                          ? '${_qtyText(_num(i['quantity']))} ${i['unit'] ?? ''} × ${_ugx(_int(i['unit_price']))}'
+                                          : '${_qtyText(_num(i['quantity']))} ${i['unit'] ?? ''}',
                                       if (_num(i['qty_released']) > 0)
                                         '${_qtyText(_num(i['qty_released']))} given out',
                                     ].join(' · '),
@@ -3547,11 +3542,13 @@ class _OrderSheetState extends State<_OrderSheet> {
                               ],
                             ),
                           ),
-                          Text(_ugx(_int(i['line_total'])),
-                              style: _txt(13, weight: FontWeight.w700, color: _ink)),
+                          if (_seesMoney)
+                            Text(_ugx(_int(i['line_total'])),
+                                style: _txt(13, weight: FontWeight.w700, color: _ink)),
                         ]),
                       ),
                     ),
+                  if (_seesMoney) ...[
                   const Divider(height: 14, color: _hairline),
                   if (_int(o['delivery_fee']) > 0)
                     Row(children: [
@@ -3566,6 +3563,7 @@ class _OrderSheetState extends State<_OrderSheet> {
                     Text(_ugx(_int(o['total'])),
                         style: _title(15, weight: FontWeight.w800)),
                   ]),
+                  ],
                 ],
               ),
 
@@ -6307,15 +6305,10 @@ class _AccountTabState extends State<_AccountTab> {
 
   /// What each desk does, in a few plain words.
   List<String> _jobs(String role) => switch (role) {
-        'cashier' => [
-            'Take payment for orders',
-            'Give the customer a receipt',
-            'Ask the manager for money for shop expenses',
-          ],
-        'accounts' => [
-            'Check every payment is real',
-            'Send back a payment that does not match',
-            'Keep the cash book',
+        'cashier' || 'accounts' => [
+            'Take the money, or put the order on the loan',
+            'Give the receipt. The order then goes to the store',
+            'Take loan payments and keep the cash book',
           ],
         'store' => [
             'Find the order by its number',
@@ -6697,7 +6690,7 @@ class _DeliveryState extends State<_Delivery> {
             Text('${o['order_no']}',
                 style: _title(20, weight: FontWeight.w800)),
             const Spacer(),
-            Text(_ugx(_int(o['total'])), style: _title(16)),
+            if (_seesMoney) Text(_ugx(_int(o['total'])), style: _title(16)),
           ]),
           const SizedBox(height: 4),
           Text('${o['company_name'] ?? o['ordered_by_name'] ?? ''}',

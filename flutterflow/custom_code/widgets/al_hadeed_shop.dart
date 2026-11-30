@@ -1862,18 +1862,19 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.person_rounded, 'Your details', 'Your name and phone. The shop uses them to reach you.'),
     (Icons.receipt_long_rounded, 'Statement', 'Download a statement of everything you took and paid.'),
   ]),
-  'cashier': ('Cashier', [
-    (Icons.people_alt_rounded, 'People waiting', 'Each card is an order to be paid.'),
+  'cashier': ('Accounts', [
+    (Icons.people_alt_rounded, 'Orders to pay', 'Each card is an order. Tap it, take the money or put it on the loan.'),
     (Icons.payments_rounded, 'Take the money', 'Tap the order, choose how they pay, then confirm.'),
     (Icons.account_balance_wallet_rounded, 'Loans', 'In the Loans tab, check payments customers sent and take loan payments.'),
   ]),
   'accounts': ('Accounts', [
-    (Icons.fact_check_rounded, 'Check each payment', 'Make sure the money is really there.'),
-    (Icons.verified_rounded, 'Verify or send back', 'Tap Verify if it is right. If not, send it back and say why.'),
+    (Icons.payments_rounded, 'Orders to pay', 'Tap an order. Take cash, Mobile Money or card, or put it on the loan.'),
+    (Icons.inventory_2_rounded, 'Then the store', 'When you finish, the order goes to the store to give out the goods.'),
+    (Icons.account_balance_wallet_rounded, 'Loans', 'In Loans, check payments customers sent and take loan payments.'),
   ]),
   'store': ('Store', [
     (Icons.search_rounded, 'Find the order', 'Type the number from the receipt, like AH-115.'),
-    (Icons.inventory_2_rounded, 'Give the goods', 'Choose how many go now, then confirm. Only paid orders can go.'),
+    (Icons.inventory_2_rounded, 'Give the goods', 'Choose how many go now, then confirm. Only orders finished by Accounts can go.'),
   ]),
   'manager': ('Your shop today', [
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales, split by cash, MoMo and card.'),

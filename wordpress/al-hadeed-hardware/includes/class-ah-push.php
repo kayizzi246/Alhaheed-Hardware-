@@ -67,7 +67,9 @@ class AH_Push {
 
 	/** Everyone at a desk: 'manager', 'cashier', 'accounts' or 'store'. */
 	public static function desk( $desk ) {
-		$ids = get_users( array( 'role' => 'ah_' . $desk, 'fields' => 'ID', 'number' => 200 ) );
+		// The cashier's work is done by Accounts: they hear about it too.
+		$roles = 'cashier' === $desk ? array( 'ah_cashier', 'ah_accounts' ) : array( 'ah_' . $desk );
+		$ids   = get_users( array( 'role__in' => $roles, 'fields' => 'ID', 'number' => 200 ) );
 		if ( 'manager' === $desk ) {
 			$ids = array_merge( $ids, get_users( array( 'role' => 'administrator', 'fields' => 'ID', 'number' => 50 ) ) );
 		}

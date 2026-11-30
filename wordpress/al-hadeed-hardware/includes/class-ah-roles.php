@@ -35,6 +35,12 @@ class AH_Roles {
 			// read: so they can load wp-admin at all.
 			$caps = array( 'read' => true, $cap => true );
 
+			// Accounts takes the money as well as checking it: the cashier
+			// and accounts are one desk now.
+			if ( 'ah_accounts' === $slug ) {
+				$caps['ah_desk_cashier'] = true;
+			}
+
 			// The manager oversees every desk, so holds all four.
 			if ( 'ah_manager' === $slug ) {
 				foreach ( self::map() as $other ) {
