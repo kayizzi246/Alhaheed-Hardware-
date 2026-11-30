@@ -738,7 +738,7 @@ function DeleteLoans({ people, onClose, onDone }) {
     setError('');
     try {
       const r = await api('/api/manager/credit/delete', { method: 'POST', body: { ids: people.map((p) => p.customerId) } });
-      onDone(`${r.deleted} loan ${r.deleted === 1 ? 'account' : 'accounts'} deleted.`);
+      onDone(`${r.deleted} loan ${r.deleted === 1 ? 'account' : 'accounts'} deleted.${r.kept ? ` ${r.why}.` : ''}`);
     } catch (e) {
       setError(e.message);
       setBusy(false);

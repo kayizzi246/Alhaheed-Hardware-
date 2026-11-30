@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, getUser, peek } from '@/lib/api';
+import { useBulk, BulkBar, BulkTick } from '@/components/BulkDelete';
 import { dateTime, list } from '@/lib/format';
 import {
   Alert, Button, Card, CardBody, CardHead, CardNote, CardTitle, Chip, Empty,
@@ -32,6 +33,7 @@ export default function Suppliers() {
   const [reading, setReading] = useState(null);
 
   const user = getUser();
+  const bulk = useBulk(list(data?.suppliers));
 
   const load = useCallback(async () => {
     try {
@@ -93,10 +95,14 @@ export default function Suppliers() {
             once, here, instead of remembered every time.
           </Empty>
         ) : (
+          <>
+          <BulkBar bulk={bulk} what="suppliers" path="/api/manager/suppliers/delete" onDone={load}
+            note="Their contact card goes. Bills and payments stay in the books under their name." />
           <TableWrap>
             <Table>
               <thead>
                 <tr>
+                  {bulk.boss && <Th className="w-10" />}
                   <Th>Supplier</Th><Th>Who to ask for</Th><Th>Email</Th>
                   <Th>Supplies</Th><Th>Last written to</Th><Th />
                 </tr>
@@ -104,6 +110,7 @@ export default function Suppliers() {
               <tbody>
                 {suppliers.map((s) => (
                   <Tr key={s.id}>
+                    {bulk.boss && <Td><BulkTick bulk={bulk} id={s.id} label={s.name} /></Td>}
                     <Td>
                       <span className="font-semibold text-ink">{s.name}</span>
                       {!s.active && <Chip className="ml-2">No longer used</Chip>}
@@ -144,6 +151,7 @@ export default function Suppliers() {
               </tbody>
             </Table>
           </TableWrap>
+          </>
         )}
         {health && health.working === null && suppliers.length > 0 && (
           <CardNote>{health.note}</CardNote>

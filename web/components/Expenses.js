@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, getUser, peek } from '@/lib/api';
 import { usePoll } from '@/lib/live';
+import { useBulk, BulkBar, BulkTick } from '@/components/BulkDelete';
 import { money, shortMoney, dateTime, methodLabel, list } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import {
@@ -175,6 +176,10 @@ export default function Expenses() {
   }, [status]);
 
   const { at, failing } = usePoll(load, 20000);
+  // Only what has no money in it may be deleted: not paid out, and not
+  // a salary or an advance (those belong to a payslip).
+  const canGo = (e) => e.status !== 'paid' && !['salary', 'advance'].includes(e.kind);
+  const bulk = useBulk(list(data?.expenses).filter(canGo));
 
   // The poll alone would leave the last filter's rows under the new
   // filter's name until its next turn.
@@ -261,6 +266,7 @@ export default function Expenses() {
             {rows.map((e) => (
               <li key={e.id} className="px-4 py-3.5">
                 <div className="flex items-baseline justify-between gap-3">
+                  {bulk.boss && canGo(e) && <BulkTick bulk={bulk} id={e.id} label={e.ref} />}
                   <span className="min-w-0 text-[13px] font-semibold text-ink">{e.details}</span>
                   <span className="tnum text-[13px] font-bold text-ink">{money(e.amount)}</span>
                 </div>
@@ -284,10 +290,13 @@ export default function Expenses() {
               </li>
             ))}
           </ul>
+          <BulkBar bulk={bulk} what="expenses" path="/api/manager/expenses/delete" onDone={load}
+            note="Only expenses not paid out. Paid ones, salaries and advances stay in the books." />
           <TableWrap className="hidden md:block">
             <Table>
               <thead>
                 <tr>
+                  {bulk.boss && <Th className="w-10" />}
                   <Th>Ref</Th><Th>What for</Th><Th>Payment</Th><Th>Raised by</Th>
                   <Th num>Amount</Th><Th>Status</Th><Th>When</Th><Th />
                 </tr>
@@ -295,6 +304,7 @@ export default function Expenses() {
               <tbody>
                 {rows.map((e) => (
                   <Tr key={e.id}>
+                    {bulk.boss && <Td>{canGo(e) && <BulkTick bulk={bulk} id={e.id} label={e.ref} />}</Td>}
                     <Td className="tnum font-bold text-ink">{e.ref}</Td>
                     <Td>
                       <span className="font-medium text-ink">{e.details}</span>

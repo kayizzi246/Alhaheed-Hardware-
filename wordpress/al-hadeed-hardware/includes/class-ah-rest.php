@@ -447,6 +447,7 @@ class AH_Rest {
 		// Customers who walk in, added at the counter.
 		AH_Customers::routes();
 		AH_Order_Delete::routes();
+		AH_Bulk_Delete::routes();
 		AH_Tracker::routes();
 		AH_Push::routes();
 		AH_Credit::routes();

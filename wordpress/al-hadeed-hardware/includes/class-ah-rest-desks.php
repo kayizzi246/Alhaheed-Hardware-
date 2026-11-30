@@ -647,6 +647,8 @@ class AH_Rest_Desks {
 			'bill_deleted'         => 'Supplier bill deleted',
 			'supplier_return'      => 'Goods sent back to a supplier',
 			'staff_deleted'        => 'Desk login deleted',
+			'suppliers_deleted'    => 'Suppliers deleted',
+			'expenses_deleted'     => 'Expenses deleted',
 			'staff_suspended'      => 'Desk login suspended',
 			'staff_restored'       => 'Desk login let back in',
 			'staff_moved'          => 'Moved to another desk',

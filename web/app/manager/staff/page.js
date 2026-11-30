@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, peek, getUser } from '@/lib/api';
+import { useBulk, BulkBar, BulkTick } from '@/components/BulkDelete';
 import { PasswordField, SignInCard, makePassword, passwordProblem } from '@/components/StaffBits';
 import { cn } from '@/lib/cn';
 import { list, dateTime } from '@/lib/format';
@@ -42,6 +43,8 @@ export default function ManagerStaff() {
 
   useEffect(() => { setMe(getUser()?.id ?? null); }, []);
   const [notice, setNotice] = useState('');
+  // Everyone but yourself may be chosen for deleting.
+  const bulk = useBulk((staff || []).filter((s) => s.id !== me));
 
   const load = useCallback(async () => {
     try {
@@ -81,14 +84,26 @@ export default function ManagerStaff() {
             A name, a phone number and a desk is all it takes.
           </Empty>
         ) : (
+          <>
+          <BulkBar bulk={bulk} what="logins" onDone={load}
+            note="They can no longer sign in. What they did stays in History under their name."
+            send={async (ids) => {
+              let deleted = 0;
+              for (const id of ids) {
+                await api(`/api/manager/staff/${id}/delete`, { method: 'POST' });
+                deleted++;
+              }
+              return { deleted };
+            }} />
           <TableWrap>
             <Table>
               <thead>
-                <tr><Th>Name</Th><Th>Desk</Th><Th>Phone</Th><Th>Last signed in</Th><Th>Status</Th><Th /></tr>
+                <tr>{bulk.boss && <Th className="w-10" />}<Th>Name</Th><Th>Desk</Th><Th>Phone</Th><Th>Last signed in</Th><Th>Status</Th><Th /></tr>
               </thead>
               <tbody>
                 {staff.map((s) => (
                   <Tr key={s.id}>
+                    {bulk.boss && <Td>{s.id !== me && <BulkTick bulk={bulk} id={s.id} label={s.fullName} />}</Td>}
                     <Td>
                       <Link href={`/manager/staff/${s.id}`} className="font-semibold text-ink hover:text-brand hover:underline">
                         {s.fullName}
@@ -125,6 +140,7 @@ export default function ManagerStaff() {
               </tbody>
             </Table>
           </TableWrap>
+          </>
         )}
       </Card>
 

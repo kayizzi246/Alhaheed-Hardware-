@@ -103,6 +103,7 @@ require_once AH_PATH . 'includes/class-ah-suppliers.php';
 require_once AH_PATH . 'includes/class-ah-proofs.php';
 require_once AH_PATH . 'includes/class-ah-customers.php';
 require_once AH_PATH . 'includes/class-ah-order-delete.php';
+require_once AH_PATH . 'includes/class-ah-bulk-delete.php';
 require_once AH_PATH . 'includes/class-ah-tracker.php';
 require_once AH_PATH . 'includes/class-ah-push.php';
 require_once AH_PATH . 'includes/class-ah-credit.php';

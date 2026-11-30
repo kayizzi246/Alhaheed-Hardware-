@@ -2277,7 +2277,7 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
       _AccountTab(onSignOut: _signOut),
     );
     _ListTab orders(String title, String path, String empty,
-            {String? action, bool deliver = false}) =>
+            {String? action, bool deliver = false, bool deletable = false}) =>
         _ListTab(
           title: title,
           path: path,
@@ -2285,6 +2285,14 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
           empty: empty,
           onExpired: out,
           row: (o, reload) => _OrderCard(o, action: action, done: reload),
+          // Only orders with no money on them.
+          deletePath: deletable ? '/api/manager/orders/delete' : null,
+          canDelete: (o) =>
+              const ['pending_payment', 'cancelled', 'rejected'].contains('${o['status']}') &&
+              _int(o['paid_amount']) == 0 &&
+              o['wants_credit'] != true,
+          deleteWhat: 'orders',
+          deleteNote: 'Orders with no money on them go. Paid orders and loans stay, so the books add up.',
         );
     _ListTab requests() => _ListTab(
           title: 'Expenses',
@@ -2295,6 +2303,12 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
           row: (e, reload) => _RequestCard(e, desk: desk, done: reload),
           add: 'Add expense',
           addSheet: (_) => const _RequestSheet(),
+          deletePath: '/api/manager/expenses/delete',
+          canDelete: (e) =>
+              '${e['status']}' != 'paid' &&
+              !const ['salary', 'advance'].contains('${e['kind']}'),
+          deleteWhat: 'expenses',
+          deleteNote: 'Only expenses not paid out. Paid ones, salaries and advances stay.',
         );
 
     return switch (desk) {
@@ -2409,7 +2423,8 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
             'Orders',
             Icons.receipt_long_outlined,
             Icons.receipt_long_rounded,
-            orders('All orders', '/api/orders?limit=100', 'No orders yet')
+            orders('All orders', '/api/orders?limit=100', 'No orders yet',
+                deletable: true)
           ),
           (
             'Stock',
@@ -2561,6 +2576,140 @@ String _deskName(String role) => switch (role) {
       _ => 'Manager',
     };
 
+// ═══════════════════════════════════════════════════════════════
+//  SELECT ALL AND DELETE — the manager only, and only what has no money.
+// ═══════════════════════════════════════════════════════════════
+
+/// Asks, deletes, and says what happened. True when anything went.
+Future<bool> _bulkDelete(BuildContext context, String path, List<int> ids,
+    String what, String note) async {
+  if (ids.isEmpty) return false;
+  final sure = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (c) => AlertDialog(
+      backgroundColor: _white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text('Delete ${ids.length} $what?', style: _title(18)),
+      content: Text(note, style: _txt(14, height: 1.45)),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.of(c).pop(false),
+            child: Text('Keep them', style: _txt(14, weight: FontWeight.w700, color: _mid))),
+        TextButton(
+            onPressed: () => Navigator.of(c).pop(true),
+            child: Text('Delete ${ids.length}',
+                style: _txt(14, weight: FontWeight.w800, color: _ember))),
+      ],
+    ),
+  );
+  if (sure != true || !context.mounted) return false;
+  try {
+    final r = await _apiPost(path, {'ids': ids});
+    HapticFeedback.mediumImpact();
+    final kept = _int(r['kept']);
+    if (context.mounted) {
+      _toast(context,
+          '${_int(r['deleted'])} deleted.${kept > 0 ? ' ${r['why'] ?? '$kept kept'}.' : ''}');
+    }
+    return true;
+  } on _ApiError catch (e) {
+    if (context.mounted) _toast(context, e.message, bad: true);
+    return false;
+  }
+}
+
+/// The bar over a list while choosing: Select all, how many, Delete.
+Widget _pickBar({
+  required int chosen,
+  required bool allOn,
+  required VoidCallback onAll,
+  required VoidCallback? onDelete,
+  required VoidCallback onDone,
+}) =>
+    Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+      decoration: BoxDecoration(
+        color: _white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFCFD8D2), width: 1.5),
+      ),
+      child: Row(children: [
+        _Pressable(
+          scale: 0.96,
+          onTap: onAll,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(allOn ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                  size: 24, color: allOn ? _brand : _light),
+              const SizedBox(width: 6),
+              Text('Select all', style: _txt(14.5, weight: FontWeight.w700, color: _ink)),
+            ]),
+          ),
+        ),
+        const Spacer(),
+        _Pressable(
+          scale: 0.95,
+          onTap: onDone,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            child: Text('Done', style: _txt(14, weight: FontWeight.w700, color: _mid)),
+          ),
+        ),
+        _Pressable(
+          scale: 0.95,
+          onTap: onDelete,
+          child: Opacity(
+            opacity: onDelete == null ? 0.45 : 1,
+            child: Container(
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: _ember, borderRadius: BorderRadius.circular(20)),
+              child: Text(chosen > 0 ? 'Delete $chosen' : 'Delete',
+                  style: _txt(14, weight: FontWeight.w800, color: _white)),
+            ),
+          ),
+        ),
+      ]),
+    );
+
+/// A row while choosing: a tick box at its left; tapping it ticks.
+Widget _pickRow({required Widget child, required bool on, required bool can, required VoidCallback onTap}) =>
+    !can
+        ? Opacity(opacity: 0.5, child: IgnorePointer(child: child))
+        : Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            _Pressable(
+              scale: 0.9,
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 8, bottom: 8),
+                child: Icon(on ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                    size: 26, color: on ? _brand : _light),
+              ),
+            ),
+            Expanded(child: GestureDetector(onTap: onTap, behavior: HitTestBehavior.opaque, child: IgnorePointer(child: child))),
+          ]);
+
+/// The small "Select" button beside a list's title.
+Widget _selectButton(VoidCallback onTap) => _Pressable(
+      scale: 0.95,
+      onTap: onTap,
+      child: Container(
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: _white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFCFD8D2), width: 1.5),
+        ),
+        child: Text('Select', style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
+      ),
+    );
+
 /// One tab: a header, what the shop answered, and every state between.
 class _ListTab extends StatefulWidget {
   const _ListTab({
@@ -2573,7 +2722,17 @@ class _ListTab extends StatefulWidget {
     this.summary,
     this.add,
     this.addSheet,
+    this.deletePath,
+    this.canDelete,
+    this.deleteWhat = 'items',
+    this.deleteNote = 'This cannot be undone. History keeps who deleted them.',
   });
+
+  /// Where Select all and Delete send the ids. The manager only.
+  final String? deletePath;
+  final bool Function(Map<String, dynamic>)? canDelete;
+  final String deleteWhat;
+  final String deleteNote;
 
   final String title;
   final String path;
@@ -2592,6 +2751,11 @@ class _ListTab extends StatefulWidget {
 class _ListTabState extends State<_ListTab> {
   Map<String, dynamic>? _data;
   String? _error;
+  bool _picking = false;
+  final Set<int> _sel = {};
+
+  bool get _mayDelete =>
+      widget.deletePath != null && _Session().role == 'manager';
 
   @override
   void initState() {
@@ -2681,6 +2845,10 @@ class _ListTabState extends State<_ListTab> {
                                   child: Text(widget.title,
                                       style: _title(20,
                                           weight: FontWeight.w800))),
+                              if (_mayDelete && !_picking && rows.isNotEmpty) ...[
+                                _selectButton(() => setState(() => _picking = true)),
+                                const SizedBox(width: 8),
+                              ],
                               if (widget.add != null)
                                 _SmallButton(widget.add!, _add)
                               else
@@ -2689,6 +2857,36 @@ class _ListTabState extends State<_ListTab> {
                             ],
                           ),
                           const SizedBox(height: 12),
+                          if (_picking)
+                            Builder(builder: (context) {
+                              final ok = rows
+                                  .where((r) => widget.canDelete?.call(r) ?? true)
+                                  .map((r) => _int(r['id']))
+                                  .toList();
+                              final allOn = ok.isNotEmpty && ok.every(_sel.contains);
+                              return _pickBar(
+                                chosen: _sel.length,
+                                allOn: allOn,
+                                onAll: () => setState(() => allOn ? _sel.clear() : _sel.addAll(ok)),
+                                onDone: () => setState(() {
+                                  _picking = false;
+                                  _sel.clear();
+                                }),
+                                onDelete: _sel.isEmpty
+                                    ? null
+                                    : () async {
+                                        final went = await _bulkDelete(context, widget.deletePath!,
+                                            _sel.toList(), widget.deleteWhat, widget.deleteNote);
+                                        if (went && mounted) {
+                                          setState(() {
+                                            _sel.clear();
+                                            _picking = false;
+                                          });
+                                          await _load();
+                                        }
+                                      },
+                              );
+                            }),
                           if (_error != null) ...[
                             Text('Not up to date: $_error',
                                 style: _txt(12.5, color: _ember)),
@@ -2710,7 +2908,19 @@ class _ListTabState extends State<_ListTab> {
                               title: widget.empty,
                               line: 'Pull down to check again.',
                             ),
-                          for (final (i, r) in rows.indexed) _rise(widget.row(r, _load), i),
+                          for (final (i, r) in rows.indexed)
+                            _rise(
+                                _picking
+                                    ? _pickRow(
+                                        child: widget.row(r, _load),
+                                        on: _sel.contains(_int(r['id'])),
+                                        can: widget.canDelete?.call(r) ?? true,
+                                        onTap: () => setState(() {
+                                          final id = _int(r['id']);
+                                          if (!_sel.remove(id)) _sel.add(id);
+                                        }))
+                                    : widget.row(r, _load),
+                                i),
                         ],
                       ),
                     ),
@@ -4189,6 +4399,8 @@ class _StockTab extends StatefulWidget {
 class _StockTabState extends State<_StockTab> {
   Map<String, dynamic>? _data;
   String? _error;
+  bool _picking = false;
+  final Set<int> _sel = {};
   String _show = 'all';
   String _sort = 'name';
   String? _cat;
@@ -4341,6 +4553,10 @@ class _StockTabState extends State<_StockTab> {
                             Text('Stock',
                                 style: _title(20, weight: FontWeight.w800)),
                             const Spacer(),
+                            if (!_picking && rows.isNotEmpty) ...[
+                              _selectButton(() => setState(() => _picking = true)),
+                              const SizedBox(width: 8),
+                            ],
                             Text('${all.length} items',
                                 style: _txt(12.5, color: _mid)),
                           ]),
@@ -4532,13 +4748,55 @@ class _StockTabState extends State<_StockTab> {
                               title: 'Nothing here',
                               line: 'Try another search or filter.',
                             ),
+                          if (_picking)
+                            Builder(builder: (context) {
+                              final ids = rows.map((p) => _int(p['id'])).toList();
+                              final allOn = ids.isNotEmpty && ids.every(_sel.contains);
+                              return _pickBar(
+                                chosen: _sel.length,
+                                allOn: allOn,
+                                onAll: () => setState(() => allOn ? _sel.clear() : _sel.addAll(ids)),
+                                onDone: () => setState(() {
+                                  _picking = false;
+                                  _sel.clear();
+                                }),
+                                onDelete: _sel.isEmpty
+                                    ? null
+                                    : () async {
+                                        final went = await _bulkDelete(
+                                            context,
+                                            '/api/manager/products/delete',
+                                            _sel.toList(),
+                                            'products',
+                                            'They come off sale and out of the app. Past orders keep their name and price.');
+                                        if (went && mounted) {
+                                          setState(() {
+                                            _sel.clear();
+                                            _picking = false;
+                                          });
+                                          await _load();
+                                        }
+                                      },
+                              );
+                            }),
                           for (final (i, p) in rows.indexed)
-                            _rise(_Pressable(
-                              scale: 0.98,
-                              onTap: () => _open(
-                                  _MoveSheet(p, suppliers: _suppliers)),
-                              child: _StockRow(p),
-                            ), i),
+                            _rise(
+                                _picking
+                                    ? _pickRow(
+                                        child: _StockRow(p),
+                                        on: _sel.contains(_int(p['id'])),
+                                        can: true,
+                                        onTap: () => setState(() {
+                                          final id = _int(p['id']);
+                                          if (!_sel.remove(id)) _sel.add(id);
+                                        }))
+                                    : _Pressable(
+                                        scale: 0.98,
+                                        onTap: () => _open(
+                                            _MoveSheet(p, suppliers: _suppliers)),
+                                        child: _StockRow(p),
+                                      ),
+                                i),
                         ],
                       ),
                     ),
@@ -5259,6 +5517,8 @@ class _WorkersTab extends StatefulWidget {
 }
 
 class _WorkersTabState extends State<_WorkersTab> {
+  bool _picking = false;
+  final Set<int> _sel = {};
   Map<String, dynamic>? _data;
   Map<String, dynamic>? _pay;
   String? _error;
@@ -5509,12 +5769,60 @@ class _WorkersTabState extends State<_WorkersTab> {
         ),
       ];
     }
+    final ids = all.map((w) => _int(w['id'])).toList();
+    final allOn = ids.isNotEmpty && ids.every(_sel.contains);
     return [
+      if (!_picking)
+        Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _selectButton(() => setState(() => _picking = true)),
+          ),
+        )
+      else
+        _pickBar(
+          chosen: _sel.length,
+          allOn: allOn,
+          onAll: () => setState(() => allOn ? _sel.clear() : _sel.addAll(ids)),
+          onDone: () => setState(() {
+            _picking = false;
+            _sel.clear();
+          }),
+          onDelete: _sel.isEmpty
+              ? null
+              : () async {
+                  final went = await _bulkDelete(context, '/api/manager/workers/delete',
+                      _sel.toList(), 'workers',
+                      'They come off the payroll. Salaries and advances already paid stay in the books under their name.');
+                  if (went && mounted) {
+                    setState(() {
+                      _sel.clear();
+                      _picking = false;
+                    });
+                    await _load();
+                  }
+                },
+        ),
       for (final w in all)
-        _Pressable(
-          scale: 0.98,
-          onTap: () => _open(_WorkerSheet(worker: w, desks: desks)),
-          child: Container(
+        _picking
+            ? _pickRow(
+                child: _workerCard(w),
+                on: _sel.contains(_int(w['id'])),
+                can: true,
+                onTap: () => setState(() {
+                  final id = _int(w['id']);
+                  if (!_sel.remove(id)) _sel.add(id);
+                }))
+            : _Pressable(
+                scale: 0.98,
+                onTap: () => _open(_WorkerSheet(worker: w, desks: desks)),
+                child: _workerCard(w),
+              ),
+    ];
+  }
+
+  Widget _workerCard(Map<String, dynamic> w) => Container(
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(14),
             decoration: _cardBox(),
@@ -5550,10 +5858,7 @@ class _WorkersTabState extends State<_WorkersTab> {
                     : const _Chip('Left', bg: _tile, fg: _mid),
               ],
             ),
-          ),
-        ),
-    ];
-  }
+          );
 
   List<Widget> _payroll() {
     final slips = ((_pay?['slips'] as List?) ?? const [])

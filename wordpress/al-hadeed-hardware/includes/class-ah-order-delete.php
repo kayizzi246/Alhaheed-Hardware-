@@ -45,10 +45,19 @@ class AH_Order_Delete {
 		$user  = AH_Auth::current();
 		$moves = AH_Install::table( 'stock_moves' );
 		$done  = array();
+		$kept  = 0;
 
 		foreach ( $ids as $id ) {
 			$order = wc_get_order( $id );
 			if ( ! $order || 'shop_order_refund' === $order->get_type() ) {
+				continue;
+			}
+			// Money has moved on it (paid, part paid, or on a loan): it
+			// stays, so the receipts, the cash book and the loans add up.
+			$money = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . AH_Install::table( 'payments' ) . ' WHERE order_id = %d', $id ) )
+				+ (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . AH_Install::table( 'credit_entries' ) . ' WHERE order_id = %d', $id ) );
+			if ( $money > 0 ) {
+				++$kept;
 				continue;
 			}
 			$no    = AH_Shape::order_no( $order );
@@ -83,6 +92,9 @@ class AH_Order_Delete {
 		}
 
 		if ( ! $done ) {
+			if ( $kept ) {
+				return new WP_Error( 'ah_has_money', 'Those orders have money on them (paid or on a loan), so they stay. Cancel an order instead.', array( 'status' => 409 ) );
+			}
 			return new WP_Error( 'ah_not_found', 'Those orders were already deleted', array( 'status' => 404 ) );
 		}
 
@@ -91,6 +103,10 @@ class AH_Order_Delete {
 			sprintf( '%d deleted: %s', count( $done ), implode( ', ', array_slice( $done, 0, 20 ) ) . ( count( $done ) > 20 ? '…' : '' ) )
 		);
 
-		return array( 'deleted' => count( $done ) );
+		return array(
+			'deleted' => count( $done ),
+			'kept'    => $kept,
+			'why'     => $kept ? $kept . ' kept: they have money on them' : '',
+		);
 	}
 }

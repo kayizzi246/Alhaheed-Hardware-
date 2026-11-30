@@ -67,7 +67,7 @@ function ManagerOrders() {
       body: 'It goes from everywhere. You cannot get it back.',
       points: [
         'Goods taken from stock go back to stock.',
-        ...(paid ? ['The money comes off the sales and the cash book.'] : []),
+        ...(paid ? ['Orders with money on them (paid or on a loan) are kept, so the books stay right.'] : []),
         'History keeps one line: who deleted it.',
       ],
       confirm: one ? 'Delete order' : `Delete ${ids.length}`,
@@ -77,7 +77,7 @@ function ManagerOrders() {
       const r = await api('/api/manager/orders/delete', { method: 'POST', body: { ids } });
       setPicked((p) => p.filter((x) => !ids.includes(x)));
       setOpenId(null);
-      setNote(r.deleted === 1 ? 'Order deleted.' : `${r.deleted} orders deleted.`);
+      setNote((r.deleted === 1 ? 'Order deleted.' : `${r.deleted} orders deleted.`) + (r.kept ? ` ${r.why}.` : ''));
       setError('');
       load();
     } catch (e) {

@@ -614,6 +614,7 @@ class AH_Credit {
 			return self::err( 'ah_nothing', 'Choose the loan accounts to delete' );
 		}
 		$done = array();
+		$kept = 0;
 		foreach ( $ids as $id ) {
 			$acc   = self::account( $id );
 			$lines = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . self::t( 'credit_entries' ) . ' WHERE customer_id = %d', $id ) );
@@ -621,6 +622,11 @@ class AH_Credit {
 				continue;
 			}
 			$owed = self::balance( $id );
+			// Money still on it (not paid, or paid ahead): it stays.
+			if ( 0 !== (int) round( $owed ) ) {
+				++$kept;
+				continue;
+			}
 			$user = get_user_by( 'id', $id );
 			$wpdb->delete( self::t( 'credit_entries' ), array( 'customer_id' => $id ) );
 			$wpdb->delete( self::t( 'credit_accounts' ), array( 'customer_id' => $id ) );
@@ -630,7 +636,7 @@ class AH_Credit {
 		if ( class_exists( 'AH_Books' ) ) {
 			AH_Books::sync();
 		}
-		return array( 'deleted' => count( $done ), 'ids' => $done );
+		return array( 'deleted' => count( $done ), 'ids' => $done, 'kept' => $kept, 'why' => $kept ? $kept . ' kept: money still on them' : '' );
 	}
 
 	public static function adjust( $req ) {
