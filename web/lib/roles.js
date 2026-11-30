@@ -11,16 +11,6 @@
  * nine; without grouping that is a list nobody reads to the bottom of.
  */
 export const NAV = {
-  cashier: [
-    { href: '/cashier', label: 'Payment Queue', icon: 'queue' },
-    { href: '/cashier/sale', label: 'New Sale', icon: 'box' },
-    { href: '/cashier/receipts', label: 'Receipts', icon: 'receipt' },
-    { href: '/cashier/customers', label: 'Customers', icon: 'people' },
-    { href: '/cashier/credit', label: 'Loans', icon: 'cash' },
-    { href: '/cashier/cash-book', label: 'Cash Book', icon: 'cash' },
-    { href: '/cashier/end-of-day', label: 'End of Day', icon: 'clock' },
-    { href: '/cashier/expenses', label: 'Expenses', icon: 'cash' },
-  ],
   // Accounts takes the money and checks it: the cashier's work and
   // the accountant's, one desk. Taking a payment is the check.
   accounts: [
@@ -67,16 +57,20 @@ export const NAV = {
 
 /** Where each desk lands after signing in. Also the list of who may sign in. */
 export const HOME = {
-  cashier: '/cashier',
+  cashier: '/cashier', // an old cashier login: treated as Accounts
   accounts: '/cashier',
   manager: '/manager',
 };
 
 export const DESK_LABEL = {
-  cashier: 'Cashier Desk',
+  cashier: 'Accounts Desk',
   accounts: 'Accounts Desk',
   manager: 'Manager',
 };
 
 /** Every role that may open the web panel. */
 export const WEB_ROLES = Object.keys(HOME);
+
+// Cashier and Accounts are one desk: a cashier login (until the website
+// moves it to Accounts) gets exactly the Accounts menu.
+NAV.cashier = NAV.accounts;

@@ -398,11 +398,12 @@ function Trajectory({ days, average }) {
  */
 function Funnel({ byStage }) {
   const steps = [
-    { key: 'cashier', label: 'At the cashier', hint: 'waiting to pay', status: 'pending_payment' },
-    { key: 'accounts', label: 'At accounts', hint: 'payment being checked', status: 'paid' },
+    { key: 'accounts', label: 'Waiting for Accounts', hint: 'to pay and approve', status: 'pending_payment' },
     { key: 'store', label: 'At the store', hint: 'being picked', status: 'payment_verified' },
     { key: 'done', label: 'Released', hint: 'with the customer', status: 'released' },
   ];
+  // One Accounts desk: waiting to pay and waiting to be checked are one place.
+  byStage = { ...byStage, accounts: (byStage.cashier ?? 0) + (byStage.accounts ?? 0) };
   const max = Math.max(1, ...steps.map((s) => byStage[s.key] ?? 0));
 
   return (
@@ -419,7 +420,7 @@ function Funnel({ byStage }) {
               <span className={cn('tnum grid size-6 shrink-0 place-items-center rounded-lg text-[12.5px] font-bold', busy ? 'bg-brand-soft text-brand' : 'bg-surface-sunk text-ink-muted')}>
                 {i + 1}
               </span>
-              <span className="w-[104px] shrink-0">
+              <span className="w-[160px] shrink-0">
                 <b className="block text-[12.5px] font-semibold text-ink">{s.label}</b>
               </span>
               <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-sunk">

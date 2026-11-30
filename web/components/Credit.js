@@ -6,6 +6,7 @@ import { money, list } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Icon } from '@/components/icons';
 import { MoneyField } from '@/components/Fields';
+import { confirmAction } from '@/components/Confirm';
 import {
   Alert, Button, Card, Checkbox, CardHead, CardTitle, Empty, Field, Input, Loading, LoadFailed, Modal, PageHead,
   Segmented, Select, Stat, Table, TableWrap, Td, Th, Tr,
@@ -571,9 +572,16 @@ function PayChecks({ onDone }) {
   useEffect(() => { load(); }, [load]);
 
   async function received(n) {
-    if (!window.confirm(n.how === 'someone'
-      ? `Did ${n.payer} give you ${money(n.amount)} in cash?`
-      : `Did ${money(n.amount)} come in? Transaction ID ${n.ref}.`)) return;
+    const yes = await confirmAction({
+      title: 'Did the money come?',
+      body: n.how === 'someone'
+        ? `${n.payer} gave you ${money(n.amount)} in cash for ${n.customer}?`
+        : `Check your ${n.how === 'bank' ? 'bank' : 'phone'}: ${money(n.amount)} from ${n.customer}, transaction ID ${n.ref}.`,
+      confirm: 'Yes, it came',
+      cancel: 'Not yet',
+      tone: 'good',
+    });
+    if (!yes) return;
     setBusy(n.id);
     setError('');
     try {

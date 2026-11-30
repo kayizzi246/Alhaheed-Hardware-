@@ -99,10 +99,8 @@ const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 
 /// Soft depth for cards: a tight contact shadow and a wide faint one —
 /// the same layered shadow the staff panel's cards use.
-const List<BoxShadow> _cardShadow = [
-  BoxShadow(color: Color(0x0F12301F), blurRadius: 20, offset: Offset(0, 6)),
-  BoxShadow(color: Color(0x0A12301F), blurRadius: 3, offset: Offset(0, 1)),
-];
+// Flat: no shadows anywhere.
+const List<BoxShadow> _cardShadow = [];
 
 /// The brand's blue, deepening — hero cards, the header, the add button.
 const LinearGradient _heroGradient = LinearGradient(
@@ -164,8 +162,7 @@ const String _display = 'display';
 /// Cards and rows rise into place, one after another.
 Widget _rise(Widget w, [int i = 0]) => w
     .animate()
-    .fadeIn(duration: 280.ms, delay: (i.clamp(0, 8) * 35).ms)
-    .slideY(begin: 0.06, end: 0, duration: 320.ms, delay: (i.clamp(0, 8) * 35).ms, curve: Curves.easeOutCubic);
+    .fadeIn(duration: 160.ms, delay: (i.clamp(0, 5) * 20).ms);
 
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
@@ -265,9 +262,7 @@ class _Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Container(
+        child: _NoBlur(child: Container(
             height: height,
             padding: padding,
             decoration: BoxDecoration(
@@ -275,9 +270,8 @@ class _Glass extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [_white.withOpacity(0.82), _white.withOpacity(0.66)],
+                colors: [_white, _white],
               ),
-              boxShadow: _cardShadow,
               border: _GradientRim(
                 LinearGradient(
                   begin: Alignment.topLeft,
@@ -290,6 +284,14 @@ class _Glass extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Was a blur. Solid surfaces now: cheaper to draw, crisper to read.
+class _NoBlur extends StatelessWidget {
+  const _NoBlur({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => child;
 }
 
 class _Pressable extends StatefulWidget {
@@ -1017,32 +1019,12 @@ class _Header extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFA6DD6A), _lime, Color(0xFF7FC23F)],
+            colors: [_lime, _lime],
           ),
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-          boxShadow: [
-            BoxShadow(color: Color(0x2E5C8F27), blurRadius: 24, offset: Offset(0, 8)),
-          ],
         ),
         child: Stack(
           children: [
-            // A soft light in the corner, so the blue has depth rather
-            // than being a flat slab.
-            Positioned(
-              right: -60,
-              top: -90,
-              child: Container(
-                width: 230,
-                height: 230,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [
-                    _white.withOpacity(0.38),
-                    _white.withOpacity(0),
-                  ]),
-                ),
-              ),
-            ),
             Padding(
               padding: EdgeInsets.fromLTRB(
                   16, MediaQuery.paddingOf(context).top + 10, 14, 14),
@@ -1189,7 +1171,7 @@ class _LoanStripState extends State<_LoanStrip> {
           if (!_Session().signedIn || _Session().isStaff || a == null) {
             return const SizedBox.shrink();
           }
-          // Orders taken but not yet booked at the cashier are owed too.
+          // Orders taken but not yet booked at Accounts are owed too.
           final owed = _n(a['owed']) + _n(a['waiting']);
           final limit = _n(a['limit']);
           if (limit <= 0 && owed <= 0) return const SizedBox.shrink();
@@ -1307,12 +1289,6 @@ class _LoanStripState extends State<_LoanStrip> {
                           colors: [Color(0xFF1F3A12), _onLime],
                         ),
                         borderRadius: BorderRadius.circular(16),
-                        boxShadow: const [
-                          BoxShadow(
-                              color: Color(0x40102108),
-                              blurRadius: 14,
-                              offset: Offset(0, 6)),
-                        ],
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -1516,7 +1492,6 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                 decoration: BoxDecoration(
                   color: _white,
                   borderRadius: BorderRadius.circular(18),
-                  boxShadow: _cardShadow,
                 ),
                 child: Row(
                   children: [
@@ -1691,7 +1666,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                  'They pay at the cashier and get a receipt for you.',
+                  'They pay at Accounts and get a receipt for you.',
                   style: _txt(12.5, color: _inkSoft, height: 1.4)),
             ),
           if (missing)
@@ -1776,7 +1751,6 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
               decoration: BoxDecoration(
                 gradient: _heroGradient,
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: _cardShadow,
               ),
               child: _sending
                   ? const SizedBox(
@@ -2288,11 +2262,9 @@ class _Sheet extends StatelessWidget {
       padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-        child: Container(
+        child: _NoBlur(child: Container(
         decoration: BoxDecoration(
-          color: _white.withOpacity(0.9),
+          color: _white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           border: Border(top: BorderSide(color: _white.withOpacity(0.9), width: 1.2)),
         ),
@@ -2879,7 +2851,6 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
         decoration: BoxDecoration(
           color: _white,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: _cardShadow,
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -3137,7 +3108,6 @@ class _SignInSheetState extends State<_SignInSheet> {
           decoration: BoxDecoration(
             color: on ? _white : _white.withOpacity(0),
             borderRadius: BorderRadius.circular(12),
-            boxShadow: on ? _cardShadow : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -3407,7 +3377,6 @@ class _ProductSheetState extends State<_ProductSheet> {
               decoration: BoxDecoration(
                 color: _tile,
                 borderRadius: BorderRadius.circular(14),
-                boxShadow: _cardShadow,
               ),
               child: Column(children: [
                 for (final (k, v) in _details)
@@ -3445,7 +3414,7 @@ class _ProductSheetState extends State<_ProductSheet> {
                 ),
                 // Capped at what is actually on the shelf: the API
                 // refuses an over-stock order anyway, and finding that
-                // out at the cashier's desk is too late.
+                // out at Accounts's desk is too late.
                 _stepButton(Icons.add_rounded,
                     onTap: _qty < _stock ? () => setState(() => _qty++) : null),
               ],
@@ -3470,7 +3439,7 @@ class _ProductSheetState extends State<_ProductSheet> {
             const SizedBox(height: 18),
 
             // "Order now" is the primary action, not "Buy": no money
-            // changes hands in the app. The order goes to the cashier's
+            // changes hands in the app. The order goes to Accounts's
             // queue and is paid for at the counter, so anything that
             // sounds like a purchase would promise the wrong thing.
             _Pressable(
@@ -3484,7 +3453,6 @@ class _ProductSheetState extends State<_ProductSheet> {
                     ? BoxDecoration(
                         color: _tile,
                         borderRadius: BorderRadius.circular(26),
-                        boxShadow: _cardShadow,
                       )
                     : _liquid(tint: _lime, radius: 26),
                 child: Row(
@@ -3522,7 +3490,6 @@ class _ProductSheetState extends State<_ProductSheet> {
                   decoration: BoxDecoration(
                     color: _tile,
                     borderRadius: BorderRadius.circular(24),
-                    boxShadow: _cardShadow,
                   ),
                   child: Text('Add and keep shopping',
                       style: _txt(14.5,
@@ -3575,7 +3542,6 @@ class _ProductSheetState extends State<_ProductSheet> {
           decoration: BoxDecoration(
             color: onTap == null ? _tile : _white,
             borderRadius: BorderRadius.circular(12),
-            boxShadow: _cardShadow,
           ),
           child: Icon(icon, size: 18, color: onTap == null ? _light : _ink),
         ),
@@ -3656,7 +3622,6 @@ class _ProfileSheetState extends State<_ProfileSheet> {
             decoration: BoxDecoration(
               color: _tile,
               borderRadius: BorderRadius.circular(12),
-              boxShadow: _cardShadow,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -3761,7 +3726,6 @@ class _ProfileSheetState extends State<_ProfileSheet> {
               decoration: BoxDecoration(
                 color: _white,
                 borderRadius: BorderRadius.circular(14),
-                boxShadow: _cardShadow,
               ),
               child: Column(children: [
                 _row(Icons.phone_iphone_rounded, 'Phone',
@@ -3788,7 +3752,6 @@ class _ProfileSheetState extends State<_ProfileSheet> {
               decoration: BoxDecoration(
                 color: _white,
                 borderRadius: BorderRadius.circular(14),
-                boxShadow: _cardShadow,
               ),
               child: Column(children: [
                 _link(Icons.privacy_tip_outlined, 'Privacy policy',

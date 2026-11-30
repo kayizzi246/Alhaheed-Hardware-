@@ -98,10 +98,8 @@ const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 
 /// Soft depth for cards: a tight contact shadow and a wide faint one —
 /// the same layered shadow the staff panel's cards use.
-const List<BoxShadow> _cardShadow = [
-  BoxShadow(color: Color(0x0F12301F), blurRadius: 20, offset: Offset(0, 6)),
-  BoxShadow(color: Color(0x0A12301F), blurRadius: 3, offset: Offset(0, 1)),
-];
+// Flat: no shadows anywhere.
+const List<BoxShadow> _cardShadow = [];
 
 /// The brand's blue, deepening — hero cards, the header, the add button.
 const LinearGradient _heroGradient = LinearGradient(
@@ -163,8 +161,7 @@ const String _display = 'display';
 /// Cards and rows rise into place, one after another.
 Widget _rise(Widget w, [int i = 0]) => w
     .animate()
-    .fadeIn(duration: 280.ms, delay: (i.clamp(0, 8) * 35).ms)
-    .slideY(begin: 0.06, end: 0, duration: 320.ms, delay: (i.clamp(0, 8) * 35).ms, curve: Curves.easeOutCubic);
+    .fadeIn(duration: 160.ms, delay: (i.clamp(0, 5) * 20).ms);
 
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
@@ -264,9 +261,7 @@ class _Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Container(
+        child: _NoBlur(child: Container(
             height: height,
             padding: padding,
             decoration: BoxDecoration(
@@ -274,9 +269,8 @@ class _Glass extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [_white.withOpacity(0.82), _white.withOpacity(0.66)],
+                colors: [_white, _white],
               ),
-              boxShadow: _cardShadow,
               border: _GradientRim(
                 LinearGradient(
                   begin: Alignment.topLeft,
@@ -289,6 +283,14 @@ class _Glass extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Was a blur. Solid surfaces now: cheaper to draw, crisper to read.
+class _NoBlur extends StatelessWidget {
+  const _NoBlur({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => child;
 }
 
 class _Pressable extends StatefulWidget {
@@ -942,32 +944,12 @@ class _Header extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFA6DD6A), _lime, Color(0xFF7FC23F)],
+            colors: [_lime, _lime],
           ),
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-          boxShadow: [
-            BoxShadow(color: Color(0x2E5C8F27), blurRadius: 24, offset: Offset(0, 8)),
-          ],
         ),
         child: Stack(
           children: [
-            // A soft light in the corner, so the blue has depth rather
-            // than being a flat slab.
-            Positioned(
-              right: -60,
-              top: -90,
-              child: Container(
-                width: 230,
-                height: 230,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [
-                    _white.withOpacity(0.38),
-                    _white.withOpacity(0),
-                  ]),
-                ),
-              ),
-            ),
             Padding(
               padding: EdgeInsets.fromLTRB(
                   16, MediaQuery.paddingOf(context).top + 10, 14, 14),
@@ -1114,7 +1096,7 @@ class _LoanStripState extends State<_LoanStrip> {
           if (!_Session().signedIn || _Session().isStaff || a == null) {
             return const SizedBox.shrink();
           }
-          // Orders taken but not yet booked at the cashier are owed too.
+          // Orders taken but not yet booked at Accounts are owed too.
           final owed = _n(a['owed']) + _n(a['waiting']);
           final limit = _n(a['limit']);
           if (limit <= 0 && owed <= 0) return const SizedBox.shrink();
@@ -1232,12 +1214,6 @@ class _LoanStripState extends State<_LoanStrip> {
                           colors: [Color(0xFF1F3A12), _onLime],
                         ),
                         borderRadius: BorderRadius.circular(16),
-                        boxShadow: const [
-                          BoxShadow(
-                              color: Color(0x40102108),
-                              blurRadius: 14,
-                              offset: Offset(0, 6)),
-                        ],
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -1441,7 +1417,6 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                 decoration: BoxDecoration(
                   color: _white,
                   borderRadius: BorderRadius.circular(18),
-                  boxShadow: _cardShadow,
                 ),
                 child: Row(
                   children: [
@@ -1616,7 +1591,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                  'They pay at the cashier and get a receipt for you.',
+                  'They pay at Accounts and get a receipt for you.',
                   style: _txt(12.5, color: _inkSoft, height: 1.4)),
             ),
           if (missing)
@@ -1701,7 +1676,6 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
               decoration: BoxDecoration(
                 gradient: _heroGradient,
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: _cardShadow,
               ),
               child: _sending
                   ? const SizedBox(
@@ -2213,11 +2187,9 @@ class _Sheet extends StatelessWidget {
       padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-        child: Container(
+        child: _NoBlur(child: Container(
         decoration: BoxDecoration(
-          color: _white.withOpacity(0.9),
+          color: _white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           border: Border(top: BorderSide(color: _white.withOpacity(0.9), width: 1.2)),
         ),
@@ -2751,7 +2723,6 @@ class _ListTabState extends State<_ListTab> {
 BoxDecoration _cardBox() => BoxDecoration(
       color: _white,
       borderRadius: BorderRadius.circular(14),
-      boxShadow: _cardShadow,
     );
 
 class _SmallButton extends StatelessWidget {
@@ -3108,7 +3079,6 @@ class _OrderSheetState extends State<_OrderSheet> {
                     decoration: BoxDecoration(
                       color: _how == m ? _lime : _tile,
                       borderRadius: BorderRadius.circular(13),
-                      boxShadow: _cardShadow,
                     ),
                     child: Text(_bMethod(m),
                         maxLines: 1,
@@ -3159,7 +3129,7 @@ class _OrderSheetState extends State<_OrderSheet> {
             ),
             const SizedBox(height: 12),
             _BigButton(
-              'Send back to the cashier',
+              'Send back to Accounts',
               _text.text.trim().length >= 3
                   ? () => _send('/api/accounts/orders/$_id/verify',
                       {'approve': false, 'remarks': _text.text.trim()})
@@ -3239,7 +3209,6 @@ class _OrderSheetState extends State<_OrderSheet> {
                 decoration: BoxDecoration(
                   color: _how == m ? _lime : _tile,
                   borderRadius: BorderRadius.circular(13),
-                  boxShadow: _cardShadow,
                 ),
                 child: Text(_bMethod(m),
                     maxLines: 1,
@@ -3363,7 +3332,7 @@ class _OrderSheetState extends State<_OrderSheet> {
   String _act(String a) => switch (a) {
         'placed' => 'Order placed',
         'counter_sale' => 'Sale started at the counter',
-        'payment_received' => 'Paid at the cashier',
+        'payment_received' => 'Paid at Accounts',
         'verified' => 'Payment checked',
         'rejected' => 'Payment sent back',
         'part_released' => 'Part given out',
@@ -3380,7 +3349,6 @@ class _OrderSheetState extends State<_OrderSheet> {
         decoration: BoxDecoration(
           color: _white,
           borderRadius: BorderRadius.circular(14),
-          boxShadow: _cardShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3734,7 +3702,7 @@ class _OrderSheetState extends State<_OrderSheet> {
 }
 
 /// A request for money or for stock: raised at a desk, decided by the
-/// manager, paid out by the cashier.
+/// manager, paid out by Accounts.
 class _RequestCard extends StatefulWidget {
   const _RequestCard(this.request, {required this.desk, required this.done});
   final Map<String, dynamic> request;
@@ -4453,7 +4421,6 @@ class _StockTabState extends State<_StockTab> {
                                 decoration: BoxDecoration(
                                   color: _tile,
                                   borderRadius: BorderRadius.circular(14),
-                                  boxShadow: _cardShadow,
                                 ),
                                 child: const Icon(Icons.sort_rounded,
                                     size: 20, color: _inkSoft),
@@ -4909,7 +4876,6 @@ class _MoveSheetState extends State<_MoveSheet> {
                 decoration: BoxDecoration(
                   color: _tile,
                   borderRadius: BorderRadius.circular(14),
-                  boxShadow: _cardShadow,
                 ),
                 child: Row(children: [
                   Text(_kind == 'received' ? 'Delivery date' : 'Date',
@@ -5214,7 +5180,7 @@ class _ProductSheetState extends State<_ProductSheet> {
 //  MANAGER — WORKERS AND SALARIES
 //
 //  Everyone the shop pays, their advances, and the month's payroll.
-//  Approved salaries become expenses for the cashier to pay out, so
+//  Approved salaries become expenses for Accounts to pay out, so
 //  they land in the cash book like any other money going out.
 // ═══════════════════════════════════════════════════════════════
 
@@ -5420,7 +5386,7 @@ class _WorkersTabState extends State<_WorkersTab> {
           context,
           how == 'cash'
               ? 'Salaries booked as paid in cash.'
-              : 'Salaries approved. They are in Expenses for the cashier.');
+              : 'Salaries approved. They are in Expenses for Accounts.');
     } on _ApiError catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -5969,7 +5935,6 @@ class _WorkerSheetState extends State<_WorkerSheet> {
                   decoration: BoxDecoration(
                     color: _tile,
                     borderRadius: BorderRadius.circular(24),
-                    boxShadow: _cardShadow,
                   ),
                   child: Text('Give an advance',
                       style: _txt(14.5,
@@ -6034,7 +5999,7 @@ class _AdvanceSheetState extends State<_AdvanceSheet> {
       HapticFeedback.mediumImpact();
       navigator.pop(_settle == 'paid'
           ? 'Advance booked. It comes off the next payslip.'
-          : 'Advance sent to the cashier to pay out.');
+          : 'Advance sent to Accounts to pay out.');
     } on _ApiError catch (e) {
       if (!mounted) return;
       setState(() {
@@ -6095,7 +6060,7 @@ class _AdvanceSheetState extends State<_AdvanceSheet> {
             ],
             const SizedBox(height: 16),
             _BigButton(
-                _settle == 'paid' ? 'Book the advance' : 'Send to the cashier',
+                _settle == 'paid' ? 'Book the advance' : 'Send to Accounts',
                 ok ? _go : null,
                 busy: _busy),
           ],
@@ -6392,7 +6357,6 @@ class _AccountTabState extends State<_AccountTab> {
   BoxDecoration get _box => BoxDecoration(
         color: _white,
         borderRadius: BorderRadius.circular(14),
-        boxShadow: _cardShadow,
       );
 
   @override
@@ -7130,7 +7094,7 @@ void _toast(BuildContext context, String message, {bool bad = false}) =>
 //  LOANS — who owes the shop, and taking a payment on a loan.
 //
 //  The same in al_hadeed_manager.dart and al_hadeed_staff.dart: the
-//  manager opens it from Debts & books, the cashier from the Loans tab.
+//  manager opens it from Debts & books, Accounts from the Loans tab.
 // ═══════════════════════════════════════════════════════════════
 
 int _bn(Object? v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;
@@ -7723,7 +7687,6 @@ class _PayChecksState extends State<_PayChecks> {
       decoration: BoxDecoration(
         color: _white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: _cardShadow,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -7843,7 +7806,7 @@ class _LimitEditorState extends State<_LimitEditor> {
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: _white, borderRadius: BorderRadius.circular(16), boxShadow: _cardShadow),
+      decoration: BoxDecoration(color: _white, borderRadius: BorderRadius.circular(16),),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Text('Loan limit', style: _title(16, weight: FontWeight.w800)),
@@ -8086,7 +8049,6 @@ class _LoanSheetState extends State<_LoanSheet> {
                   decoration: BoxDecoration(
                     color: _white,
                     borderRadius: BorderRadius.circular(14),
-                    boxShadow: _cardShadow,
                   ),
                   child: Column(children: [
                     for (var i = 0; i < lines.length && i < 12; i++) _line(lines[i], i > 0),
@@ -8114,7 +8076,6 @@ class _LoanSheetState extends State<_LoanSheet> {
       decoration: BoxDecoration(
         color: _white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: _cardShadow,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [

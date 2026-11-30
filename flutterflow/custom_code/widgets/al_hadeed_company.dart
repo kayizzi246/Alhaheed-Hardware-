@@ -96,10 +96,8 @@ const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 
 /// Soft depth for cards: a tight contact shadow and a wide faint one —
 /// the same layered shadow the staff panel's cards use.
-const List<BoxShadow> _cardShadow = [
-  BoxShadow(color: Color(0x0F12301F), blurRadius: 20, offset: Offset(0, 6)),
-  BoxShadow(color: Color(0x0A12301F), blurRadius: 3, offset: Offset(0, 1)),
-];
+// Flat: no shadows anywhere.
+const List<BoxShadow> _cardShadow = [];
 
 /// The brand's blue, deepening — hero cards, the header, the add button.
 const LinearGradient _heroGradient = LinearGradient(
@@ -161,8 +159,7 @@ const String _display = 'display';
 /// Cards and rows rise into place, one after another.
 Widget _rise(Widget w, [int i = 0]) => w
     .animate()
-    .fadeIn(duration: 280.ms, delay: (i.clamp(0, 8) * 35).ms)
-    .slideY(begin: 0.06, end: 0, duration: 320.ms, delay: (i.clamp(0, 8) * 35).ms, curve: Curves.easeOutCubic);
+    .fadeIn(duration: 160.ms, delay: (i.clamp(0, 5) * 20).ms);
 
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
@@ -262,9 +259,7 @@ class _Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Container(
+        child: _NoBlur(child: Container(
             height: height,
             padding: padding,
             decoration: BoxDecoration(
@@ -272,9 +267,8 @@ class _Glass extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [_white.withOpacity(0.82), _white.withOpacity(0.66)],
+                colors: [_white, _white],
               ),
-              boxShadow: _cardShadow,
               border: _GradientRim(
                 LinearGradient(
                   begin: Alignment.topLeft,
@@ -287,6 +281,14 @@ class _Glass extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Was a blur. Solid surfaces now: cheaper to draw, crisper to read.
+class _NoBlur extends StatelessWidget {
+  const _NoBlur({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => child;
 }
 
 class _Pressable extends StatefulWidget {
@@ -940,32 +942,12 @@ class _Header extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFA6DD6A), _lime, Color(0xFF7FC23F)],
+            colors: [_lime, _lime],
           ),
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-          boxShadow: [
-            BoxShadow(color: Color(0x2E5C8F27), blurRadius: 24, offset: Offset(0, 8)),
-          ],
         ),
         child: Stack(
           children: [
-            // A soft light in the corner, so the blue has depth rather
-            // than being a flat slab.
-            Positioned(
-              right: -60,
-              top: -90,
-              child: Container(
-                width: 230,
-                height: 230,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [
-                    _white.withOpacity(0.38),
-                    _white.withOpacity(0),
-                  ]),
-                ),
-              ),
-            ),
             Padding(
               padding: EdgeInsets.fromLTRB(
                   16, MediaQuery.paddingOf(context).top + 10, 14, 14),
@@ -1112,7 +1094,7 @@ class _LoanStripState extends State<_LoanStrip> {
           if (!_Session().signedIn || _Session().isStaff || a == null) {
             return const SizedBox.shrink();
           }
-          // Orders taken but not yet booked at the cashier are owed too.
+          // Orders taken but not yet booked at Accounts are owed too.
           final owed = _n(a['owed']) + _n(a['waiting']);
           final limit = _n(a['limit']);
           if (limit <= 0 && owed <= 0) return const SizedBox.shrink();
@@ -1230,12 +1212,6 @@ class _LoanStripState extends State<_LoanStrip> {
                           colors: [Color(0xFF1F3A12), _onLime],
                         ),
                         borderRadius: BorderRadius.circular(16),
-                        boxShadow: const [
-                          BoxShadow(
-                              color: Color(0x40102108),
-                              blurRadius: 14,
-                              offset: Offset(0, 6)),
-                        ],
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -1439,7 +1415,6 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                 decoration: BoxDecoration(
                   color: _white,
                   borderRadius: BorderRadius.circular(18),
-                  boxShadow: _cardShadow,
                 ),
                 child: Row(
                   children: [
@@ -1614,7 +1589,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                  'They pay at the cashier and get a receipt for you.',
+                  'They pay at Accounts and get a receipt for you.',
                   style: _txt(12.5, color: _inkSoft, height: 1.4)),
             ),
           if (missing)
@@ -1699,7 +1674,6 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
               decoration: BoxDecoration(
                 gradient: _heroGradient,
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: _cardShadow,
               ),
               child: _sending
                   ? const SizedBox(
@@ -2211,11 +2185,9 @@ class _Sheet extends StatelessWidget {
       padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-        child: Container(
+        child: _NoBlur(child: Container(
         decoration: BoxDecoration(
-          color: _white.withOpacity(0.9),
+          color: _white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           border: Border(top: BorderSide(color: _white.withOpacity(0.9), width: 1.2)),
         ),
@@ -2529,7 +2501,6 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
               decoration: BoxDecoration(
                 color: _white,
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: _cardShadow,
               ),
               child: Text(
                 'Nobody yet. Add your buyer or site supervisor and they can '
@@ -2550,7 +2521,6 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
               decoration: BoxDecoration(
                 color: _white,
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: _cardShadow,
               ),
               child: Text('No orders in the company name yet.',
                   style: _txt(13.5, color: _mid)),
@@ -2568,7 +2538,6 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
         decoration: BoxDecoration(
           color: _white,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: _cardShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2598,7 +2567,6 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
         decoration: BoxDecoration(
           color: _white,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: _cardShadow,
         ),
         child: Row(
           children: [
@@ -2669,7 +2637,6 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
       decoration: BoxDecoration(
         color: _white,
         borderRadius: BorderRadius.circular(14),
-        boxShadow: _cardShadow,
       ),
       child: Row(
         children: [
@@ -3374,7 +3341,6 @@ class _ConfirmSheet extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: _tile,
                         borderRadius: BorderRadius.circular(25),
-                        boxShadow: _cardShadow,
                       ),
                       child: Text('Keep it',
                           style: _txt(14.5,
@@ -3550,7 +3516,6 @@ class _SignInSheetState extends State<_SignInSheet> {
           decoration: BoxDecoration(
             color: on ? _white : _white.withOpacity(0),
             borderRadius: BorderRadius.circular(12),
-            boxShadow: on ? _cardShadow : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -3888,7 +3853,6 @@ class _CreditSheet extends StatelessWidget {
             decoration: BoxDecoration(
               color: _tile,
               borderRadius: BorderRadius.circular(12),
-              boxShadow: _cardShadow,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -3994,7 +3958,6 @@ class _CreditSheet extends StatelessWidget {
               decoration: BoxDecoration(
                 color: _white,
                 borderRadius: BorderRadius.circular(14),
-                boxShadow: _cardShadow,
               ),
               child: Column(children: [
                 for (var i = 0; i < lines.length; i++)
@@ -4076,7 +4039,7 @@ class _CreditSheet extends StatelessWidget {
               ),
               child: Text(
                   'Pay at the shop counter in cash, Mobile Money or bank. '
-                  'The cashier gives you a receipt and you get an SMS. '
+                  'Accounts gives you a receipt and you get an SMS. '
                   'Your oldest bill is paid first.',
                   style: _txt(12.5, color: _inkSoft, height: 1.45)),
             ),
@@ -4236,7 +4199,6 @@ class _CustomerHomeState extends State<_CustomerHome> {
                   decoration: BoxDecoration(
                     color: _tile,
                     shape: BoxShape.circle,
-                    boxShadow: _cardShadow,
                   ),
                   child: const Icon(Icons.settings_outlined, size: 18, color: _mid),
                 ),
@@ -4585,7 +4547,6 @@ class _CustomerHomeState extends State<_CustomerHome> {
         decoration: BoxDecoration(
           color: _white,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: _cardShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -4649,7 +4610,6 @@ class _CustomerHomeState extends State<_CustomerHome> {
           decoration: BoxDecoration(
             color: _white,
             borderRadius: BorderRadius.circular(16),
-            boxShadow: _cardShadow,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -4731,7 +4691,6 @@ Widget _docButton(IconData icon, String label, String note, VoidCallback onTap,
         decoration: BoxDecoration(
           color: _white,
           borderRadius: BorderRadius.circular(14),
-          boxShadow: _cardShadow,
         ),
         child: Row(children: [
           Container(

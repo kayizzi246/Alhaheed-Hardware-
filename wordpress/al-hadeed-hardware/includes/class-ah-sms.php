@@ -281,7 +281,7 @@ class AH_Sms {
 			: 'Collect at the shop once payment is confirmed.';
 
 		return sprintf(
-			'%s: order %s received, %s. Pay at the cashier and quote %s. %s',
+			'%s: order %s received, %s. Pay at Accounts and quote %s. %s',
 			self::shop_name(), $no, $total, $no, $how
 		);
 	}
@@ -302,7 +302,7 @@ class AH_Sms {
 			case 'released':
 				return "{$shop}: order {$no} is ready. Thank you.";
 			case 'rejected':
-				return "{$shop}: we could not match the payment for order {$no}. Please come to the cashier with your receipt.";
+				return "{$shop}: we could not match the payment for order {$no}. Please come to Accounts with your receipt.";
 			case 'cancelled':
 				return "{$shop}: order {$no} has been cancelled.";
 			case 'refunded':

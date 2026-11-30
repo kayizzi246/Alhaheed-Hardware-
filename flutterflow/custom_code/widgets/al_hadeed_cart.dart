@@ -96,10 +96,8 @@ const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 
 /// Soft depth for cards: a tight contact shadow and a wide faint one —
 /// the same layered shadow the staff panel's cards use.
-const List<BoxShadow> _cardShadow = [
-  BoxShadow(color: Color(0x0F12301F), blurRadius: 20, offset: Offset(0, 6)),
-  BoxShadow(color: Color(0x0A12301F), blurRadius: 3, offset: Offset(0, 1)),
-];
+// Flat: no shadows anywhere.
+const List<BoxShadow> _cardShadow = [];
 
 /// The brand's blue, deepening — hero cards, the header, the add button.
 const LinearGradient _heroGradient = LinearGradient(
@@ -161,8 +159,7 @@ const String _display = 'display';
 /// Cards and rows rise into place, one after another.
 Widget _rise(Widget w, [int i = 0]) => w
     .animate()
-    .fadeIn(duration: 280.ms, delay: (i.clamp(0, 8) * 35).ms)
-    .slideY(begin: 0.06, end: 0, duration: 320.ms, delay: (i.clamp(0, 8) * 35).ms, curve: Curves.easeOutCubic);
+    .fadeIn(duration: 160.ms, delay: (i.clamp(0, 5) * 20).ms);
 
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
@@ -262,9 +259,7 @@ class _Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Container(
+        child: _NoBlur(child: Container(
             height: height,
             padding: padding,
             decoration: BoxDecoration(
@@ -272,9 +267,8 @@ class _Glass extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [_white.withOpacity(0.82), _white.withOpacity(0.66)],
+                colors: [_white, _white],
               ),
-              boxShadow: _cardShadow,
               border: _GradientRim(
                 LinearGradient(
                   begin: Alignment.topLeft,
@@ -287,6 +281,14 @@ class _Glass extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Was a blur. Solid surfaces now: cheaper to draw, crisper to read.
+class _NoBlur extends StatelessWidget {
+  const _NoBlur({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => child;
 }
 
 class _Pressable extends StatefulWidget {
@@ -940,32 +942,12 @@ class _Header extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFA6DD6A), _lime, Color(0xFF7FC23F)],
+            colors: [_lime, _lime],
           ),
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-          boxShadow: [
-            BoxShadow(color: Color(0x2E5C8F27), blurRadius: 24, offset: Offset(0, 8)),
-          ],
         ),
         child: Stack(
           children: [
-            // A soft light in the corner, so the blue has depth rather
-            // than being a flat slab.
-            Positioned(
-              right: -60,
-              top: -90,
-              child: Container(
-                width: 230,
-                height: 230,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [
-                    _white.withOpacity(0.38),
-                    _white.withOpacity(0),
-                  ]),
-                ),
-              ),
-            ),
             Padding(
               padding: EdgeInsets.fromLTRB(
                   16, MediaQuery.paddingOf(context).top + 10, 14, 14),
@@ -1112,7 +1094,7 @@ class _LoanStripState extends State<_LoanStrip> {
           if (!_Session().signedIn || _Session().isStaff || a == null) {
             return const SizedBox.shrink();
           }
-          // Orders taken but not yet booked at the cashier are owed too.
+          // Orders taken but not yet booked at Accounts are owed too.
           final owed = _n(a['owed']) + _n(a['waiting']);
           final limit = _n(a['limit']);
           if (limit <= 0 && owed <= 0) return const SizedBox.shrink();
@@ -1230,12 +1212,6 @@ class _LoanStripState extends State<_LoanStrip> {
                           colors: [Color(0xFF1F3A12), _onLime],
                         ),
                         borderRadius: BorderRadius.circular(16),
-                        boxShadow: const [
-                          BoxShadow(
-                              color: Color(0x40102108),
-                              blurRadius: 14,
-                              offset: Offset(0, 6)),
-                        ],
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -1439,7 +1415,6 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                 decoration: BoxDecoration(
                   color: _white,
                   borderRadius: BorderRadius.circular(18),
-                  boxShadow: _cardShadow,
                 ),
                 child: Row(
                   children: [
@@ -1614,7 +1589,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                  'They pay at the cashier and get a receipt for you.',
+                  'They pay at Accounts and get a receipt for you.',
                   style: _txt(12.5, color: _inkSoft, height: 1.4)),
             ),
           if (missing)
@@ -1699,7 +1674,6 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
               decoration: BoxDecoration(
                 gradient: _heroGradient,
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: _cardShadow,
               ),
               child: _sending
                   ? const SizedBox(
@@ -2211,11 +2185,9 @@ class _Sheet extends StatelessWidget {
       padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-        child: Container(
+        child: _NoBlur(child: Container(
         decoration: BoxDecoration(
-          color: _white.withOpacity(0.9),
+          color: _white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           border: Border(top: BorderSide(color: _white.withOpacity(0.9), width: 1.2)),
         ),
@@ -2362,7 +2334,7 @@ class _Drivers {
 ///
 /// The order is read back, the name and number are confirmed, how the
 /// goods travel is chosen, and where they are going is written down.
-/// Then one button. No money moves here — it is paid at the cashier's
+/// Then one button. No money moves here — it is paid at Accounts's
 /// desk — so the wording never promises a purchase.
 class AlHadeedCart extends StatefulWidget {
   const AlHadeedCart({super.key, this.width, this.height});
@@ -2462,7 +2434,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         _credit = (r['account'] as Map?)?.cast<String, dynamic>();
         _pct = _n(r['paybackPct']);
         // Every customer buys on their account unless they choose to
-        // pay at the cashier.
+        // pay at Accounts.
         if (_creditProblem == null) _onCredit = true;
       } on _ApiError {
         _credit = null;
@@ -2575,9 +2547,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         'fulfilment':
             _delivery == 'shop_delivery' ? 'delivery' : _delivery,
         if (_delivery == 'shop_delivery')
-          'deliveryAddress': _location.text.trim()
-        else if (_location.text.trim().isNotEmpty)
-          'location': _location.text.trim(),
+          'deliveryAddress': _location.text.trim(),
         'phone': _Details().phone.trim(),
         'fullName': _name.text.trim(),
         if (_onCredit) 'onCredit': true,
@@ -2716,7 +2686,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         decoration: BoxDecoration(
           color: _white,
           borderRadius: BorderRadius.circular(18),
-          boxShadow: _cardShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2816,7 +2785,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         decoration: BoxDecoration(
           color: _tile,
           borderRadius: BorderRadius.circular(14),
-          boxShadow: _cardShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3016,8 +2984,10 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                     title: 'I will collect it myself',
                     line: 'Come to the counter with your order number.',
                   ),
+                  // Only a delivery needs an address. Collecting needs nothing.
+                  if (_needsLocation) ...[
                   const SizedBox(height: 4),
-                  Text(_needsLocation ? 'Where to deliver' : 'Where it is going (optional)',
+                  Text('Where to deliver',
                       style: _txt(12, weight: FontWeight.w700, color: _inkSoft)),
                   const SizedBox(height: 6),
                   _Field(
@@ -3027,6 +2997,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                     capitalisation: TextCapitalization.sentences,
                     onChanged: (_) => setState(() {}),
                   ),
+                  ],
                   if (_needsLocation) ...[
                     const SizedBox(height: 5),
                     Text('A plot number and a landmark help: the driver calls you on arrival.',
@@ -3328,7 +3299,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
       decoration: BoxDecoration(
         color: _tile,
         borderRadius: BorderRadius.circular(14),
-        boxShadow: _cardShadow,
       ),
       child: Row(
         children: [
@@ -3392,7 +3362,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
           decoration: BoxDecoration(
             color: _white,
             borderRadius: BorderRadius.circular(10),
-            boxShadow: _cardShadow,
           ),
           child: Icon(icon, size: 16, color: _ink),
         ),
@@ -3405,7 +3374,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
       decoration: BoxDecoration(
         color: _white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: _cardShadow,
       ),
       child: Column(
         children: [
@@ -3423,7 +3391,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
           ),
           Row(
             children: [
-              Text(_onCredit ? 'On your loan' : 'To pay at the cashier',
+              Text(_onCredit ? 'On your loan' : 'To pay at Accounts',
                   style: _title(15)),
               const Spacer(),
               Text(_ugx(subtotal), style: _title(20, weight: FontWeight.w800)),
@@ -3436,7 +3404,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
               decoration: BoxDecoration(
                 color: _tile,
                 borderRadius: BorderRadius.circular(12),
-                boxShadow: _cardShadow,
               ),
               child: Column(children: [
                 _totalRow('You owe now', _ugx(_owedAll)),
@@ -3510,7 +3477,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
           const SizedBox(height: 6),
           Text(
               waiting
-                  ? 'When the shop confirms it, you can order on loan. Or pay at the cashier now.'
+                  ? 'When the shop confirms it, you can order on loan. Or pay at Accounts now.'
                   : 'You owe ${_ugx(_owedAll)}. Your limit is ${_ugx(_n(_credit!['limit']))}'
                       '${_n(_credit!['overdue']) > 0 ? ' and ${_ugx(_n(_credit!['overdue']))} is late' : ''}. '
                       'Pay ${_ugx(_payFirst)} to take this on your account.',
@@ -3560,7 +3527,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         decoration: BoxDecoration(
           color: _white,
           borderRadius: BorderRadius.circular(20),
-          boxShadow: _cardShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3706,7 +3672,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                         style: _title(18, weight: FontWeight.w800)),
                     Text(
                       _canPlace
-                          ? '${_CartStore().count} items · ${_onCredit ? 'on loan' : 'pay at the cashier'}'
+                          ? '${_CartStore().count} items · ${_onCredit ? 'on loan' : 'pay at Accounts'}'
                           : _whatIsMissing(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -3732,7 +3698,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                       : BoxDecoration(
                           color: _tile,
                           borderRadius: BorderRadius.circular(26),
-                          boxShadow: _cardShadow,
                         ),
                   child: _placing
                       ? const SizedBox(
@@ -3985,7 +3950,7 @@ class _OrderPlacedSheet extends StatelessWidget {
                       Text(
                           order['wants_credit'] == true
                               ? 'On your loan'
-                              : 'To pay at the cashier',
+                              : 'To pay at Accounts',
                           style: _txt(13.5, color: _inkSoft)),
                       const Spacer(),
                       Text(_ugx((order['total'] as num?)?.toInt() ?? 0),
@@ -3997,11 +3962,11 @@ class _OrderPlacedSheet extends StatelessWidget {
                   const SizedBox(height: 12),
                   order['wants_credit'] == true
                       ? ((order['credit_pay_first'] as num? ?? 0) > 0
-                          ? _step(1, 'Pay ${_ugx((order['credit_pay_first'] as num).toInt())} at the cashier first',
+                          ? _step(1, 'Pay ${_ugx((order['credit_pay_first'] as num).toInt())} at Accounts first',
                               'That brings you under your loan limit. Then the order goes on your loan.')
-                          : _step(1, 'Show your order number at the cashier',
+                          : _step(1, 'Show your order number at Accounts',
                               'It goes on your loan. Nothing to pay now.'))
-                      : _step(1, 'Pay at the cashier',
+                      : _step(1, 'Pay at Accounts',
                           'Cash, mobile money or card. Quote your order number.'),
                   _step(2, 'Accounts verify the payment',
                       'Usually a minute or two.'),
@@ -4143,7 +4108,6 @@ class _ConfirmSheet extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: _tile,
                         borderRadius: BorderRadius.circular(25),
-                        boxShadow: _cardShadow,
                       ),
                       child: Text('Keep it',
                           style: _txt(14.5,
@@ -4319,7 +4283,6 @@ class _SignInSheetState extends State<_SignInSheet> {
           decoration: BoxDecoration(
             color: on ? _white : _white.withOpacity(0),
             borderRadius: BorderRadius.circular(12),
-            boxShadow: on ? _cardShadow : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

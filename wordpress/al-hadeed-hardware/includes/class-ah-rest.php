@@ -1475,20 +1475,21 @@ class AH_Rest {
 			return null;
 		};
 
-		$reached = array(
+		// One Accounts desk takes the money and approves; then the store.
+		$approved = in_array( $status, array( 'paid', 'payment_verified', 'released' ), true );
+		$got      = $order->get_meta( '_ah_store_received' );
+		$reached  = array(
 			'placed'   => true,
-			'paid'     => in_array( $status, array( 'paid', 'payment_verified', 'released' ), true ),
-			'verified' => in_array( $status, array( 'payment_verified', 'released' ), true ),
-			'store'    => in_array( $status, array( 'payment_verified', 'released' ), true ),
+			'accounts' => $approved,
+			'store'    => ! empty( $got ) || 'released' === $status,
 			'released' => 'released' === $status,
 		);
 
 		$steps = array(
-			array( 'key' => 'placed',   'label' => 'Order placed',               'at' => $at( 'placed' ) ),
-			array( 'key' => 'paid',     'label' => 'Paid at Cashier',            'at' => $at( 'payment_received' ) ),
-			array( 'key' => 'verified', 'label' => 'Accounts verifying payment', 'at' => $at( 'verified' ) ),
-			array( 'key' => 'store',    'label' => 'Store preparing goods',      'at' => null ),
-			array( 'key' => 'released', 'label' => 'Ready / Released',           'at' => $at( 'released' ) ),
+			array( 'key' => 'placed',   'label' => 'Order placed', 'at' => $at( 'placed' ) ),
+			array( 'key' => 'accounts', 'label' => $approved ? 'Approved by Accounts' : 'Waiting for Accounts', 'at' => $at( 'verified' ) ?: $at( 'payment_received' ) ),
+			array( 'key' => 'store',    'label' => 'Received at the store', 'at' => is_array( $got ) ? ( $got['at'] ?? null ) : null ),
+			array( 'key' => 'released', 'label' => 'Released', 'at' => $at( 'released' ) ),
 		);
 		foreach ( $steps as $i => $s ) {
 			$steps[ $i ]['done'] = ! empty( $reached[ $s['key'] ] );

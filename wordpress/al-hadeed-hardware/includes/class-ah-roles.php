@@ -21,7 +21,7 @@ class AH_Roles {
 	/** role slug => [display name, capability] */
 	public static function map() {
 		return array(
-			'ah_cashier'  => array( 'Cashier', 'ah_desk_cashier' ),
+			'ah_cashier'  => array( 'Accounts (was Cashier)', 'ah_desk_cashier' ),
 			'ah_accounts' => array( 'Accounts', 'ah_desk_accounts' ),
 			'ah_store'    => array( 'Store Manager', 'ah_desk_store' ),
 			'ah_manager'  => array( 'Shop Manager', 'ah_desk_manager' ),
@@ -39,6 +39,10 @@ class AH_Roles {
 			// and accounts are one desk now.
 			if ( 'ah_accounts' === $slug ) {
 				$caps['ah_desk_cashier'] = true;
+			}
+			// An old cashier login is Accounts in all but name.
+			if ( 'ah_cashier' === $slug ) {
+				$caps['ah_desk_accounts'] = true;
 			}
 
 			// The manager oversees every desk, so holds all four.
