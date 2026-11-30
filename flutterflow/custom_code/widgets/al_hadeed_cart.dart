@@ -2477,7 +2477,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         if (mounted) setState(() {});
       });
 
-  bool get _needsLocation => _delivery == 'shop_delivery';
+  // No address box: the driver calls the customer.
+  bool get _needsLocation => false;
 
   bool get _canPlace =>
       _CartStore().lines.isNotEmpty &&
@@ -2984,25 +2985,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                     title: 'I will collect it myself',
                     line: 'Come to the counter with your order number.',
                   ),
-                  // Only a delivery needs an address. Collecting needs nothing.
-                  if (_needsLocation) ...[
-                  const SizedBox(height: 4),
-                  Text('Where to deliver',
-                      style: _txt(12, weight: FontWeight.w700, color: _inkSoft)),
-                  const SizedBox(height: 6),
-                  _Field(
-                    controller: _location,
-                    hint: 'Plot 24, Bukoto · behind the fuel station',
-                    maxLines: 2,
-                    capitalisation: TextCapitalization.sentences,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  ],
-                  if (_needsLocation) ...[
-                    const SizedBox(height: 5),
-                    Text('A plot number and a landmark help: the driver calls you on arrival.',
-                        style: _txt(11, color: _light, height: 1.4)),
-                  ],
                 ]),
 
                 // No choice to make: everything goes on the customer's

@@ -893,10 +893,6 @@ class AH_Rest {
 		if ( ! $items ) {
 			return self::err( 'ah_empty', 'Your order is empty', 400 );
 		}
-		if ( 'shop_delivery' === $how && '' === $where ) {
-			return self::err( 'ah_no_address', 'Tell us where to deliver, so the driver can find you', 400 );
-		}
-
 		$user = AH_Auth::user_by_phone( $phone );
 		if ( $user && AH_Roles::desk_of( $user ) ) {
 			return self::err( 'ah_staff_number', 'That number belongs to a staff account. Use a customer number to order.', 400 );
