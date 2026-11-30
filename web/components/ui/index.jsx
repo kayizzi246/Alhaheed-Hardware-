@@ -708,9 +708,19 @@ export const DialogFoot = ({ className, ...props }) => (
  * box.
  */
 export function Modal({ open = true, title, description, onClose, children, footer, wide }) {
+  // Closed only by its own X or Cancel: a click beside it or the Esc key
+  // would throw away what was typed.
+  const stay = (e) => e.preventDefault();
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose?.()}>
-      <DialogContent title={title} description={description} className={wide === 'pos' ? 'w-[min(1180px,calc(100vw-2rem))]' : wide ? 'w-[min(820px,calc(100vw-2rem))]' : undefined}>
+      <DialogContent
+        title={title}
+        description={description}
+        onPointerDownOutside={stay}
+        onInteractOutside={stay}
+        onEscapeKeyDown={stay}
+        className={wide === 'pos' ? 'w-[min(1180px,calc(100vw-2rem))]' : wide ? 'w-[min(820px,calc(100vw-2rem))]' : undefined}
+      >
         <DialogBody>{children}</DialogBody>
         {footer && <DialogFoot>{footer}</DialogFoot>}
       </DialogContent>

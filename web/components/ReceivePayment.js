@@ -54,6 +54,10 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
     api(`/api/orders/${order.id}`).then((r) => setFull(r.order)).catch(() => setFull({ items: [] }));
   }, [order.id]);
   const items = full?.items || [];
+  // Money off: the discount the manager gave, or whatever the items and
+  // delivery come to above the total, so the sum always adds up.
+  const itemsSum = items.reduce((n, i) => n + Number(i.line_total || 0), 0) + Number(full?.delivery_fee || 0);
+  const off = Number(full?.discount?.given || 0) || Math.max(0, itemsSum - Number(order.total || 0));
   // What they must pay off first for this to fit: what is late, and
   // enough to bring the total under the limit.
   const payFirst = credit && credit.status === 'active'
@@ -238,6 +242,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
 
   return (
     <Modal
+      wide
       title={`Order ${order.order_no}`}
       description={`${order.company_name || order.ordered_by_name} · ${order.item_count} ${
         order.item_count === 1 ? 'item' : 'items'
@@ -281,6 +286,12 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
                   <b className="tnum shrink-0 font-semibold text-ink">{money(i.line_total)}</b>
                 </li>
               ))}
+              {off > 0 && (
+                <li className="flex items-center px-4 py-2.5 text-[14px]">
+                  <span className="flex-1 text-ok">Discount</span>
+                  <b className="tnum font-semibold text-ok">-{money(off)}</b>
+                </li>
+              )}
               {Number(full.delivery_fee) > 0 && (
                 <li className="flex items-center px-4 py-2.5 text-[14px]">
                   <span className="flex-1 text-ink-muted">Delivery</span>
@@ -321,7 +332,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
             <div className="grid grid-cols-3 gap-3 text-[11.5px]">
               <div><span className="block text-ink-muted">{credit.owed < 0 ? 'Paid ahead' : 'Not paid'}</span><b className={cn('tnum text-[13.5px]', credit.owed < 0 ? 'text-ok' : 'text-ink')}>{money(Math.abs(credit.owed))}</b></div>
               <div><span className="block text-ink-muted">Limit</span><b className="tnum text-[13.5px] text-ink">{money(credit.limit)}</b></div>
-              <div><span className="block text-ink-muted">After this</span><b className={cn('tnum text-[13.5px]', blocked ? 'text-bad' : 'text-ink')}>{money(after)}</b></div>
+              <div><span className="block text-ink-muted">{after < 0 ? 'Still paid ahead' : 'Not paid after this'}</span><b className={cn('tnum text-[13.5px]', blocked ? 'text-bad' : after < 0 ? 'text-ok' : 'text-ink')}>{money(Math.abs(after))}</b></div>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-line">
               <div className={cn('h-full rounded-full', after > credit.limit ? 'bg-bad' : after > credit.limit * 0.8 ? 'bg-warn' : 'bg-fill')} style={{ width: `${Math.min(100, credit.limit ? (after / credit.limit) * 100 : 100)}%` }} />
