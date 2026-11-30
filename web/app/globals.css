@@ -200,17 +200,17 @@
      Inter sets narrower than Poppins did, so the tracking is eased
      back: tight tracking on an already-narrow face closes the
      counters and words start running together. */
+  /* Every heading: Manrope at its heaviest (800 is the most it has). */
   h1, h2, h3, h4 {
     @apply font-display;
-    font-weight: 800;
-    letter-spacing: -0.016em;
+    font-weight: 800 !important;
+    letter-spacing: -0.012em;
   }
 
   /* The page title is the one thing on the screen that should be
      unmistakably the heaviest. */
   h1 {
-    font-weight: 900;
-    letter-spacing: -0.021em;
+    letter-spacing: -0.02em;
   }
 
   /* One focus ring for the whole panel rather than one per component.
@@ -308,3 +308,6 @@
   }
   body:has(#printable-receipt) [data-may-export='no']::after { content: none; }
 }
+
+@keyframes guideIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { [class*="guideIn"] { animation: none !important; } }

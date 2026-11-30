@@ -230,14 +230,14 @@ function CreditCard({ c }) {
   return (
     <section className="mb-3 overflow-hidden rounded-xl border border-line bg-surface">
       <div className="flex items-center justify-between border-b border-line px-3.5 py-2">
-        <h2 className="text-[13px] font-bold text-ink">Credit customers</h2>
-        <Link href="/manager/credit" className="text-[12px] font-semibold text-brand-dark hover:underline">Open credit →</Link>
+        <h2 className="text-[13px] font-bold text-ink">Loans</h2>
+        <Link href="/manager/credit" className="text-[12px] font-semibold text-brand-dark hover:underline">Open loans →</Link>
       </div>
       <div className="grid gap-3 p-3.5 lg:grid-cols-[1.1fr_1fr]">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {fig('Owed to the shop', money(s.owed))}
           {fig('Late', money(s.overdue), s.overdue ? 'text-bad' : 'text-ok')}
-          {fig('On credit today', money(s.soldToday))}
+          {fig('Taken on loan today', money(s.soldToday))}
           {fig('Paid in today', money(s.paidToday), 'text-ok')}
           <p className="col-span-2 text-[11.5px] text-ink-muted sm:col-span-4">
             {s.owing} owe · {s.overdueCount} late · {s.nearLimit} near their limit · {s.onHold} stopped

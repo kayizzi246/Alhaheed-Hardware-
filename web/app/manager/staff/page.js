@@ -19,10 +19,10 @@ const ROLE_LABEL = {
 };
 
 const REACH = [
-  ['Cashier', 'The payment queue, receipts, the cash book (read-only), end of day'],
-  ['Accounts', 'Verifying payments, the cash book, reconciliation, reports'],
-  ['Store Manager', 'Approved orders, the pick list, releasing goods (on the app)'],
-  ['Manager', 'Everything, plus products, staff, customers and the audit trail'],
+  ['Cashier', 'Takes the money from customers and gives receipts.'],
+  ['Accounts', 'Checks every payment is real, and keeps the cash book.'],
+  ['Store Manager', 'Gives the goods to the customer after payment.'],
+  ['Manager', 'Sees and controls everything: prices, stock, staff and loans.'],
 ];
 
 /**
@@ -64,7 +64,7 @@ export default function ManagerStaff() {
     <>
       <PageHead
         title="Staff logins"
-        sub="Everyone with a desk, and what each one can reach."
+        sub="Workers who can sign in, and what each one does."
       >
         <Button onClick={() => setHiring(true)}>Hire someone</Button>
       </PageHead>
@@ -79,7 +79,7 @@ export default function ManagerStaff() {
       </Stats>
 
       <Card className="mb-4">
-        <CardHead><CardTitle>Everyone with a desk</CardTitle></CardHead>
+        <CardHead><CardTitle>Workers who can sign in</CardTitle></CardHead>
         {!staff ? (
           error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading staff…</Loading>
         ) : staff.length === 0 ? (
@@ -93,7 +93,7 @@ export default function ManagerStaff() {
           <TableWrap>
             <Table>
               <thead>
-                <tr><Th>Name</Th><Th>Desk</Th><Th>Phone</Th><Th>Last on</Th><Th>Status</Th><Th /></tr>
+                <tr><Th>Name</Th><Th>Desk</Th><Th>Phone</Th><Th>Last signed in</Th><Th>Status</Th><Th /></tr>
               </thead>
               <tbody>
                 {staff.map((s) => (
@@ -161,7 +161,7 @@ export default function ManagerStaff() {
       )}
 
       <Card>
-        <CardHead><CardTitle>What each desk can reach</CardTitle></CardHead>
+        <CardHead><CardTitle>What each job does</CardTitle></CardHead>
         <TableWrap>
           <Table>
             <tbody>

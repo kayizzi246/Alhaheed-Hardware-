@@ -110,9 +110,9 @@ export default function Credit() {
 
   return (
     <>
-      <PageHead title="Credit" sub="Customers who buy now and pay later.">
+      <PageHead title="Loans" sub="Customers take goods now and pay later, up to their limit.">
         {manager && <SalesReportButton />}
-        {manager && <Button size="sm" onClick={() => setGiving(true)}>Give credit</Button>}
+        {manager && <Button size="sm" onClick={() => setGiving(true)}>Set a limit</Button>}
       </PageHead>
       <Alert>{error}</Alert>
       {note && <Alert kind="ok" onDone={() => setNote('')}>{note}</Alert>}
@@ -129,15 +129,15 @@ export default function Credit() {
           <div className="mb-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
             <Stat hero label="Owed to the shop" value={money(s.owed)} note={`${s.owing} ${s.owing === 1 ? 'customer' : 'customers'}`} icon={Icon.cash()} />
             <Stat label="Late" value={money(s.overdue)} note={`${s.overdueCount} past their days`} tone={s.overdue ? 'bad' : 'ok'} icon={Icon.clock()} />
-            <Stat label="Sold on credit today" value={money(s.soldToday)} note={`${money(s.soldMonth)} this month`} icon={Icon.receipt()} />
+            <Stat label="Taken on loan today" value={money(s.soldToday)} note={`${money(s.soldMonth)} this month`} icon={Icon.receipt()} />
             <Stat label="Paid in today" value={money(s.paidToday)} note={`${money(s.paidMonth)} this month`} tone="ok" icon={Icon.check()} />
             <Stat label="Near the limit" value={String(s.nearLimit)} note="80% or more used" tone={s.nearLimit ? 'warn' : 'ok'} icon={Icon.scales()} />
-            <Stat label="Credit given" value={money(s.limits)} note={`${s.customers} accounts · ${s.onHold} stopped`} icon={Icon.people()} />
+            <Stat label="All limits together" value={money(s.limits)} note={`${s.customers} accounts · ${s.onHold} stopped`} icon={Icon.people()} />
           </div>
 
           <div className="mb-3 grid gap-3 xl:grid-cols-[1.2fr_1fr]">
             <Card>
-              <CardHead><CardTitle>How old the money owed is</CardTitle></CardHead>
+              <CardHead><CardTitle>How long they have owed</CardTitle></CardHead>
               <div className="p-3"><Aging aging={s.aging} total={s.owed} /></div>
             </Card>
             {manager && (

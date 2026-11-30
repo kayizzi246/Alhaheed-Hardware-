@@ -1,4 +1,4 @@
-import { Inter } from 'next/font/google';
+import { Inter, Manrope } from 'next/font/google';
 import { THEME_SCRIPT } from '@/components/Theme';
 import './globals.css';
 
@@ -27,6 +27,14 @@ const inter = Inter({
   display: 'swap',
 });
 
+// Headings: Manrope at its heaviest. Body, forms and tables stay Inter.
+const manrope = Manrope({
+  subsets: ['latin'],
+  weight: ['700', '800'],
+  variable: '--font-display',
+  display: 'swap',
+});
+
 export const metadata = {
   title: 'Al Hadeed Hardware - Staff Panel',
   description: 'Cashier and Accounts web panel for the Al Hadeed Hardware ordering and cash booking system',
@@ -34,7 +42,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${inter.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${manrope.variable}`} suppressHydrationWarning>
       <head>
         {/* Sets the theme before the first paint. Anything later than
             this is a white flash in a dark room. */}

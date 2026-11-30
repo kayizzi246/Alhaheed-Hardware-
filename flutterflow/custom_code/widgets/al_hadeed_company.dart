@@ -129,11 +129,12 @@ TextStyle _font(
   FontWeight weight = FontWeight.w400,
   Color color = _inkSoft,
   double height = 1.3,
+  String? family,
 }) {
   final s = size * _ui * 0.92; // one size step smaller everywhere
   return TextStyle(
     // Plus Jakarta Sans: one modern, premium face on every screen.
-    fontFamily: _face,
+    fontFamily: family ?? _face,
     fontFamilyFallback: _isApple
         ? const ['.SF UI Display', '.SF UI Text', 'Helvetica Neue']
         : null,
@@ -146,7 +147,10 @@ TextStyle _font(
 }
 
 /// Loaded once by google_fonts, then cached on the phone.
-final String? _face = GoogleFonts.plusJakartaSans().fontFamily;
+final String? _face = GoogleFonts.inter().fontFamily;
+
+/// Headings: Manrope at its heaviest (800 is the most it has).
+final String? _display = GoogleFonts.manrope().fontFamily;
 
 /// Cards and rows rise into place, one after another.
 Widget _rise(Widget w, [int i = 0]) => w
@@ -156,7 +160,8 @@ Widget _rise(Widget w, [int i = 0]) => w
 
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
-    _font(size, weight: weight, color: color, height: 1.15);
+    _font(size,
+        weight: FontWeight.w800, color: color, height: 1.15, family: _display);
 
 TextStyle _txt(double size,
         {FontWeight weight = FontWeight.w400,
@@ -913,10 +918,13 @@ class _BottomBar extends StatelessWidget {
 
 /// The header every screen wears: the brand's blue, rounded at its foot.
 class _Header extends StatelessWidget {
-  const _Header({required this.subtitle, this.trailing});
+  const _Header({required this.subtitle, this.trailing, this.guide});
 
   final String subtitle;
   final Widget? trailing;
+
+  /// Which "how this screen works" guide the ? button opens.
+  final String? guide;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -985,6 +993,10 @@ class _Header extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (guide != null) ...[
+                    _GuideButton(guide!),
+                    if (trailing != null) const SizedBox(width: 8),
+                  ],
                   if (trailing != null) trailing!,
                 ],
               ),
@@ -1109,7 +1121,7 @@ class _LoanStripState extends State<_LoanStrip> {
                   ? 'Pay ${_ugx(store.payFirst)} to order again'
                   : owed <= 0
                       ? 'You owe nothing'
-                      : '${_ugx(_n(a['available']))} left';
+                      : 'You can still take ${_ugx(_n(a['available']))}';
           return Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Container(
@@ -1125,7 +1137,7 @@ class _LoanStripState extends State<_LoanStrip> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('MY LOAN',
+                        Text('YOU OWE THE SHOP',
                             style: _txt(10.5,
                                 weight: FontWeight.w800,
                                 color: _onLime.withOpacity(0.62))),
@@ -1137,7 +1149,7 @@ class _LoanStripState extends State<_LoanStrip> {
                               style: _title(19,
                                   weight: FontWeight.w900, color: _onLime)),
                         ),
-                        Text('of ${_ugx(limit)} limit',
+                        Text('Your limit: ${_ugx(limit)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _txt(11.5,
@@ -1739,6 +1751,229 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
       );
 }
 
+// ═══════════════════════════════════════════════════════════════
+//  "HOW THIS SCREEN WORKS": a few short steps, in plain words.
+//  Opens by itself the first time; any time after from the ? button.
+// ═══════════════════════════════════════════════════════════════
+
+const Map<String, (String, List<(IconData, String, String)>)> _guides = {
+  'shop': ('The shop', [
+    (Icons.search_rounded, 'Find what you need', 'Type in the search box, or tap a group like Cement.'),
+    (Icons.add_circle_rounded, 'Add to your order', 'Tap + on an item. It goes in your Cart.'),
+    (Icons.account_balance_wallet_rounded, 'Your loan', 'At the top you see what you owe and your limit. Tap Make a payment to pay.'),
+  ]),
+  'cart': ('Your order', [
+    (Icons.shopping_cart_rounded, 'Check your items', 'Change how many with − and +.'),
+    (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Choose On my account. It adds to what you owe.'),
+    (Icons.local_offer_rounded, 'Want a discount?', 'Switch on Ask for a discount and type how much. The manager answers.'),
+    (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an SMS with the order number.'),
+  ]),
+  'orders': ('Your orders', [
+    (Icons.today_rounded, 'Day by day', 'Orders are grouped by day. Each day says Paid or the balance.'),
+    (Icons.payments_rounded, 'Paid and balance', 'Paid is what you gave. Balance is what is still to pay.'),
+    (Icons.touch_app_rounded, 'See one order', 'Tap an order to follow it and get the receipt.'),
+  ]),
+  'account': ('Your account', [
+    (Icons.person_rounded, 'Your details', 'Your name and phone. The shop uses them to reach you.'),
+    (Icons.receipt_long_rounded, 'Statement', 'Download a statement of everything you took and paid.'),
+  ]),
+  'cashier': ('Cashier', [
+    (Icons.people_alt_rounded, 'People waiting', 'Each card is an order to be paid.'),
+    (Icons.payments_rounded, 'Take the money', 'Tap the order, choose how they pay, then confirm.'),
+    (Icons.account_balance_wallet_rounded, 'Loans', 'In the Loans tab, check payments customers sent and take loan payments.'),
+  ]),
+  'accounts': ('Accounts', [
+    (Icons.fact_check_rounded, 'Check each payment', 'Make sure the money is really there.'),
+    (Icons.verified_rounded, 'Verify or send back', 'Tap Verify if it is right. If not, send it back and say why.'),
+  ]),
+  'store': ('Store', [
+    (Icons.search_rounded, 'Find the order', 'Type the number from the receipt, like AH-115.'),
+    (Icons.inventory_2_rounded, 'Give the goods', 'Choose how many go now, then confirm. Only paid orders can go.'),
+  ]),
+  'manager': ('Your shop today', [
+    (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales, split by cash, MoMo and card.'),
+    (Icons.local_offer_rounded, 'Discount asked', 'A customer wants money off. Give it or refuse.'),
+    (Icons.phone_iphone_rounded, 'Payments to check', 'A customer says they paid their loan. Check, then tap Received.'),
+    (Icons.account_balance_rounded, 'Debts & books', 'Who owes the shop, and what the shop owes suppliers.'),
+  ]),
+};
+
+Future<void> _showGuide(BuildContext context, String key) async {
+  final g = _guides[key];
+  if (g == null) return;
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _GuideSheet(title: g.$1, steps: g.$2),
+  );
+  final p = await SharedPreferences.getInstance();
+  await p.setBool('alhadeed.guide.$key', true);
+}
+
+/// The round ? in the header. The first visit opens the guide by itself.
+class _GuideButton extends StatefulWidget {
+  const _GuideButton(this.guideKey);
+  final String guideKey;
+
+  @override
+  State<_GuideButton> createState() => _GuideButtonState();
+}
+
+class _GuideButtonState extends State<_GuideButton> {
+  static final Set<String> _shownNow = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _firstTime();
+  }
+
+  Future<void> _firstTime() async {
+    if (_shownNow.contains(widget.guideKey)) return;
+    final p = await SharedPreferences.getInstance();
+    if (p.getBool('alhadeed.guide.${widget.guideKey}') == true) return;
+    _shownNow.add(widget.guideKey);
+    await Future.delayed(const Duration(milliseconds: 900));
+    if (mounted) _showGuide(context, widget.guideKey);
+  }
+
+  @override
+  Widget build(BuildContext context) => _Pressable(
+        scale: 0.9,
+        onTap: () => _showGuide(context, widget.guideKey),
+        child: Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: _liquid(circle: true, onDark: true),
+          child: Text('?',
+              style: _title(18, weight: FontWeight.w800, color: _onLime)),
+        ),
+      );
+}
+
+class _GuideSheet extends StatefulWidget {
+  const _GuideSheet({required this.title, required this.steps});
+  final String title;
+  final List<(IconData, String, String)> steps;
+
+  @override
+  State<_GuideSheet> createState() => _GuideSheetState();
+}
+
+class _GuideSheetState extends State<_GuideSheet> {
+  int _i = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, head, text) = widget.steps[_i];
+    final last = _i == widget.steps.length - 1;
+    return _Sheet(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+            22, 6, 22, MediaQuery.paddingOf(context).bottom + 22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Expanded(
+                child: Text(
+                    '${widget.title.toUpperCase()} · ${_i + 1} OF ${widget.steps.length}',
+                    style: _txt(11.5, weight: FontWeight.w700, color: _mid)),
+              ),
+              GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: Text('Skip',
+                    style: _txt(14, weight: FontWeight.w700, color: _mid)),
+              ),
+            ]),
+            const SizedBox(height: 18),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              switchInCurve: _ease,
+              transitionBuilder: (c, a) => FadeTransition(
+                opacity: a,
+                child: SlideTransition(
+                  position: Tween(begin: const Offset(0.06, 0), end: Offset.zero)
+                      .animate(a),
+                  child: c,
+                ),
+              ),
+              child: Column(
+                key: ValueKey(_i),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 68,
+                    height: 68,
+                    decoration: BoxDecoration(
+                      color: _brandPale,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: Icon(icon, size: 34, color: _brand),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(head, style: _title(24)),
+                  const SizedBox(height: 8),
+                  Text(text, style: _txt(16.5, color: _inkSoft, height: 1.5)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            Row(children: [
+              for (var n = 0; n < widget.steps.length; n++)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  margin: const EdgeInsets.only(right: 6),
+                  width: n == _i ? 22 : 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: n == _i ? _brand : _light.withOpacity(0.28),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              const Spacer(),
+              if (_i > 0)
+                _Pressable(
+                  scale: 0.95,
+                  onTap: () => setState(() => _i--),
+                  child: Container(
+                    height: 50,
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                        color: _tile, borderRadius: BorderRadius.circular(16)),
+                    child: Text('Back',
+                        style: _txt(15.5, weight: FontWeight.w700, color: _ink)),
+                  ),
+                ),
+              const SizedBox(width: 8),
+              _Pressable(
+                scale: 0.95,
+                onTap: () => last
+                    ? Navigator.of(context).pop()
+                    : setState(() => _i++),
+                child: Container(
+                  height: 50,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                      color: _lime, borderRadius: BorderRadius.circular(16)),
+                  child: Text(last ? 'Got it' : 'Next',
+                      style:
+                          _txt(15.5, weight: FontWeight.w800, color: _onLime)),
+                ),
+              ),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Every screen's "nothing here yet" and "that did not work" state.
 class _Empty extends StatelessWidget {
   const _Empty({
@@ -2029,6 +2264,7 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
             body: Column(
               children: [
                 _Header(
+                  guide: 'account',
                   subtitle: owner
                       ? '${_Session().companyName} · Owner view'
                       : 'Your account',

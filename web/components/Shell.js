@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { GuideButton } from '@/components/Guide';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api, getUser, clearSession, peek } from '@/lib/api';
@@ -179,6 +180,7 @@ export default function Shell({ allow, children }) {
         <h1 className="min-w-0 flex-1 truncate font-display text-[15px] font-bold tracking-[-.015em] text-ink">{title}</h1>
 
         <div className="flex items-center gap-2">
+          <GuideButton />
           <Alerts unread={unread} home={HOME[user.role]} onSeen={() => setUnread(0)} />
 
           <div className="relative" onClick={(e) => e.stopPropagation()}>
