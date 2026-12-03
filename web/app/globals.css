@@ -189,9 +189,7 @@
     @apply bg-bg text-ink font-sans;
     font-size: 13px;
     line-height: 1.5;
-    /* Poppins runs large for its size: this brings every size down a
-       little, everywhere, without touching each page. */
-    font-size-adjust: 0.5;
+    font-feature-settings: 'cv11', 'ss01';
   }
 
   /* Manrope carries headings. The weight is set where the size is. */
@@ -203,11 +201,11 @@
      back: tight tracking on an already-narrow face closes the
      counters and words start running together. */
   /* Every heading: Manrope at its heaviest (800 is the most it has). */
-  /* Every heading: Poppins at 900, its real heaviest weight. */
+  /* Every heading: Inter ExtraBold. */
   h1, h2, h3, h4 {
     @apply font-display;
-    font-weight: 900 !important;
-    letter-spacing: -0.012em;
+    font-weight: 800 !important;
+    letter-spacing: -0.015em;
   }
 
   /* The page title is the one thing on the screen that should be

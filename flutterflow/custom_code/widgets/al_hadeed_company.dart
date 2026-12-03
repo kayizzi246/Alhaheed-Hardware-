@@ -130,7 +130,7 @@ TextStyle _font(
   double height = 1.3,
   String? family,
 }) {
-  final s = size * _ui * 0.85; // Poppins runs large: two steps smaller everywhere
+  final s = size * _ui * 0.92; // one size step smaller everywhere
   final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
@@ -141,8 +141,8 @@ TextStyle _font(
   // Each weight is its own font file. Asking google_fonts with the
   // weight loads the real one; a family name alone only loads regular,
   // and bold is then faked and looks thin.
-  // Poppins everywhere, the same as the web panel.
-  return GoogleFonts.poppins(textStyle: base);
+  // Inter everywhere, headings ExtraBold: the same as the web panel.
+  return GoogleFonts.inter(textStyle: base);
 }
 
 /// Loaded once by google_fonts, then cached on the phone.
@@ -159,7 +159,7 @@ Widget _rise(Widget w, [int i = 0]) => w
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
     _font(size,
-        weight: FontWeight.w900, color: color, height: 1.15, family: _display);
+        weight: FontWeight.w800, color: color, height: 1.15, family: _display);
 
 TextStyle _txt(double size,
         {FontWeight weight = FontWeight.w400,

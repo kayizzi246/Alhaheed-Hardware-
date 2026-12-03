@@ -1,4 +1,4 @@
-import { Poppins } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import { THEME_SCRIPT } from '@/components/Theme';
 import './globals.css';
 
@@ -21,10 +21,10 @@ import './globals.css';
  * than fetched from Google at runtime: no third-party request, and no
  * jump when it arrives.
  */
-// Poppins everywhere: text at 400-600, headings at its real 900.
-const poppins = Poppins({
+// Inter everywhere: text Regular to Semibold, headings ExtraBold.
+const inter = Inter({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800', '900'],
+  weight: ['400', '500', '600', '700', '800'],
   variable: '--font-sans',
   display: 'swap',
 });
@@ -36,7 +36,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={poppins.variable} suppressHydrationWarning>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head>
         {/* Sets the theme before the first paint. Anything later than
             this is a white flash in a dark room. */}
