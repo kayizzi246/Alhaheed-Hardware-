@@ -1770,7 +1770,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes, take a photo of the goods on the truck, add a comment if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
-    (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales, split by cash, MoMo and card.'),
+    (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales.'),
     (Icons.local_offer_rounded, 'Discount asked', 'A customer wants money off. Give it or refuse.'),
     (Icons.phone_iphone_rounded, 'Payments to check', 'A customer says they paid their loan. Check, then tap Received.'),
     (Icons.schedule_rounded, 'Waiting', 'Orders not finished yet. Tap Orders to see them.'),
