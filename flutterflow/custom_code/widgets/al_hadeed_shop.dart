@@ -2943,7 +2943,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                     Positioned(
                       left: 6,
                       top: 6,
-                      child: _Chip('Ask for the price',
+                      child: _Chip('No price',
                           bg: _white.withOpacity(0.92), fg: _blue),
                     )
                   else if (stock <= 0)
@@ -2982,10 +2982,9 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                           weight: FontWeight.w600, color: _ink, height: 1.2)),
                   const SizedBox(height: 1),
                   Text(
-                      [
-                        'per ${p['unit'] ?? 'unit'}',
-                        if (priced && stock > 0) '$stock left',
-                      ].join(' · '),
+                      priced && stock > 0
+                          ? '$stock left'
+                          : 'per ${p['unit'] ?? 'unit'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: _txt(10.5, color: _light)),
@@ -2996,7 +2995,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                         child: Text(
                           priced
                               ? _ugx((p['price'] as num).toInt())
-                              : 'Ask for the price',
+                              : 'Ask us',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: priced
@@ -3018,8 +3017,8 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                         // Round, in the brand's gradient, with a glow
                         // beneath it — the one thing on the card to press.
                         child: Container(
-                          width: 30,
-                          height: 30,
+                          width: 44,
+                          height: 44,
                           decoration: stock <= 0
                               ? const BoxDecoration(
                                   color: _tile, shape: BoxShape.circle)
@@ -3028,7 +3027,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                                   shape: BoxShape.circle,
                                 ),
                           child: Icon(Icons.add_rounded,
-                              size: 20, color: stock <= 0 ? _light : _onLime),
+                              size: 30, color: stock <= 0 ? _light : _onLime),
                         ),
                       ),
                     ],
@@ -3468,10 +3467,8 @@ class _ProductSheetState extends State<_ProductSheet> {
               Text(_ugx(_price), style: _title(24, weight: FontWeight.w800)),
               Text('per ${p['unit'] ?? 'unit'}', style: _txt(12.5, color: _mid)),
             ] else
-              Text(
-                  'This item has no price on the app yet. Call or visit the '
-                  'shop and we will tell you the price.',
-                  style: _txt(13, color: _inkSoft, height: 1.45)),
+              Text('No price yet. Call the shop.',
+                  style: _txt(14, color: _inkSoft, height: 1.45)),
             const SizedBox(height: 12),
             // The details, one per line.
             Container(
@@ -3565,10 +3562,10 @@ class _ProductSheetState extends State<_ProductSheet> {
                     const SizedBox(width: 8),
                     Text(
                       !_priced
-                          ? 'Ask the shop for the price'
+                          ? 'No price yet'
                           : _stock <= 0
                               ? 'Out of stock'
-                              : 'Proceed to order',
+                              : 'Order now',
                       style: _txt(15,
                           weight: FontWeight.w600,
                           color: _stock <= 0 ? _light : _onLime),
@@ -3593,7 +3590,7 @@ class _ProductSheetState extends State<_ProductSheet> {
                     color: _tile,
                     borderRadius: BorderRadius.circular(24),
                   ),
-                  child: Text('Add and keep shopping',
+                  child: Text('Add, keep shopping',
                       style: _txt(14.5,
                           weight: FontWeight.w600, color: _inkSoft)),
                 ),

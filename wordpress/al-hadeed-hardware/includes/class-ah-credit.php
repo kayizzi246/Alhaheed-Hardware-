@@ -33,6 +33,8 @@ class AH_Credit {
 		'adjustment' => 'Correction',
 		'writeoff'   => 'Written off',
 		'reversal'   => 'Sale cancelled',
+		'return'     => 'Goods returned',
+		'discount'   => 'Discount',
 	);
 
 	private static function t( $name ) {
@@ -563,6 +565,26 @@ class AH_Credit {
 			'created_at'  => current_time( 'mysql' ),
 		) );
 		return (int) $wpdb->insert_id;
+	}
+
+	/**
+	 * Money back to a customer, off the loan: for returned goods or a
+	 * discount given after the order was booked. Never cash out of the
+	 * till; what is more than they owe is kept for their next order.
+	 */
+	public static function refund( $customer_id, $amount, $order_id, $note, $kind = 'return' ) {
+		$amount = abs( (int) $amount );
+		if ( ! $amount ) {
+			return 0;
+		}
+		$id = self::entry( $customer_id, in_array( $kind, array( 'return', 'discount' ), true ) ? $kind : 'return', -$amount, array(
+			'order_id' => (int) $order_id,
+			'note'     => $note,
+		) );
+		if ( class_exists( 'AH_Books' ) ) {
+			AH_Books::sync();
+		}
+		return $id;
 	}
 
 	public static function save_account( $req ) {

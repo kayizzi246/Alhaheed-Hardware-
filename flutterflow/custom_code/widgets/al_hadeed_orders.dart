@@ -3244,6 +3244,7 @@ class _TrackingSheetState extends State<_TrackingSheet> {
               ),
 
               _DocsCard(orderId: widget.orderId, orderNo: '${o['order_no'] ?? ''}'),
+              _ReturnCard(order: o),
 
               if (payment != null) ...[
                 const SizedBox(height: 20),
@@ -3835,6 +3836,271 @@ Widget _docButton(IconData icon, String label, String note, VoidCallback onTap,
 
 /// The order's documents: the summary, a receipt for every payment the
 /// shop recorded, and the loan statement when there is a loan.
+
+/// The shop's return rules, in a few plain words.
+const List<String> _returnRules = [
+  'Bring goods back within 7 days.',
+  'Not used, not broken by you.',
+  'Show your order number.',
+  'The money comes off your loan.',
+];
+
+Widget _rulesBox() => Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Return policy', style: _title(16)),
+        const SizedBox(height: 8),
+        for (final t in _returnRules)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 5),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.check_circle_rounded, size: 18, color: _green),
+              const SizedBox(width: 8),
+              Expanded(child: Text(t, style: _txt(14.5, color: _ink))),
+            ]),
+          ),
+      ]),
+    );
+
+/// Return goods from this order: within 7 days, only what was given out.
+class _ReturnCard extends StatefulWidget {
+  const _ReturnCard({required this.order});
+  final Map<String, dynamic> order;
+
+  @override
+  State<_ReturnCard> createState() => _ReturnCardState();
+}
+
+class _ReturnCardState extends State<_ReturnCard> {
+  List<Map<String, dynamic>> _mine = const [];
+
+  int get _id => (widget.order['id'] as num?)?.toInt() ?? 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await _apiGet('/api/me/returns');
+      if (!mounted) return;
+      setState(() => _mine = [
+            for (final x in (r['returns'] as List? ?? const []))
+              if (((x as Map)['orderId'] as num?)?.toInt() == _id) x.cast<String, dynamic>(),
+          ]);
+    } on _ApiError {
+      // An older website: no returns yet.
+    }
+  }
+
+  bool get _canAsk {
+    final made = DateTime.tryParse('${widget.order['created_at'] ?? ''}'.replaceFirst(' ', 'T'));
+    if (made == null || DateTime.now().difference(made).inDays >= 7) return false;
+    return (widget.order['items'] as List? ?? const [])
+        .any((i) => (((i as Map)['qty_released'] as num?) ?? 0) > 0);
+  }
+
+  Future<void> _ask() async {
+    final sent = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      isDismissible: false,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _ReturnAskSheet(order: widget.order),
+    );
+    if (sent == true) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_mine.isEmpty && !_canAsk) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final r in _mine)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: r['status'] == 'refused' ? _emberPale : r['status'] == 'refunded' ? _greenPale : _amberPale,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Return: ${r['statusLabel']}',
+                  style: _txt(15, weight: FontWeight.w800, color: _ink)),
+              if (r['amount'] != null)
+                Text(_ugx((r['amount'] as num).toInt()), style: _txt(14, color: _inkSoft)),
+              if ('${r['reply'] ?? ''}'.isNotEmpty)
+                Text('${r['reply']}', style: _txt(14, color: _ember)),
+            ]),
+          ),
+        if (_canAsk)
+          _Pressable(
+            scale: 0.98,
+            onTap: _ask,
+            child: Container(
+              height: 54,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFCFD8D2), width: 1.5),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.assignment_return_rounded, size: 22, color: _brand),
+                const SizedBox(width: 8),
+                Text('Return goods', style: _txt(16, weight: FontWeight.w800, color: _ink)),
+              ]),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+/// Pick what goes back and why.
+class _ReturnAskSheet extends StatefulWidget {
+  const _ReturnAskSheet({required this.order});
+  final Map<String, dynamic> order;
+
+  @override
+  State<_ReturnAskSheet> createState() => _ReturnAskSheetState();
+}
+
+class _ReturnAskSheetState extends State<_ReturnAskSheet> {
+  final Map<int, double> _qty = {};
+  final _why = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  List<Map<String, dynamic>> get _items => [
+        for (final i in (widget.order['items'] as List? ?? const []))
+          if ((((i as Map)['qty_released'] as num?) ?? 0) > 0) i.cast<String, dynamic>(),
+      ];
+
+  @override
+  void dispose() {
+    _why.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _apiPost('/api/me/returns', {
+        'orderId': widget.order['id'],
+        'lines': {for (final e in _qty.entries) if (e.value > 0) '${e.key}': e.value},
+        'reason': _why.text.trim(),
+      });
+      HapticFeedback.mediumImpact();
+      if (mounted) {
+        Navigator.of(context).pop(true);
+        _toast(context, 'Sent. Bring the goods to the store.');
+      }
+    } on _ApiError catch (e) {
+      if (mounted) setState(() {
+        _busy = false;
+        _error = e.message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final any = _qty.values.any((v) => v > 0);
+    return _Sheet(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 4, 20, MediaQuery.paddingOf(context).bottom + 20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text('Return goods', style: _title(22))),
+            GestureDetector(
+              onTap: () => Navigator.of(context).pop(),
+              child: const Icon(Icons.close_rounded, size: 26, color: _mid),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          _rulesBox(),
+          const SizedBox(height: 14),
+          Text('1. What goes back?', style: _txt(15, weight: FontWeight.w800, color: _ink)),
+          const SizedBox(height: 6),
+          for (final i in _items)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(children: [
+                Expanded(
+                  child: Text('${i['product_name']}',
+                      style: _txt(15, weight: FontWeight.w700, color: _ink)),
+                ),
+                _Pressable(
+                  scale: 0.85,
+                  onTap: () => setState(() {
+                    final id = (i['id'] as num).toInt();
+                    _qty[id] = ((_qty[id] ?? 0) - 1).clamp(0, (i['qty_released'] as num).toDouble()).toDouble();
+                  }),
+                  child: const Icon(Icons.remove_circle_outline_rounded, size: 32, color: _mid),
+                ),
+                SizedBox(
+                  width: 44,
+                  child: Text('${(_qty[(i['id'] as num).toInt()] ?? 0).toInt()}',
+                      textAlign: TextAlign.center, style: _title(18)),
+                ),
+                _Pressable(
+                  scale: 0.85,
+                  onTap: () => setState(() {
+                    final id = (i['id'] as num).toInt();
+                    _qty[id] = ((_qty[id] ?? 0) + 1).clamp(0, (i['qty_released'] as num).toDouble()).toDouble();
+                  }),
+                  child: const Icon(Icons.add_circle_rounded, size: 32, color: _brand),
+                ),
+              ]),
+            ),
+          const SizedBox(height: 10),
+          Text('2. Why?', style: _txt(15, weight: FontWeight.w800, color: _ink)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final t in const ['Broken', 'Wrong item', 'Too many', 'Not good'])
+              _Pressable(
+                scale: 0.95,
+                onTap: () => setState(() => _why.text = t),
+                child: _Chip(t, bg: _why.text == t ? _onLime : _tile, fg: _why.text == t ? _white : _ink),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          _Field(controller: _why, hint: 'Or type why', onChanged: (_) => setState(() {})),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Text(_error!, style: _txt(13.5, color: _ember)),
+          ],
+          const SizedBox(height: 16),
+          _Pressable(
+            scale: 0.98,
+            onTap: any && _why.text.trim().length >= 3 && !_busy ? _send : null,
+            child: Opacity(
+              opacity: any && _why.text.trim().length >= 3 ? 1 : 0.45,
+              child: Container(
+                height: 54,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: _lime, borderRadius: BorderRadius.circular(16)),
+                child: _busy
+                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: _onLime))
+                    : Text('Send', style: _txt(16, weight: FontWeight.w800, color: _onLime)),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
 class _DocsCard extends StatefulWidget {
   const _DocsCard({required this.orderId, required this.orderNo});
   final int orderId;

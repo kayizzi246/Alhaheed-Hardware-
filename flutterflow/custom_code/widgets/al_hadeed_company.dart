@@ -4258,6 +4258,38 @@ class _CustomerHomeState extends State<_CustomerHome> {
           _box(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
             child: Column(children: [
+              _link(Icons.assignment_return_rounded, 'Return policy',
+                  () => showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        useSafeArea: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (c) => _Sheet(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(20, 4, 20, MediaQuery.paddingOf(c).bottom + 20),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              Text('Return policy', style: _title(22)),
+                              const SizedBox(height: 14),
+                              for (final t in const [
+                                'Bring goods back within 7 days.',
+                                'Not used, not broken by you.',
+                                'Show your order number.',
+                                'The money comes off your loan.',
+                                'To return: Orders, open the order, tap Return goods.',
+                              ])
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    const Icon(Icons.check_circle_rounded, size: 20, color: _green),
+                                    const SizedBox(width: 10),
+                                    Expanded(child: Text(t, style: _txt(16, color: _ink, height: 1.35))),
+                                  ]),
+                                ),
+                            ]),
+                          ),
+                        ),
+                      )),
+              const Divider(height: 1, color: _hairline),
               _link(Icons.privacy_tip_outlined, 'Privacy policy',
                   () => launchURL('https://alhaheed-hardware.vercel.app/privacy')),
               const Divider(height: 1, color: _hairline),

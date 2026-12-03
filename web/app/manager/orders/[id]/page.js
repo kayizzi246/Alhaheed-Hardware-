@@ -20,6 +20,10 @@ export default function ManagerOrderDetail() {
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [giving, setGiving] = useState(false);
+  const [off, setOff] = useState('');
+  const [offNote, setOffNote] = useState('');
+  const [offBusy, setOffBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -48,6 +52,27 @@ export default function ManagerOrderDetail() {
   if (!order) return <Loading>Loading the order…</Loading>;
 
   const canCancel = !['released', 'cancelled', 'refunded'].includes(order.status);
+  // The manager gives a discount on any order from today.
+  const today = new Date().toLocaleDateString('en-CA');
+  const canDiscount = String(order.created_at || '').slice(0, 10) === today
+    && order.discount?.status !== 'approved'
+    && !['cancelled', 'refunded'].includes(order.status);
+
+  async function giveDiscount() {
+    setOffBusy(true);
+    try {
+      const r = await api(`/api/manager/orders/${id}/discount`, { method: 'POST', body: { amount: Number(off), note: offNote.trim() } });
+      setGiving(false);
+      setOff('');
+      setOffNote('');
+      setNotice(r.offLoan ? `${money(r.given)} off. It is taken off the customer's loan.` : `${money(r.given)} off. The order is now ${money(r.order.total)}.`);
+      load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setOffBusy(false);
+    }
+  }
 
   return (
     <>
@@ -58,6 +83,9 @@ export default function ManagerOrderDetail() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="ghost" size="sm"><Link href="/manager/orders">← All orders</Link></Button>
+          {canDiscount && (
+            <Button variant="good" size="sm" onClick={() => setGiving(true)}>Give a discount</Button>
+          )}
           {canCancel && (
             <Button variant="danger" size="sm" onClick={() => setCancelling(true)}>Cancel order</Button>
           )}
@@ -69,6 +97,34 @@ export default function ManagerOrderDetail() {
       <Alert kind="ok" onDone={() => setNotice('')}>{notice}</Alert>
 
       <DocButtons orderId={order.id} />
+
+      {giving && (
+        <Modal
+          title={`Discount on ${order.order_no}`}
+          description={`Order total ${money(order.total)}. Today only.`}
+          onClose={() => setGiving(false)}
+          footer={<>
+            <Button variant="outline" onClick={() => setGiving(false)}>Cancel</Button>
+            <Button disabled={offBusy || !(Number(off) > 0) || Number(off) >= Number(order.total)} onClick={giveDiscount}>
+              {offBusy ? 'Saving…' : `Give ${money(Number(off) || 0)} off`}
+            </Button>
+          </>}
+        >
+          <div className="space-y-3">
+            <Field label="How much off? (UGX)">
+              <Input inputMode="numeric" value={off} onChange={(e) => setOff(e.target.value.replace(/[^0-9]/g, ''))} placeholder="50000" autoFocus />
+            </Field>
+            <Field label="Note for the customer (if any)">
+              <Input value={offNote} onChange={(e) => setOffNote(e.target.value)} placeholder="Thank you for buying with us" />
+            </Field>
+            <p className="text-[13px] text-ink-muted">
+              {order.status === 'pending_payment'
+                ? 'Not paid yet: the order total comes down.'
+                : 'Already paid or on the loan: it is taken off the customer’s loan.'}
+            </p>
+          </div>
+        </Modal>
+      )}
 
       <div className="grid gap-3 xl:grid-cols-2">
         <Card>

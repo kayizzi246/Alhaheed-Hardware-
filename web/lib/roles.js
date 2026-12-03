@@ -19,6 +19,7 @@ export const NAV = {
     { href: '/cashier/credit', label: 'Loans', icon: 'cash' },
     { href: '/accounts/cash-book', label: 'Cash book', icon: 'receipt' },
     { href: '/cashier/end-of-day', label: 'Close the day', icon: 'clock' },
+    { href: '/accounts/returns', label: 'Returns', icon: 'box' },
 
     { href: '/cashier/receipts', label: 'Receipts', icon: 'receipt', more: true },
     { href: '/cashier/customers', label: 'Customers', icon: 'people', more: true },
@@ -39,6 +40,7 @@ export const NAV = {
     { href: '/manager/staff', label: 'Staff', icon: 'user' },
     { href: '/manager/reports', label: 'Reports', icon: 'chart' },
 
+    { href: '/manager/returns', label: 'Returns', icon: 'box', more: true },
     { href: '/manager/purchasing', label: 'Buying stock', icon: 'mail', more: true },
     { href: '/manager/customers', label: 'Customers', icon: 'people', more: true },
     { href: '/manager/expenses', label: 'Expenses', icon: 'cash', more: true },

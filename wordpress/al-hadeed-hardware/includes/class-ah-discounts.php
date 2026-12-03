@@ -33,6 +33,87 @@ class AH_Discounts {
 		register_rest_route( $ns, '/manager/discounts', array( 'methods' => WP_REST_Server::READABLE, 'permission_callback' => $manager, 'callback' => array( __CLASS__, 'index' ) ) );
 		register_rest_route( $ns, '/manager/discounts/(?P<id>\d+)/approve', array( 'methods' => WP_REST_Server::CREATABLE, 'permission_callback' => $manager, 'callback' => array( __CLASS__, 'approve' ) ) );
 		register_rest_route( $ns, '/manager/discounts/(?P<id>\d+)/reject', array( 'methods' => WP_REST_Server::CREATABLE, 'permission_callback' => $manager, 'callback' => array( __CLASS__, 'reject' ) ) );
+		// The manager gives one himself, on any order from today.
+		register_rest_route( $ns, '/manager/orders/(?P<id>\d+)/discount', array( 'methods' => WP_REST_Server::CREATABLE, 'permission_callback' => $manager, 'callback' => array( __CLASS__, 'give' ) ) );
+	}
+
+	/**
+	 * A discount the manager gives on his own, any time on the day of
+	 * the order. Not paid yet: the order's total comes down. Already
+	 * paid or on the loan: it comes off the customer's loan, the same
+	 * as a refund. One discount per order.
+	 */
+	public static function give( $req ) {
+		global $wpdb;
+		$order = wc_get_order( (int) $req['id'] );
+		if ( ! $order ) {
+			return self::err( 'ah_not_found', 'Order not found', 404 );
+		}
+		$made = $order->get_date_created();
+		if ( ! $made || $made->date_i18n( 'Y-m-d' ) !== current_time( 'Y-m-d' ) ) {
+			return self::err( 'ah_not_today', 'A discount can only be given on the same day as the order.' );
+		}
+		$had = (array) $order->get_meta( '_ah_discount' );
+		if ( 'approved' === ( $had['status'] ?? '' ) ) {
+			return self::err( 'ah_has_discount', 'This order already has a discount.', 409 );
+		}
+		$status = AH_Statuses::to_api( $order->get_status() );
+		if ( in_array( $status, array( 'cancelled', 'refunded' ), true ) ) {
+			return self::err( 'ah_closed', 'This order is cancelled.', 409 );
+		}
+		$total = AH_Shape::money( $order->get_total() );
+		$give  = (int) $req->get_param( 'amount' );
+		if ( $give < 1 || $give >= $total ) {
+			return self::err( 'ah_discount_amount', sprintf( 'Type a discount between 1 and UGX %s.', number_format( $total - 1 ) ) );
+		}
+		$cid    = (int) $order->get_customer_id();
+		$unpaid = in_array( $status, array( 'pending_payment', 'rejected' ), true );
+		if ( ! $unpaid && ! $cid ) {
+			return self::err( 'ah_no_customer', 'This sale is paid and has no customer account, so there is no loan to take it off.' );
+		}
+		$me   = AH_Auth::current();
+		$note = sanitize_text_field( (string) $req->get_param( 'note' ) );
+
+		if ( $unpaid ) {
+			$fee = new WC_Order_Item_Fee();
+			$fee->set_name( 'Discount' );
+			$fee->set_tax_status( 'none' );
+			$fee->set_amount( -$give );
+			$fee->set_total( -$give );
+			$order->add_item( $fee );
+			$order->calculate_totals( false );
+		} else {
+			AH_Credit::ensure_account( $cid );
+			AH_Credit::refund( $cid, $give, $order->get_id(), 'Discount on ' . AH_Shape::order_no( $order ), 'discount' );
+		}
+
+		$wpdb->insert( self::t(), array(
+			'order_id'     => $order->get_id(),
+			'customer_id'  => $cid,
+			'asked'        => (int) ( $had['asked'] ?? 0 ),
+			'given'        => $give,
+			'total'        => $total,
+			'note'         => (string) ( $had['note'] ?? '' ),
+			'reply'        => $note,
+			'status'       => 'approved',
+			'created_at'   => current_time( 'mysql' ),
+			'decided_by'   => (int) $me->ID,
+			'decided_name' => $me->display_name,
+			'decided_at'   => current_time( 'mysql' ),
+		) );
+		// A request the customer made is answered by this one.
+		if ( ! empty( $had['id'] ) ) {
+			$wpdb->update( self::t(), array( 'status' => 'approved', 'given' => $give, 'decided_by' => (int) $me->ID, 'decided_name' => $me->display_name, 'decided_at' => current_time( 'mysql' ) ), array( 'id' => (int) $had['id'], 'status' => 'pending' ) );
+		}
+		$order->update_meta_data( '_ah_discount', array( 'id' => (int) $wpdb->insert_id, 'status' => 'approved', 'asked' => (int) ( $had['asked'] ?? 0 ), 'given' => $give, 'note' => (string) ( $had['note'] ?? '' ), 'reply' => $note ) );
+		$order->add_order_note( sprintf( 'Discount of UGX %s given by %s', number_format( $give ), $me->display_name ) );
+		$order->save();
+
+		AH_Flow::log_event( $order->get_id(), 'manager', 'discount_given', null, null, $me->ID, sprintf( 'UGX %s off%s', number_format( $give ), $unpaid ? '' : ', taken off the loan' ) );
+		self::tell( $order, $cid, 'Discount given', $unpaid
+			? sprintf( '%s: you get UGX %s off order %s. You now pay UGX %s.', AH_Sms::shop_name(), number_format( $give ), AH_Shape::order_no( $order ), number_format( AH_Shape::money( $order->get_total() ) ) )
+			: sprintf( '%s: you get UGX %s off order %s. It is taken off your loan.', AH_Sms::shop_name(), number_format( $give ), AH_Shape::order_no( $order ) ) );
+		return array( 'order' => AH_Shape::order( $order, true ), 'given' => $give, 'offLoan' => ! $unpaid );
 	}
 
 	/** True while the manager has not answered for this order. */

@@ -2347,8 +2347,15 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
             'Orders',
             Icons.payments_outlined,
             Icons.payments_rounded,
-            orders('Orders', '/api/cashier/queue', 'Nobody is waiting',
-                action: 'pay')
+            _ListTab(
+              title: 'Orders',
+              path: '/api/cashier/queue',
+              listKey: 'orders',
+              empty: 'Nobody is waiting',
+              onExpired: out,
+              banner: const _ReturnsBox(),
+              row: (o, reload) => _OrderCard(o, action: 'pay', done: reload),
+            )
           ),
           (
             'Receipts',
@@ -2724,9 +2731,13 @@ class _ListTab extends StatefulWidget {
     this.addSheet,
     this.deletePath,
     this.canDelete,
+    this.banner,
     this.deleteWhat = 'items',
     this.deleteNote = 'This cannot be undone. History keeps who deleted them.',
   });
+
+  /// Shown under the title, e.g. returns waiting.
+  final Widget? banner;
 
   /// Where Select all and Delete send the ids. The manager only.
   final String? deletePath;
@@ -2857,6 +2868,7 @@ class _ListTabState extends State<_ListTab> {
                             ],
                           ),
                           const SizedBox(height: 12),
+                          if (widget.banner != null) widget.banner!,
                           if (_picking)
                             Builder(builder: (context) {
                               final ok = rows
@@ -3372,7 +3384,74 @@ class _OrderSheetState extends State<_OrderSheet> {
           ),
         ];
     }
+    // The manager gives a discount on any order from today.
+    final o = _full ?? widget.order;
+    final now = DateTime.now();
+    final today =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final mayGive = _Session().role == 'manager' &&
+        '${o['created_at'] ?? ''}'.startsWith(today) &&
+        (o['discount'] is! Map || (o['discount'] as Map)['status'] != 'approved') &&
+        !const ['cancelled', 'refunded'].contains('${o['status']}');
+    if (mayGive) {
+      return [
+        if (_error != null) ...[
+          Text(_error!, style: _txt(13, color: _ember)),
+          const SizedBox(height: 8),
+        ],
+        _BigButton('Give a discount', _giveDiscount, busy: _busy, tint: _green),
+      ];
+    }
     return const [];
+  }
+
+  Future<void> _giveDiscount() async {
+    final amount = TextEditingController();
+    final give = await showDialog<int>(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          backgroundColor: _white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('How much off?', style: _title(18)),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Order: ${_ugx(_int((_full ?? widget.order)['total']))}', style: _txt(13.5, color: _mid)),
+            const SizedBox(height: 10),
+            _Field(controller: amount, hint: 'UGX', keyboardType: TextInputType.number, autofocus: true, onChanged: (_) => set(() {})),
+          ]),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.of(c).pop(),
+                child: Text('Cancel', style: _txt(14, weight: FontWeight.w700, color: _mid))),
+            TextButton(
+                onPressed: _digits(amount) > 0 ? () => Navigator.of(c).pop(_digits(amount)) : null,
+                child: Text('Give', style: _txt(14, weight: FontWeight.w800, color: _green))),
+          ],
+        ),
+      ),
+    );
+    amount.dispose();
+    if (give == null || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await _apiPost('/api/manager/orders/$_id/discount', {'amount': give});
+      HapticFeedback.mediumImpact();
+      if (!mounted) return;
+      _toast(context, r['offLoan'] == true
+          ? '${_ugx(give)} off. Taken off the loan.'
+          : '${_ugx(give)} off. Now ${_ugx(_int((r['order'] as Map?)?['total']))}.');
+      setState(() => _busy = false);
+      await _load();
+    } on _ApiError catch (e) {
+      if (mounted) setState(() {
+        _busy = false;
+        _error = e.message;
+      });
+    }
   }
 
   /// Paying on loan: what they owe, what is paid now, and what is left
@@ -4410,7 +4489,6 @@ class _StockTabState extends State<_StockTab> {
   Widget build(BuildContext context) {
     final all = ((_data?['products'] as List?) ?? const [])
         .map((x) => (x as Map).cast<String, dynamic>())
-        .where((p) => _int(p['active']) == 1 || p['active'] == true)
         .toList();
     final q = _search.text.trim().toLowerCase();
     final cats = {
@@ -6814,6 +6892,7 @@ class _FindOrderTabState extends State<_FindOrderTab> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
               children: [
+                const _ReturnsBox(),
                 Text('Find an order',
                     style: _title(20, weight: FontWeight.w800)),
                 const SizedBox(height: 4),
@@ -7275,6 +7354,283 @@ class _ReleaseSheetState extends State<_ReleaseSheet> {
                   style: _txt(12, color: _mid)),
             ],
           ),
+        ),
+      );
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RETURNS — the store receives (with a photo), Accounts approves.
+// ═══════════════════════════════════════════════════════════════
+
+/// "2 returns waiting": shows only when something is waiting for this desk.
+class _ReturnsBox extends StatefulWidget {
+  const _ReturnsBox();
+
+  @override
+  State<_ReturnsBox> createState() => _ReturnsBoxState();
+}
+
+class _ReturnsBoxState extends State<_ReturnsBox> {
+  List<Map<String, dynamic>> _list = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await _apiGet('/api/returns');
+      if (!mounted) return;
+      setState(() => _list = [
+            for (final x in (r['returns'] as List? ?? const []))
+              (x as Map).cast<String, dynamic>(),
+          ]);
+    } on _ApiError {
+      // Older website, or not this desk's: show nothing.
+    }
+  }
+
+  Future<void> _open(Map<String, dynamic> r) async {
+    final done = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      isDismissible: false,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _ReturnSheet(r),
+    );
+    if (done == true) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_list.isEmpty) return const SizedBox.shrink();
+    final store = _Session().role == 'store';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(store ? 'Returns to receive' : 'Returns to approve',
+            style: _title(17)),
+        const SizedBox(height: 8),
+        for (final r in _list)
+          _Pressable(
+            scale: 0.98,
+            onTap: () => _open(r),
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: _amberPale,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(children: [
+                const Icon(Icons.assignment_return_rounded, size: 24, color: _amber),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${r['orderNo']} · ${r['customer']}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _txt(15, weight: FontWeight.w800, color: _ink)),
+                    Text(
+                        [
+                          for (final i in (r['items'] as List? ?? const []))
+                            '${_qtyText(_num((i as Map)['qty']))} ${i['name']}',
+                        ].join(', '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _txt(13, color: _inkSoft)),
+                  ]),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: _amber),
+              ]),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+/// One return: the store receives it with a photo; Accounts approves.
+class _ReturnSheet extends StatefulWidget {
+  const _ReturnSheet(this.r);
+  final Map<String, dynamic> r;
+
+  @override
+  State<_ReturnSheet> createState() => _ReturnSheetState();
+}
+
+class _ReturnSheetState extends State<_ReturnSheet> {
+  Uint8List? _photo;
+  String _photoName = 'return.jpg';
+  final _note = TextEditingController();
+  final _why = TextEditingController();
+  bool _refusing = false;
+  bool _busy = false;
+  String? _error;
+
+  Map<String, dynamic> get r => widget.r;
+  bool get _store => '${r['status']}' == 'asked';
+
+  @override
+  void dispose() {
+    _note.dispose();
+    _why.dispose();
+    super.dispose();
+  }
+
+  Future<void> _take() async {
+    try {
+      final x = await ImagePicker().pickImage(
+          source: ImageSource.camera, maxWidth: 1600, imageQuality: 70);
+      if (x == null) return;
+      final bytes = await x.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _photo = bytes;
+        _photoName = x.name.isEmpty ? 'return.jpg' : x.name;
+        _error = null;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _error = 'The camera did not open. Try again.');
+    }
+  }
+
+  Future<void> _run(Future<void> Function() job) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await job();
+      HapticFeedback.mediumImpact();
+      if (mounted) Navigator.of(context).pop(true);
+    } on _ApiError catch (e) {
+      if (mounted) setState(() {
+        _busy = false;
+        _error = e.message;
+      });
+    } catch (_) {
+      if (mounted) setState(() {
+        _busy = false;
+        _error = "Can't reach the shop. Check your connection.";
+      });
+    }
+  }
+
+  Future<void> _receive() => _run(() async {
+        final req = http.MultipartRequest('POST',
+            Uri.parse(_apiBase).resolve('/api/returns/${r['id']}/receive'))
+          ..headers.addAll(_headers())
+          ..fields['note'] = _note.text.trim()
+          ..files.add(http.MultipartFile.fromBytes('photo', _photo!, filename: _photoName));
+        _unwrap(await http.Response.fromStream(
+            await req.send().timeout(const Duration(seconds: 60))));
+      });
+
+  Future<void> _approve() =>
+      _run(() => _apiPost('/api/returns/${r['id']}/approve', {}));
+
+  Future<void> _refuse() => _run(
+      () => _apiPost('/api/returns/${r['id']}/refuse', {'reason': _why.text.trim()}));
+
+  @override
+  Widget build(BuildContext context) => _Sheet(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 4, 20, MediaQuery.paddingOf(context).bottom + 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(child: Text('Return ${r['orderNo']}', style: _title(22))),
+              GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: const Icon(Icons.close_rounded, size: 26, color: _mid),
+              ),
+            ]),
+            Text('${r['customer']}', style: _txt(14, color: _mid)),
+            const SizedBox(height: 14),
+            for (final i in (r['items'] as List? ?? const []))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text('${_qtyText(_num((i as Map)['qty']))} ${i['unit'] ?? ''} · ${i['name']}',
+                    style: _txt(15, weight: FontWeight.w700, color: _ink)),
+              ),
+            if (r['amount'] != null) ...[
+              const SizedBox(height: 4),
+              Text('Off the loan: ${_ugx(_int(r['amount']))}',
+                  style: _txt(15, weight: FontWeight.w800, color: _brandDark)),
+            ],
+            const SizedBox(height: 8),
+            Text('Why: ${r['reason']}', style: _txt(14, color: _inkSoft)),
+            if ('${r['storeNote'] ?? ''}'.isNotEmpty)
+              Text('Store: ${r['storeNote']}', style: _txt(14, color: _amber)),
+            if (!_store && r['hasPhoto'] == true) ...[
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.network('$_apiBase/api/returns/${r['id']}/photo',
+                    headers: _headers(), height: 200, fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+              ),
+            ],
+            const SizedBox(height: 16),
+            if (_refusing) ...[
+              _Field(controller: _why, hint: 'Why? The customer reads this', onChanged: (_) => setState(() {})),
+              const SizedBox(height: 12),
+              _BigButton('Refuse', _why.text.trim().length >= 3 ? _refuse : null, busy: _busy, tint: _ember),
+              TextButton(
+                onPressed: () => setState(() => _refusing = false),
+                child: Text('Back', style: _txt(14, color: _mid)),
+              ),
+            ] else if (_store) ...[
+              Text('1. Photo of the goods', style: _txt(15, weight: FontWeight.w800, color: _ink)),
+              const SizedBox(height: 8),
+              _Pressable(
+                scale: 0.98,
+                onTap: _busy ? null : _take,
+                child: Container(
+                  height: _photo == null ? 140 : 220,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(color: _brandPale, borderRadius: BorderRadius.circular(18)),
+                  child: _photo == null
+                      ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          const Icon(Icons.photo_camera_rounded, size: 40, color: _brand),
+                          const SizedBox(height: 6),
+                          Text('Take photo', style: _txt(16, weight: FontWeight.w800, color: _brandDark)),
+                        ])
+                      : Image.memory(_photo!, fit: BoxFit.cover, width: double.infinity),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text('2. Note (if any)', style: _txt(15, weight: FontWeight.w800, color: _ink)),
+              const SizedBox(height: 8),
+              _Field(controller: _note, hint: 'e.g. 1 is broken'),
+              if (_error != null) ...[
+                const SizedBox(height: 10),
+                Text(_error!, style: _txt(13, color: _ember)),
+              ],
+              const SizedBox(height: 14),
+              _BigButton(_photo == null ? 'Take the photo first' : 'Received',
+                  _photo == null ? null : _receive, busy: _busy, tint: _green),
+            ] else ...[
+              if (_error != null) ...[
+                Text(_error!, style: _txt(13, color: _ember)),
+                const SizedBox(height: 10),
+              ],
+              _BigButton('Approve: off the loan', _approve, busy: _busy, tint: _green),
+              const SizedBox(height: 6),
+              Text('The goods go back into stock.',
+                  textAlign: TextAlign.center, style: _txt(12.5, color: _mid)),
+            ],
+            if (!_refusing)
+              Center(
+                child: TextButton(
+                  onPressed: _busy ? null : () => setState(() => _refusing = true),
+                  child: Text('Refuse', style: _txt(14, weight: FontWeight.w700, color: _ember)),
+                ),
+              ),
+          ]),
         ),
       );
 }

@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 class AH_Install {
 
 	/** Bumped when the tables change, so an upgrade re-runs dbDelta. */
-	const DB_VERSION = '1.16.0';
+	const DB_VERSION = '1.17.0';
 
 	public static function activate() {
 		self::tables();
@@ -553,6 +553,33 @@ class AH_Install {
 			PRIMARY KEY (id),
 			KEY status (status),
 			KEY order_id (order_id)
+		) {$charset};";
+
+		// Goods a customer brings back: asked in the app, received at the
+		// store with a photo, approved by Accounts (off the loan, back
+		// into stock).
+		$sql[] = "CREATE TABLE {$p}ah_returns (
+			id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			order_id      BIGINT UNSIGNED NOT NULL,
+			customer_id   BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			goods         TEXT            NOT NULL,
+			amount        BIGINT          NOT NULL DEFAULT 0,
+			reason        TEXT            NULL,
+			status        VARCHAR(12)     NOT NULL DEFAULT 'asked',
+			photo         VARCHAR(191)    NOT NULL DEFAULT '',
+			store_note    TEXT            NULL,
+			received_by   BIGINT UNSIGNED NULL,
+			received_name VARCHAR(191)    NULL,
+			received_at   DATETIME        NULL,
+			decided_by    BIGINT UNSIGNED NULL,
+			decided_name  VARCHAR(191)    NULL,
+			decided_at    DATETIME        NULL,
+			reply         TEXT            NULL,
+			created_at    DATETIME        NOT NULL,
+			PRIMARY KEY (id),
+			KEY status (status),
+			KEY order_id (order_id),
+			KEY customer_id (customer_id)
 		) {$charset};";
 
 		// One-time codes for phone login, for customers who order on the

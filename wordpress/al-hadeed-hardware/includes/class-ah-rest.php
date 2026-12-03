@@ -448,6 +448,7 @@ class AH_Rest {
 		AH_Customers::routes();
 		AH_Order_Delete::routes();
 		AH_Bulk_Delete::routes();
+		AH_Returns::routes();
 		AH_Tracker::routes();
 		AH_Push::routes();
 		AH_Credit::routes();
