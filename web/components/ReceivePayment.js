@@ -80,7 +80,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
   }
   const onCredit = method === 'credit';
   // Part paid now on a loan sale: only the rest goes on the loan.
-  const [part, setPart] = useState({ amount: '', method: 'cash', ref: '' });
+  const [part] = useState({ amount: '', method: 'cash', ref: '' });
   const partNow = Math.min(order.total, Number(part.amount || 0));
   const onLoan = order.total - partNow;
   const partOk = !partNow || part.method === 'cash' || part.ref.trim().length >= 3;
@@ -327,30 +327,8 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
         {onCredit && order.credit_approval?.status === 'rejected' && (
           <Alert>The owner refused this loan{order.credit_approval.note ? `: “${order.credit_approval.note}”` : '.'} Take payment another way.</Alert>
         )}
-        {onCredit && credit && (
-          <div className="space-y-3 rounded-xl border border-line bg-surface-2 p-3">
-            <div className="grid grid-cols-3 gap-3 text-[11.5px]">
-              <div><span className="block text-ink-muted">{credit.owed < 0 ? 'Paid ahead' : 'Not paid'}</span><b className={cn('tnum text-[13.5px]', credit.owed < 0 ? 'text-ok' : 'text-ink')}>{money(Math.abs(credit.owed))}</b></div>
-              <div><span className="block text-ink-muted">Limit</span><b className="tnum text-[13.5px] text-ink">{money(credit.limit)}</b></div>
-              <div><span className="block text-ink-muted">{after < 0 ? 'Still paid ahead' : 'Not paid after this'}</span><b className={cn('tnum text-[13.5px]', blocked ? 'text-bad' : after < 0 ? 'text-ok' : 'text-ink')}>{money(Math.abs(after))}</b></div>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-line">
-              <div className={cn('h-full rounded-full', after > credit.limit ? 'bg-bad' : after > credit.limit * 0.8 ? 'bg-warn' : 'bg-fill')} style={{ width: `${Math.min(100, credit.limit ? (after / credit.limit) * 100 : 100)}%` }} />
-            </div>
-            <div className="space-y-2 rounded-lg border border-line bg-surface p-3">
-              <p className="text-[12.5px] font-bold text-ink">Paid now <span className="font-normal text-ink-muted">(leave empty if nothing)</span></p>
-              <div className="flex flex-wrap items-end gap-2">
-                <Input className="tnum w-[150px]" inputMode="numeric" value={part.amount} placeholder="0" onChange={(e) => setPart((x) => ({ ...x, amount: e.target.value.replace(/D/g, '') }))} />
-                <Segmented label="Paid by" value={part.method} onChange={(v) => setPart((x) => ({ ...x, method: v }))} options={[{ value: 'cash', label: 'Cash' }, { value: 'mobile_money', label: 'MoMo' }, { value: 'bank', label: 'Bank' }]} />
-                {part.method !== 'cash' && <Input className="w-[160px]" value={part.ref} placeholder="Transaction ID" onChange={(e) => setPart((x) => ({ ...x, ref: e.target.value }))} />}
-              </div>
-              <div className="grid grid-cols-3 gap-2 rounded-md bg-surface-2 px-3 py-2 text-[11.5px]">
-                <div><span className="block text-ink-muted">Total</span><b className="tnum text-ink">{money(order.total)}</b></div>
-                <div><span className="block text-ink-muted">Paid now</span><b className="tnum text-ok">{money(partNow)}</b></div>
-                <div><span className="block text-ink-muted">On the loan</span><b className="tnum text-ink">{money(onLoan)}</b></div>
-              </div>
-            </div>
-            <p className="text-[11.5px] text-ink-muted">The loan is paid within {credit.termsDays} days. {partNow ? 'What is paid now gets its own receipt and goes in the cash book.' : 'No money goes in the cash book now.'}</p>
+        {onCredit && credit && (first.done || blocked) && (
+          <div className="space-y-3">
             {first.done && <p className="rounded-lg bg-ok-bg px-3 py-2 text-[12px] font-semibold text-ok">{first.done}</p>}
             {blocked && payFirst > 0 && (
               <div className="space-y-2 rounded-lg border border-warn/30 bg-warn-bg/60 p-3">

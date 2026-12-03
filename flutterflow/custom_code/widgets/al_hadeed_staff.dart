@@ -3429,61 +3429,6 @@ class _OrderSheetState extends State<_OrderSheet> {
           if (m != 'credit') const SizedBox(width: 8),
         ],
       ]),
-      const SizedBox(height: 12),
-      Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(14), border: Border.all(color: _hairline)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            fig(owed < 0 ? 'Paid ahead' : 'Not paid', _shortUgx(owed.abs()), owed < 0 ? _green : _ink),
-            fig('Limit', _shortUgx(limit), _ink),
-            fig('After this', _shortUgx(after), blocked != null ? _ember : _ink),
-          ]),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: limit > 0 ? (after / limit).clamp(0.0, 1.0).toDouble() : 1,
-              minHeight: 7,
-              backgroundColor: _hairline,
-              color: after > limit ? _ember : after > limit * 0.8 ? _amber : _lime,
-            ),
-          ),
-        ]),
-      ),
-      const SizedBox(height: 12),
-      Text('Paid now (leave empty if nothing)', style: _txt(12.5, weight: FontWeight.w700, color: _mid)),
-      const SizedBox(height: 6),
-      _Field(
-        controller: _part,
-        hint: '0',
-        keyboardType: TextInputType.number,
-        onChanged: (_) => setState(() {}),
-      ),
-      if (part > 0) ...[
-        const SizedBox(height: 8),
-        _bChoice(const [('cash', 'Cash'), ('mobile_money', 'Mobile Money'), ('bank', 'Bank')], _partHow,
-            (v) => setState(() => _partHow = v)),
-        if (_partHow != 'cash') ...[
-          const SizedBox(height: 8),
-          _Field(
-            controller: _partRef,
-            hint: 'Transaction ID',
-            capitalisation: TextCapitalization.characters,
-            onChanged: (_) => setState(() {}),
-          ),
-        ],
-      ],
-      const SizedBox(height: 10),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(color: _brandPale, borderRadius: BorderRadius.circular(12)),
-        child: Row(children: [
-          fig('Total', _ugx(total), _ink),
-          fig('Paid now', _ugx(part), _green),
-          fig('On the loan', _ugx(onLoan), _ink),
-        ]),
-      ),
       if (blocked != null && !waiting) ...[
         const SizedBox(height: 10),
         Container(
@@ -3533,9 +3478,6 @@ class _OrderSheetState extends State<_OrderSheet> {
             : null,
         busy: _busy,
       ),
-      const SizedBox(height: 6),
-      Text('The loan is paid within ${_int(a['termsDays'])} days. What is paid now gets its own receipt.',
-          textAlign: TextAlign.center, style: _txt(11, color: _mid)),
     ];
   }
 
