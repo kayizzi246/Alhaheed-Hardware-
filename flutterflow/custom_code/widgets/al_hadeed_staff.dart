@@ -1780,7 +1780,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales, split by cash, MoMo and card.'),
     (Icons.local_offer_rounded, 'Discount asked', 'A customer wants money off. Give it or refuse.'),
     (Icons.phone_iphone_rounded, 'Payments to check', 'A customer says they paid their loan. Check, then tap Received.'),
-    (Icons.account_balance_rounded, 'Debts & books', 'Who owes the shop, and what the shop owes suppliers.'),
+    (Icons.schedule_rounded, 'Waiting', 'Orders not finished yet. Tap Orders to see them.'),
   ]),
 };
 
@@ -6930,11 +6930,156 @@ class _FindOrderTabState extends State<_FindOrderTab> {
                     },
                   ),
                 ],
+                // The orders waiting to be given out, right here: no
+                // need to know the number or open another tab.
+                if (_order == null) ...[
+                  const SizedBox(height: 22),
+                  const _StoreQueue(),
+                ],
               ],
             ),
           ),
         ],
       );
+}
+
+/// Orders the store must give out, newest first. Tap one to open it.
+class _StoreQueue extends StatefulWidget {
+  const _StoreQueue();
+
+  @override
+  State<_StoreQueue> createState() => _StoreQueueState();
+}
+
+class _StoreQueueState extends State<_StoreQueue> {
+  List<Map<String, dynamic>>? _list;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await _apiGet('/api/store/queue');
+      if (!mounted) return;
+      setState(() {
+        _list = [
+          for (final x in (r['orders'] as List? ?? const []))
+            (x as Map).cast<String, dynamic>(),
+        ];
+        _error = null;
+      });
+    } on _ApiError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  Future<void> _open(Map<String, dynamic> o) async {
+    final done = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _DeliverSheet(orderNo: '${o['order_no']}'),
+    );
+    if (done == true) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _list;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: Text('Orders to give out', style: _title(19))),
+        if (list != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+                color: list.isEmpty ? _greenPale : _lime,
+                borderRadius: BorderRadius.circular(20)),
+            child: Text('${list.length}',
+                style: _txt(14, weight: FontWeight.w800, color: _onLime)),
+          ),
+        const SizedBox(width: 6),
+        _Pressable(
+          scale: 0.9,
+          onTap: _load,
+          child: const Padding(
+            padding: EdgeInsets.all(6),
+            child: Icon(Icons.refresh_rounded, size: 22, color: _mid),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 10),
+      if (list == null && _error == null)
+        const Padding(
+          padding: EdgeInsets.all(24),
+          child: Center(child: CircularProgressIndicator(color: _brand)),
+        )
+      else if (_error != null)
+        Text(_error!, style: _txt(14, color: _ember))
+      else if (list!.isEmpty)
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(color: _white, borderRadius: BorderRadius.circular(16)),
+          child: Row(children: [
+            const Icon(Icons.check_circle_rounded, color: _green, size: 26),
+            const SizedBox(width: 10),
+            Expanded(child: Text('Nothing to give out now.', style: _txt(15, color: _ink))),
+          ]),
+        )
+      else
+        for (final (i, o) in list.indexed)
+          _rise(
+              _Pressable(
+                scale: 0.98,
+                onTap: () => _open(o),
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: _white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                        color: o['store_received'] == null ? _lime : _hairline,
+                        width: o['store_received'] == null ? 2 : 1),
+                  ),
+                  child: Row(children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                          color: _brandPale, borderRadius: BorderRadius.circular(14)),
+                      child: const Icon(Icons.inventory_2_rounded, color: _brand, size: 24),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${o['order_no']}', style: _title(18)),
+                        Text('${o['company_name'] ?? o['ordered_by_name'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _txt(14.5, weight: FontWeight.w600, color: _ink)),
+                        Text(
+                            [
+                              '${_int(o['item_count'])} items',
+                              _when(o['created_at']?.toString()),
+                              if (o['store_received'] == null) 'New',
+                            ].join(' · '),
+                            style: _txt(13, color: _mid)),
+                      ]),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, size: 28, color: _brand),
+                  ]),
+                ),
+              ),
+              i),
+    ]);
+  }
 }
 
 /// One order at the store: what was sold, what has gone, what is due,

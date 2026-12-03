@@ -1774,7 +1774,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales, split by cash, MoMo and card.'),
     (Icons.local_offer_rounded, 'Discount asked', 'A customer wants money off. Give it or refuse.'),
     (Icons.phone_iphone_rounded, 'Payments to check', 'A customer says they paid their loan. Check, then tap Received.'),
-    (Icons.account_balance_rounded, 'Debts & books', 'Who owes the shop, and what the shop owes suppliers.'),
+    (Icons.schedule_rounded, 'Waiting', 'Orders not finished yet. Tap Orders to see them.'),
   ]),
 };
 

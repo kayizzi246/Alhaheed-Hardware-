@@ -1773,7 +1773,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales, split by cash, MoMo and card.'),
     (Icons.local_offer_rounded, 'Discount asked', 'A customer wants money off. Give it or refuse.'),
     (Icons.phone_iphone_rounded, 'Payments to check', 'A customer says they paid their loan. Check, then tap Received.'),
-    (Icons.account_balance_rounded, 'Debts & books', 'Who owes the shop, and what the shop owes suppliers.'),
+    (Icons.schedule_rounded, 'Waiting', 'Orders not finished yet. Tap Orders to see them.'),
   ]),
 };
 
@@ -2389,7 +2389,6 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
     }
 
     final d = _data!;
-    final byMethod = (d['byMethod'] as Map?)?.cast<String, dynamic>() ?? {};
     final byStage = (d['byStage'] as Map?)?.cast<String, dynamic>() ?? {};
     final lowStock =
         ((d['lowStock'] as List?) ?? const []).cast<Map<String, dynamic>>();
@@ -2468,48 +2467,6 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
                         child: Text(_ugx((d['salesToday'] as num?)?.toInt() ?? 0),
                             style: _title(32, weight: FontWeight.w900, color: _white)),
                       ),
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: _white.withOpacity(0.07),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: _white.withOpacity(0.08)),
-                        ),
-                        child: Row(
-                          children: [
-                            for (final (k, label, icon) in const [
-                              ('cash', 'Cash', Icons.payments_outlined),
-                              ('mobile_money', 'Mobile Money', Icons.phone_iphone_rounded),
-                              ('card', 'Card', Icons.credit_card_rounded),
-                            ])
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(children: [
-                                      Icon(icon, size: 13, color: _lime),
-                                      const SizedBox(width: 4),
-                                      Flexible(
-                                        child: Text(label,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: _txt(11, color: _white.withOpacity(0.6))),
-                                      ),
-                                    ]),
-                                    const SizedBox(height: 3),
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: Text(_shortUgx((byMethod[k] as num?)?.toInt() ?? 0),
-                                          style: _txt(14, weight: FontWeight.w800, color: _white)),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -2531,8 +2488,13 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                  child: _tile('Refunds to check', '${refunds.length}',
-                      icon: Icons.undo_rounded, accent: refunds.isEmpty ? _green : _amber)),
+                child: _tile(
+                  'Waiting',
+                  '${((byStage['cashier'] as num?) ?? 0) + ((byStage['accounts'] as num?) ?? 0) + ((byStage['store'] as num?) ?? 0)}',
+                  icon: Icons.schedule_rounded,
+                  accent: _amber,
+                ),
+              ),
             ],
           ),
 
@@ -2540,31 +2502,6 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
           const _DiscountsCard(),
           const _PayChecks(),
           const _ApprovalsCard(),
-          const _BooksCard(),
-          const SizedBox(height: 8),
-          _homeHead('Where orders are', 'Live. Tap a desk to see its orders.'),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              // One Accounts desk now: waiting to pay and waiting to be
-              // checked are the same place.
-              _stageTile('Waiting for Accounts', 'cashier', {
-                ...byStage,
-                'cashier': ((byStage['cashier'] as num?) ?? 0) +
-                    ((byStage['accounts'] as num?) ?? 0),
-              }),
-              const SizedBox(width: 8),
-              _stageTile('Store', 'store', byStage),
-              const SizedBox(width: 8),
-              _stageTile('Done', 'done', byStage, tappable: false),
-            ],
-          ),
-
-          const SizedBox(height: 22),
-          _salesChart(
-              ((d['last7Days'] as List?) ?? const [])
-                  .cast<Map<String, dynamic>>()),
-
           if (refunds.isNotEmpty) ...[
             const SizedBox(height: 22),
             _homeHead('Refunds waiting', 'These need your answer.'),
@@ -2572,65 +2509,6 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
             for (final r in refunds) _refundCard(r),
           ],
 
-          if (lowStock.isNotEmpty) ...[
-            const SizedBox(height: 22),
-            _homeHead('Running low', 'Buy these soon.'),
-            const SizedBox(height: 10),
-            Container(
-              decoration: BoxDecoration(
-                color: _white,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  for (var i = 0; i < lowStock.length; i++) ...[
-                    if (i > 0)
-                      const Padding(
-                        padding: EdgeInsets.only(left: 14),
-                        child: Divider(
-                            height: 1, thickness: 1, color: _hairline),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                    lowStock[i]['name'] as String? ?? '',
-                                    style: _txt(13.5,
-                                        weight: FontWeight.w600,
-                                        color: _ink)),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'reorder at '
-                                  '${lowStock[i]['reorder_level'] ?? 0}',
-                                  style: _txt(12, color: _mid),
-                                ),
-                              ],
-                            ),
-                          ),
-                          _Chip(
-                            '${lowStock[i]['stock_available'] ?? 0} '
-                            '${lowStock[i]['unit'] ?? ''} left',
-                            bg: (lowStock[i]['stock_available'] as num?) == 0
-                                ? _emberPale
-                                : _brandPale,
-                            fg: (lowStock[i]['stock_available'] as num?) == 0
-                                ? _ember
-                                : _brandDark,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );
