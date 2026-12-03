@@ -1080,6 +1080,8 @@ function ImportSheet({ onClose, onDone }) {
   const [parsed, setParsed] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // "This is the whole list": what is not on it comes off sale.
+  const [replace, setReplace] = useState(false);
 
   async function pick(e) {
     const chosen = e.target.files?.[0];
@@ -1101,12 +1103,13 @@ function ImportSheet({ onClose, onDone }) {
     try {
       const r = await api('/api/manager/products/import', {
         method: 'POST',
-        body: { rows: parsed.rows },
+        body: { rows: parsed.rows, replace },
       });
       const bits = [];
       if (r.added) bits.push(`${r.added} added`);
       if (r.updated) bits.push(`${r.updated} updated`);
       if (r.failed?.length) bits.push(`${r.failed.length} skipped`);
+      if (r.hidden) bits.push(`${r.hidden} not on the list taken off sale`);
       onDone(bits.length ? bits.join(', ') + '.' : 'Nothing changed.');
     } catch (err) {
       setError(err.message);
@@ -1155,6 +1158,14 @@ function ImportSheet({ onClose, onDone }) {
             {file
               ? `${(file.size / 1024).toFixed(0)} KB. Click to choose a different one`
               : 'Excel or CSV, up to 2,000 rows'}
+          </span>
+        </label>
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line px-4 py-3">
+          <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} className="mt-0.5 size-[18px] accent-[rgb(var(--fill))]" />
+          <span>
+            <b className="block text-[14px] text-ink">This is the whole list</b>
+            <span className="text-[13px] text-ink-muted">Products not on it come off sale (hidden, not deleted: old orders keep their names).</span>
           </span>
         </label>
 

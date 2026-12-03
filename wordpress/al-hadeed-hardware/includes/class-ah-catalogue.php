@@ -300,6 +300,8 @@ class AH_Catalogue {
 		$added   = 0;
 		$updated = 0;
 		$failed  = array();
+		$codes   = array();
+		$replace = (bool) $req->get_param( 'replace' );
 
 		foreach ( $rows as $i => $row ) {
 			$code = isset( $row['code'] ) ? sanitize_text_field( (string) $row['code'] ) : '';
@@ -310,8 +312,14 @@ class AH_Catalogue {
 				continue;
 			}
 
+			$codes[] = $code;
 			$id      = wc_get_product_id_by_sku( $code );
 			$product = $id ? wc_get_product( $id ) : new WC_Product_Simple();
+			// On the new list: on sale again if it had been taken off.
+			if ( $id && $replace && 'publish' !== $product->get_status() ) {
+				$product->set_status( 'publish' );
+				$product->set_catalog_visibility( 'visible' );
+			}
 
 			if ( ! $id ) {
 				if ( '' === $name ) {
@@ -395,10 +403,28 @@ class AH_Catalogue {
 			}
 		}
 
+		// "This is the whole list": what is not on it comes off sale. Hidden,
+		// not deleted, so old orders and receipts keep their names.
+		$hidden = 0;
+		if ( $replace && $codes ) {
+			$keep = array_flip( $codes );
+			$all  = wc_get_products( array( 'limit' => -1, 'status' => array( 'publish', 'private' ), 'return' => 'objects' ) );
+			foreach ( $all as $p ) {
+				if ( ! isset( $keep[ (string) $p->get_sku() ] ) ) {
+					$p->set_status( 'draft' );
+					$p->save();
+					++$hidden;
+				}
+			}
+			$me = AH_Auth::current();
+			AH_Flow::log_event( 0, 'manager', 'products_replaced', null, null, $me ? $me->ID : null, sprintf( '%d on the new list, %d taken off sale', count( $codes ), $hidden ) );
+		}
+
 		return array(
 			'added'   => $added,
 			'updated' => $updated,
 			'failed'  => $failed,
+			'hidden'  => $hidden,
 		);
 	}
 

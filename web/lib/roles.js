@@ -52,6 +52,7 @@ export const NAV = {
     { href: '/manager/ecn', label: 'ECN report', icon: 'receipt', more: true },
     { href: '/manager/exceptions', label: 'Staff checks', icon: 'scales', more: true },
     { href: '/manager/audit', label: 'History', icon: 'clock', more: true },
+    { href: '/manager/backup', label: 'Backup', icon: 'receipt', more: true },
   ],
 };
 
