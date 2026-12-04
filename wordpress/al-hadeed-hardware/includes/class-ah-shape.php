@@ -224,7 +224,7 @@ class AH_Shape {
 			// What the customer must pay off first for this to go on
 			// credit. Worked out now, so it falls as they pay.
 			'credit_pay_first' => ( 'yes' === $order->get_meta( '_ah_wants_credit' ) && 'yes' !== $order->get_meta( '_ah_on_credit' ) && class_exists( 'AH_Credit' ) )
-				? (int) AH_Credit::to_pay_first( (int) $order->get_customer_id(), self::money( $order->get_total() ) )
+				? (int) AH_Credit::to_pay_first( (int) $order->get_customer_id(), self::money( $order->get_total() ), $order->get_id() )
 				: 0,
 			'created_at'       => self::stamp( $order->get_date_created() ),
 			'updated_at'       => self::stamp( $order->get_date_modified() ),

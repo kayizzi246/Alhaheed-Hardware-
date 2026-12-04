@@ -89,7 +89,30 @@ class AH_Flow {
 	 * @param int    $cashier_id
 	 * @return array|WP_Error the order, as the clients read it
 	 */
+	/**
+	 * One payment at a time per order: a double click, or two people at
+	 * once, must not take the money twice. The second waits, then finds
+	 * the order already paid.
+	 */
 	public static function receive_payment( $order_id, $args, $cashier_id ) {
+		global $wpdb;
+		$lock = 'ah_pay_' . (int) $order_id;
+		if ( ! $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $lock ) ) ) {
+			return new WP_Error( 'ah_busy', 'This order is being paid right now. Wait a moment.', array( 'status' => 409 ) );
+		}
+		try {
+			// Read fresh: the order may have changed while we waited.
+			clean_post_cache( (int) $order_id );
+			if ( function_exists( 'wp_cache_delete' ) ) {
+				wp_cache_delete( (int) $order_id, 'orders' );
+			}
+			return self::receive_payment_now( $order_id, $args, $cashier_id );
+		} finally {
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+		}
+	}
+
+	private static function receive_payment_now( $order_id, $args, $cashier_id ) {
 		$order = wc_get_order( $order_id );
 		if ( ! $order ) {
 			return new WP_Error( 'ah_not_found', 'Order not found', array( 'status' => 404 ) );
@@ -118,6 +141,15 @@ class AH_Flow {
 		}
 		$args['ecn'] = $ecn;
 
+		// Stock is held only once an order is paid. Two people can order
+		// the last 10 bags; the second to pay must not be sold goods
+		// that are already sold. Checked again now, unless the manager
+		// already said yes for this order.
+		$short = self::not_enough_stock( $order );
+		if ( $short ) {
+			return new WP_Error( 'ah_no_stock', $short, array( 'status' => 409 ) );
+		}
+
 		// The customer asked for a discount and the manager has not
 		// answered: taking the full price now would be wrong either way.
 		if ( class_exists( 'AH_Discounts' ) && AH_Discounts::waiting( $order ) ) {
@@ -125,7 +157,7 @@ class AH_Flow {
 		}
 
 		$method = isset( $args['method'] ) ? $args['method'] : '';
-		if ( ! in_array( $method, array( 'cash', 'mobile_money', 'card', 'credit' ), true ) ) {
+		if ( ! in_array( $method, array( 'cash', 'mobile_money', 'bank', 'card', 'credit' ), true ) ) {
 			return new WP_Error( 'ah_bad_method', 'Unknown payment method', array( 'status' => 400 ) );
 		}
 
@@ -133,7 +165,7 @@ class AH_Flow {
 		// Mobile money and card leave a reference behind. Without it
 		// Accounts has nothing to match against the statement, and the
 		// order would stall there instead of here.
-		if ( in_array( $method, array( 'mobile_money', 'card' ), true ) && '' === $ref ) {
+		if ( in_array( $method, array( 'mobile_money', 'bank', 'card' ), true ) && '' === $ref ) {
 			return new WP_Error(
 				'ah_ref_required',
 				'Type the code from the SMS or the card slip',
@@ -204,6 +236,12 @@ class AH_Flow {
 				}
 			}
 			$paid = $due;
+		}
+		// Only cash can be more than the bill (the rest is change). A
+		// transfer or a card is for the bill: more would be sales that
+		// never happened.
+		if ( 'cash' !== $method && 'credit' !== $method && $paid > $due ) {
+			return new WP_Error( 'ah_too_much', sprintf( 'The bill is %s. Type that amount.', self::money_label( $due ) ), array( 'status' => 400 ) );
 		}
 		if ( $paid < $due ) {
 			return new WP_Error(
@@ -509,8 +547,79 @@ class AH_Flow {
 		$order->set_status( 'cancelled', $reason ? $reason : 'Cancelled.' );
 		$order->save();
 
+		// Money taken for it (cash, MoMo, bank, card) goes back out of the
+		// books the same way it came in, and the payment stops counting
+		// in the day's takings. A loan is undone by the loan book.
+		self::money_back_on_cancel( $order, $user_id );
+
 		self::after_move( $order, 'manager', 'cancelled', $status, 'cancelled', $user_id, $reason );
 		return AH_Shape::order( $order, true );
+	}
+
+	/** Null when the shelf has enough for the order; else what to say. */
+	private static function not_enough_stock( $order ) {
+		global $wpdb;
+		$said_yes = (int) $wpdb->get_var( $wpdb->prepare(
+			'SELECT COUNT(*) FROM ' . AH_Install::table( 'overrides' ) . " WHERE order_id = %d AND rule = 'negative_stock'",
+			$order->get_id()
+		) );
+		if ( $said_yes ) {
+			return null;
+		}
+		$want = array();
+		foreach ( $order->get_items() as $item ) {
+			$pid = (int) $item->get_product_id();
+			if ( $pid ) {
+				$want[ $pid ] = ( $want[ $pid ] ?? 0 ) + (float) $item->get_quantity();
+			}
+		}
+		foreach ( $want as $pid => $qty ) {
+			$book     = (float) AH_Ledger::book( $pid );
+			$reserved = AH_Ledger::reserved( $pid );
+			$free     = $book - (float) ( $reserved[ $pid ] ?? 0 );
+			if ( $qty > $free + 0.001 ) {
+				$p = wc_get_product( $pid );
+				return sprintf(
+					'Not enough %s. %s wanted, %s left. Other orders took the rest. Change the order first.',
+					$p ? $p->get_name() : 'stock',
+					AH_Stock::qty_text( $qty ),
+					AH_Stock::qty_text( max( 0, $free ) )
+				);
+			}
+		}
+		return null;
+	}
+
+	/** A paid order cancelled: one "money out" line per payment taken. */
+	private static function money_back_on_cancel( $order, $user_id ) {
+		global $wpdb;
+		$pay  = AH_Install::table( 'payments' );
+		$rows = (array) $wpdb->get_results( $wpdb->prepare(
+			"SELECT * FROM {$pay} WHERE order_id = %d AND verified <> -1 AND method <> 'credit'",
+			$order->get_id()
+		), ARRAY_A );
+		foreach ( $rows as $p ) {
+			$amount = min( (int) $p['amount_paid'], (int) $p['amount_due'] );
+			// Claim the payment first, so a second click does nothing.
+			$took = $wpdb->query( $wpdb->prepare( "UPDATE {$pay} SET verified = -1 WHERE id = %d AND verified <> -1", (int) $p['id'] ) );
+			if ( ! $took || $amount <= 0 ) {
+				continue;
+			}
+			$wpdb->insert( AH_Install::table( 'cash_book' ), array(
+				'entry_date'  => current_time( 'Y-m-d' ),
+				'details'     => sprintf( '%s · Order %s cancelled · money back', $p['receipt_no'], AH_Shape::order_no( $order ) ),
+				'cash_in'     => 0,
+				'cash_out'    => $amount,
+				'method'      => $p['method'],
+				'order_id'    => $order->get_id(),
+				'payment_id'  => (int) $p['id'],
+				'recorded_by' => (int) $user_id,
+				'created_at'  => current_time( 'mysql' ),
+			) );
+		}
+		if ( $rows && class_exists( 'AH_Books' ) ) {
+			AH_Books::sync();
+		}
 	}
 
 	// -----------------------------------------------------------------

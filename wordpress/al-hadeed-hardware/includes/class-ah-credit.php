@@ -618,7 +618,7 @@ class AH_Credit {
 		// An opening balance, when the account is first set up.
 		$opening = (int) $req->get_param( 'openingBalance' );
 		if ( ! $acc && $opening > 0 ) {
-			self::entry( $id, 'opening', $opening, array( 'note' => 'Owed from before', 'due_on' => current_time( 'Y-m-d' ) ) );
+			self::entry( $id, 'opening', $opening, array( 'note' => 'Owed from before', 'due_on' => gmdate( 'Y-m-d', current_time( 'timestamp' ) + max( 0, (int) $terms ) * DAY_IN_SECONDS ) ) );
 		}
 		return array( 'account' => self::summary( $id ) );
 	}
@@ -644,8 +644,10 @@ class AH_Credit {
 				continue;
 			}
 			$owed = self::balance( $id );
-			// Money still on it (not paid, or paid ahead): it stays.
-			if ( 0 !== (int) round( $owed ) ) {
+			// Anything with money on it stays: owed, paid ahead, or paid
+			// back. Deleting paid-back lines would take that cash out of
+			// the books. Only an account never used can go.
+			if ( 0 !== (int) round( $owed ) || $lines > 0 ) {
 				++$kept;
 				continue;
 			}
@@ -658,7 +660,7 @@ class AH_Credit {
 		if ( class_exists( 'AH_Books' ) ) {
 			AH_Books::sync();
 		}
-		return array( 'deleted' => count( $done ), 'ids' => $done, 'kept' => $kept, 'why' => $kept ? $kept . ' kept: money still on them' : '' );
+		return array( 'deleted' => count( $done ), 'ids' => $done, 'kept' => $kept, 'why' => $kept ? $kept . ' kept: they have loans or payments on them' : '' );
 	}
 
 	public static function adjust( $req ) {
@@ -682,7 +684,10 @@ class AH_Credit {
 		if ( 'writeoff' === $kind ) {
 			$amount = -abs( $amount );
 		}
-		self::entry( $id, $kind, $amount, array( 'note' => $reason, 'due_on' => $amount > 0 ? current_time( 'Y-m-d' ) : null ) );
+		// Owed from now: it has the usual days to pay, like a sale.
+		$acc_now = self::account( $id );
+		$days    = $acc_now ? (int) $acc_now['terms_days'] : 30;
+		self::entry( $id, $kind, $amount, array( 'note' => $reason, 'due_on' => $amount > 0 ? gmdate( 'Y-m-d', current_time( 'timestamp' ) + $days * DAY_IN_SECONDS ) : null ) );
 		$me = AH_Auth::current();
 		AH_Flow::log_event( 0, 'manager', 'credit_' . $kind, null, null, $me ? $me->ID : null, sprintf( '%s · UGX %s · %s', get_user_by( 'id', $id )->display_name, number_format( $amount ), $reason ) );
 		return self::one( $req );
@@ -862,7 +867,10 @@ class AH_Credit {
 	/** Take an order's credit back off, when it is cancelled or sent back. */
 	public static function reverse_order( $order, $why ) {
 		global $wpdb;
-		$net = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(SUM(amount),0) FROM ' . self::t( 'credit_entries' ) . " WHERE order_id = %d AND kind IN ('sale','reversal')", $order->get_id() ) );
+		$net = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(SUM(amount),0) FROM ' . self::t( 'credit_entries' ) . " WHERE order_id = %d AND kind IN ('sale','reversal','discount','return')", $order->get_id() ) );
+		// What the order still adds to the loan, after any discount or
+		// goods back: only that comes off. Taking the full sale off would
+		// leave the discount as free money on the account.
 		if ( $net <= 0 ) {
 			return;
 		}

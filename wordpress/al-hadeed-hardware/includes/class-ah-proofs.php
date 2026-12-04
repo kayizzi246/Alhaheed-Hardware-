@@ -102,12 +102,29 @@ class AH_Proofs {
 		}
 		$t = AH_Install::table( 'payments' );
 
-		return $wpdb->get_row(
+		$hit = $wpdb->get_row(
 			$wpdb->prepare(
 				"SELECT order_id, receipt_no FROM {$t}
 				  WHERE REPLACE(UPPER(transaction_ref), ' ', '') = %s
 				    AND verified <> -1
 				    AND order_id <> %d
+				  ORDER BY id DESC LIMIT 1",
+				$ref,
+				(int) $except_order
+			),
+			ARRAY_A
+		);
+		if ( $hit ) {
+			return $hit;
+		}
+		// A loan payment keeps its code in the loan book: one transfer
+		// must not pay a loan and an order both.
+		$c = AH_Install::table( 'credit_entries' );
+		return $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT order_id, receipt_no FROM {$c}
+				  WHERE kind = 'payment' AND REPLACE(UPPER(ref), ' ', '') = %s
+				    AND ( order_id IS NULL OR order_id <> %d )
 				  ORDER BY id DESC LIMIT 1",
 				$ref,
 				(int) $except_order

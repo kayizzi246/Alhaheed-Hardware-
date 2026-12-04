@@ -19,6 +19,7 @@ import { Alert, Button, Field, Input, Modal, Segmented } from '@/components/ui';
 const METHODS = [
   { value: 'cash', label: 'Cash' },
   { value: 'mobile_money', label: 'Mobile Money' },
+  { value: 'bank', label: 'Bank' },
   { value: 'card', label: 'Card' },
 ];
 
@@ -256,7 +257,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
             form="pay"
             disabled={!ecnOk || (onCredit
               ? busy || !partOk || order.credit_approval?.status === 'pending' || (blocked && !(isManager && override.trim().length >= 5))
-              : busy || reading !== null || paid < order.total || (needsRef && (!normaliseRef(ref) || dupe)))}
+              : busy || reading !== null || paid < order.total || (needsRef && paid > order.total) || (needsRef && (!normaliseRef(ref) || dupe)))}
           >
             {busy ? 'Recording…' : onCredit ? (isManager ? (partNow ? `Take ${money(partNow)}, ${money(onLoan)} on loan` : 'Put on loan & approve') : 'Ask the owner for the loan') : 'OK, send to the store'}
           </Button>
@@ -335,7 +336,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
                 <p className="text-[12.5px] font-bold text-ink">Take {money(payFirst)} from them first</p>
                 <p className="text-[11.5px] text-ink-2">That pays what is late and takes them under the most they can owe. Then put this order on loan.</p>
                 <div className="flex flex-wrap items-end gap-2">
-                  <Input className="w-[140px]" inputMode="numeric" value={first.amount} placeholder={String(payFirst)} onChange={(e) => setFirst((x) => ({ ...x, amount: e.target.value.replace(/D/g, '') }))} />
+                  <Input className="w-[140px]" inputMode="numeric" value={first.amount} placeholder={String(payFirst)} onChange={(e) => setFirst((x) => ({ ...x, amount: e.target.value.replace(/\D/g, '') }))} />
                   <Segmented label="Paid by" value={first.method} onChange={(v) => setFirst((x) => ({ ...x, method: v }))} options={[{ value: 'cash', label: 'Cash' }, { value: 'mobile_money', label: 'MoMo' }, { value: 'bank', label: 'Bank' }]} />
                   {first.method !== 'cash' && <Input className="w-[150px]" value={first.ref} placeholder={first.method === 'bank' ? 'Slip number' : 'Code in the SMS'} onChange={(e) => setFirst((x) => ({ ...x, ref: e.target.value }))} />}
                   <Button type="button" size="sm" disabled={first.busy || !(Number(first.amount) > 0) || (first.method !== 'cash' && first.ref.trim().length < 3)} onClick={takeFirst}>
@@ -462,7 +463,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
                 refFrom === 'picture' ? 'Filled in from the picture. Correct it if it is wrong.'
                   : refFrom === 'pasted' ? 'Taken from the message you pasted.'
                     : method === 'mobile_money' ? 'From the MTN or Airtel SMS. You can paste the whole SMS here.'
-                      : 'The number on the card slip.'
+                      : method === 'bank' ? 'The number on the bank slip.' : 'The number on the card slip.'
               }
               error={dupe ? `Already used. It paid for order ${dupe.orderNo} (receipt ${dupe.receiptNo}).` : null}
             >

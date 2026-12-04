@@ -3319,7 +3319,7 @@ class _OrderSheetState extends State<_OrderSheet> {
             const SizedBox(height: 10),
             _Field(
               controller: _text,
-              hint: _how == 'card' ? 'Slip number' : 'Code in the SMS',
+              hint: _how == 'mobile_money' ? 'Code in the SMS' : 'Slip number',
               capitalisation: TextCapitalization.characters,
               onChanged: again,
             ),
@@ -3489,7 +3489,7 @@ class _OrderSheetState extends State<_OrderSheet> {
         );
     return [
       Row(children: [
-        for (final m in const ['cash', 'mobile_money', 'card', 'credit']) ...[
+        for (final m in const ['cash', 'mobile_money', 'bank', 'card', 'credit']) ...[
           Expanded(
             child: _Pressable(
               scale: 0.96,
@@ -3501,7 +3501,7 @@ class _OrderSheetState extends State<_OrderSheet> {
                   color: _how == m ? _lime : _tile,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Text(_bMethod(m),
+                child: Text(m == 'mobile_money' ? 'MoMo' : _bMethod(m),
                     maxLines: 1,
                     style: _txt(12.5, weight: FontWeight.w700, color: _how == m ? _onLime : _inkSoft)),
               ),

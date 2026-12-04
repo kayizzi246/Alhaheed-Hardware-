@@ -126,9 +126,38 @@ class AH_Returns {
 		return $out;
 	}
 
+	/**
+	 * What one of the item really cost the customer: its price less its
+	 * share of any discount on the order. Giving back the full price
+	 * after a discount would pay the customer money they never paid.
+	 */
 	private static function unit_price( $item ) {
 		$q = (float) $item->get_quantity();
-		return $q > 0 ? (int) round( AH_Shape::money( $item->get_total() ) / $q ) : 0;
+		if ( $q <= 0 ) {
+			return 0;
+		}
+		return (int) floor( AH_Shape::money( $item->get_total() ) * self::share( (int) $item->get_order_id() ) / $q );
+	}
+
+	/** The part of the price that was paid: 1 with no discount. */
+	private static function share( $order_id ) {
+		static $memo = array();
+		if ( isset( $memo[ $order_id ] ) ) {
+			return $memo[ $order_id ];
+		}
+		$order = wc_get_order( $order_id );
+		$items = 0;
+		if ( $order ) {
+			foreach ( $order->get_items() as $it ) {
+				$items += AH_Shape::money( $it->get_total() );
+			}
+		}
+		global $wpdb;
+		$off = (int) $wpdb->get_var( $wpdb->prepare(
+			'SELECT COALESCE(SUM(given),0) FROM ' . AH_Install::table( 'discounts' ) . " WHERE order_id = %d AND status = 'approved'",
+			$order_id
+		) );
+		return $memo[ $order_id ] = $items > 0 ? max( 0, $items - $off ) / $items : 1;
 	}
 
 	/** How many of each item are already back or on their way back. */
@@ -279,7 +308,7 @@ class AH_Returns {
 			'received_by'   => $me->ID,
 			'received_name' => $me->display_name,
 			'received_at'   => current_time( 'mysql' ),
-		), array( 'id' => (int) $r['id'] ) );
+		), array( 'id' => (int) $r['id'], 'status' => 'asked' ) );
 		if ( $order ) {
 			AH_Flow::log_event( $order->get_id(), 'store', 'return_received', null, null, $me->ID, 'Returned goods received at the store' );
 			self::tell_desk( 'cashier', 'Return to approve', AH_Shape::order_no( $order ) . ': the store received returned goods. Approve the return.', $order );
@@ -302,6 +331,16 @@ class AH_Returns {
 		$lines  = json_decode( (string) $r['goods'], true ) ?: array();
 		$cid    = (int) $r['customer_id'];
 
+		// Claim it first: a second click (or two people at once) finds
+		// it already done and changes nothing.
+		$took = $wpdb->query( $wpdb->prepare(
+			'UPDATE ' . self::t() . " SET status = 'refunded', decided_by = %d, decided_name = %s, decided_at = %s WHERE id = %d AND status = 'received'",
+			$me->ID, $me->display_name, current_time( 'mysql' ), (int) $r['id']
+		) );
+		if ( ! $took ) {
+			return self::err( 'ah_done', 'This return is already done.', 409 );
+		}
+
 		// The money: off the loan, or kept for the next order.
 		AH_Credit::ensure_account( $cid );
 		AH_Credit::refund( $cid, $amount, $order->get_id(), 'Goods returned, ' . AH_Shape::order_no( $order ) );
@@ -318,12 +357,6 @@ class AH_Returns {
 			) );
 		}
 
-		$wpdb->update( self::t(), array(
-			'status'       => 'refunded',
-			'decided_by'   => $me->ID,
-			'decided_name' => $me->display_name,
-			'decided_at'   => current_time( 'mysql' ),
-		), array( 'id' => (int) $r['id'] ) );
 		AH_Flow::log_event( $order->get_id(), 'accounts', 'return_refunded', null, null, $me->ID, sprintf( 'Return approved: UGX %s off the loan, goods back in stock', number_format( $amount ) ) );
 		self::tell_customer( $r, $order, sprintf( '%s: your return is approved. UGX %s is off your loan.', AH_Sms::shop_name(), number_format( $amount ) ) );
 		return array( 'return' => self::shape( self::row( (int) $r['id'] ) ) );
@@ -347,7 +380,7 @@ class AH_Returns {
 			'decided_by'   => $me->ID,
 			'decided_name' => $me->display_name,
 			'decided_at'   => current_time( 'mysql' ),
-		), array( 'id' => (int) $r['id'] ) );
+		), array( 'id' => (int) $r['id'], 'status' => $r['status'] ) );
 		if ( $order ) {
 			AH_Flow::log_event( $order->get_id(), 'store', 'return_refused', null, null, $me->ID, 'Return refused: ' . $why );
 			self::tell_customer( $r, $order, sprintf( '%s: your return for %s was refused: %s', AH_Sms::shop_name(), AH_Shape::order_no( $order ), $why ) );

@@ -1661,13 +1661,26 @@ class AH_Rest {
 
 		if ( 'POST' === $req->get_method() ) {
 			$user = AH_Auth::current();
+			// A line written by hand moves the drawer's figure. Only the
+			// manager may, only for today, and never a minus amount:
+			// money out for the shop goes through Expenses, which the
+			// manager approves.
+			if ( ! $user || 'manager' !== AH_Roles::desk_of( $user ) ) {
+				return self::err( 'ah_manager_only', 'Only the manager can add a line here. For money out, use Expenses.', 403 );
+			}
+			$in  = (int) $req->get_param( 'cashIn' );
+			$out = (int) $req->get_param( 'cashOut' );
+			if ( $in < 0 || $out < 0 || ( $in > 0 ) === ( $out > 0 ) ) {
+				return self::err( 'ah_bad_amount', 'Type money in or money out, more than 0.', 400 );
+			}
+			$date = current_time( 'Y-m-d' );
 			$wpdb->insert(
 				$table,
 				array(
 					'entry_date'  => $date,
 					'details'     => sanitize_text_field( $req->get_param( 'details' ) ),
-					'cash_in'     => (int) $req->get_param( 'cashIn' ),
-					'cash_out'    => (int) $req->get_param( 'cashOut' ),
+					'cash_in'     => $in,
+					'cash_out'    => $out,
 					'method'      => sanitize_text_field( (string) $req->get_param( 'method' ) ) ?: null,
 					'recorded_by' => $user->ID,
 					'created_at'  => current_time( 'mysql' ),
@@ -1721,7 +1734,7 @@ class AH_Rest {
 		);
 
 		$by_method = array();
-		foreach ( array( 'cash', 'mobile_money', 'card' ) as $m ) {
+		foreach ( array( 'cash', 'mobile_money', 'bank', 'card' ) as $m ) {
 			$by_method[ $m ] = (int) $wpdb->get_var(
 				$wpdb->prepare(
 					"SELECT COALESCE(SUM(LEAST(amount_paid, amount_due)),0) FROM {$pay} WHERE method = %s AND verified <> -1 AND DATE(created_at) = %s",
