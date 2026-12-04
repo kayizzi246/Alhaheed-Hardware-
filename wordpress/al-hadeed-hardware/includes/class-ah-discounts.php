@@ -239,7 +239,7 @@ class AH_Discounts {
 	private static function tell( $order, $customer_id, $title, $text ) {
 		$phone = $order->get_billing_phone() ?: get_user_meta( (int) $customer_id, 'ah_phone', true );
 		if ( $phone ) {
-			AH_Sms::send( $phone, $text );
+			AH_Sms::send( $phone, $text, 'discount' );
 		}
 		if ( class_exists( 'AH_Push' ) && $customer_id ) {
 			AH_Push::send( array( (int) $customer_id ), $title, $text, array( 'kind' => 'discount', 'orderId' => $order->get_id() ) );

@@ -1685,7 +1685,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
           ),
         ),
         const SizedBox(height: 8),
-        Text('The shop checks it, then takes it off your loan. You get an SMS.',
+        Text('The shop checks it, then takes it off your loan.',
             textAlign: TextAlign.center,
             style: _txt(11.5, color: _light, height: 1.4)),
       ],
@@ -1711,7 +1711,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
           Text(
               _way == 'someone'
                   ? 'When they pay at the shop, it comes off your loan.'
-                  : 'The shop will check it and take it off your loan. You get an SMS.',
+                  : 'The shop will check it and take it off your loan.',
               textAlign: TextAlign.center,
               style: _txt(13.5, color: _mid, height: 1.45)),
           const SizedBox(height: 20),
@@ -1746,7 +1746,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.shopping_cart_rounded, 'Check your items', 'Change how many with − and +.'),
     (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Your order goes on your loan.'),
     (Icons.local_offer_rounded, 'Want a discount?', 'Switch on Ask for a discount and type how much. The manager answers.'),
-    (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an SMS with the order number.'),
+    (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an order number.'),
   ]),
   'orders': ('Your orders', [
     (Icons.today_rounded, 'Day by day', 'Orders are grouped by day. Each day says Paid or the balance.'),

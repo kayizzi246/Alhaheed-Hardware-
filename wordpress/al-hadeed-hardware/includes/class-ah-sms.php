@@ -58,9 +58,20 @@ class AH_Sms {
 	 *
 	 * @return array{ok:bool,provider:string,to:string,error?:string}
 	 */
-	public static function send( $phone, $message ) {
+	/**
+	 * The only texts the shop pays for: signing in (codes, and how a new
+	 * person signs in), discounts, and the test button in Settings.
+	 * Everything else reaches people in the app instead.
+	 */
+	const SENDS = array( 'login', 'discount', 'test' );
+
+	public static function send( $phone, $message, $kind = 'update' ) {
 		$to       = self::normalise_phone( $phone );
 		$provider = self::option( 'sms_provider', 'log' );
+
+		if ( ! in_array( $kind, self::SENDS, true ) ) {
+			return array( 'ok' => false, 'skipped' => true, 'provider' => $provider, 'to' => (string) $to, 'error' => 'not sent: only sign-in and discount texts go out' );
+		}
 
 		if ( ! $to ) {
 			return array( 'ok' => false, 'provider' => $provider, 'to' => '', 'error' => 'no phone number' );

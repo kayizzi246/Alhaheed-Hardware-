@@ -271,7 +271,8 @@ class AH_Staff {
 					'%s: you have been set up on the %s desk. Open the staff panel and sign in with this number. It will text you a code.',
 					AH_Sms::shop_name(),
 					$desks[ $desk ][1]
-				)
+				),
+			'login'
 		);
 
 		self::audit( 'staff_added', $name . ' added to ' . $desks[ $desk ][1] . ( '' !== $password ? ', password set by the manager' : '' ) );

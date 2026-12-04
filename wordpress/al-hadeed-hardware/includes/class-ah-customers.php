@@ -292,7 +292,8 @@ class AH_Customers {
 					'%s: welcome, %s. You are registered with this number. Order from the Al Hadeed app with it, or at the counter any time.',
 					AH_Sms::shop_name(),
 					strtok( $name, ' ' )
-				)
+				),
+				'login'
 			);
 		}
 

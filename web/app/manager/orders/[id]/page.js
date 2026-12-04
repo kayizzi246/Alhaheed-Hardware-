@@ -40,7 +40,7 @@ export default function ManagerOrderDetail() {
     try {
       await api(`/api/orders/${id}/cancel`, { method: 'POST', body: { reason } });
       setCancelling(false);
-      setNotice('Order cancelled. The customer has been texted.');
+      setNotice('Order cancelled. The customer sees it in the app.');
       load();
     } catch (e) {
       setError(e.message);
@@ -250,7 +250,7 @@ export default function ManagerOrderDetail() {
       {cancelling && (
         <Modal
           title={`Cancel ${order.order_no}?`}
-          description="The customer is texted. If money has already been taken, the cashier and accounts will need to sort the refund out between them. The panel cannot move money back on its own."
+          description="The customer sees it in the app. If money has already been taken, the cashier and accounts will need to sort the refund out between them. The panel cannot move money back on its own."
           onClose={() => setCancelling(false)}
           footer={
             <>

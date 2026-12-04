@@ -33,7 +33,7 @@ export default function Privacy() {
 
       <Section title="What we collect">
         <ul className="list-disc space-y-1.5 pl-5">
-          <li><b>Your name and phone number</b>, to make your account and to send your order number by SMS.</li>
+          <li><b>Your name and phone number</b>, to make your account and to send you sign-in codes by SMS.</li>
           <li><b>Your email</b>, only if you give it.</li>
           <li><b>Where to deliver</b>, when you ask us to deliver.</li>
           <li><b>Your orders and payments</b>: what you bought, the amount, how you paid, and the receipt. If you send a payment screenshot, we keep it with the receipt.</li>
@@ -45,7 +45,7 @@ export default function Privacy() {
       <Section title="Why we use it">
         <ul className="list-disc space-y-1.5 pl-5">
           <li>To take, prepare and deliver your order.</li>
-          <li>To tell you about your order by SMS and push notification.</li>
+          <li>To tell you about your order in the app, and about discounts by SMS.</li>
           <li>To keep the shop&apos;s accounts and tax records correct.</li>
         </ul>
         <p>We do not sell your information. We do not use it for adverts.</p>

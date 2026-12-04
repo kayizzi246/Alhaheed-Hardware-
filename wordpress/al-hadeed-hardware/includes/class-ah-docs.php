@@ -758,7 +758,7 @@ class AH_Docs {
 		}
 		$y += 22;
 		if ( $y < $p->h - 60 ) {
-			$p->text( 40, $y, 'Pay at the shop counter in cash, Mobile Money or bank. You get a receipt and an SMS for every payment.', 8.5, false, self::SOFT );
+			$p->text( 40, $y, 'Pay at the shop counter in cash, Mobile Money or bank. You get a receipt for every payment.', 8.5, false, self::SOFT );
 		}
 		self::foot( $p, $note );
 		return array( $p->output(), 'Statement-' . sanitize_file_name( $a['name'] ) . '-' . $today . '.pdf' );

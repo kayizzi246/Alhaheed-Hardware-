@@ -632,7 +632,7 @@ function PayChecks({ onDone }) {
       {refusing && (
         <Modal title="Payment not found" onClose={() => setRefusing(null)} footer={<><Button variant="outline" onClick={() => setRefusing(null)}>Back</Button><Button variant="danger" disabled={why.trim().length < 3 || busy} onClick={refuse}>Tell the customer</Button></>}>
           <div className="space-y-3">
-            <p className="text-[12.5px] text-ink-2">{refusing.customer} · {money(refusing.amount)}. The customer reads this by SMS.</p>
+            <p className="text-[12.5px] text-ink-2">{refusing.customer} · {money(refusing.amount)}. The customer reads this in the app.</p>
             <div className="flex flex-wrap gap-1.5">
               {['Money not found', 'Wrong amount', 'Nobody came'].map((t) => (
                 <Button key={t} size="sm" variant={why === t ? 'primary' : 'outline'} onClick={() => setWhy(t)}>{t}</Button>

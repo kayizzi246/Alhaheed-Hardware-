@@ -614,7 +614,7 @@ class AH_Rest {
 		}
 
 		$code = AH_Auth::issue_otp( $phone );
-		$sent = AH_Sms::send( $phone, AH_Sms::otp_message( $code ) );
+		$sent = AH_Sms::send( $phone, AH_Sms::otp_message( $code ), 'login' );
 
 		if ( ! $sent['ok'] && ! AH_Auth::dev_mode() ) {
 			return self::err( 'ah_sms_failed', 'We could not send the code just now. Try again in a moment.', 400 );

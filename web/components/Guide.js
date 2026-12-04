@@ -42,7 +42,7 @@ const G = {
     steps: [
       ['📲', 'Payments to check', 'A customer says they paid. Check the money came, then click Received.'],
       ['🔎', 'Find a customer', 'Type a name or phone. Click it to take a payment.'],
-      ['🧾', 'Receipt', 'Every payment makes a receipt and the customer gets an SMS.'],
+      ['🧾', 'Receipt', 'Every payment makes a receipt.'],
     ],
   },
   '/manager/books': {

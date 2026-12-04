@@ -244,7 +244,8 @@ class AH_Rest_Company {
 				'%s: you can now order on the %s account in the app. Sign in with this number.',
 				AH_Sms::shop_name(),
 				get_user_meta( $company, 'ah_company_name', true ) ?: 'company'
-			)
+			),
+			'login'
 		);
 
 		AH_Flow::log_event( 0, 'company', 'company_buyer_added', null, null, AH_Auth::current() ? AH_Auth::current()->ID : null, $user->display_name . ' · ' . $phone );

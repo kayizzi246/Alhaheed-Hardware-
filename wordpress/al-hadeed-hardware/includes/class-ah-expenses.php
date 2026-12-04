@@ -611,9 +611,8 @@ class AH_Expenses {
 	}
 
 	private static function tell_user( $user_id, $message ) {
-		$phone = get_user_meta( $user_id, 'ah_phone', true );
-		if ( $phone ) {
-			AH_Sms::send( $phone, $message );
+		if ( class_exists( 'AH_Push' ) ) {
+			AH_Push::send( array( (int) $user_id ), 'Expenses', $message, array( 'kind' => 'expense' ) );
 		}
 	}
 }

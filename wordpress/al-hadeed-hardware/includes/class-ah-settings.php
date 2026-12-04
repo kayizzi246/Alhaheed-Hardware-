@@ -139,7 +139,7 @@ class AH_Settings {
 		check_admin_referer( 'ah_test_sms' );
 
 		$phone = isset( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) ) : '';
-		$sent  = AH_Sms::send( $phone, AH_Sms::shop_name() . ': test message. SMS is working.' );
+		$sent  = AH_Sms::send( $phone, AH_Sms::shop_name() . ': test message. SMS is working.', 'test' );
 		if ( $sent['ok'] && 'log' === $sent['provider'] ) {
 			$say = 'Nothing was sent: the gateway is still set to "log". Choose EgoSMS and save first.';
 		} elseif ( $sent['ok'] ) {
@@ -264,8 +264,9 @@ class AH_Settings {
 
 				<div class="ah-card">
 					<h2 style="margin-top:0">SMS</h2>
-					<p class="description" style="margin-bottom:12px">Login codes and the order
-					confirmation. <strong>log</strong> writes the message to the server's error
+					<p class="description" style="margin-bottom:12px">Only two kinds of text go out:
+					sign-in (codes, and how a new person signs in) and discounts. Everything
+					else is shown in the app. <strong>log</strong> writes the message to the server's error
 					log and sends nothing, free, and useful while setting up.</p>
 					<?php
 					// The last SMS the shop tried, and what the gateway said.
