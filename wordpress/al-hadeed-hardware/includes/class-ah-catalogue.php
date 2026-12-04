@@ -284,6 +284,43 @@ class AH_Catalogue {
 	 * Every row is reported back, so the panel can say "41 updated, 3
 	 * added, 2 could not be read" rather than "done".
 	 */
+	/**
+	 * The category a sheet names. "FLATBARS" and "Flat Bars" are the same
+	 * group (letters and numbers only, any case); the shop takes the
+	 * sheet's spelling, so it reads exactly like the price list.
+	 */
+	private static function sheet_category( $name ) {
+		static $terms = null;
+		$key = strtolower( preg_replace( '/[^a-z0-9]/i', '', $name ) );
+		if ( '' === $key ) {
+			return new WP_Error( 'ah_no_category', 'No category' );
+		}
+		if ( null === $terms ) {
+			$terms = array();
+			$all   = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) );
+			foreach ( is_wp_error( $all ) ? array() : $all as $t ) {
+				$k = strtolower( preg_replace( '/[^a-z0-9]/i', '', $t->name ) );
+				if ( '' !== $k && ! isset( $terms[ $k ] ) ) {
+					$terms[ $k ] = $t;
+				}
+			}
+		}
+		if ( isset( $terms[ $key ] ) ) {
+			$t = $terms[ $key ];
+			if ( $t->name !== $name ) {
+				wp_update_term( $t->term_id, 'product_cat', array( 'name' => $name ) );
+				$t->name = $name;
+			}
+			return array( 'term_id' => $t->term_id );
+		}
+		$made = wp_insert_term( $name, 'product_cat' );
+		if ( is_wp_error( $made ) ) {
+			return $made;
+		}
+		$terms[ $key ] = (object) array( 'term_id' => $made['term_id'], 'name' => $name );
+		return $made;
+	}
+
 	public static function import( $req ) {
 		$rows = $req->get_param( 'rows' );
 		if ( ! is_array( $rows ) || ! $rows ) {
@@ -343,10 +380,7 @@ class AH_Catalogue {
 
 			if ( ! empty( $row['category'] ) ) {
 				$name_c = sanitize_text_field( (string) $row['category'] );
-				$term   = term_exists( $name_c, 'product_cat' );
-				if ( ! $term ) {
-					$term = wp_insert_term( $name_c, 'product_cat' );
-				}
+				$term   = self::sheet_category( $name_c );
 				if ( ! is_wp_error( $term ) ) {
 					$product->set_category_ids( array( (int) $term['term_id'] ) );
 				}
