@@ -3951,10 +3951,8 @@ class _ReturnCardState extends State<_ReturnCard> {
       .any((i) => (((i as Map)['qty_released'] as num?) ?? 0) > 0);
 
   Future<void> _ask() async {
-    if (!_hasGoods) {
-      _toast(context, 'First get your goods from the store.');
-      return;
-    }
+    // The sheet always opens: it shows every item, and says plainly which
+    // ones have not been taken from the store yet.
     final sent = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -4047,13 +4045,16 @@ class _ReturnAskSheetState extends State<_ReturnAskSheet> {
 
   List<Map<String, dynamic>> get _items => [
         for (final i in (widget.order['items'] as List? ?? const []))
-          if ((((i as Map)['qty_released'] as num?) ?? 0) > 0) i.cast<String, dynamic>(),
+          (i as Map).cast<String, dynamic>(),
       ];
 
   int _idOf(Map<String, dynamic> i) => (i['id'] as num).toInt();
-  double _maxOf(Map<String, dynamic> i) => (i['qty_released'] as num).toDouble();
+  double _maxOf(Map<String, dynamic> i) => ((i['qty_released'] as num?) ?? 0).toDouble();
 
-  bool get _all => _items.every((i) => (_qty[_idOf(i)] ?? 0) >= _maxOf(i));
+  /// Items the customer has taken from the store: only these can go back.
+  List<Map<String, dynamic>> get _taken => _items.where((i) => _maxOf(i) > 0).toList();
+
+  bool get _all => _taken.isNotEmpty && _taken.every((i) => (_qty[_idOf(i)] ?? 0) >= _maxOf(i));
 
   String get _reason => _why == 'Other' ? _other.text.trim() : (_why ?? '');
 
@@ -4140,23 +4141,41 @@ class _ReturnAskSheetState extends State<_ReturnAskSheet> {
           Text('Within 7 days. Bring them to the store.', style: _txt(14, color: _mid)),
           const SizedBox(height: 18),
 
+          // Nothing taken from the store yet: say so first, in plain words.
+          if (_taken.isEmpty) ...[
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: _amberPale, borderRadius: BorderRadius.circular(16)),
+              child: Row(children: [
+                const Icon(Icons.storefront_rounded, size: 26, color: _amber),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text('You have not taken these goods yet. Get them from the store first. Then you can return them.',
+                      style: _txt(14.5, weight: FontWeight.w700, color: _amber, height: 1.4)),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 16),
+          ],
+
           // 1. What
           Row(children: [
             Expanded(child: _stepTitle('1', 'What?')),
-            _Pressable(
-              scale: 0.94,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() {
-                  final all = !_all;
-                  for (final i in _items) {
-                    _qty[_idOf(i)] = all ? _maxOf(i) : 0;
-                  }
-                });
-              },
-              child: _Chip(_all ? 'Clear' : 'Return all',
-                  bg: _all ? _tile : _lime, fg: _all ? _ink : _white),
-            ),
+            if (_taken.isNotEmpty)
+              _Pressable(
+                scale: 0.94,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    final all = !_all;
+                    for (final i in _taken) {
+                      _qty[_idOf(i)] = all ? _maxOf(i) : 0;
+                    }
+                  });
+                },
+                child: _Chip(_all ? 'Clear' : 'Return all',
+                    bg: _all ? _tile : _lime, fg: _all ? _ink : _white),
+              ),
           ]),
           const SizedBox(height: 8),
           for (final i in _items)
@@ -4169,10 +4188,14 @@ class _ReturnAskSheetState extends State<_ReturnAskSheet> {
               ),
               child: Row(children: [
                 Expanded(
-                  child: Text('${i['product_name']}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: _txt(15, weight: FontWeight.w700, color: _ink)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${i['product_name']}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _txt(15, weight: FontWeight.w700, color: _maxOf(i) > 0 ? _ink : _mid)),
+                    if (_maxOf(i) <= 0)
+                      Text('Not taken yet', style: _txt(12.5, weight: FontWeight.w700, color: _amber)),
+                  ]),
                 ),
                 _round(Icons.remove_rounded,
                     (_qty[_idOf(i)] ?? 0) > 0 ? () => _set(i, (_qty[_idOf(i)] ?? 0) - 1) : null),
