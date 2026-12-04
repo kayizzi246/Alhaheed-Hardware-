@@ -1749,7 +1749,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'orders': ('Your orders', [
     (Icons.today_rounded, 'Day by day', 'Orders are shown by day. Each day says Paid, or what is left to pay.'),
-    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you still owe.'),
+    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you have not paid yet.'),
     (Icons.touch_app_rounded, 'See one order', 'Tap an order to follow it and get the receipt.'),
   ]),
   'account': ('Your account', [
@@ -3241,7 +3241,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
             const SizedBox(width: 7),
             Text('My loan', style: _txt(12.5, weight: FontWeight.w700, color: _white)),
             const Spacer(),
-            Text(owed < 0 ? 'In advance ${_ugx(-owed)}' : 'Owe ${_ugx(owed)}',
+            Text(owed < 0 ? 'In advance ${_ugx(-owed)}' : 'Not paid ${_ugx(owed)}',
                 style: _txt(13, weight: FontWeight.w800, color: _white)),
           ]),
           const SizedBox(height: 9),
@@ -3443,7 +3443,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Column(children: [
-                _totalRow('You owe now', _ugx(_owedAll)),
+                _totalRow('Not paid now', _ugx(_owedAll)),
                 const SizedBox(height: 7),
                 _totalRow('This order', '+${_ugx(subtotal)}'),
                 const Padding(
@@ -3451,7 +3451,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                   child: Divider(height: 1, thickness: 1, color: _hairline),
                 ),
                 Row(children: [
-                  Text('You will owe', style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
+                  Text('Not paid after this', style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
                   const Spacer(),
                   Text(_ugx(_owedAll + subtotal),
                       style: _txt(14.5, weight: FontWeight.w800, color: _ink)),

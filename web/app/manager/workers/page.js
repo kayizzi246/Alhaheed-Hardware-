@@ -77,7 +77,7 @@ export default function ManagerWorkers() {
       <Stats>
         <Stat label="Working now" value={s.active ?? '…'} note={s.left ? `${s.left} have left` : 'on the payroll'} icon={Icon.people()} tone="neutral" />
         <Stat label="Monthly wage bill" value={data ? money(s.wageBill) : '…'} note="pay and allowances, before overtime" icon={Icon.cash()} hero />
-        <Stat label="Advances owed" value={data ? money(s.advancesOwed) : '…'} note="taken back on the next payslips" icon={Icon.clock()} tone="neutral" />
+        <Stat label="Advances not paid back" value={data ? money(s.advancesOwed) : '…'} note="taken back on the next payslips" icon={Icon.clock()} tone="neutral" />
         <Stat label="Paid by" value={data ? countMethods(list(data.workers)) : '…'} note="how the active workers are paid" icon={Icon.check()} tone="neutral" />
       </Stats>
 
@@ -174,7 +174,7 @@ function WorkersTab({ data, error, reload, say }) {
                 <Th num>Pay</Th>
                 <Th>Paid by</Th>
                 <Th>Phone</Th>
-                <Th num>Advance owed</Th>
+                <Th num>Advance not paid back</Th>
                 <Th>Status</Th>
                 <Th />
               </tr>
@@ -426,7 +426,7 @@ function WorkerForm({ worker, desks, onClose, onDone, onDelete, onAdvance }) {
             ) : (
               <div className="space-y-3">
                 {worker.advanceOwed > 0 && (
-                  <p className="text-[12px] text-warn">Still owes <b className="tnum">{money(worker.advanceOwed)}</b> in advances.</p>
+                  <p className="text-[12px] text-warn">Not paid back: <b className="tnum">{money(worker.advanceOwed)}</b> in advances.</p>
                 )}
                 <TableWrap className="rounded-xl border border-line">
                   <Table>
@@ -507,7 +507,7 @@ function AdvanceDialog({ worker, onClose, onDone }) {
         <Alert>{error}</Alert>
         {worker.advanceOwed > 0 && (
           <p className="rounded-xl bg-warn-bg px-4 py-3 text-[12px] text-warn">
-            They already owe <b className="tnum">{money(worker.advanceOwed)}</b>.
+            Advance not paid back: <b className="tnum">{money(worker.advanceOwed)}</b>.
           </p>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -581,7 +581,7 @@ function DeleteWorkers({ workers, onClose, onDone }) {
           ))}
         </ul>
         {workers.some((w) => w.advanceOwed > 0) && (
-          <p className="text-warn">Someone here still owes an advance. Deleting them writes it off.</p>
+          <p className="text-warn">Someone here has not paid back an advance. Deleting them writes it off.</p>
         )}
         <p className="text-ink-muted">If someone has simply left, Edit and mark them as left instead: they stay on record.</p>
       </div>
@@ -669,7 +669,7 @@ function PayrollTab({ workers, reload, say }) {
           action={missing.length > 0 && <Button disabled={busy} onClick={start}>Draft {missing.length} payslips</Button>}
         >
           {missing.length > 0
-            ? 'One payslip for each worker. Any advance they owe comes off.'
+            ? 'One payslip for each worker. Any advance not paid back comes off.'
             : 'The payroll is drafted from the workers list.'}
         </Empty>
       ) : (
@@ -839,7 +839,7 @@ function SlipDialog({ slip, owed, onClose, onDone }) {
           <Field label="Bonus (UGX)"><Input value={f.bonus} onChange={set('bonus')} inputMode="numeric" className="tnum" /></Field>
           <Field label="Deductions (UGX)"><Input value={f.deductions} onChange={set('deductions')} inputMode="numeric" className="tnum" /></Field>
           <Field label="Why the deduction"><Input value={f.deductionNote} onChange={set('deductionNote')} placeholder="Shortage, damage, absence…" maxLength={255} /></Field>
-          <Field label="Advance taken back (UGX)" hint={owed ? `They owe ${money(owed)}.` : 'They owe nothing.'}>
+          <Field label="Advance taken back (UGX)" hint={owed ? `Advance not paid back: ${money(owed)}.` : 'Nothing to pay back.'}>
             <Input value={f.advanceRecovered} onChange={set('advanceRecovered')} inputMode="numeric" className="tnum" />
           </Field>
         </div>

@@ -29,7 +29,7 @@ class AH_Credit {
 	const KINDS = array(
 		'sale'       => 'Taken on loan',
 		'payment'    => 'Payment',
-		'opening'    => 'Owed from before',
+		'opening'    => 'Old loan from before',
 		'adjustment' => 'Correction',
 		'writeoff'   => 'Written off',
 		'reversal'   => 'Sale cancelled',
@@ -325,8 +325,8 @@ class AH_Credit {
 		$limit = (int) $account['credit_limit'];
 		if ( $owed + $more > $limit ) {
 			return $more > 0
-				? sprintf( 'Then they would owe UGX %s. The most they can owe is UGX %s. Only UGX %s is left.', number_format( $owed + $more ), number_format( $limit ), number_format( max( 0, $limit - $owed ) ) )
-				: sprintf( 'Already owes UGX %s. The most they can owe is UGX %s.', number_format( $owed ), number_format( $limit ) );
+				? sprintf( 'Then the loan would be UGX %s. The loan limit is UGX %s. Only UGX %s is left.', number_format( $owed + $more ), number_format( $limit ), number_format( max( 0, $limit - $owed ) ) )
+				: sprintf( 'Loan not paid: UGX %s. The loan limit is UGX %s.', number_format( $owed ), number_format( $limit ) );
 		}
 		return null;
 	}
@@ -602,7 +602,7 @@ class AH_Credit {
 			return self::err( 'ah_bad_status', 'Choose active, stopped or closed' );
 		}
 		if ( ! $acc && $limit <= 0 ) {
-			return self::err( 'ah_need_limit', 'Set how much this customer may owe' );
+			return self::err( 'ah_need_limit', 'Set a loan limit for this customer' );
 		}
 		$note = null !== $req->get_param( 'note' ) ? sanitize_textarea_field( (string) $req->get_param( 'note' ) ) : ( $acc ? $acc['note'] : '' );
 		$now  = current_time( 'mysql' );
@@ -618,7 +618,7 @@ class AH_Credit {
 		// An opening balance, when the account is first set up.
 		$opening = (int) $req->get_param( 'openingBalance' );
 		if ( ! $acc && $opening > 0 ) {
-			self::entry( $id, 'opening', $opening, array( 'note' => 'Owed from before', 'due_on' => gmdate( 'Y-m-d', current_time( 'timestamp' ) + max( 0, (int) $terms ) * DAY_IN_SECONDS ) ) );
+			self::entry( $id, 'opening', $opening, array( 'note' => 'Old loan from before', 'due_on' => gmdate( 'Y-m-d', current_time( 'timestamp' ) + max( 0, (int) $terms ) * DAY_IN_SECONDS ) ) );
 		}
 		return array( 'account' => self::summary( $id ) );
 	}
@@ -654,7 +654,7 @@ class AH_Credit {
 			$user = get_user_by( 'id', $id );
 			$wpdb->delete( self::t( 'credit_entries' ), array( 'customer_id' => $id ) );
 			$wpdb->delete( self::t( 'credit_accounts' ), array( 'customer_id' => $id ) );
-			AH_Flow::log_event( 0, 'manager', 'credit_deleted', null, null, $me ? $me->ID : null, sprintf( '%s · owed UGX %s · %d lines', $user ? $user->display_name : '#' . $id, number_format( $owed ), $lines ) );
+			AH_Flow::log_event( 0, 'manager', 'credit_deleted', null, null, $me ? $me->ID : null, sprintf( '%s · not paid UGX %s · %d lines', $user ? $user->display_name : '#' . $id, number_format( $owed ), $lines ) );
 			$done[] = $id;
 		}
 		if ( class_exists( 'AH_Books' ) ) {
@@ -788,10 +788,10 @@ class AH_Credit {
 
 		$left = self::balance( $id );
 		self::tell( $id, 'Payment received', $left < 0
-			? sprintf( '%s: we received UGX %s. You owe nothing and have UGX %s with us for your next order. Receipt %s.', self::shop(), number_format( $amount ), number_format( -$left ), $receipt )
-			: sprintf( '%s: we received UGX %s. You now owe UGX %s. Receipt %s.', self::shop(), number_format( $amount ), number_format( $left ), $receipt ) );
+			? sprintf( '%s: we received UGX %s. All paid. You have UGX %s with us for your next order. Receipt %s.', self::shop(), number_format( $amount ), number_format( -$left ), $receipt )
+			: sprintf( '%s: we received UGX %s. Left to pay now: UGX %s. Receipt %s.', self::shop(), number_format( $amount ), number_format( $left ), $receipt ) );
 		if ( class_exists( 'AH_Push' ) ) {
-			AH_Push::send( AH_Push::desk( 'manager' ), 'Loan paid UGX ' . number_format( $amount ), sprintf( '%s · now owes UGX %s', $user->display_name, number_format( max( 0, $left ) ) ), array( 'kind' => 'credit_payment' ) );
+			AH_Push::send( AH_Push::desk( 'manager' ), 'Loan paid UGX ' . number_format( $amount ), sprintf( '%s · left to pay UGX %s', $user->display_name, number_format( max( 0, $left ) ) ), array( 'kind' => 'credit_payment' ) );
 		}
 		return $receipt;
 	}
@@ -849,9 +849,9 @@ class AH_Credit {
 		) );
 		$owed = self::balance( $customer );
 		$name = get_user_by( 'id', $customer )->display_name;
-		self::tell( $customer, 'Taken on loan', sprintf( '%s: order %s, UGX %s on loan. You now owe UGX %s. Pay within %d days.', self::shop(), AH_Shape::order_no( $order ), number_format( $amount ), number_format( $owed ), $days ) );
+		self::tell( $customer, 'Taken on loan', sprintf( '%s: order %s, UGX %s on loan. Left to pay now: UGX %s. Pay within %d days.', self::shop(), AH_Shape::order_no( $order ), number_format( $amount ), number_format( $owed ), $days ) );
 		if ( class_exists( 'AH_Push' ) ) {
-			AH_Push::send( AH_Push::desk( 'manager' ), 'Loan sale UGX ' . number_format( $amount ), sprintf( '%s · %s · now owes UGX %s', AH_Shape::order_no( $order ), $name, number_format( $owed ) ), array( 'kind' => 'credit_sale' ) );
+			AH_Push::send( AH_Push::desk( 'manager' ), 'Loan sale UGX ' . number_format( $amount ), sprintf( '%s · %s · left to pay UGX %s', AH_Shape::order_no( $order ), $name, number_format( $owed ) ), array( 'kind' => 'credit_sale' ) );
 		}
 	}
 

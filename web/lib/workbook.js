@@ -513,7 +513,7 @@ export function buildCreditStatement(d) {
   info.columns = [{ width: 24 }, { width: 22 }];
   const rows = [
     ['Customer', a.name], ['Phone', a.phone || ''], ['Limit', a.limit], ['Days to pay', a.termsDays],
-    ['Owes', a.owed], ['Left to use', a.available], ['Late', a.overdue], ['Status', a.status],
+    ['Not paid', a.owed], ['Left to use', a.available], ['Late', a.overdue], ['Status', a.status],
     ['Up to 7 days', a.aging.current], ['8 to 30 days', a.aging.d30], ['31 to 60 days', a.aging.d60],
     ['61 to 90 days', a.aging.d90], ['Over 90 days', a.aging.over90],
   ];

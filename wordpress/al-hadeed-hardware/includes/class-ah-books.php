@@ -14,12 +14,12 @@
  * order deleted by the manager), its entry stays and a second entry turns
  * it around, so the trail shows both.
  *
- *   Credit sale        Dr Customers owe us      Cr Sales
- *   Loan payment       Dr Cash / MoMo / Bank    Cr Customers owe us
+ *   Credit sale        Dr Customers not paid      Cr Sales
+ *   Loan payment       Dr Cash / MoMo / Bank    Cr Customers not paid
  *   Cash sale          Dr Cash / MoMo / Bank    Cr Sales
  *   Goods received     Dr Stock                 Cr Goods in, bill not yet in
- *   Supplier bill      Dr Goods in, no bill     Cr We owe suppliers
- *   Supplier payment   Dr We owe suppliers      Cr Cash / MoMo / Bank
+ *   Supplier bill      Dr Goods in, no bill     Cr To pay suppliers
+ *   Supplier payment   Dr To pay suppliers      Cr Cash / MoMo / Bank
  *   Goods sold         Dr Cost of goods sold    Cr Stock
  *   Expense paid       Dr Shop expenses         Cr Cash / MoMo / Bank
  *
@@ -36,10 +36,10 @@ class AH_Books {
 		'1010' => array( 'Mobile money', 'asset' ),
 		'1020' => array( 'Bank', 'asset' ),
 		'1030' => array( 'Till floats', 'asset' ),
-		'1100' => array( 'Customers owe us (receivable)', 'asset' ),
+		'1100' => array( 'Customers not paid (receivable)', 'asset' ),
 		'1200' => array( 'Staff advances', 'asset' ),
 		'1300' => array( 'Stock', 'asset' ),
-		'2000' => array( 'We owe suppliers (payable)', 'liability' ),
+		'2000' => array( 'To pay suppliers (payable)', 'liability' ),
 		'2010' => array( 'Goods in, bill not yet in', 'liability' ),
 		'3000' => array( 'Opening balances', 'equity' ),
 		'4000' => array( 'Sales', 'income' ),
@@ -710,12 +710,12 @@ class AH_Books {
 			case 'overdue':
 				foreach ( AH_Credit::overview()['accounts'] as $a ) {
 					if ( $a['overdue'] > 0 ) {
-						$rows[] = array( 'side' => 'Customer owes us', 'name' => $a['name'], 'phone' => $a['phone'], 'overdue' => $a['overdue'], 'owed' => $a['owed'], 'days' => $a['oldestDays'] );
+						$rows[] = array( 'side' => 'Customer not paid', 'name' => $a['name'], 'phone' => $a['phone'], 'overdue' => $a['overdue'], 'owed' => $a['owed'], 'days' => $a['oldestDays'] );
 					}
 				}
 				$list = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::t( 'supplier_bills' ) . " WHERE kind = 'bill' AND amount > paid AND due_date < %s ORDER BY due_date", $today ), ARRAY_A );
 				foreach ( $list as $b ) {
-					$rows[] = array( 'side' => 'We owe supplier', 'name' => $b['supplier'] . ' · ' . $b['invoice_no'], 'phone' => '', 'overdue' => (int) $b['amount'] - (int) $b['paid'], 'owed' => (int) $b['amount'] - (int) $b['paid'], 'days' => (int) floor( ( strtotime( $today ) - strtotime( $b['due_date'] ) ) / DAY_IN_SECONDS ) );
+					$rows[] = array( 'side' => 'To pay supplier', 'name' => $b['supplier'] . ' · ' . $b['invoice_no'], 'phone' => '', 'overdue' => (int) $b['amount'] - (int) $b['paid'], 'owed' => (int) $b['amount'] - (int) $b['paid'], 'days' => (int) floor( ( strtotime( $today ) - strtotime( $b['due_date'] ) ) / DAY_IN_SECONDS ) );
 				}
 				break;
 

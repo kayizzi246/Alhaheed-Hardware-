@@ -40,7 +40,7 @@ export default function DocButtons({ orderId }) {
         <Row key={r.receiptNo} title={`Payment receipt ${r.receiptNo}`} note={`${money(r.amount)} · ${methodLabel(r.method)} · ${r.kind === 'loan' ? 'paid on the loan' : 'paid for the order'}`} type="receipt" id={r.receiptNo} />
       ))}
       {!list(d.receipts).length && <p className="border-b border-line px-4 py-2.5 text-[11.5px] text-ink-muted">No payment recorded yet, so no receipt.</p>}
-      {d.statement && <Row title="Account statement" note="The customer's loan: bought, paid, owed, due dates" type="statement" id={d.statement} />}
+      {d.statement && <Row title="Account statement" note="The customer's loan: bought, paid, not paid, due dates" type="statement" id={d.statement} />}
     </Card>
   );
 }

@@ -77,7 +77,7 @@ export default function Purchasing() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
             ['Orders still coming', list(data.orders).filter((o) => ['open', 'partial'].includes(o.status)).length],
-            ['Owed to suppliers', money(owed)],
+            ['To pay suppliers', money(owed)],
             ['Late', money(overdue), overdue > 0 ? 'text-bad' : ''],
             ['Came with no order', data.receivedNoPo, data.receivedNoPo ? 'text-warn' : ''],
           ].map(([k, v, c]) => (
@@ -95,7 +95,7 @@ export default function Purchasing() {
         onChange={setTab}
         options={[
           { value: 'orders', label: 'Orders' },
-          { value: 'bills', label: 'Bills & money owed' },
+          { value: 'bills', label: 'Bills to pay' },
           { value: 'returns', label: 'Returns' },
         ]}
       />
@@ -130,13 +130,13 @@ export default function Purchasing() {
           )
         ) : tab === 'bills' ? (
           <>
-            <CardHead><CardTitle>What we owe each supplier</CardTitle></CardHead>
+            <CardHead><CardTitle>What we must pay each supplier</CardTitle></CardHead>
             {!list(data.balances).length ? (
               <Empty title="No bills yet">Add a supplier&rsquo;s bill when it comes.</Empty>
             ) : (
               <TableWrap>
                 <Table>
-                  <thead><tr><Th>Supplier</Th><Th num>Billed</Th><Th num>Sent back</Th><Th num>Paid</Th><Th num>Owed</Th><Th num>Late</Th></tr></thead>
+                  <thead><tr><Th>Supplier</Th><Th num>Billed</Th><Th num>Sent back</Th><Th num>Paid</Th><Th num>To pay</Th><Th num>Late</Th></tr></thead>
                   <tbody>
                     {list(data.balances).map((b) => (
                       <Tr key={b.supplier}>
@@ -156,7 +156,7 @@ export default function Purchasing() {
             {!!list(data.bills).length && (
               <TableWrap>
                 <Table>
-                  <thead><tr><Th>Date</Th><Th>Supplier</Th><Th>Bill no.</Th><Th num>Amount</Th><Th num>Owed</Th><Th>Check</Th><Th /></tr></thead>
+                  <thead><tr><Th>Date</Th><Th>Supplier</Th><Th>Bill no.</Th><Th num>Amount</Th><Th num>To pay</Th><Th>Check</Th><Th /></tr></thead>
                   <tbody>
                     {list(data.bills).map((b) => (
                       <Tr key={b.id}>
@@ -186,7 +186,7 @@ export default function Purchasing() {
           </>
         ) : !list(data.returns).length ? (
           <Empty title="Nothing sent back" action={<Button onClick={() => setDialog({ kind: 'return' })}>Send goods back</Button>}>
-            Send wrong or broken goods back to the supplier here. It takes money off what we owe them.
+            Send wrong or broken goods back to the supplier here. It takes money off what we must pay them.
           </Empty>
         ) : (
           <TableWrap>
@@ -400,7 +400,7 @@ function ShowPo({ id, onClose, onBill }) {
   }
 
   async function close() {
-    if (!(await confirmAction({ title: 'Close this order?', body: 'Nothing more is coming from the supplier on it.', points: ['What was not delivered will not be owed.', 'What did arrive stays in stock and in the books.'], confirm: 'Close the order', cancel: 'Keep it open', tone: 'ask' }))) return;
+    if (!(await confirmAction({ title: 'Close this order?', body: 'Nothing more is coming from the supplier on it.', points: ['We do not pay for what was not delivered.', 'What did arrive stays in stock and in the books.'], confirm: 'Close the order', cancel: 'Keep it open', tone: 'ask' }))) return;
     setBusy(true);
     try {
       const r = await api(`/api/manager/purchase-orders/${id}/close`, { method: 'POST', body: { reason: 'Closed by the manager' } });
@@ -584,7 +584,7 @@ function ReturnGoods({ suppliers, products, onClose, onDone }) {
     setError('');
     try {
       const r = await api('/api/manager/supplier-returns', { method: 'POST', body: { productId, qty: Number(qty), supplier, ref, reason, date } });
-      onDone(`${qty} ${p?.name} sent back to ${supplier}. ${money(r.credit)} taken off what we owe.`);
+      onDone(`${qty} ${p?.name} sent back to ${supplier}. ${money(r.credit)} taken off what we must pay.`);
     } catch (e) {
       setError(e.message);
       setBusy(false);
@@ -592,7 +592,7 @@ function ReturnGoods({ suppliers, products, onClose, onDone }) {
   }
 
   return (
-    <Modal title="Send goods back to a supplier" description="It comes out of stock. The money comes off what we owe the supplier." onClose={onClose}
+    <Modal title="Send goods back to a supplier" description="It comes out of stock. The money comes off what we must pay the supplier." onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy || !productId || !(Number(qty) > 0) || !supplier || reason.trim().length < 3} onClick={save}>{busy ? 'Saving…' : 'Send back'}</Button></>}>
       <div className="space-y-4">
         <Alert>{error}</Alert>

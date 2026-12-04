@@ -460,7 +460,7 @@ class AH_Docs {
 		}
 		$p->line( 12, $y, $w - 12, $y, self::SOFT, 0.6, true );
 		$y += 16;
-		$row( 'Owed before', self::ugx( max( 0, $r['before'] ) ) );
+		$row( 'Not paid before', self::ugx( max( 0, $r['before'] ) ) );
 		$p->rect( 8, $y - 10, $w - 16, 24, self::LIME );
 		$p->text( 14, $y + 5.5, 'AMOUNT PAID', 9, true, self::DARK );
 		$p->text( $w - 14, $y + 5.5, self::ugx( $r['amount'] ), 11, true, self::DARK, 'right' );
@@ -473,7 +473,7 @@ class AH_Docs {
 			$row( 'Cash given', self::ugx( $r['handed'] ) );
 			$row( 'Change', self::ugx( $r['handed'] - $r['amount'] ) );
 		}
-		$row( $r['after'] < 0 ? 'Paid ahead' : 'Still owed', self::ugx( abs( $r['after'] ) ), true, $r['after'] > 0 ? self::RED : self::GREEN );
+		$row( $r['after'] < 0 ? 'Paid ahead' : 'Not paid yet', self::ugx( abs( $r['after'] ) ), true, $r['after'] > 0 ? self::RED : self::GREEN );
 		$row( 'Received by', $r['by'] );
 		$p->line( 12, $y, $w - 12, $y, self::SOFT, 0.6, true );
 		$y += 16;
@@ -702,10 +702,10 @@ class AH_Docs {
 
 		// The figures in boxes.
 		$boxes = array(
-			array( 'Owed from before', self::ugx( $opening ), self::INK ),
+			array( 'Old loan from before', self::ugx( $opening ), self::INK ),
 			array( 'Bought on loan', self::ugx( $bought ), self::INK ),
 			array( 'Paid back', self::ugx( $paid ), self::GREEN ),
-			array( $a['owed'] < 0 ? 'Paid ahead' : 'You owe', self::ugx( abs( $a['owed'] ) ), self::INK ),
+			array( $a['owed'] < 0 ? 'Paid ahead' : 'Left to pay', self::ugx( abs( $a['owed'] ) ), self::INK ),
 			array( 'Late', self::ugx( $a['overdue'] ), $a['overdue'] ? self::RED : self::GREEN ),
 		);
 		$bw = ( $p->w - 80 - 4 * 6 ) / 5;
@@ -736,7 +736,7 @@ class AH_Docs {
 		}
 		self::table( $p, $y, array(
 			array( 'DATE', 56, 'left' ), array( 'DETAILS', 118, 'left' ), array( 'REF', 52, 'left' ), array( 'DUE', 54, 'left' ),
-			array( 'BOUGHT', 78, 'right' ), array( 'PAID', 78, 'right' ), array( 'OWED', 79, 'right' ),
+			array( 'BOUGHT', 78, 'right' ), array( 'PAID', 78, 'right' ), array( 'NOT PAID', 79, 'right' ),
 		), $rows, $title, $num, $date, $note );
 
 		if ( $bills ) {

@@ -1756,7 +1756,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'orders': ('Your orders', [
     (Icons.today_rounded, 'Day by day', 'Orders are shown by day. Each day says Paid, or what is left to pay.'),
-    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you still owe.'),
+    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you have not paid yet.'),
     (Icons.touch_app_rounded, 'See one order', 'Tap an order to follow it and get the receipt.'),
   ]),
   'account': ('Your account', [
@@ -3474,7 +3474,7 @@ class _OrderSheetState extends State<_OrderSheet> {
             : late > 0
                 ? '${_ugx(late)} is late. They must pay that first.'
                 : after > limit
-                    ? 'Then they owe ${_ugx(after)}. The most they can owe is ${_ugx(limit)}. Take more money now, or ask the manager.'
+                    ? 'Then the loan is ${_ugx(after)}. The loan limit is ${_ugx(limit)}. Take more money now, or ask the manager.'
                     : null;
     final refOk = part == 0 || _partHow == 'cash' || _partRef.text.trim().length >= 3;
     // The owner's answer, if this loan was asked for already.
@@ -5744,7 +5744,7 @@ class _WorkersTabState extends State<_WorkersTab> {
                                 const SizedBox(height: 10),
                                 Text(
                                     '${_int(s?['active'])} working'
-                                    ' · ${_int(s?['advancesOwed']) == 0 ? 'no advances owed' : '${_shortUgx(_int(s?['advancesOwed']))} in advances owed'}',
+                                    ' · ${_int(s?['advancesOwed']) == 0 ? 'no advances to pay back' : '${_shortUgx(_int(s?['advancesOwed']))} in advances not paid back'}',
                                     style: _txt(12.5,
                                         color: _onLime.withOpacity(0.92))),
                               ],
@@ -6117,7 +6117,7 @@ class _WorkerSheetState extends State<_WorkerSheet> {
         content: Text(
             'They come off the payroll. Salaries and advances already paid '
             'stay in the books under their name.'
-            '${owes > 0 ? '\n\nThey still owe ${_ugx(owes)}. Deleting writes it off.' : ''}'
+            '${owes > 0 ? '\n\nAdvance not paid back: ${_ugx(owes)}. Deleting writes it off.' : ''}'
             '\n\nIf they have simply left, mark them as Left instead.',
             style: _txt(14, height: 1.45)),
         actions: [
@@ -6356,7 +6356,7 @@ class _AdvanceSheetState extends State<_AdvanceSheet> {
             const SizedBox(height: 4),
             Text(
                 owes > 0
-                    ? 'Already owes ${_ugx(owes)}. This is added to it.'
+                    ? 'Advance not paid back: ${_ugx(owes)}. This is added to it.'
                     : 'Taken back from the next payslips.',
                 style: _txt(13, color: owes > 0 ? _amber : _mid)),
             _sheetLabel('HOW MUCH'),
@@ -7902,7 +7902,7 @@ Widget _bPill(String label, Color fg, Color bg) => Container(
   if (_bn(a['overdue']) > 0) return ('Late', _ember, _emberPale);
   if (owed > limit) return ('Over limit', _ember, _emberPale);
   if (limit > 0 && owed >= limit * 0.8) return ('Near limit', _amber, _amberPale);
-  if (owed <= 0) return ('Nothing owed', _green, _greenPale);
+  if (owed <= 0) return ('All paid', _green, _greenPale);
   return ('Good', _green, _greenPale);
 }
 
@@ -8191,7 +8191,7 @@ class _LoansListState extends State<_LoansList> {
           ),
           const SizedBox(height: 10),
           _bChoice([
-            ('owing', 'Owing ${all.where((a) => keep(a, 'owing')).length}'),
+            ('owing', 'Not paid ${all.where((a) => keep(a, 'owing')).length}'),
             ('late', 'Late ${all.where((a) => keep(a, 'late')).length}'),
             ('all', 'All ${all.length}'),
           ], _show, (v) => setState(() => _show = v)),
@@ -8567,7 +8567,7 @@ class _LimitEditorState extends State<_LimitEditor> {
           ),
         ]),
         const SizedBox(height: 4),
-        Text('The most this customer can owe.', style: _txt(12, color: _mid)),
+        Text('The loan limit for this customer.', style: _txt(12, color: _mid)),
         const SizedBox(height: 10),
         _Field(
           controller: _c,
@@ -8671,7 +8671,7 @@ class _LoanSheetState extends State<_LoanSheet> {
         _twice = false;
         _again = false;
         _done = 'Received ${_ugx(_n)}. Receipt ${r['receiptNo']}. '
-            '${left > 0 ? 'Now owes ${_ugx(left)}.' : left < 0 ? 'All paid, ${_ugx(-left)} paid ahead.' : 'All paid now.'}';
+            '${left > 0 ? 'Not paid now: ${_ugx(left)}.' : left < 0 ? 'All paid, ${_ugx(-left)} paid ahead.' : 'All paid now.'}';
         _amount.clear();
         _ref.clear();
         _note.clear();
@@ -8945,7 +8945,7 @@ class _LoanSheetState extends State<_LoanSheet> {
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(paid ? '-${_ugx(_bn(l['credit']))}' : '+${_ugx(_bn(l['debit']))}',
               style: _txt(12.5, weight: FontWeight.w800, color: paid ? _green : _ink)),
-          Text('Owed ${_shortUgx(_bn(l['balance']))}', style: _txt(10, color: _light)),
+          Text('Not paid ${_shortUgx(_bn(l['balance']))}', style: _txt(10, color: _light)),
         ]),
       ]),
     );

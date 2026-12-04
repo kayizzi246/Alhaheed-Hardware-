@@ -9,7 +9,7 @@
  *                does, the shop as it is now is saved on the server, so
  *                a wrong file can be undone.
  *   Start fresh  Deletes the test sales: orders, receipts, payments, the
- *                cash book, loans owed, returns, discounts, expenses,
+ *                cash book, loans, returns, discounts, expenses,
  *                payslips, supplier bills, History. Keeps products (with
  *                the stock on the shelf now), customers, staff, workers,
  *                suppliers and settings. A backup is made first.

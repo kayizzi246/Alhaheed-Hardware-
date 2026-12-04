@@ -1750,7 +1750,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'orders': ('Your orders', [
     (Icons.today_rounded, 'Day by day', 'Orders are shown by day. Each day says Paid, or what is left to pay.'),
-    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you still owe.'),
+    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you have not paid yet.'),
     (Icons.touch_app_rounded, 'See one order', 'Tap an order to follow it and get the receipt.'),
   ]),
   'account': ('Your account', [
@@ -4159,7 +4159,7 @@ class _DocsCardState extends State<_DocsCard> {
               onPrint: () => _openDoc(context, 'receipt', '${r['receiptNo']}')),
       if (d['statement'] != null)
         _docButton(Icons.account_balance_wallet_outlined, 'Account statement',
-            'Your loan: bought, paid, owed, due dates',
+            'Your loan: bought, paid, not paid, due dates',
             () => _openDoc(context, 'statement', '${d['statement']}', download: true),
             onPrint: () => _openDoc(context, 'statement', '${d['statement']}')),
     ]);

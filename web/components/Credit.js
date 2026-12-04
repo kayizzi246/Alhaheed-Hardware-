@@ -53,7 +53,7 @@ function StatusChip({ a }) {
 
 /** The aging bar: how old the money owed is. */
 function Aging({ aging, total }) {
-  if (!total) return <p className="text-[12px] text-ink-muted">Nothing owed.</p>;
+  if (!total) return <p className="text-[12px] text-ink-muted">All paid.</p>;
   return (
     <div>
       <div className="flex h-3 overflow-hidden rounded-full bg-line">
@@ -118,7 +118,7 @@ export default function Credit() {
       <Alert>{error}</Alert>
       {note && <Alert kind="ok" onDone={() => setNote('')}>{note}</Alert>}
 
-      {!data && !error && <Card><Loading>Adding up who owes…</Loading></Card>}
+      {!data && !error && <Card><Loading>Adding up the loans…</Loading></Card>}
       {!data && error && !manager && (
         <Card><p className="p-4 text-[12.5px] text-ink-2">Find the customer under <b>Customers</b> to take a payment on their loan.</p></Card>
       )}
@@ -138,7 +138,7 @@ export default function Credit() {
 
           <div className="mb-3 grid gap-3 xl:grid-cols-[1.2fr_1fr]">
             <Card>
-              <CardHead><CardTitle>How long they have owed</CardTitle></CardHead>
+              <CardHead><CardTitle>How long not paid</CardTitle></CardHead>
               <div className="p-3"><Aging aging={s.aging} total={s.owed} /></div>
             </Card>
             {manager && (
@@ -146,7 +146,7 @@ export default function Credit() {
                 <CardHead><CardTitle>Day by day</CardTitle><span className="text-[11.5px] text-ink-muted">like the notebook</span></CardHead>
                 <TableWrap className="max-h-[230px] overflow-y-auto">
                   <Table>
-                    <thead><tr><Th>Day</Th><Th num>Cash sales</Th><Th num>Loan sales</Th><Th num>Paid in</Th><Th num>Owed at end</Th></tr></thead>
+                    <thead><tr><Th>Day</Th><Th num>Cash sales</Th><Th num>Loan sales</Th><Th num>Paid in</Th><Th num>Not paid at end</Th></tr></thead>
                     <tbody>
                       {list(days).map((d) => (
                         <Tr key={d.day}>
@@ -171,7 +171,7 @@ export default function Credit() {
                 value={show}
                 onChange={setShow}
                 options={[
-                  { value: 'owing', label: `Owing (${s.owing})` },
+                  { value: 'owing', label: `Not paid (${s.owing})` },
                   { value: 'late', label: `Late (${s.overdueCount})` },
                   { value: 'near', label: `Near limit (${s.nearLimit})` },
                   { value: 'stopped', label: `Stopped (${s.onHold})` },
@@ -325,7 +325,7 @@ function GiveCredit({ onClose, onDone }) {
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Most they can owe">
+          <Field label="Loan limit">
             <MoneyField value={limit} onChange={setLimit} placeholder="5,000,000" strong />
           </Field>
           <Field label="Pay each bill within">
@@ -334,7 +334,7 @@ function GiveCredit({ onClose, onDone }) {
             </Select>
           </Field>
         </div>
-        <Field label="Already owes from before? (optional)" hint="What your notebook says they owe.">
+        <Field label="Old loan from before? (optional)" hint="What your notebook says is not paid.">
           <MoneyField value={opening} onChange={setOpening} placeholder="0" />
         </Field>
         <Field label="Note (optional)">
@@ -377,7 +377,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
           {manager && (
             <div className="mr-auto flex flex-wrap gap-2">
               <Button variant="ghost" onClick={() => setMode('edit')}>Limit and days</Button>
-              <Button variant="outline" onClick={() => setMode('owe')}>Add what they owe</Button>
+              <Button variant="outline" onClick={() => setMode('owe')}>Add old loan</Button>
               <Button variant="ghost" onClick={() => setMode('adjust')}>Fix amount</Button>
               <Button variant="ghost" onClick={() => exportStatement(customerId)}>Download statement</Button>
               <Button variant="ghost" className="text-bad hover:text-bad" onClick={() => setMode('delete')}>Delete</Button>
@@ -395,7 +395,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {[
               a.owed < 0 ? ['Paid in advance', money(-a.owed), 'text-ok'] : ['Not paid', money(a.owed), a.owed > a.limit ? 'text-bad' : 'text-ink'],
-              ['Most they can owe', money(a.limit), 'text-ink'],
+              ['Loan limit', money(a.limit), 'text-ink'],
               ['Left to use', money(a.available), a.available > 0 ? 'text-ok' : 'text-bad'],
               ['Late', a.overdue ? money(a.overdue) : 'Nothing', a.overdue ? 'text-bad' : 'text-ok'],
             ].map(([k, v, c]) => (
@@ -424,7 +424,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
               <h3 className="mb-1.5 text-[14px] font-bold uppercase tracking-wide text-ink-muted">Bills not paid</h3>
               <TableWrap className="rounded-lg border border-line">
                 <Table>
-                  <thead><tr><Th>Date</Th><Th>Receipt</Th><Th num>Bill</Th><Th num>Still owed</Th><Th>Due</Th></tr></thead>
+                  <thead><tr><Th>Date</Th><Th>Receipt</Th><Th num>Bill</Th><Th num>Not paid yet</Th><Th>Due</Th></tr></thead>
                   <tbody>
                     {list(d.bills).map((b) => {
                       const late = b.due < new Date().toISOString().slice(0, 10);
@@ -503,7 +503,7 @@ function TakePayment({ a, onClose, onDone }) {
     setError('');
     try {
       const r = await api(`/api/credit/${a.customerId}/payment`, { method: 'POST', body: { amount: n, method, ref, note, again } });
-      onDone(`${a.name} paid ${money(n)}. Receipt ${r.receiptNo}. Now owes ${money(r.account.owed)}.`);
+      onDone(`${a.name} paid ${money(n)}. Receipt ${r.receiptNo}. Not paid now: ${money(r.account.owed)}.`);
     } catch (e) {
       if (e.code === 'ah_paid_twice') setTwice(true);
       setError(e.message);
@@ -514,7 +514,7 @@ function TakePayment({ a, onClose, onDone }) {
   return (
     <Modal
       title={`Payment from ${a.name}`}
-      description={a.owed > 0 ? `Owes ${money(a.owed)}. The oldest bill is paid first.` : 'Nothing left to pay. A payment now is kept for their next loan order.'}
+      description={a.owed > 0 ? `Not paid: ${money(a.owed)}. The oldest bill is paid first.` : 'Nothing left to pay. A payment now is kept for their next loan order.'}
       onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy || n <= 0 || (needRef && ref.trim().length < 3)} onClick={go}>{busy ? 'Saving…' : `Receive ${money(n)}`}</Button></>}
     >
@@ -543,8 +543,8 @@ function TakePayment({ a, onClose, onDone }) {
         {n > 0 && (
           <p className="rounded-lg bg-surface-2 px-3 py-2 text-[12px] text-ink-2">
             {a.owed - n >= 0
-              ? <>After this they owe <b className="tnum text-ink">{money(a.owed - n)}</b>.</>
-              : <>They owe nothing, and <b className="tnum text-ok">{money(n - a.owed)}</b> is kept for their next loan order.</>}
+              ? <>After this, not paid: <b className="tnum text-ink">{money(a.owed - n)}</b>.</>
+              : <>All paid, and <b className="tnum text-ok">{money(n - a.owed)}</b> is kept for their next loan order.</>}
             {' '}It goes in the cash book with a receipt.
           </p>
         )}
@@ -671,7 +671,7 @@ function EditAccount({ a, onClose, onDone }) {
       <div className="space-y-4">
         <Alert>{error}</Alert>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Most they can owe"><MoneyField value={limit} onChange={setLimit} strong /></Field>
+          <Field label="Loan limit"><MoneyField value={limit} onChange={setLimit} strong /></Field>
           <Field label="Pay each bill within">
             <Select value={terms} onChange={(e) => setTerms(e.target.value)}>
               {[...new Set([1, 3, 7, 14, 30, 45, 60, 90, Number(terms)])].sort((x, y) => x - y).map((d) => <option key={d} value={d}>{d} {d === 1 ? 'day' : 'days'}</option>)}
@@ -682,7 +682,7 @@ function EditAccount({ a, onClose, onDone }) {
           <Segmented label="Status" value={status} onChange={setStatus} options={[{ value: 'active', label: 'Yes' }, { value: 'hold', label: 'Stop for now' }, { value: 'closed', label: 'Close loan' }]} />
         </Field>
         <Field label="Note"><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-        <p className="text-[11.5px] text-ink-muted">Stopping or closing does not change what they owe. They can still pay.</p>
+        <p className="text-[11.5px] text-ink-muted">Stopping or closing does not change the loan. They can still pay.</p>
       </div>
     </Modal>
   );
@@ -703,7 +703,7 @@ function Adjust({ a, onClose, onDone, startKind = 'adjustment' }) {
     setError('');
     try {
       await api(`/api/manager/credit/${a.customerId}/adjust`, { method: 'POST', body: { kind, amount: signed, reason } });
-      onDone(`${a.name}: what they owe changed by ${money(signed)}.`);
+      onDone(`${a.name}: loan changed by ${money(signed)}.`);
     } catch (e) {
       setError(e.message);
       setBusy(false);
@@ -711,18 +711,18 @@ function Adjust({ a, onClose, onDone, startKind = 'adjustment' }) {
   }
 
   return (
-    <Modal title={startKind === 'opening' ? `Add what ${a.name} owes` : `Correct what ${a.name} owes`} description={`Owes ${money(a.owed)} now. Every correction is kept with your name.`} onClose={onClose} footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy || n <= 0 || reason.trim().length < 3} onClick={go}>{busy ? 'Saving…' : 'Save'}</Button></>}>
+    <Modal title={startKind === 'opening' ? `Add old loan for ${a.name}` : `Correct loan for ${a.name}`} description={`Not paid now: ${money(a.owed)}. Every correction is kept with your name.`} onClose={onClose} footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy || n <= 0 || reason.trim().length < 3} onClick={go}>{busy ? 'Saving…' : 'Save'}</Button></>}>
       <div className="space-y-4">
         <Alert>{error}</Alert>
         <Field label="What is it?">
-          <Segmented label="Kind" value={kind} onChange={setKind} options={[{ value: 'adjustment', label: 'Correction' }, { value: 'opening', label: 'Owed from before' }, { value: 'writeoff', label: 'Write off' }]} />
+          <Segmented label="Kind" value={kind} onChange={setKind} options={[{ value: 'adjustment', label: 'Correction' }, { value: 'opening', label: 'Old loan from before' }, { value: 'writeoff', label: 'Write off' }]} />
         </Field>
         {kind === 'adjustment' && (
-          <Segmented label="Way" value={way} onChange={setWay} options={[{ value: 'add', label: 'Add to what they owe' }, { value: 'take', label: 'Take off' }]} />
+          <Segmented label="Way" value={way} onChange={setWay} options={[{ value: 'add', label: 'Add to the loan' }, { value: 'take', label: 'Take off' }]} />
         )}
         <Field label="Amount"><MoneyField value={amount} onChange={setAmount} strong /></Field>
         <Field label="Why?"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={kind === 'writeoff' ? 'Customer left the country, cannot be found' : 'From the notebook, 25 Nov'} /></Field>
-        {n > 0 && <p className="rounded-lg bg-surface-2 px-3 py-2 text-[12px] text-ink-2">After this they owe <b className="tnum text-ink">{money(a.owed + signed)}</b>.</p>}
+        {n > 0 && <p className="rounded-lg bg-surface-2 px-3 py-2 text-[12px] text-ink-2">After this, not paid: <b className="tnum text-ink">{money(a.owed + signed)}</b>.</p>}
       </div>
     </Modal>
   );
@@ -755,10 +755,10 @@ function DeleteLoans({ people, onClose, onDone }) {
         <Alert>{error}</Alert>
         {owed > 0 ? (
           <p className="rounded-lg bg-bad-bg px-3 py-2 text-[12.5px] font-semibold text-bad">
-            Still owed: {money(owed)}. Delete and this money is forgotten. To keep a record, use Write off.
+            Not paid: {money(owed)}. Delete and this money is forgotten. To keep a record, use Write off.
           </p>
         ) : (
-          <p className="text-[12.5px] text-ink-2">Nothing is owed on {people.length === 1 ? 'it' : 'them'}.</p>
+          <p className="text-[12.5px] text-ink-2">Nothing is left to pay on {people.length === 1 ? 'it' : 'them'}.</p>
         )}
         <ul className="max-h-[200px] divide-y divide-line overflow-y-auto rounded-lg border border-line text-[12.5px]">
           {people.map((p) => (
@@ -768,7 +768,7 @@ function DeleteLoans({ people, onClose, onDone }) {
             </li>
           ))}
         </ul>
-        <p className="text-[11.5px] text-ink-muted">History keeps who deleted it and what was owed.</p>
+        <p className="text-[11.5px] text-ink-muted">History keeps who deleted it and what was not paid.</p>
       </div>
     </Modal>
   );

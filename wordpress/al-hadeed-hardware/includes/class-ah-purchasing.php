@@ -421,7 +421,7 @@ class AH_Purchasing {
 		$ref    = trim( sanitize_text_field( (string) $req->get_param( 'ref' ) ) );
 		$date   = (string) $req->get_param( 'date' );
 		if ( $amount <= 0 || $amount > $owed ) {
-			return self::err( 'ah_bad_amount', sprintf( 'UGX %s is still owed on this bill', number_format( $owed ) ) );
+			return self::err( 'ah_bad_amount', sprintf( 'UGX %s is left to pay on this bill', number_format( $owed ) ) );
 		}
 		if ( ! self::date_ok( $date ) ) {
 			return self::err( 'ah_bad_date', 'Enter the date it was paid' );
@@ -466,7 +466,7 @@ class AH_Purchasing {
 				'UPDATE ' . self::t( 'supplier_bills' ) . " SET paid = paid + %d, status = IF(paid >= amount, 'paid', 'part') WHERE id = %d AND paid + %d <= amount",
 				$amount, $b['id'], $amount
 			) ) && $wpdb->rows_affected;
-			return $ok ? true : self::err( 'ah_failed', 'The payment did not save. Check what is still owed and try again.', 409 );
+			return $ok ? true : self::err( 'ah_failed', 'The payment did not save. Check what is left to pay and try again.', 409 );
 		} );
 		if ( is_wp_error( $done ) ) {
 			return $done;

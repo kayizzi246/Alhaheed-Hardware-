@@ -465,7 +465,7 @@ class AH_Workers {
 		if ( $data['advance_recovered'] > $owed ) {
 			return new WP_Error(
 				'ah_too_much_back',
-				$owed ? 'Only UGX ' . number_format( $owed ) . ' of advances is owed.' : 'Nothing is owed in advances.',
+				$owed ? 'Only UGX ' . number_format( $owed ) . ' of advances is not paid back.' : 'No advance to pay back.',
 				array( 'status' => 400 )
 			);
 		}

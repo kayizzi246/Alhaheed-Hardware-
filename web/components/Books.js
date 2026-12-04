@@ -45,14 +45,14 @@ const C = {
 
 const REPORTS = {
   debtors: {
-    label: 'Customers who owe',
+    label: 'Customers not paid',
     cols: [C.text('Customer', 'customer', 24), C.text('Phone', 'phone', 15), C.money('Limit', 'limit', false), C.money('Not paid', 'owed'), C.money('Late', 'overdue'), C.date('Next due', 'nextDue'), C.date('Last paid', 'lastPaid'), C.status],
     search: (r) => `${r.customer} ${r.phone}`,
     hasStatus: true,
   },
   creditors: {
-    label: 'Suppliers we owe',
-    cols: [C.text('Supplier', 'supplier', 24), C.money('Billed', 'billed'), C.money('Sent back', 'credits'), C.money('Paid', 'paid'), C.money('We owe', 'owed'), C.money('Late', 'overdue'), C.date('Next due', 'nextDue'), C.status],
+    label: 'Suppliers to pay',
+    cols: [C.text('Supplier', 'supplier', 24), C.money('Billed', 'billed'), C.money('Sent back', 'credits'), C.money('Paid', 'paid'), C.money('To pay', 'owed'), C.money('Late', 'overdue'), C.date('Next due', 'nextDue'), C.status],
     search: (r) => r.supplier,
     hasStatus: true,
   },
@@ -84,7 +84,7 @@ const REPORTS = {
   },
   overdue: {
     label: 'Late debts, both ways',
-    cols: [C.text('Who', 'side', 17), C.text('Name', 'name', 26), C.text('Phone', 'phone', 14), C.money('Late', 'overdue'), C.money('Owed in all', 'owed'), { h: 'Days', key: 'days' }],
+    cols: [C.text('Who', 'side', 17), C.text('Name', 'name', 26), C.text('Phone', 'phone', 14), C.money('Late', 'overdue'), C.money('Not paid in all', 'owed'), { h: 'Days', key: 'days' }],
     search: (r) => `${r.name} ${r.phone}`,
   },
   summary: {
@@ -193,7 +193,7 @@ export default function Books() {
 
   return (
     <>
-      <PageHead title="Debts & books" sub="Who owes the shop, and who the shop owes." />
+      <PageHead title="Debts & books" sub="Who has not paid the shop, and who the shop must pay." />
       <Alert>{error}</Alert>
       {note && <Alert kind="ok" onDone={() => setNote('')}>{note}</Alert>}
 
@@ -204,8 +204,8 @@ export default function Books() {
           onChange={setTab}
           options={[
             { value: 'overview', label: 'Overview' },
-            { value: 'debtors', label: 'Customers owe us' },
-            { value: 'creditors', label: 'We owe suppliers' },
+            { value: 'debtors', label: 'Customers not paid' },
+            { value: 'creditors', label: 'To pay suppliers' },
             { value: 'reports', label: 'Reports' },
             { value: 'journal', label: 'Journal' },
           ]}
@@ -237,8 +237,8 @@ function Overview({ d, onCustomer, onSupplier }) {
   return (
     <>
       <div className="mb-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <Stat hero label="Customers owe us" value={money(d.receivable)} note={`${d.debtors} ${d.debtors === 1 ? 'customer' : 'customers'}${d.advances ? ` · ${money(d.advances)} paid ahead` : ''}`} icon={Icon.people()} />
-        <Stat label="We owe suppliers" value={money(d.payable)} note={`${d.creditors} ${d.creditors === 1 ? 'supplier' : 'suppliers'}`} icon={Icon.mail()} />
+        <Stat hero label="Customers not paid" value={money(d.receivable)} note={`${d.debtors} ${d.debtors === 1 ? 'customer' : 'customers'}${d.advances ? ` · ${money(d.advances)} paid ahead` : ''}`} icon={Icon.people()} />
+        <Stat label="To pay suppliers" value={money(d.payable)} note={`${d.creditors} ${d.creditors === 1 ? 'supplier' : 'suppliers'}`} icon={Icon.mail()} />
         <Stat label="Late from customers" value={money(d.overdueIn)} note={`${list(d.overdueCustomers).length} past their days`} tone={d.overdueIn ? 'bad' : 'ok'} icon={Icon.clock()} />
         <Stat label="Late to suppliers" value={money(d.overdueOut)} note="bills past their due date" tone={d.overdueOut ? 'bad' : 'ok'} icon={Icon.clock()} />
       </div>
@@ -297,7 +297,7 @@ function Overview({ d, onCustomer, onSupplier }) {
         <Card>
           <CardHead><CardTitle>How old the customer debt is</CardTitle></CardHead>
           <div className="space-y-3 p-3">
-            {!agingTotal ? <p className="text-[12px] text-ink-muted">Nothing owed.</p> : (
+            {!agingTotal ? <p className="text-[12px] text-ink-muted">All paid.</p> : (
               <>
                 <div className="flex h-3 overflow-hidden rounded-full bg-line">
                   {[['current', '#92D050'], ['d30', '#c9a227'], ['d60', '#e08a1e'], ['d90', '#d9622b'], ['over90', '#b42318']].map(([k, col]) => (d.aging[k] > 0 ? <span key={k} style={{ flexGrow: d.aging[k], background: col }} /> : null))}
@@ -310,7 +310,7 @@ function Overview({ d, onCustomer, onSupplier }) {
               </>
             )}
             <div>
-              <p className="mb-1.5 text-[11.5px] font-semibold text-ink-2">Who owes most</p>
+              <p className="mb-1.5 text-[11.5px] font-semibold text-ink-2">Not paid, biggest first</p>
               {list(d.topDebtors).map((a) => (
                 <button key={a.customerId} type="button" onClick={() => onCustomer(a.customerId)} className="flex w-full items-center justify-between border-b border-line py-1.5 text-left text-[12px] last:border-0 hover:text-brand">
                   <span className="text-ink">{a.name}</span><b className="tnum text-ink">{money(a.owed)}</b>
@@ -329,8 +329,8 @@ function Overview({ d, onCustomer, onSupplier }) {
           <div className="space-y-1.5 p-3 text-[12px]">
             <Check k="All debits" v={money(c.debit)} />
             <Check k="All credits" v={money(c.credit)} ok={c.debit === c.credit} />
-            <Check k="Customers owe (books / loan list)" v={`${money(c.receivableBooks)} / ${money(c.receivableList)}`} ok={c.receivableBooks === c.receivableList} />
-            <Check k="We owe suppliers (books / bills)" v={`${money(c.payableBooks)} / ${money(c.payableList)}`} ok={c.payableBooks === c.payableList} />
+            <Check k="Customers not paid (books / loan list)" v={`${money(c.receivableBooks)} / ${money(c.receivableList)}`} ok={c.receivableBooks === c.receivableList} />
+            <Check k="To pay suppliers (books / bills)" v={`${money(c.payableBooks)} / ${money(c.payableList)}`} ok={c.payableBooks === c.payableList} />
             <div className="my-2 border-t border-line" />
             <Check k="Cash in the books" v={money(c.cash)} />
             <Check k="Mobile money" v={money(c.mobile)} />
@@ -546,7 +546,7 @@ function SupplierStatement({ name, onClose }) {
     <Modal
       wide
       title={name}
-      description="Every bill, goods sent back and payment, with what is owed after each."
+      description="Every bill, goods sent back and payment, with what is left to pay after each."
       onClose={onClose}
       footer={<><SaveButtons title={`${name} statement`} cols={cols} rows={list(d?.lines)} file={`${name.replace(/\W+/g, '-')}-statement-${today()}`} /><Button onClick={onClose}>Close</Button></>}
     >
@@ -554,7 +554,7 @@ function SupplierStatement({ name, onClose }) {
       {!d && !error && <Loading />}
       {a && (
         <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Stat label="We owe" value={money(a.owed)} tone={a.owed > 0 ? 'warn' : 'ok'} />
+          <Stat label="To pay" value={money(a.owed)} tone={a.owed > 0 ? 'warn' : 'ok'} />
           <Stat label="Late" value={money(a.overdue)} tone={a.overdue ? 'bad' : 'ok'} />
           <Stat label="Billed in all" value={money(a.billed)} />
           <Stat label="Paid in all" value={money(a.paid)} tone="ok" />

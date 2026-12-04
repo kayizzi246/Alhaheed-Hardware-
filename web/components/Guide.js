@@ -22,7 +22,7 @@ const G = {
       ['chart', 'Today at a glance', 'The top boxes show today: money in, orders, and what waits.'],
       ['alert', 'Check these', 'Red and orange lines need you. Click one to see it.'],
       ['tag', 'Discount asked', 'A customer wants money off. Give it or refuse. They get an SMS.'],
-      ['cash', 'Loans', 'Who owes the shop and how much. Click Loans for more.'],
+      ['cash', 'Loans', 'Who has not paid the shop, and how much. Click Loans for more.'],
     ],
   },
   '/manager/ecn': {
@@ -37,7 +37,7 @@ const G = {
     title: 'Loans',
     steps: [
       ['box', 'Buy now, pay later', 'Every customer can take goods and pay later, up to their limit.'],
-      ['scales', 'The limit', 'You choose the most each customer may owe. Click a name, then Change.'],
+      ['scales', 'The limit', 'You set a loan limit for each customer. Click a name, then Change.'],
       ['phone', 'Payments to check', 'A customer says they paid by MoMo or bank. Check your phone or bank, then click Received.'],
       ['lock', 'At the limit', 'They cannot buy more until they pay part back. You set the part in Settings.'],
     ],
@@ -53,8 +53,8 @@ const G = {
   '/manager/books': {
     title: 'Debts & books',
     steps: [
-      ['people', 'Customers owe us', 'Money customers still have to pay the shop.'],
-      ['truck', 'We owe suppliers', 'Money the shop still has to pay its suppliers.'],
+      ['people', 'Customers not paid', 'Money customers still have to pay the shop.'],
+      ['truck', 'To pay suppliers', 'Money the shop still has to pay its suppliers.'],
       ['check', 'Books add up', 'Green means every shilling is in the right place.'],
     ],
   },

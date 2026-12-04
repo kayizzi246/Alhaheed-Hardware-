@@ -1750,7 +1750,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'orders': ('Your orders', [
     (Icons.today_rounded, 'Day by day', 'Orders are shown by day. Each day says Paid, or what is left to pay.'),
-    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you still owe.'),
+    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you have not paid yet.'),
     (Icons.touch_app_rounded, 'See one order', 'Tap an order to follow it and get the receipt.'),
   ]),
   'account': ('Your account', [
@@ -3777,7 +3777,7 @@ class _CreditCardState extends State<_CreditCard> {
                     size: 18, color: _onLime),
               ]),
               const SizedBox(height: 8),
-              Text(owed < 0 ? 'Paid in advance' : 'You owe',
+              Text(owed < 0 ? 'Paid in advance' : 'Left to pay',
                   style: _txt(11.5, color: _onLime.withOpacity(0.75))),
               Text(_ugx(owed.abs()),
                   style: _title(25, weight: FontWeight.w800, color: _onLime)),
@@ -3902,7 +3902,7 @@ class _CreditSheet extends StatelessWidget {
                 style: _txt(12.5, color: _mid)),
             const SizedBox(height: 12),
             Row(children: [
-              fig(_ci(a['owed']) < 0 ? 'In advance' : 'You owe',
+              fig(_ci(a['owed']) < 0 ? 'In advance' : 'Left to pay',
                   _shortUgx(_ci(a['owed']).abs())),
               const SizedBox(width: 6),
               fig('You can still take', _shortUgx(_ci(a['available'])),
@@ -4011,7 +4011,7 @@ class _CreditSheet extends StatelessWidget {
                                   color: _ci(lines[i]['credit']) > 0
                                       ? _green
                                       : _ink)),
-                          Text('Owed ${_shortUgx(_ci(lines[i]['balance']))}',
+                          Text('Not paid ${_shortUgx(_ci(lines[i]['balance']))}',
                               style: _txt(10.5, color: _light)),
                         ],
                       ),
@@ -4374,7 +4374,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                 ),
               ]),
               const SizedBox(height: 14),
-              Text(owed < 0 ? 'Paid in advance' : 'You owe',
+              Text(owed < 0 ? 'Paid in advance' : 'Left to pay',
                   style: _txt(12, color: _white.withOpacity(0.65))),
               const SizedBox(height: 2),
               Text(_ugx(owed.abs()),
@@ -4513,7 +4513,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                 ),
               ]),
               const SizedBox(height: 14),
-              Text('You owe', style: _txt(12, color: _white.withOpacity(0.65))),
+              Text('Left to pay', style: _txt(12, color: _white.withOpacity(0.65))),
               const SizedBox(height: 2),
               Text(_ugx(0), style: _title(28, weight: FontWeight.w800, color: _white)),
               const SizedBox(height: 14),
@@ -4527,7 +4527,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
               const SizedBox(height: 14),
               Row(children: [
                 _darkFigure('Limit', 'None', _white.withOpacity(0.6)),
-                _darkFigure('You owe', _shortUgx(0), _white),
+                _darkFigure('Left to pay', _shortUgx(0), _white),
                 _darkFigure('Paid', _shortUgx(0), _lime),
               ]),
             ],
@@ -4634,7 +4634,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(paid ? '-${_ugx(_ci(l['credit']))}' : '+${_ugx(_ci(l['debit']))}',
               style: _txt(13, weight: FontWeight.w800, color: paid ? _green : _ink)),
-          Text('Owed ${_shortUgx(_ci(l['balance']))}', style: _txt(10.5, color: _light)),
+          Text('Not paid ${_shortUgx(_ci(l['balance']))}', style: _txt(10.5, color: _light)),
         ]),
       ]),
     );

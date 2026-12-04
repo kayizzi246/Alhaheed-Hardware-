@@ -92,7 +92,7 @@ export default function BackupPage() {
         <Card>
           <CardHead><CardTitle>3. Start fresh</CardTitle></CardHead>
           <div className="space-y-3 p-4 text-[13px] text-ink-2">
-            <p>Delete the test sales: orders, receipts, loans owed, the cash book, returns and expenses.</p>
+            <p>Delete the test sales: orders, receipts, loans, the cash book, returns and expenses.</p>
             <p className="text-[12.5px] text-ink-muted">Products, the stock on the shelf, customers, staff and settings stay. A backup is made first.</p>
             <Button block variant="danger" disabled={!!busy} onClick={() => setFresh(true)}>Start fresh</Button>
           </div>
@@ -151,7 +151,7 @@ export default function BackupPage() {
         <TypeToConfirm
           title="Delete all test sales?"
           word="DELETE"
-          body="Orders, receipts, payments, the cash book, loans owed, returns, discounts, expenses, payslips, supplier bills and History are deleted. Products, the stock on the shelf, customers, staff, workers and settings stay. A backup is made first."
+          body="Orders, receipts, payments, the cash book, loans, returns, discounts, expenses, payslips, supplier bills and History are deleted. Products, the stock on the shelf, customers, staff, workers and settings stay. A backup is made first."
           button="Delete test sales"
           onClose={() => setFresh(false)}
           run={(word) => api('/api/manager/start-fresh', { method: 'POST', body: { confirm: word } })}

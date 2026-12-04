@@ -154,7 +154,7 @@ function Request({ a, busy, onApprove, onRefuse }) {
             </div>
             {(over || cu.overdue > 0) && (
               <p className="rounded-lg bg-bad-bg px-3 py-2 text-[12px] font-semibold text-bad">
-                {[over && `This goes ${money(cu.after - cu.limit)} over the most they can owe.`, cu.overdue > 0 && `${money(cu.overdue)} is already late (oldest bill ${cu.oldestDays} days).`].filter(Boolean).join(' ')}
+                {[over && `This goes ${money(cu.after - cu.limit)} over their loan limit.`, cu.overdue > 0 && `${money(cu.overdue)} is already late (oldest bill ${cu.oldestDays} days).`].filter(Boolean).join(' ')}
               </p>
             )}
             <div>

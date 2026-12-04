@@ -91,7 +91,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
     : credit.status === 'hold' ? 'Loans are stopped for this customer.'
     : credit.status === 'closed' ? 'This loan is closed.'
     : credit.overdue > 0 ? `${money(credit.overdue)} is late. It was due within ${credit.termsDays} days. Pay that first.`
-    : after > credit.limit ? `Then they would owe ${money(after)}. The most they can owe is ${money(credit.limit)}. Only ${money(Math.max(0, credit.limit - credit.owed))} is left.`
+    : after > credit.limit ? `Then the loan would be ${money(after)}. The loan limit is ${money(credit.limit)}. Only ${money(Math.max(0, credit.limit - credit.owed))} is left.`
     : null;
   const [amount, setAmount] = useState(String(order.total));
   const [ref, setRef] = useState('');
@@ -334,7 +334,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
             {blocked && payFirst > 0 && (
               <div className="space-y-2 rounded-lg border border-warn/30 bg-warn-bg/60 p-3">
                 <p className="text-[12.5px] font-bold text-ink">Take {money(payFirst)} from them first</p>
-                <p className="text-[11.5px] text-ink-2">That pays what is late and takes them under the most they can owe. Then put this order on loan.</p>
+                <p className="text-[11.5px] text-ink-2">That pays what is late and takes them under their loan limit. Then put this order on loan.</p>
                 <div className="flex flex-wrap items-end gap-2">
                   <Input className="w-[140px]" inputMode="numeric" value={first.amount} placeholder={String(payFirst)} onChange={(e) => setFirst((x) => ({ ...x, amount: e.target.value.replace(/\D/g, '') }))} />
                   <Segmented label="Paid by" value={first.method} onChange={(v) => setFirst((x) => ({ ...x, method: v }))} options={[{ value: 'cash', label: 'Cash' }, { value: 'mobile_money', label: 'MoMo' }, { value: 'bank', label: 'Bank' }]} />

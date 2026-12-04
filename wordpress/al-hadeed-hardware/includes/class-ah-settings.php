@@ -396,7 +396,7 @@ class AH_Settings {
 							<td><input id="ah_credit_payback_pct" type="number" min="0" max="100"
 								name="<?php echo esc_attr( self::OPTION ); ?>[credit_payback_pct]"
 								value="<?php echo esc_attr( $o['credit_payback_pct'] ); ?>">
-								<p class="description">When a customer reaches the limit, they must pay at least this part of what they owe before buying again.</p></td>
+								<p class="description">When a customer reaches the limit, they must pay at least this part of their loan before buying again.</p></td>
 						</tr>
 					</table>
 				</div>

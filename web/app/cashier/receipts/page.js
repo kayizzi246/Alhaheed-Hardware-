@@ -171,7 +171,7 @@ function ReceiptModal({ receiptNo, onClose }) {
               <Row k="Paid now" v={money(receipt.paidNow || 0)} />
               {receipt.paidNowReceipt && <Row k="Receipt for that" v={receipt.paidNowReceipt} />}
               <Row k="On loan (left to pay)" v={<strong className="font-bold text-ink">{money(receipt.onLoan)}</strong>} />
-              {receipt.owesNow != null && <Row k="Customer owes in all" v={money(Math.max(0, receipt.owesNow))} />}
+              {receipt.owesNow != null && <Row k="Not paid, in all" v={money(Math.max(0, receipt.owesNow))} />}
             </>
           ) : (
             <Row k={`Paid (${methodLabel(receipt.method)})`} v={money(receipt.amountPaid)} />

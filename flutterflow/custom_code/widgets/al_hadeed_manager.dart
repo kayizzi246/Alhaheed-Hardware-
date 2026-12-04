@@ -1749,7 +1749,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'orders': ('Your orders', [
     (Icons.today_rounded, 'Day by day', 'Orders are shown by day. Each day says Paid, or what is left to pay.'),
-    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you still owe.'),
+    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you have not paid yet.'),
     (Icons.touch_app_rounded, 'See one order', 'Tap an order to follow it and get the receipt.'),
   ]),
   'account': ('Your account', [
@@ -3263,7 +3263,7 @@ class _OwedCardState extends State<_OwedCard> {
           ]),
           const SizedBox(height: 10),
           Row(children: [
-            fig('Owed to the shop', _shortUgx(_n(s['owed'])), _ink),
+            fig('Not paid to the shop', _shortUgx(_n(s['owed'])), _ink),
             fig('Late', _shortUgx(_n(s['overdue'])),
                 _n(s['overdue']) > 0 ? _ember : _green),
             fig('Paid in today', _shortUgx(_n(s['paidToday'])), _green),
@@ -3364,7 +3364,7 @@ Widget _bPill(String label, Color fg, Color bg) => Container(
   if (_bn(a['overdue']) > 0) return ('Late', _ember, _emberPale);
   if (owed > limit) return ('Over limit', _ember, _emberPale);
   if (limit > 0 && owed >= limit * 0.8) return ('Near limit', _amber, _amberPale);
-  if (owed <= 0) return ('Nothing owed', _green, _greenPale);
+  if (owed <= 0) return ('All paid', _green, _greenPale);
   return ('Good', _green, _greenPale);
 }
 
@@ -3653,7 +3653,7 @@ class _LoansListState extends State<_LoansList> {
           ),
           const SizedBox(height: 10),
           _bChoice([
-            ('owing', 'Owing ${all.where((a) => keep(a, 'owing')).length}'),
+            ('owing', 'Not paid ${all.where((a) => keep(a, 'owing')).length}'),
             ('late', 'Late ${all.where((a) => keep(a, 'late')).length}'),
             ('all', 'All ${all.length}'),
           ], _show, (v) => setState(() => _show = v)),
@@ -4029,7 +4029,7 @@ class _LimitEditorState extends State<_LimitEditor> {
           ),
         ]),
         const SizedBox(height: 4),
-        Text('The most this customer can owe.', style: _txt(12, color: _mid)),
+        Text('The loan limit for this customer.', style: _txt(12, color: _mid)),
         const SizedBox(height: 10),
         _Field(
           controller: _c,
@@ -4133,7 +4133,7 @@ class _LoanSheetState extends State<_LoanSheet> {
         _twice = false;
         _again = false;
         _done = 'Received ${_ugx(_n)}. Receipt ${r['receiptNo']}. '
-            '${left > 0 ? 'Now owes ${_ugx(left)}.' : left < 0 ? 'All paid, ${_ugx(-left)} paid ahead.' : 'All paid now.'}';
+            '${left > 0 ? 'Not paid now: ${_ugx(left)}.' : left < 0 ? 'All paid, ${_ugx(-left)} paid ahead.' : 'All paid now.'}';
         _amount.clear();
         _ref.clear();
         _note.clear();
@@ -4407,7 +4407,7 @@ class _LoanSheetState extends State<_LoanSheet> {
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(paid ? '-${_ugx(_bn(l['credit']))}' : '+${_ugx(_bn(l['debit']))}',
               style: _txt(12.5, weight: FontWeight.w800, color: paid ? _green : _ink)),
-          Text('Owed ${_shortUgx(_bn(l['balance']))}', style: _txt(10, color: _light)),
+          Text('Not paid ${_shortUgx(_bn(l['balance']))}', style: _txt(10, color: _light)),
         ]),
       ]),
     );
@@ -4819,9 +4819,9 @@ class _BooksPageState extends State<_BooksPage> {
             child: Column(children: [
               row('All debits', _ugx(_bn(c['debit']))),
               row('All credits', _ugx(_bn(c['credit'])), good: c['balanced'] == true),
-              row('Customers owe, books / list', '${_shortUgx(_bn(c['receivableBooks']))} / ${_shortUgx(_bn(c['receivableList']))}',
+              row('Customers not paid, books / list', '${_shortUgx(_bn(c['receivableBooks']))} / ${_shortUgx(_bn(c['receivableList']))}',
                   good: _bn(c['receivableBooks']) == _bn(c['receivableList'])),
-              row('We owe, books / bills', '${_shortUgx(_bn(c['payableBooks']))} / ${_shortUgx(_bn(c['payableList']))}',
+              row('To pay, books / bills', '${_shortUgx(_bn(c['payableBooks']))} / ${_shortUgx(_bn(c['payableList']))}',
                   good: _bn(c['payableBooks']) == _bn(c['payableList'])),
               const Divider(height: 14, color: _hairline),
               row('Cash', _ugx(_bn(c['cash']))),
@@ -4889,7 +4889,7 @@ class _SupplierListState extends State<_SupplierList> {
         children: [
           ...widget.top,
           _bChoice([
-            ('owe', 'We owe ${all.where((r) => keep(r, 'owe')).length}'),
+            ('owe', 'To pay ${all.where((r) => keep(r, 'owe')).length}'),
             ('late', 'Late ${all.where((r) => keep(r, 'late')).length}'),
             ('all', 'All ${all.length}'),
           ], _show, (v) => setState(() => _show = v)),
@@ -4903,7 +4903,7 @@ class _SupplierListState extends State<_SupplierList> {
           if (_rows != null && rows.isEmpty)
             const _Empty(
               icon: Icons.local_shipping_outlined,
-              title: 'Nothing owed',
+              title: 'All paid',
               line: 'Supplier bills are added under Buying on the panel.',
             ),
           for (final (i, r) in rows.indexed) _rise(_row(r), i),
@@ -5119,7 +5119,7 @@ class _SupplierSheetState extends State<_SupplierSheet> {
           if (_error != null) Text(_error!, style: _txt(13, color: _ember)),
           if (a != null)
             Row(children: [
-              fig('We owe', _bn(a['owed']), _ink),
+              fig('To pay', _bn(a['owed']), _ink),
               const SizedBox(width: 6),
               fig('Late', _bn(a['overdue']), _bn(a['overdue']) > 0 ? _ember : _green),
               const SizedBox(width: 6),
@@ -5162,7 +5162,7 @@ class _SupplierSheetState extends State<_SupplierSheet> {
                       Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                         Text(_bn(lines[i]['paid']) > 0 ? '-${_ugx(_bn(lines[i]['paid']))}' : '+${_ugx(_bn(lines[i]['billed']))}',
                             style: _txt(12.5, weight: FontWeight.w800, color: _bn(lines[i]['paid']) > 0 ? _green : _ink)),
-                        Text('Owed ${_shortUgx(_bn(lines[i]['balance']))}', style: _txt(10, color: _light)),
+                        Text('Not paid ${_shortUgx(_bn(lines[i]['balance']))}', style: _txt(10, color: _light)),
                       ]),
                     ]),
                   ),
@@ -5242,7 +5242,7 @@ class _SupplierSheetState extends State<_SupplierSheet> {
           ],
           if (_n > _bn(b['left'])) ...[
             const SizedBox(height: 6),
-            Text('Only ${_ugx(_bn(b['left']))} is owed on this bill.', style: _txt(12, color: _ember)),
+            Text('Only ${_ugx(_bn(b['left']))} is left to pay on this bill.', style: _txt(12, color: _ember)),
           ],
           if (_formError != null) ...[
             const SizedBox(height: 8),
