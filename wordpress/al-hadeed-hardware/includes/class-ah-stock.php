@@ -178,6 +178,17 @@ class AH_Stock {
 		} else {
 			$stock = AH_Ledger::book( $id );
 		}
+		// Paid for but not given out yet: still on the shelf, not free to sell.
+		static $held = null;
+		if ( null !== $sold ) {
+			if ( null === $held ) {
+				$held = AH_Ledger::reserved();
+			}
+			$booked = isset( $held[ $id ] ) ? (float) $held[ $id ] : 0.0;
+		} else {
+			$one    = AH_Ledger::reserved( $id );
+			$booked = isset( $one[ $id ] ) ? (float) $one[ $id ] : 0.0;
+		}
 		$cost    = (int) get_post_meta( $id, '_ah_cost', true );
 		$price   = (int) $s['price'];
 		$reorder = (int) $s['reorder_level'];
@@ -200,6 +211,8 @@ class AH_Stock {
 
 		return array_merge( $s, array(
 			'stock_available' => $stock,
+			'stock_booked'    => $booked,
+			'stock_free'      => round( max( 0, $stock - $booked ), 2 ),
 			'tracked'         => $tracked,
 			'cost'            => $cost,
 			'profit_each'     => $cost ? $price - $cost : null,

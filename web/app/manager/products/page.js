@@ -294,6 +294,9 @@ export default function ManagerProducts() {
                       <Td num>
                         <span className="tnum font-semibold text-ink">{p.tracked ? p.stock_available : ''}</span>{' '}
                         <span className="text-ink-muted">{p.tracked ? p.unit : ''}</span>
+                        {p.stock_booked > 0 && (
+                          <span className="block text-[11px] text-warn">{p.stock_free} free · {p.stock_booked} paid, not out</span>
+                        )}
                         <div className="mt-1">
                           <Chip tone={STATE_TONE[p.state]}>{p.status_label}</Chip>
                         </div>
@@ -674,7 +677,7 @@ const Section = ({ title, children }) => (
 /* ── Moving stock ────────────────────────────────────────────────── */
 
 const MOVES = [
-  { value: 'count', label: 'Count it', sign: 0, about: 'Type the number on the shelf.' },
+  { value: 'count', label: 'Set stock', sign: 0, about: 'Change the number to what is on the shelf now.' },
   { value: 'received', label: 'Goods arrived', sign: 1, about: 'New goods from a supplier.' },
   { value: 'damaged', label: 'Damaged or lost', sign: -1, about: 'Broken, stolen or missing. Say why.' },
   { value: 'own_use', label: 'Used by the shop', sign: -1, about: 'The shop used it. Say what for.' },
@@ -684,7 +687,8 @@ const MOVES = [
 
 function StockMove({ product, suppliers, onClose, onDone }) {
   const [kind, setKind] = useState('count');
-  const [qty, setQty] = useState('');
+  // Count it starts at today's figure: change it to what is on the shelf.
+  const [qty, setQty] = useState(String(product.stock_available ?? 0));
   const [cost, setCost] = useState(product.cost ? String(product.cost) : '');
   const [supplier, setSupplier] = useState(product.supplier || '');
   const [ref, setRef] = useState('');
@@ -695,12 +699,14 @@ function StockMove({ product, suppliers, onClose, onDone }) {
 
   const move = MOVES.find((m) => m.value === kind);
   const now = product.stock_available ?? 0;
+  const booked = Number(product.stock_booked) || 0;
+  const free = Math.max(0, Math.round((now - booked) * 100) / 100);
   const n = Math.round((Number(qty) || 0) * 100) / 100;
   const after = kind === 'count' ? n : kind === 'correction' ? now + n : now + move.sign * n;
   const needsNote = ['damaged', 'own_use', 'correction'].includes(kind);
   // A purchase only counts with its paperwork.
   const purchaseOk = kind !== 'received' || (supplier.trim() && ref.trim() && int(cost) > 0);
-  const ok = !busy && qty !== '' && after >= 0 && !!date && !!purchaseOk &&
+  const ok = !busy && qty !== '' && after >= 0 && !(kind === 'count' && n === now && !note.trim()) && !!date && !!purchaseOk &&
     (kind === 'correction' ? n !== 0 : kind === 'count' ? n >= 0 : n > 0) &&
     (!needsNote || note.trim().length >= 3);
 
@@ -728,7 +734,7 @@ function StockMove({ product, suppliers, onClose, onDone }) {
   return (
     <Modal
       title={`Stock: ${product.name}`}
-      description={`Stock now: ${now} ${product.unit}.`}
+      description={`${product.code} · ${product.category_name || ''}`}
       onClose={onClose}
       footer={
         <>
@@ -742,6 +748,18 @@ function StockMove({ product, suppliers, onClose, onDone }) {
     >
       <div className="space-y-4">
         <Alert>{error}</Alert>
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            ['On the shelf', now, 'text-ink'],
+            ['Paid, not given out', booked, booked > 0 ? 'text-warn' : 'text-ink-muted'],
+            ['Free to sell', free, free > 0 ? 'text-ok' : 'text-bad'],
+          ].map(([label, v, tone]) => (
+            <div key={label} className="rounded-xl bg-surface-2 px-3 py-2.5">
+              <p className="text-[11px] text-ink-muted">{label}</p>
+              <p className={cn('tnum text-[17px] font-bold', tone)}>{v} <span className="text-[11.5px] font-semibold text-ink-muted">{product.unit}</span></p>
+            </div>
+          ))}
+        </div>
         <div>
           <p className="mb-2 text-[11.5px] font-semibold text-ink-2">What happened?</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -750,7 +768,7 @@ function StockMove({ product, suppliers, onClose, onDone }) {
                 key={m.value}
                 type="button"
                 aria-pressed={kind === m.value}
-                onClick={() => { setKind(m.value); setError(''); }}
+                onClick={() => { setKind(m.value); setError(''); setQty(m.value === 'count' ? String(now) : ''); }}
                 className={cn(
                   'rounded-xl border px-3 py-2.5 text-left text-[11.5px] font-semibold transition-colors',
                   kind === m.value ? 'border-brand bg-brand-soft text-brand-dark' : 'border-line text-ink-2 hover:border-line-firm'
@@ -765,7 +783,7 @@ function StockMove({ product, suppliers, onClose, onDone }) {
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={kind === 'count' ? `How many ${product.unit} are on the shelf?` : kind === 'correction' ? `${product.unit} to add, or minus to take off` : `How many ${product.unit}?`}>
-            <Input type="number" step="any" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} className="tnum text-[15px] font-semibold" autoFocus />
+            <Input type="number" step="any" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} onFocus={(e) => e.target.select()} className="tnum text-[15px] font-semibold" autoFocus />
           </Field>
           <Field label={kind === 'received' ? 'Delivery date' : 'Date'}>
             <Input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
@@ -799,7 +817,7 @@ function StockMove({ product, suppliers, onClose, onDone }) {
           <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={kind === 'damaged' ? 'Three bags got wet in the rain' : ''} />
         </Field>
 
-        {qty !== '' && (
+        {qty !== '' && !(kind === 'count' && n === now) && (
           <div className={cn('flex items-center justify-between rounded-xl px-4 py-3', after < 0 ? 'bg-bad-bg' : 'bg-surface-2')}>
             <span className="text-[11.5px] text-ink-muted">Stock after this</span>
             <span className={cn('tnum text-[13px] font-bold', after < 0 ? 'text-bad' : 'text-ink')}>
