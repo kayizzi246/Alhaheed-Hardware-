@@ -149,4 +149,50 @@ export const Icon = {
       <path d="M4 7h16M4 12h16M4 17h16" />
     </svg>
   ),
+  search: (p) => (
+    <svg {...base} {...p}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m20 20-4.2-4.2" />
+    </svg>
+  ),
+  tag: (p) => (
+    <svg {...base} {...p}>
+      <path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.2 6.2a1.4 1.4 0 0 1-2 0z" />
+      <circle cx="8.2" cy="8.2" r="1.3" />
+    </svg>
+  ),
+  plus: (p) => (
+    <svg {...base} {...p}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  ),
+  truck: (p) => (
+    <svg {...base} {...p}>
+      <path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3.2v2.8h-7" />
+      <circle cx="7" cy="17.5" r="1.8" />
+      <circle cx="17" cy="17.5" r="1.8" />
+    </svg>
+  ),
+  alert: (p) => (
+    <svg {...base} {...p}>
+      <path d="M10.3 4.2 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z" />
+      <path d="M12 9.5v4M12 17h.01" />
+    </svg>
+  ),
+  calendar: (p) => (
+    <svg {...base} {...p}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </svg>
+  ),
+  arrowRight: (p) => (
+    <svg {...base} {...p}>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  ),
+  arrowLeft: (p) => (
+    <svg {...base} {...p}>
+      <path d="M19 12H5M11 6l-6 6 6 6" />
+    </svg>
+  ),
 };

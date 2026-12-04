@@ -302,7 +302,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
           )}
           <div className="flex items-center justify-between border-t border-line bg-surface-2 px-4 py-3">
             <span className="text-[14px] font-bold text-ink">Total to pay</span>
-            <strong className="tnum font-display text-[22px] font-extrabold leading-none text-ink">
+            <strong className="tnum font-display text-[19px] font-extrabold leading-none text-ink">
               {money(order.total)}
             </strong>
           </div>

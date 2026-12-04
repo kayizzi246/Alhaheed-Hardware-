@@ -187,7 +187,7 @@
 
   body {
     @apply bg-bg text-ink font-sans;
-    font-size: 13px;
+    font-size: 12.5px;
     line-height: 1.5;
     font-feature-settings: 'cv11', 'ss01';
   }

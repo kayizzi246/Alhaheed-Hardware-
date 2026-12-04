@@ -136,7 +136,7 @@ export default function Shell({ allow, children }) {
                 type="button"
                 onClick={() => setMoreOpen((m) => !m)}
                 aria-expanded={moreOpen || !!current?.more}
-                className="mt-3 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.5 font-display text-[14px] font-semibold text-white/70 transition-colors duration-150 hover:bg-white/[.06] hover:text-white [&_svg]:size-[18px]"
+                className="mt-3 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.5 font-display text-[13px] font-semibold text-white/70 transition-colors duration-150 hover:bg-white/[.06] hover:text-white [&_svg]:size-[18px]"
               >
                 <span className={cn('transition-transform duration-200', moreOpen || current?.more ? 'rotate-90' : '')}>
                   <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 5l5 5-5 5" /></svg>
@@ -168,7 +168,7 @@ export default function Shell({ allow, children }) {
           {Icon.menu()}
         </IconButton>
 
-        <h1 className="min-w-0 flex-1 truncate font-display text-[15px] font-bold tracking-[-.015em] text-ink">{title}</h1>
+        <h1 className="min-w-0 flex-1 truncate font-display text-[14px] font-bold tracking-[-.015em] text-ink">{title}</h1>
 
         <div className="flex items-center gap-2">
           <GuideButton />
@@ -502,7 +502,7 @@ function NavLink({ item, on, big }) {
       aria-current={on ? 'page' : undefined}
       className={cn(
         'relative mb-0.5 flex items-center gap-3 rounded-lg px-2.5 font-display transition-colors duration-150 ease-out',
-        big ? 'py-2.5 text-[15px] [&_svg]:size-[19px]' : 'py-[7px] text-[13.5px] [&_svg]:size-[16px]',
+        big ? 'py-2 text-[13.5px] [&_svg]:size-[17px]' : 'py-[6px] text-[12.5px] [&_svg]:size-[15px]',
         on
           ? 'bg-white/[.09] font-bold text-white ring-1 ring-inset ring-white/[.06]'
           : big ? 'font-semibold text-white/85 hover:bg-white/[.06] hover:text-white' : 'font-medium text-white/65 hover:bg-white/[.06] hover:text-white'

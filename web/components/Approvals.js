@@ -131,7 +131,7 @@ function Request({ a, busy, onApprove, onRefuse }) {
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <span className="block text-[11.5px] text-ink-muted">{a.kind === 'credit_sale' ? 'To go on the loan' : 'To pay'}</span>
-            <b className="tnum font-display text-[22px] font-extrabold text-ink">{money(a.amount)}</b>
+            <b className="tnum font-display text-[19px] font-extrabold text-ink">{money(a.amount)}</b>
             {a.kind === 'credit_sale' && a.paidNow > 0 && (
               <span className="block text-[11.5px] text-ink-2">Order {money(a.total)} · {money(a.paidNow)} paid now</span>
             )}

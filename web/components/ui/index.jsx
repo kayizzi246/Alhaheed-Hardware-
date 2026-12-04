@@ -118,7 +118,7 @@ export const CardHead = ({ className, children, ...props }) => (
 );
 
 export const CardTitle = ({ className, ...props }) => (
-  <h2 className={cn('text-[17px] text-ink', className)} {...props} />
+  <h2 className={cn('text-[15px] text-ink', className)} {...props} />
 );
 
 export const CardNote = ({ className, ...props }) => (
@@ -488,8 +488,8 @@ export const Spinner = ({ className }) => (
 export const PageHead = ({ title, sub, children }) => (
   <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
     <div className="min-w-0">
-      <h1 className="text-[24px] leading-tight tracking-[-0.02em] text-ink">{title}</h1>
-      {sub && <p className="mt-1 text-[12.5px] text-ink-muted">{sub}</p>}
+      <h1 className="text-[21px] leading-tight tracking-[-0.02em] text-ink">{title}</h1>
+      {sub && <p className="mt-0.5 text-[12px] text-ink-muted">{sub}</p>}
     </div>
     {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
   </header>
@@ -582,7 +582,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
         className={cn(
           'tnum block font-display font-extrabold leading-none tracking-[-0.03em]',
           icon ? 'mt-2.5' : 'mt-2',
-          String(value ?? '').length > 11 ? 'text-[clamp(16px,9cqi,21px)]' : 'text-[clamp(18px,12cqi,22px)]',
+          String(value ?? '').length > 11 ? 'text-[clamp(15px,8cqi,19px)]' : 'text-[clamp(16px,11cqi,20px)]',
           big ? 'text-on-fill' : !icon && tone === 'ok' ? 'text-ok' : !icon && tone === 'bad' ? 'text-bad' : 'text-ink'
         )}
       >

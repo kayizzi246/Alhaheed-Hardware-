@@ -87,7 +87,7 @@ export default function ManagerConsole() {
     <>
       <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[30px] font-black leading-tight tracking-[-.02em] text-ink">Today</h1>
+          <h1 className="font-display text-[24px] font-black leading-tight tracking-[-.02em] text-ink">Today</h1>
           <p className="text-[13px] text-ink-muted">
             {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
@@ -213,7 +213,7 @@ function Tile({ label, value, note, hero, tone, href, icon, wide }) {
         <span className={cn('text-[13px] font-semibold', hero ? 'text-on-fill/80' : 'text-ink-muted')}>{label}</span>
         {icon && <span className={cn('grid size-7 shrink-0 place-items-center rounded-lg [&>svg]:size-4', chip)}>{icon}</span>}
       </span>
-      <span className={cn('tnum mt-1 block truncate font-display text-[23px] sm:text-[26px] font-extrabold leading-tight tracking-tight', hero ? 'text-on-fill' : tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : 'text-ink')}>{value}</span>
+      <span className={cn('tnum mt-1 block truncate font-display text-[20px] sm:text-[22px] font-extrabold leading-tight tracking-tight', hero ? 'text-on-fill' : tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : 'text-ink')}>{value}</span>
       {note && <span className={cn('mt-0.5 block truncate text-[13px]', hero ? 'text-on-fill/75' : 'text-ink-muted')}>{note}</span>}
     </>
   );
@@ -284,7 +284,7 @@ function Latest({ rows }) {
 function ConsoleSkeleton() {
   return (
     <>
-      <h1 className="mb-4 font-display text-[30px] font-black tracking-[-.02em] text-ink">The shop today</h1>
+      <h1 className="mb-4 font-display text-[24px] font-black tracking-[-.02em] text-ink">The shop today</h1>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:gap-3 xl:grid-cols-5">
         {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className={i === 0 ? 'col-span-2 h-[150px] rounded-2xl sm:col-span-1' : 'h-[150px] rounded-2xl'} />)}
       </div>
