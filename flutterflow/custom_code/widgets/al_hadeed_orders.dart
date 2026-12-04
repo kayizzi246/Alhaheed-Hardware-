@@ -946,17 +946,17 @@ class _Header extends StatelessWidget {
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(
-                  16, MediaQuery.paddingOf(context).top + 10, 14, 14),
+                  16, MediaQuery.paddingOf(context).top + 8, 14, 12),
               child: Column(children: [
               Row(
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 36,
+                    height: 36,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: _onLime.withOpacity(0.10),
-                      borderRadius: BorderRadius.circular(13),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: _onLime.withOpacity(0.18)),
                     ),
                     child: Text('AH',
@@ -972,7 +972,7 @@ class _Header extends StatelessWidget {
                         Text('Al Hadeed',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: _title(24,
+                            style: _title(21,
                                 weight: FontWeight.w900, color: _onLime)),
                       ],
                     ),
@@ -1109,9 +1109,9 @@ class _LoanStripState extends State<_LoanStrip> {
                       ? 'All paid'
                       : 'You can still take ${_ugx(_n(a['available']))}';
           return Padding(
-            padding: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.only(top: 10),
             child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+              padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
               decoration: BoxDecoration(
                 color: _white.withOpacity(0.32),
                 borderRadius: BorderRadius.circular(20),
@@ -1135,7 +1135,7 @@ class _LoanStripState extends State<_LoanStrip> {
                               style: _title(19,
                                   weight: FontWeight.w900, color: _onLime)),
                         ),
-                        Text('Your limit: ${_ugx(limit)}',
+                        Text('Limit ${_ugx(limit)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _txt(11.5,
@@ -1200,7 +1200,8 @@ class _LoanStripState extends State<_LoanStrip> {
                     scale: 0.94,
                     onTap: () => _openPayLoan(context),
                     child: Container(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      width: 74,
+                      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
@@ -1224,9 +1225,9 @@ class _LoanStripState extends State<_LoanStrip> {
                                 size: 17, color: _onLime),
                           ),
                           const SizedBox(height: 6),
-                          Text('Make a\npayment',
+                          Text('Pay',
                               textAlign: TextAlign.center,
-                              style: _txt(12,
+                              style: _txt(14,
                                   weight: FontWeight.w800,
                                   color: _white,
                                   height: 1.15)),
@@ -2499,11 +2500,50 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
       }
     }
     if (todays.isEmpty) {
-      rows.add(Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Text('No orders today.',
-            textAlign: TextAlign.center, style: _txt(14, color: _mid)),
-      ));
+      // Nothing yet today: a friendly card with the way to the shop.
+      rows.add(_rise(
+          Container(
+            margin: const EdgeInsets.only(top: 14, bottom: 4),
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+            decoration: BoxDecoration(
+              color: _white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFE6ECE8)),
+            ),
+            child: Column(children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: const BoxDecoration(color: _brandPale, shape: BoxShape.circle),
+                child: const Icon(Icons.shopping_bag_rounded, size: 32, color: _brand),
+              ),
+              const SizedBox(height: 12),
+              Text('No orders today', style: _title(18)),
+              const SizedBox(height: 4),
+              Text('What do you need?', style: _txt(14, color: _mid)),
+              const SizedBox(height: 16),
+              _Pressable(
+                scale: 0.97,
+                onTap: () => Navigator.of(context).pushReplacement(PageRouteBuilder(
+                  pageBuilder: (_, __, ___) => const AlHadeedShop(),
+                  transitionDuration: const Duration(milliseconds: 180),
+                  transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+                )),
+                child: Container(
+                  height: 50,
+                  padding: const EdgeInsets.symmetric(horizontal: 26),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: _lime, borderRadius: BorderRadius.circular(25)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.storefront_rounded, size: 20, color: _onLime),
+                    const SizedBox(width: 8),
+                    Text('Go to the shop', style: _txt(15.5, weight: FontWeight.w800, color: _onLime)),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+          i++));
     }
     rows.add(_rise(_statements(ymd, todays.isNotEmpty), i++));
 

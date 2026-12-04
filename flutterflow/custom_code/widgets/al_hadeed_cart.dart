@@ -945,17 +945,17 @@ class _Header extends StatelessWidget {
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(
-                  16, MediaQuery.paddingOf(context).top + 10, 14, 14),
+                  16, MediaQuery.paddingOf(context).top + 8, 14, 12),
               child: Column(children: [
               Row(
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 36,
+                    height: 36,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: _onLime.withOpacity(0.10),
-                      borderRadius: BorderRadius.circular(13),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: _onLime.withOpacity(0.18)),
                     ),
                     child: Text('AH',
@@ -971,7 +971,7 @@ class _Header extends StatelessWidget {
                         Text('Al Hadeed',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: _title(24,
+                            style: _title(21,
                                 weight: FontWeight.w900, color: _onLime)),
                       ],
                     ),
@@ -1108,9 +1108,9 @@ class _LoanStripState extends State<_LoanStrip> {
                       ? 'All paid'
                       : 'You can still take ${_ugx(_n(a['available']))}';
           return Padding(
-            padding: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.only(top: 10),
             child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+              padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
               decoration: BoxDecoration(
                 color: _white.withOpacity(0.32),
                 borderRadius: BorderRadius.circular(20),
@@ -1134,7 +1134,7 @@ class _LoanStripState extends State<_LoanStrip> {
                               style: _title(19,
                                   weight: FontWeight.w900, color: _onLime)),
                         ),
-                        Text('Your limit: ${_ugx(limit)}',
+                        Text('Limit ${_ugx(limit)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _txt(11.5,
@@ -1199,7 +1199,8 @@ class _LoanStripState extends State<_LoanStrip> {
                     scale: 0.94,
                     onTap: () => _openPayLoan(context),
                     child: Container(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      width: 74,
+                      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
@@ -1223,9 +1224,9 @@ class _LoanStripState extends State<_LoanStrip> {
                                 size: 17, color: _onLime),
                           ),
                           const SizedBox(height: 6),
-                          Text('Make a\npayment',
+                          Text('Pay',
                               textAlign: TextAlign.center,
-                              style: _txt(12,
+                              style: _txt(14,
                                   weight: FontWeight.w800,
                                   color: _white,
                                   height: 1.15)),
@@ -3334,8 +3335,9 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: _tile,
-        borderRadius: BorderRadius.circular(14),
+        color: _white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE6ECE8)),
       ),
       child: Row(
         children: [
@@ -3343,14 +3345,12 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: colour,
-              borderRadius: BorderRadius.circular(11),
+              color: colour.withOpacity(0.14),
+              borderRadius: BorderRadius.circular(13),
             ),
             alignment: Alignment.center,
-            child: Text(
-              (line['category'] as String? ?? '?').characters.first.toUpperCase(),
-              style: _title(18, weight: FontWeight.w800, color: _white),
-            ),
+            child: Icon(_categoryIcon('${line['category'] ?? ''}'),
+                size: 24, color: colour),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -4555,4 +4555,22 @@ class _SignInSheetState extends State<_SignInSheet> {
       ),
     );
   }
+}
+
+/// A picture for each kind of goods, guessed from the category's name.
+IconData _categoryIcon(String name) {
+  final n = name.toLowerCase();
+  if (n.contains('pipe') || n.contains('plumb')) return Icons.plumbing_rounded;
+  if (n.contains('mesh') || n.contains('wire')) return Icons.grid_4x4_rounded;
+  if (n.contains('plate') || n.contains('sheet')) return Icons.crop_square_rounded;
+  if (n.contains('angle')) return Icons.architecture_rounded;
+  if (n.contains('flat') || n.contains('bar')) return Icons.horizontal_rule_rounded;
+  if (n.contains('weld') || n.contains('rod')) return Icons.bolt_rounded;
+  if (n.contains('cement') || n.contains('sand')) return Icons.foundation_rounded;
+  if (n.contains('elect')) return Icons.electrical_services_rounded;
+  if (n.contains('paint')) return Icons.format_paint_rounded;
+  if (n.contains('nail') || n.contains('screw') || n.contains('bolt')) return Icons.hardware_rounded;
+  if (n.contains('roof')) return Icons.roofing_rounded;
+  if (n.contains('tool')) return Icons.handyman_rounded;
+  return Icons.inventory_2_rounded;
 }

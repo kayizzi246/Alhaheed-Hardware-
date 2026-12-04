@@ -833,26 +833,71 @@ class _ProductPicture extends StatelessWidget {
     );
   }
 
-  /// No photo yet: a plain picture placeholder, so every product still
-  /// shows on the shelf.
-  Widget _fallback({bool dim = false}) => ColoredBox(
-        color: const Color(0xFFF1F4F8),
-        child: dim
-            ? null
-            : Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.image_outlined,
-                        size: 34, color: _light.withOpacity(0.55)),
-                    const SizedBox(height: 4),
-                    Text('No photo yet',
-                        style: _txt(10.5, color: _light.withOpacity(0.8))),
-                  ],
-                ),
+  /// No photo yet: the category's own colour and a picture of what
+  /// kind of thing it is, so the shelf still looks full and tidy.
+  Widget _fallback({bool dim = false}) {
+    final cat = '${product['category_name'] ?? ''}';
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [colour.withOpacity(0.10), colour.withOpacity(0.22)],
+        ),
+      ),
+      child: dim
+          ? const SizedBox.expand()
+          : Stack(children: [
+              Positioned(
+                right: -18,
+                bottom: -18,
+                child: Icon(_categoryIcon(cat),
+                    size: large ? 180 : 96, color: colour.withOpacity(0.10)),
               ),
-      );
+              Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    width: large ? 84 : 54,
+                    height: large ? 84 : 54,
+                    decoration: BoxDecoration(
+                      color: _white.withOpacity(0.85),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(_categoryIcon(cat),
+                        size: large ? 42 : 28, color: colour),
+                  ),
+                  if (cat.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(cat.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _txt(9.5, weight: FontWeight.w800, color: colour)),
+                  ],
+                ]),
+              ),
+            ]),
+    );
+  }
 }
+
+/// A picture for each kind of goods, guessed from the category's name.
+IconData _categoryIcon(String name) {
+  final n = name.toLowerCase();
+  if (n.contains('pipe') || n.contains('plumb')) return Icons.plumbing_rounded;
+  if (n.contains('mesh') || n.contains('wire')) return Icons.grid_4x4_rounded;
+  if (n.contains('plate') || n.contains('sheet')) return Icons.crop_square_rounded;
+  if (n.contains('angle')) return Icons.architecture_rounded;
+  if (n.contains('flat') || n.contains('bar')) return Icons.horizontal_rule_rounded;
+  if (n.contains('weld') || n.contains('rod')) return Icons.bolt_rounded;
+  if (n.contains('cement') || n.contains('sand')) return Icons.foundation_rounded;
+  if (n.contains('elect')) return Icons.electrical_services_rounded;
+  if (n.contains('paint')) return Icons.format_paint_rounded;
+  if (n.contains('nail') || n.contains('screw') || n.contains('bolt')) return Icons.hardware_rounded;
+  if (n.contains('roof')) return Icons.roofing_rounded;
+  if (n.contains('tool')) return Icons.handyman_rounded;
+  return Icons.inventory_2_rounded;
+}
+
 
 class _Chip extends StatelessWidget {
   const _Chip(this.label,
@@ -1029,17 +1074,17 @@ class _Header extends StatelessWidget {
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(
-                  16, MediaQuery.paddingOf(context).top + 10, 14, 14),
+                  16, MediaQuery.paddingOf(context).top + 8, 14, 12),
               child: Column(children: [
               Row(
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 36,
+                    height: 36,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: _onLime.withOpacity(0.10),
-                      borderRadius: BorderRadius.circular(13),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: _onLime.withOpacity(0.18)),
                     ),
                     child: Text('AH',
@@ -1055,7 +1100,7 @@ class _Header extends StatelessWidget {
                         Text('Al Hadeed',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: _title(24,
+                            style: _title(21,
                                 weight: FontWeight.w900, color: _onLime)),
                       ],
                     ),
@@ -1192,9 +1237,9 @@ class _LoanStripState extends State<_LoanStrip> {
                       ? 'All paid'
                       : 'You can still take ${_ugx(_n(a['available']))}';
           return Padding(
-            padding: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.only(top: 10),
             child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+              padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
               decoration: BoxDecoration(
                 color: _white.withOpacity(0.32),
                 borderRadius: BorderRadius.circular(20),
@@ -1218,7 +1263,7 @@ class _LoanStripState extends State<_LoanStrip> {
                               style: _title(19,
                                   weight: FontWeight.w900, color: _onLime)),
                         ),
-                        Text('Your limit: ${_ugx(limit)}',
+                        Text('Limit ${_ugx(limit)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _txt(11.5,
@@ -1283,7 +1328,8 @@ class _LoanStripState extends State<_LoanStrip> {
                     scale: 0.94,
                     onTap: () => _openPayLoan(context),
                     child: Container(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      width: 74,
+                      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
@@ -1307,9 +1353,9 @@ class _LoanStripState extends State<_LoanStrip> {
                                 size: 17, color: _onLime),
                           ),
                           const SizedBox(height: 6),
-                          Text('Make a\npayment',
+                          Text('Pay',
                               textAlign: TextAlign.center,
-                              style: _txt(12,
+                              style: _txt(14,
                                   weight: FontWeight.w800,
                                   color: _white,
                                   height: 1.15)),
@@ -2967,7 +3013,14 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
       child: Container(
         decoration: BoxDecoration(
           color: _white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFE6ECE8)),
+          boxShadow: [
+            BoxShadow(
+                color: _ink.withOpacity(0.05),
+                blurRadius: 14,
+                offset: const Offset(0, 6)),
+          ],
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -3017,8 +3070,8 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                   Text(p['name'] as String? ?? '',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: _txt(12.5,
-                          weight: FontWeight.w600, color: _ink, height: 1.2)),
+                      style: _txt(13,
+                          weight: FontWeight.w700, color: _ink, height: 1.2)),
                   const SizedBox(height: 1),
                   Text(
                       priced && stock > 0
@@ -3038,8 +3091,8 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: priced
-                              ? _title(13.5,
-                                  weight: FontWeight.w800, color: _brandDark)
+                              ? _title(15,
+                                  weight: FontWeight.w900, color: _ink)
                               : _txt(12, weight: FontWeight.w600, color: _blue),
                         ),
                       ),
@@ -3056,8 +3109,8 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                         // Round, in the brand's gradient, with a glow
                         // beneath it — the one thing on the card to press.
                         child: Container(
-                          width: 44,
-                          height: 44,
+                          width: 40,
+                          height: 40,
                           decoration: stock <= 0
                               ? const BoxDecoration(
                                   color: _tile, shape: BoxShape.circle)
@@ -3066,7 +3119,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                                   shape: BoxShape.circle,
                                 ),
                           child: Icon(Icons.add_rounded,
-                              size: 30, color: stock <= 0 ? _light : _onLime),
+                              size: 26, color: stock <= 0 ? _light : _onLime),
                         ),
                       ),
                     ],
