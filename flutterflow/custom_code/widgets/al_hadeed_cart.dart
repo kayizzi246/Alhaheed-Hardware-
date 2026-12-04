@@ -1103,7 +1103,7 @@ class _LoanStripState extends State<_LoanStrip> {
           final line = store.waiting > 0
               ? 'Payment being checked'
               : full
-                  ? 'Pay ${_ugx(store.payFirst)} to order again'
+                  ? 'Pay ${_ugx(store.payFirst)} (late)'
                   : owed <= 0
                       ? 'All paid'
                       : 'You can still take ${_ugx(_n(a['available']))}';
@@ -1613,7 +1613,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                     : 'Send someone',
             someone
                 ? 'Tell us who is coming with the money.'
-                : 'Send it, then tell us the transaction ID.',
+                : 'Send money. Then type the code.',
             back: () => setState(() {
                   _way = null;
                   _error = null;
@@ -1624,9 +1624,11 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
         Text(someone ? '2. Who is coming' : '2. Tell us you paid',
             style: _txt(13, weight: FontWeight.w800, color: _ink)),
         const SizedBox(height: 8),
+        Text('Amount (UGX)', style: _txt(13, weight: FontWeight.w700, color: _inkSoft)),
+        const SizedBox(height: 6),
         _Field(
           controller: _amount,
-          hint: 'Amount, UGX',
+          hint: 'Example: 50000',
           keyboardType: TextInputType.number,
           onChanged: (_) => setState(() {}),
         ),
@@ -1648,7 +1650,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
         ] else
           _Field(
             controller: _ref,
-            hint: 'Transaction ID from the message',
+            hint: _way == 'bank' ? 'Slip number' : 'Code in the SMS',
             capitalisation: TextCapitalization.characters,
             onChanged: (_) => setState(() {}),
           ),
@@ -1741,7 +1743,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'cart': ('Your order', [
     (Icons.shopping_cart_rounded, 'Check your items', 'Change how many with − and +.'),
-    (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Choose On my account. It adds to what is not paid.'),
+    (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Your order goes on your loan.'),
     (Icons.local_offer_rounded, 'Want a discount?', 'Switch on Ask for a discount and type how much. The manager answers.'),
     (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an SMS with the order number.'),
   ]),
@@ -2348,6 +2350,7 @@ class AlHadeedCart extends StatefulWidget {
 class _AlHadeedCartState extends State<AlHadeedCart> {
   bool _sessionRead = false;
   bool _hideTop = false;
+  bool _editWho = false;
   final _name = TextEditingController();
   final _location = TextEditingController();
 
@@ -2968,7 +2971,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     }
 
     final hasCredit = _credit != null && _credit!['status'] != 'none';
-    final owes = hasCredit && _n(_credit!['owed']) > 0;
 
     return Column(
       children: [
@@ -2977,7 +2979,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
             physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
             children: [
-              if (_Session().signedIn && owes) _loanStrip(),
 
               _section(1, 'Your items', [
                 for (final line in _CartStore().lines) _cartLine(line),
@@ -2996,6 +2997,22 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 ],
               ] else ...[
                 _section(2, 'Who is ordering', [
+                  if (!_editWho && _Details().phone.isNotEmpty && _name.text.trim().length >= 2)
+                    Row(children: [
+                      const Icon(Icons.person_rounded, size: 22, color: _brand),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text('${_name.text.trim()} · ${_Details().phone}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _txt(15.5, weight: FontWeight.w700, color: _ink)),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() => _editWho = true),
+                        child: Text('Change', style: _txt(14.5, weight: FontWeight.w700, color: _brandDark)),
+                      ),
+                    ])
+                  else ...[
                   _ask(Icons.phone_iphone_rounded, 'Your phone'),
                   _phoneRow(),
                   const SizedBox(height: 14),
@@ -3006,6 +3023,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                     capitalisation: TextCapitalization.words,
                     onChanged: (_) => setState(() {}),
                   ),
+                  ],
                 ]),
 
                 _section(3, 'How it gets to you', [
@@ -3018,8 +3036,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                   _deliveryOption(
                     value: 'own_transport',
                     icon: Icons.two_wheeler_outlined,
-                    title: 'My own delivery man collects it',
-                    line: 'Your boda, car or truck picks it up at the shop.',
+                    title: 'I send my driver',
+                    line: 'He picks it up at the shop.',
                   ),
                   if (_delivery == 'own_transport') _driverBox(),
                 ]),
@@ -3416,7 +3434,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
               Text(_ugx(subtotal), style: _title(20, weight: FontWeight.w800)),
             ],
           ),
-          if (_onCredit && _credit != null) ...[
+          if (_onCredit && _credit != null && _payFirst <= 0) ...[
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
@@ -3428,10 +3446,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 _totalRow('You owe now', _ugx(_owedAll)),
                 const SizedBox(height: 7),
                 _totalRow('This order', '+${_ugx(subtotal)}'),
-                if (_payFirst > 0) ...[
-                  const SizedBox(height: 7),
-                  _totalRow('Pay first', '-${_ugx(_payFirst)}', good: true),
-                ],
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 9),
                   child: Divider(height: 1, thickness: 1, color: _hairline),
@@ -3439,7 +3453,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 Row(children: [
                   Text('You will owe', style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
                   const Spacer(),
-                  Text(_ugx(_owedAll + subtotal - _payFirst),
+                  Text(_ugx(_owedAll + subtotal),
                       style: _txt(14.5, weight: FontWeight.w800, color: _ink)),
                 ]),
                 const SizedBox(height: 3),
@@ -3488,7 +3502,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                   size: 20, color: waiting ? _amber : _ember),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(waiting ? 'Your payment is being checked' : 'Make some payment first',
+                child: Text(waiting ? 'Checking your payment' : 'Pay first',
                     style: _txt(14.5, weight: FontWeight.w800, color: waiting ? _amber : _ember)),
               ),
             ],
@@ -3496,10 +3510,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
           const SizedBox(height: 6),
           Text(
               waiting
-                  ? 'When the shop confirms it, you can order on loan. Or pay at Accounts now.'
-                  : 'You owe ${_ugx(_owedAll)}. Your limit is ${_ugx(_n(_credit!['limit']))}'
-                      '${_n(_credit!['overdue']) > 0 ? ' and ${_ugx(_n(_credit!['overdue']))} is late' : ''}. '
-                      'Pay ${_ugx(_payFirst)} to take this on your account.',
+                  ? 'When the shop sees it, you can order.'
+                  : 'Pay ${_ugx(_payFirst)} first. Then you can order.',
               style: _txt(13, color: _inkSoft, height: 1.45)),
           const SizedBox(height: 12),
           _Pressable(
@@ -3520,8 +3532,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 children: [
                   const Icon(Icons.payments_rounded, size: 18, color: _lime),
                   const SizedBox(width: 8),
-                  Text('Make a payment',
-                      style: _txt(14.5, weight: FontWeight.w800, color: _white)),
+                  Text('Pay',
+                      style: _txt(15.5, weight: FontWeight.w800, color: _white)),
                 ],
               ),
             ),
@@ -3689,7 +3701,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                         style: _title(18, weight: FontWeight.w800)),
                     Text(
                       _canPlace
-                          ? '${_CartStore().count} items · ${_onCredit ? 'on loan' : 'pay at Accounts'}'
+                          ? '${_CartStore().lines.length} ${_CartStore().lines.length == 1 ? 'item' : 'items'} · ${_onCredit ? 'on loan' : 'pay at Accounts'}'
                           : _whatIsMissing(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -3705,7 +3717,16 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
               const SizedBox(width: 8),
               _Pressable(
                 scale: 0.98,
-                onTap: _canPlace ? _place : null,
+                onTap: _canPlace
+                    ? _place
+                    : () async {
+                        if (_onCredit && _payFirst > 0 && _LoanStore().waiting == 0) {
+                          await _openPayLoan(context, suggest: _payFirst);
+                          await _reloadCredit();
+                        } else {
+                          _toast(context, _whatIsMissing());
+                        }
+                      },
                 child: Container(
                   height: 52,
                   padding: const EdgeInsets.symmetric(horizontal: 22),

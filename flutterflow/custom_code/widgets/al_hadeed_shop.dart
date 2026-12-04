@@ -1187,7 +1187,7 @@ class _LoanStripState extends State<_LoanStrip> {
           final line = store.waiting > 0
               ? 'Payment being checked'
               : full
-                  ? 'Pay ${_ugx(store.payFirst)} to order again'
+                  ? 'Pay ${_ugx(store.payFirst)} (late)'
                   : owed <= 0
                       ? 'All paid'
                       : 'You can still take ${_ugx(_n(a['available']))}';
@@ -1697,7 +1697,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                     : 'Send someone',
             someone
                 ? 'Tell us who is coming with the money.'
-                : 'Send it, then tell us the transaction ID.',
+                : 'Send money. Then type the code.',
             back: () => setState(() {
                   _way = null;
                   _error = null;
@@ -1708,9 +1708,11 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
         Text(someone ? '2. Who is coming' : '2. Tell us you paid',
             style: _txt(13, weight: FontWeight.w800, color: _ink)),
         const SizedBox(height: 8),
+        Text('Amount (UGX)', style: _txt(13, weight: FontWeight.w700, color: _inkSoft)),
+        const SizedBox(height: 6),
         _Field(
           controller: _amount,
-          hint: 'Amount, UGX',
+          hint: 'Example: 50000',
           keyboardType: TextInputType.number,
           onChanged: (_) => setState(() {}),
         ),
@@ -1732,7 +1734,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
         ] else
           _Field(
             controller: _ref,
-            hint: 'Transaction ID from the message',
+            hint: _way == 'bank' ? 'Slip number' : 'Code in the SMS',
             capitalisation: TextCapitalization.characters,
             onChanged: (_) => setState(() {}),
           ),
@@ -1825,7 +1827,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'cart': ('Your order', [
     (Icons.shopping_cart_rounded, 'Check your items', 'Change how many with − and +.'),
-    (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Choose On my account. It adds to what is not paid.'),
+    (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Your order goes on your loan.'),
     (Icons.local_offer_rounded, 'Want a discount?', 'Switch on Ask for a discount and type how much. The manager answers.'),
     (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an SMS with the order number.'),
   ]),
@@ -2532,7 +2534,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
 
   List<Map<String, dynamic>> get _shown {
     final q = _query.trim().toLowerCase();
-    return _products.where((p) {
+    final list = _products.where((p) {
       // A sub-category narrows it; a main category takes in its sub-categories.
       if (_subId != null) {
         if (p['category_id'] != _subId) return false;
@@ -2546,7 +2548,10 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
       final code = (p['code'] as String? ?? '').toLowerCase();
       final cat = (p['category_name'] as String? ?? '').toLowerCase();
       return name.contains(q) || code.contains(q) || cat.contains(q);
-    }).toList(growable: false);
+    }).toList();
+    // Things they can buy first; out of stock at the end (order kept).
+    bool has(Map<String, dynamic> p) => ((p['stock_available'] as num?) ?? 0) > 0;
+    return [...list.where(has), ...list.where((p) => !has(p))];
   }
 
   /// Looking needs no account; ordering does, and the cart asks for it.
@@ -3207,8 +3212,7 @@ class _SignInSheetState extends State<_SignInSheet> {
     final mq = MediaQuery.of(context);
     final again = (_) => setState(() {});
     final help = _usePassword
-        ? 'Use your email or phone number and your password. Staff sign in '
-            'here too.'
+        ? 'Phone and password.'
         : _sent
             ? 'We sent a 6-digit code to ${_phone.text.trim()}. It expires in '
                 '5 minutes.'
@@ -3323,7 +3327,7 @@ class _SignInSheetState extends State<_SignInSheet> {
                           _usePassword
                               ? 'Sign in'
                               : _sent
-                                  ? 'Verify & sign in'
+                                  ? 'Sign in'
                                   : 'Text me a code',
                           style: _txt(15,
                               weight: FontWeight.w600, color: _onLime)),
@@ -3385,16 +3389,11 @@ class _ProductSheetState extends State<_ProductSheet> {
     final s = (p['size'] as Map?)?.cast<String, dynamic>() ?? const {};
     final w = s['width_ft'] as num?, l = s['length_ft'] as num?;
     return [
-      if ((p['code'] as String?)?.isNotEmpty == true) ('Code', '${p['code']}'),
-      if ((p['category_name'] as String?)?.isNotEmpty == true)
-        ('Category', '${p['category_name']}'),
-      ('Sold by', '${p['unit'] ?? 'unit'}'),
       if (w != null && l != null) ('Size', '${_n(w)} ft x ${_n(l)} ft'),
       if (s['thickness_mm'] != null)
         ('Thickness', '${_n(s['thickness_mm'] as num)} mm'),
       if (s['weight_kg'] != null)
         ('Weight of one', '${_n(s['weight_kg'] as num)} kg'),
-      if (_priced) ('In stock', _stock > 0 ? '$_stock ${p['unit'] ?? ''}' : 'None now'),
     ];
   }
 
@@ -3435,9 +3434,11 @@ class _ProductSheetState extends State<_ProductSheet> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
-                  height: (MediaQuery.sizeOf(context).width - 40)
-                      .clamp(240.0, 380.0)
-                      .toDouble(),
+                  height: '${p['picture'] ?? ''}'.isEmpty
+                      ? 140
+                      : (MediaQuery.sizeOf(context).width - 40)
+                          .clamp(240.0, 380.0)
+                          .toDouble(),
                   width: double.infinity,
                   color: _white,
                   child: _ProductPicture(
@@ -3471,6 +3472,7 @@ class _ProductSheetState extends State<_ProductSheet> {
                   style: _txt(14, color: _inkSoft, height: 1.45)),
             const SizedBox(height: 12),
             // The details, one per line.
+            if (_details.isNotEmpty)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
@@ -3527,7 +3529,7 @@ class _ProductSheetState extends State<_ProductSheet> {
               ),
               child: Row(
                 children: [
-                  Text('Line total', style: _txt(13.5, color: _inkSoft)),
+                  Text('Total', style: _txt(13.5, color: _inkSoft)),
                   const Spacer(),
                   Text(_ugx(_price * _qty),
                       style: _title(17, weight: FontWeight.w800)),
@@ -3590,7 +3592,10 @@ class _ProductSheetState extends State<_ProductSheet> {
                     color: _tile,
                     borderRadius: BorderRadius.circular(24),
                   ),
-                  child: Text('Add, keep shopping',
+                  child: Text(
+                      _CartStore().quantityOf(widget.product['id'] as int) > 0
+                          ? 'Add (${_CartStore().quantityOf(widget.product['id'] as int)} in cart)'
+                          : 'Add',
                       style: _txt(14.5,
                           weight: FontWeight.w600, color: _inkSoft)),
                 ),

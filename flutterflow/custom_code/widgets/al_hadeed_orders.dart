@@ -1104,7 +1104,7 @@ class _LoanStripState extends State<_LoanStrip> {
           final line = store.waiting > 0
               ? 'Payment being checked'
               : full
-                  ? 'Pay ${_ugx(store.payFirst)} to order again'
+                  ? 'Pay ${_ugx(store.payFirst)} (late)'
                   : owed <= 0
                       ? 'All paid'
                       : 'You can still take ${_ugx(_n(a['available']))}';
@@ -1614,7 +1614,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                     : 'Send someone',
             someone
                 ? 'Tell us who is coming with the money.'
-                : 'Send it, then tell us the transaction ID.',
+                : 'Send money. Then type the code.',
             back: () => setState(() {
                   _way = null;
                   _error = null;
@@ -1625,9 +1625,11 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
         Text(someone ? '2. Who is coming' : '2. Tell us you paid',
             style: _txt(13, weight: FontWeight.w800, color: _ink)),
         const SizedBox(height: 8),
+        Text('Amount (UGX)', style: _txt(13, weight: FontWeight.w700, color: _inkSoft)),
+        const SizedBox(height: 6),
         _Field(
           controller: _amount,
-          hint: 'Amount, UGX',
+          hint: 'Example: 50000',
           keyboardType: TextInputType.number,
           onChanged: (_) => setState(() {}),
         ),
@@ -1649,7 +1651,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
         ] else
           _Field(
             controller: _ref,
-            hint: 'Transaction ID from the message',
+            hint: _way == 'bank' ? 'Slip number' : 'Code in the SMS',
             capitalisation: TextCapitalization.characters,
             onChanged: (_) => setState(() {}),
           ),
@@ -1742,7 +1744,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'cart': ('Your order', [
     (Icons.shopping_cart_rounded, 'Check your items', 'Change how many with − and +.'),
-    (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Choose On my account. It adds to what is not paid.'),
+    (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Your order goes on your loan.'),
     (Icons.local_offer_rounded, 'Want a discount?', 'Switch on Ask for a discount and type how much. The manager answers.'),
     (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an SMS with the order number.'),
   ]),
@@ -2459,23 +2461,6 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
       );
     }
 
-    if (_orders.isEmpty) {
-      return _Empty(
-        icon: Icons.receipt_long_outlined,
-        title: _scope == 'company' ? 'No company orders yet' : 'No orders yet',
-        line: _scope == 'company'
-            ? 'When your staff place orders they will all show up here.'
-            : 'Your orders and their receipts will live here.',
-        action: 'Go to the shop',
-        onAction: () => Navigator.of(context).pushReplacement(
-          PageRouteBuilder(
-            pageBuilder: (_, __, ___) => const AlHadeedShop(),
-            transitionDuration: Duration.zero,
-          ),
-        ),
-      );
-    }
-
     // Grouped by day, newest first. Each day says whether it is all
     // paid, or what is still to pay.
     // The screen is today's statement. Earlier days are in Previous
@@ -2484,9 +2469,18 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
     final ymd = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     final todays = _orders.where((o) => '${o['created_at'] ?? ''}'.startsWith(ymd)).toList();
     _todayCount = todays.where((o) => !_gone(o)).length;
+    // The last 7 days, day by day, newest first: an order can be
+    // followed, and goods returned, for a week.
+    final weekAgo = now.subtract(const Duration(days: 6));
+    final from =
+        '${weekAgo.year}-${weekAgo.month.toString().padLeft(2, '0')}-${weekAgo.day.toString().padLeft(2, '0')}';
     final days = <String, List<Map<String, dynamic>>>{};
-    for (final o in todays) {
-      days.putIfAbsent(ymd, () => []).add(o);
+    final recent = _orders
+        .where((o) => '${o['created_at'] ?? ''}'.compareTo(from) >= 0)
+        .toList()
+      ..sort((x, y) => '${y['created_at']}'.compareTo('${x['created_at']}'));
+    for (final o in recent) {
+      days.putIfAbsent('${o['created_at']}'.substring(0, 10), () => []).add(o);
     }
     var spent = 0, paid = 0, balance = 0;
     for (final o in todays) {
@@ -2507,7 +2501,7 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
     if (todays.isEmpty) {
       rows.add(Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Text('No orders today yet.',
+        child: Text('No orders today.',
             textAlign: TextAlign.center, style: _txt(14, color: _mid)),
       ));
     }

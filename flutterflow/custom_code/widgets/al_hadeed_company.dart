@@ -1104,7 +1104,7 @@ class _LoanStripState extends State<_LoanStrip> {
           final line = store.waiting > 0
               ? 'Payment being checked'
               : full
-                  ? 'Pay ${_ugx(store.payFirst)} to order again'
+                  ? 'Pay ${_ugx(store.payFirst)} (late)'
                   : owed <= 0
                       ? 'All paid'
                       : 'You can still take ${_ugx(_n(a['available']))}';
@@ -1614,7 +1614,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                     : 'Send someone',
             someone
                 ? 'Tell us who is coming with the money.'
-                : 'Send it, then tell us the transaction ID.',
+                : 'Send money. Then type the code.',
             back: () => setState(() {
                   _way = null;
                   _error = null;
@@ -1625,9 +1625,11 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
         Text(someone ? '2. Who is coming' : '2. Tell us you paid',
             style: _txt(13, weight: FontWeight.w800, color: _ink)),
         const SizedBox(height: 8),
+        Text('Amount (UGX)', style: _txt(13, weight: FontWeight.w700, color: _inkSoft)),
+        const SizedBox(height: 6),
         _Field(
           controller: _amount,
-          hint: 'Amount, UGX',
+          hint: 'Example: 50000',
           keyboardType: TextInputType.number,
           onChanged: (_) => setState(() {}),
         ),
@@ -1649,7 +1651,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
         ] else
           _Field(
             controller: _ref,
-            hint: 'Transaction ID from the message',
+            hint: _way == 'bank' ? 'Slip number' : 'Code in the SMS',
             capitalisation: TextCapitalization.characters,
             onChanged: (_) => setState(() {}),
           ),
@@ -1742,7 +1744,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'cart': ('Your order', [
     (Icons.shopping_cart_rounded, 'Check your items', 'Change how many with − and +.'),
-    (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Choose On my account. It adds to what is not paid.'),
+    (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Your order goes on your loan.'),
     (Icons.local_offer_rounded, 'Want a discount?', 'Switch on Ask for a discount and type how much. The manager answers.'),
     (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an SMS with the order number.'),
   ]),
@@ -3775,7 +3777,7 @@ class _CreditCardState extends State<_CreditCard> {
                     size: 18, color: _onLime),
               ]),
               const SizedBox(height: 8),
-              Text(owed < 0 ? 'Paid in advance' : 'Your loan (debit)',
+              Text(owed < 0 ? 'Paid in advance' : 'You owe',
                   style: _txt(11.5, color: _onLime.withOpacity(0.75))),
               Text(_ugx(owed.abs()),
                   style: _title(25, weight: FontWeight.w800, color: _onLime)),
@@ -3903,7 +3905,7 @@ class _CreditSheet extends StatelessWidget {
               fig(_ci(a['owed']) < 0 ? 'In advance' : 'You owe',
                   _shortUgx(_ci(a['owed']).abs())),
               const SizedBox(width: 6),
-              fig('Left to use', _shortUgx(_ci(a['available'])),
+              fig('You can still take', _shortUgx(_ci(a['available'])),
                   colour: _green),
               const SizedBox(width: 6),
               fig('Late', _ci(a['overdue']) > 0 ? _shortUgx(_ci(a['overdue'])) : 'Nothing',
@@ -4034,9 +4036,7 @@ class _CreditSheet extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                  'Pay at the shop counter in cash, Mobile Money or bank. '
-                  'Accounts gives you a receipt and you get an SMS. '
-                  'Your oldest bill is paid first.',
+                  'Tap Pay, or pay at Accounts. You get an SMS.',
                   style: _txt(12.5, color: _inkSoft, height: 1.45)),
             ),
           ],
@@ -4228,6 +4228,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
           _box(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             child: Column(children: [
+              if (s.accountType != 'individual' && s.accountType.isNotEmpty)
               _detail(Icons.person_outline_rounded, 'Account', switch (s.accountType) {
                 'company_owner' => 'Company owner',
                 'company_staff' => 'Company buyer',
@@ -4235,6 +4236,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
               }),
               if (s.isCompany) _detail(Icons.business_rounded, 'Company', s.companyName),
               if (s.staffRole != null) _detail(Icons.badge_outlined, 'Role', s.staffRole!),
+              if (s.spendingLimit != null)
               _detail(Icons.account_balance_wallet_outlined, 'Limit per order',
                   s.spendingLimit == null ? 'No limit' : _ugx(s.spendingLimit!)),
               if ('${me['email'] ?? ''}'.isNotEmpty && !'${me['email']}'.endsWith('.invalid'))
@@ -4293,7 +4295,13 @@ class _CustomerHomeState extends State<_CustomerHome> {
               _link(Icons.privacy_tip_outlined, 'Privacy policy',
                   () => launchURL('https://alhaheed-hardware.vercel.app/privacy')),
               const Divider(height: 1, color: _hairline),
-              _link(Icons.settings_outlined, 'Account and sign out', widget.onProfile),
+              _link(Icons.settings_outlined, 'My account', widget.onProfile),
+              const Divider(height: 1, color: _hairline),
+              _link(Icons.logout_rounded, 'Sign out', () async {
+                await _Session().signOut();
+                await _CartStore().clear();
+                if (mounted) setState(() {});
+              }),
               const Divider(height: 1, color: _hairline),
               _link(Icons.person_remove_outlined, 'Delete my account',
                   () => _DeleteAccountSheet.open(context),
@@ -4366,7 +4374,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                 ),
               ]),
               const SizedBox(height: 14),
-              Text(owed < 0 ? 'Paid in advance' : 'Your loan (debit)',
+              Text(owed < 0 ? 'Paid in advance' : 'You owe',
                   style: _txt(12, color: _white.withOpacity(0.65))),
               const SizedBox(height: 2),
               Text(_ugx(owed.abs()),
@@ -4404,11 +4412,11 @@ class _CustomerHomeState extends State<_CustomerHome> {
               ]),
               const SizedBox(height: 14),
               Row(children: [
-                _darkFigure('Left to use', _shortUgx(_ci(a['available'])),
+                _darkFigure('You can still take', _shortUgx(_ci(a['available'])),
                     _ci(a['available']) > 0 ? _lime : _white.withOpacity(0.5)),
                 _darkFigure('Late', late > 0 ? _shortUgx(late) : 'Nothing',
                     late > 0 ? const Color(0xFFFF8A80) : _lime),
-                _darkFigure('Days to pay', '${_ci(a['termsDays'])}', _white),
+                _darkFigure('Pay within', '${_ci(a['termsDays'])} days', _white),
               ]),
             ],
           ),
@@ -4430,7 +4438,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
           [
             if (over > 0) 'You are ${_ugx(over)} over your limit.',
             if (late > 0) '${_ugx(late)} is past the ${_ci(a['termsDays'])} days.',
-            'Pay at the shop counter. You get a receipt and an SMS.',
+            'Tap Pay, or pay at Accounts.',
           ].join(' '),
         ),
       ] else if (a['nextDue'] != null) ...[
@@ -4443,11 +4451,11 @@ class _CustomerHomeState extends State<_CustomerHome> {
       const SizedBox(height: 10),
       Row(children: [
         Expanded(
-          child: _flow('Taken on loan this month', 'Debit', bought, Icons.north_east_rounded, _amber, _amberPale),
+          child: _flow('Taken on loan this month', '', bought, Icons.north_east_rounded, _amber, _amberPale),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _flow('Paid back this month', 'Paid', paid, Icons.south_west_rounded, _green, _greenPale),
+          child: _flow('Paid back this month', '', paid, Icons.south_west_rounded, _green, _greenPale),
         ),
       ]),
 
@@ -4505,7 +4513,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                 ),
               ]),
               const SizedBox(height: 14),
-              Text('Your loan (debit)', style: _txt(12, color: _white.withOpacity(0.65))),
+              Text('You owe', style: _txt(12, color: _white.withOpacity(0.65))),
               const SizedBox(height: 2),
               Text(_ugx(0), style: _title(28, weight: FontWeight.w800, color: _white)),
               const SizedBox(height: 14),
