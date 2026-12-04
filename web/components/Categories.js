@@ -144,7 +144,7 @@ function Name({ category, onSave, big }) {
     );
   }
   return (
-    <button type="button" onClick={() => setEditing(true)} title="Rename" className={cn('text-left font-bold text-ink hover:text-brand', big ? 'text-[14px]' : 'text-[12.5px]')}>
+    <button type="button" onClick={() => setEditing(true)} title="Rename" className={cn('text-left font-bold text-ink hover:text-brand', big ? 'text-[13px]' : 'text-[12.5px]')}>
       {category.name}
     </button>
   );

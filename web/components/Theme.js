@@ -22,9 +22,10 @@ export const THEME_KEY = 'alhadeed.theme';
 export function readTheme() {
   try {
     const v = localStorage.getItem(THEME_KEY);
-    return v === 'light' || v === 'dark' ? v : 'system';
+    // Dark is the panel's look; light and "system" are a choice.
+    return v === 'light' || v === 'system' ? v : 'dark';
   } catch {
-    return 'system';
+    return 'dark';
   }
 }
 
@@ -37,8 +38,7 @@ export function applyTheme(next) {
 export function saveTheme(next) {
   applyTheme(next);
   try {
-    if (next === 'system') localStorage.removeItem(THEME_KEY);
-    else localStorage.setItem(THEME_KEY, next);
+    localStorage.setItem(THEME_KEY, next);
   } catch { /* private window: it still applies for this visit */ }
 }
 
@@ -49,7 +49,7 @@ export function saveTheme(next) {
  * has started — a white flash in a dark room, every single navigation.
  * It has to be inline and synchronous in <head> for that reason.
  */
-export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem('${THEME_KEY}');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t)}}catch(e){}})();`;
+export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem('${THEME_KEY}');if(t!=='light'&&t!=='system'){t='dark'}if(t!=='system'){document.documentElement.setAttribute('data-theme',t)}}catch(e){}})();`;
 
 const OPTIONS = [
   ['light', 'Light', '☀'],
@@ -59,7 +59,7 @@ const OPTIONS = [
 
 /** Three named choices, for the account menu. */
 export function ThemeChoice() {
-  const [theme, setTheme] = useState('system');
+  const [theme, setTheme] = useState('dark');
 
   useEffect(() => { setTheme(readTheme()); }, []);
 
@@ -98,7 +98,7 @@ export function ThemeChoice() {
 
 /** One button that cycles, for the sign-in page where there is no menu. */
 export function ThemeToggle() {
-  const [theme, setTheme] = useState('system');
+  const [theme, setTheme] = useState('dark');
 
   useEffect(() => { setTheme(readTheme()); }, []);
 

@@ -150,7 +150,7 @@ export default function CounterSale() {
       <Card className="mx-auto mt-4 max-w-md overflow-hidden">
         <div className="bg-navy px-4 py-4 text-center text-white">
           <p className="text-[11px] font-bold uppercase tracking-[.12em] text-white/60">{done.waiting ? 'Saved · not paid' : 'Paid'}</p>
-          <p className="tnum mt-1 font-mono text-[26px] font-bold text-lime">{done.orderNo}</p>
+          <p className="tnum mt-1 font-mono text-[22px] font-bold text-lime">{done.orderNo}</p>
         </div>
         <div className="px-4 py-4 text-center">
           <p className="mx-auto max-w-sm text-[12.5px] leading-relaxed text-ink-2">
@@ -206,7 +206,7 @@ export default function CounterSale() {
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-[18px] font-extrabold text-ink">Till · New sale</h1>
+          <h1 className="text-[16px] font-extrabold text-ink">Till · New sale</h1>
           <p className="text-[12px] text-ink-muted">Tap items to ring them up. Type or scan a code and press Enter.</p>
         </div>
         <Link href="/cashier" className="text-[12px] font-semibold text-brand-dark hover:underline">Payment queue →</Link>

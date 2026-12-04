@@ -401,7 +401,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
             ].map(([k, v, c]) => (
               <div key={k} className="rounded-xl border border-line bg-surface-2 px-3.5 py-2.5">
                 <span className="block text-[11.5px] font-semibold text-ink-muted">{k}</span>
-                <b className={cn('tnum text-[15px]', c)}>{v}</b>
+                <b className={cn('tnum text-[14px]', c)}>{v}</b>
               </div>
             ))}
           </div>
@@ -421,7 +421,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
 
           {list(d.bills).length > 0 && (
             <div>
-              <h3 className="mb-1.5 text-[15px] font-bold uppercase tracking-wide text-ink-muted">Bills not paid</h3>
+              <h3 className="mb-1.5 text-[14px] font-bold uppercase tracking-wide text-ink-muted">Bills not paid</h3>
               <TableWrap className="rounded-lg border border-line">
                 <Table>
                   <thead><tr><Th>Date</Th><Th>Receipt</Th><Th num>Bill</Th><Th num>Still owed</Th><Th>Due</Th></tr></thead>
@@ -445,7 +445,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
           )}
 
           <div>
-            <h3 className="mb-1.5 text-[15px] font-bold uppercase tracking-wide text-ink-muted">Statement</h3>
+            <h3 className="mb-1.5 text-[14px] font-bold uppercase tracking-wide text-ink-muted">Statement</h3>
             <TableWrap className="max-h-[320px] overflow-y-auto rounded-lg border border-line">
               <Table>
                 <thead><tr><Th>Date</Th><Th>What</Th><Th>Ref</Th><Th num>Taken on loan</Th><Th num>Paid back</Th><Th num>Left to pay</Th></tr></thead>
@@ -615,13 +615,13 @@ function PayChecks({ onDone }) {
         {rows.map((n) => (
           <li key={n.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-semibold text-ink">{n.customer} <span className="font-normal text-ink-muted">· {n.phone}</span></p>
+              <p className="truncate text-[12.5px] font-semibold text-ink">{n.customer} <span className="font-normal text-ink-muted">· {n.phone}</span></p>
               <p className="truncate text-[12px] text-ink-2">
                 {n.how === 'someone' ? `Sending ${n.payer}${n.payerPhone ? ` · ${n.payerPhone}` : ''}` : `${n.howLabel} · ${n.ref}`}
                 <span className="text-ink-muted"> · {n.createdAt?.slice(0, 16)}</span>
               </p>
             </div>
-            <b className="text-[14px] tabular-nums text-ink">{money(n.amount)}</b>
+            <b className="text-[13px] tabular-nums text-ink">{money(n.amount)}</b>
             <div className="flex gap-1.5">
               <Button size="sm" variant="outline" disabled={busy === n.id} onClick={() => { setRefusing(n); setWhy(''); }}>Not found</Button>
               <Button size="sm" variant="good" disabled={busy === n.id} onClick={() => received(n)}>{busy === n.id ? '…' : 'Received'}</Button>

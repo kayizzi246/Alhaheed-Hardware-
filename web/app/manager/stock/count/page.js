@@ -104,7 +104,7 @@ export default function StockTake() {
       <Card>
         <div className="space-y-4 p-4 sm:p-7">
           <div>
-            <h2 className="text-[17px] font-extrabold text-ink">Count the shelf</h2>
+            <h2 className="text-[16px] font-extrabold text-ink">Count the shelf</h2>
             <p className="mt-1 max-w-2xl text-[12.5px] leading-relaxed text-ink-2">
               Walk the shop. Type how many of each item you see.
               The system shows what is missing or extra. Nothing changes until you press Approve.
@@ -364,7 +364,7 @@ function CountScreen({ id, onLeave }) {
           <Card>
             <div className="space-y-3 p-3 sm:p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-[13px] font-bold text-ink">{counted} of {items.length} items counted</p>
+                <p className="text-[12.5px] font-bold text-ink">{counted} of {items.length} items counted</p>
                 <p className="text-[11.5px] text-ink-muted">{differ.length ? `${differ.length} not the same` : 'All the same so far'}</p>
               </div>
               <div className="h-2.5 overflow-hidden rounded-full bg-surface-sunk">
@@ -416,7 +416,7 @@ function CountScreen({ id, onLeave }) {
                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); inputs.current[n + 1]?.focus(); } }}
                         aria-label={`How many ${i.name} are on the shelf`}
                         placeholder="On shelf"
-                        className="tnum w-[110px] text-center text-[14px] font-bold"
+                        className="tnum w-[110px] text-center text-[13px] font-bold"
                       />
                       {v !== '' && (
                         <button type="button" onClick={() => put(i.id, '')} className="text-[11.5px] font-semibold text-bad hover:underline" aria-label={`Clear the count for ${i.name}`}>
@@ -496,7 +496,7 @@ function Summary({ c, total }) {
       ].map(([k, v, tone]) => (
         <div key={k} className="rounded-xl border border-line bg-surface px-4 py-3">
           <p className="text-[11.5px] text-ink-muted">{k}</p>
-          <p className={cn('tnum text-[15px] font-bold text-ink', tone)}>{v}</p>
+          <p className={cn('tnum text-[14px] font-bold text-ink', tone)}>{v}</p>
         </div>
       ))}
     </div>

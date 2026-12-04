@@ -85,12 +85,12 @@ export function BulkBar({ bulk, what, path, send, onDone, note }) {
 
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-line bg-surface-2 px-4 py-2.5">
-      <label className="flex cursor-pointer items-center gap-2 text-[14px] font-semibold text-ink">
+      <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-ink">
         <BulkAll bulk={bulk} />
         Select all
       </label>
-      {n > 0 && <span className="text-[14px] text-ink-muted">{n} chosen</span>}
-      {msg && <span className="text-[13.5px] font-semibold text-ink-2">{msg}</span>}
+      {n > 0 && <span className="text-[13px] text-ink-muted">{n} chosen</span>}
+      {msg && <span className="text-[13px] font-semibold text-ink-2">{msg}</span>}
       <div className="ml-auto">
         <Button size="sm" variant="danger" disabled={!n || busy} onClick={go}>
           {busy ? 'Deleting…' : n ? `Delete ${n}` : 'Delete'}

@@ -273,14 +273,14 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
             What they bought
           </div>
           {!full ? (
-            <p className="px-4 py-3 text-[14px] text-ink-muted">Loading…</p>
+            <p className="px-4 py-3 text-[13px] text-ink-muted">Loading…</p>
           ) : (
             <ul className="divide-y divide-line">
               {items.map((i) => (
-                <li key={i.id} className="flex items-center gap-3 px-4 py-2.5 text-[14px]">
+                <li key={i.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
                   <span className="min-w-0 flex-1">
                     <b className="block truncate font-semibold text-ink">{i.product_name}</b>
-                    <span className="tnum text-[13px] text-ink-muted">
+                    <span className="tnum text-[12.5px] text-ink-muted">
                       {Number(i.quantity)} {i.unit || ''} × {money(i.unit_price)}
                     </span>
                   </span>
@@ -288,13 +288,13 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
                 </li>
               ))}
               {off > 0 && (
-                <li className="flex items-center px-4 py-2.5 text-[14px]">
+                <li className="flex items-center px-4 py-2.5 text-[13px]">
                   <span className="flex-1 text-ok">Discount</span>
                   <b className="tnum font-semibold text-ok">-{money(off)}</b>
                 </li>
               )}
               {Number(full.delivery_fee) > 0 && (
-                <li className="flex items-center px-4 py-2.5 text-[14px]">
+                <li className="flex items-center px-4 py-2.5 text-[13px]">
                   <span className="flex-1 text-ink-muted">Delivery</span>
                   <b className="tnum font-semibold text-ink">{money(full.delivery_fee)}</b>
                 </li>
@@ -302,8 +302,8 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
             </ul>
           )}
           <div className="flex items-center justify-between border-t border-line bg-surface-2 px-4 py-3">
-            <span className="text-[14px] font-bold text-ink">Total to pay</span>
-            <strong className="tnum font-display text-[19px] font-extrabold leading-none text-ink">
+            <span className="text-[13px] font-bold text-ink">Total to pay</span>
+            <strong className="tnum font-display text-[17px] font-extrabold leading-none text-ink">
               {money(order.total)}
             </strong>
           </div>
@@ -376,7 +376,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
             onFocus={(e) => e.target.select()}
             autoFocus
             required
-            className="tnum text-[14px] font-semibold"
+            className="tnum text-[13px] font-semibold"
           />
         </Field>
 
@@ -496,7 +496,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
             onChange={(e) => setEcn(e.target.value.toUpperCase())}
             placeholder="Type the ECN from Venus"
             autoComplete="off"
-            className={cn('h-12 text-[16px] font-bold tracking-wide', !ecnOk && 'border-warn')}
+            className={cn('h-12 text-[15px] font-bold tracking-wide', !ecnOk && 'border-warn')}
           />
         </Field>
       </form>

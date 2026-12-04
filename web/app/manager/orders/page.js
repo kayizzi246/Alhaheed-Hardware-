@@ -165,8 +165,8 @@ function ManagerOrders() {
                   className="block min-w-0 flex-1 px-3 py-3 pr-4 text-left active:bg-surface-2"
                 >
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="tnum text-[13px] font-bold text-ink">{o.order_no}</span>
-                    <span className="tnum text-[13px] font-bold text-ink">{money(o.total)}</span>
+                    <span className="tnum text-[12.5px] font-bold text-ink">{o.order_no}</span>
+                    <span className="tnum text-[12.5px] font-bold text-ink">{money(o.total)}</span>
                   </span>
                   <span className="mt-1 flex items-center justify-between gap-3">
                     <span className="min-w-0 truncate text-[12px] text-ink-2">{o.company_name || o.ordered_by_name}</span>
@@ -281,7 +281,7 @@ function OrderDialog({ id, onClose, onChanged, onDelete }) {
               {order.fulfilment === 'delivery' ? 'For delivery' : 'For collection'}
               {order.ordered_by_phone ? ` · ${order.ordered_by_phone}` : ''}
             </span>
-            <span className="tnum ml-auto font-display text-[17px] font-extrabold text-ink">
+            <span className="tnum ml-auto font-display text-[16px] font-extrabold text-ink">
               {money(order.total)}
             </span>
           </div>

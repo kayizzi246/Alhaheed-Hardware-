@@ -20,24 +20,24 @@
     /* ── Brand ─────────────────────────────────────────────────────── */
     color-scheme: light;
     --lime:        146 208 80;
-    --navy:        14 32 26;   /* the slab: a deep forest slate under the green */
-    --navy-deep:   8 21 17;
-    --navy-soft:   26 52 43;
-    /* #92D050, the shop's green. Too light to carry white text, so it
-       carries dark text; a deeper shade of it is used for green words
-       and marks on white. */
-    --brand:      63 122 18;   /* #3F7A12: green text on white, 5.4:1 */
-    --brand-dark: 47 94 12;
-    --brand-soft: 240 248 230;
-    --fill:       146 208 80;  /* #92D050: buttons and highlights */
-    --fill-dark:  125 189 58;
-    --on-fill:    16 33 8;     /* the text that sits on it */
+    --navy:        15 18 26;   /* the rail: near-black slate */
+    --navy-deep:   8 10 15;
+    --navy-soft:   28 33 44;
+    /* #1F5EFF, a strong blue, carries white text; a deeper shade is
+       used for blue words and marks on white. (The shop green, #92D050,
+       stays in the phone app.) */
+    --brand:       29 78 216;   /* blue text on white */
+    --brand-dark:  30 64 175;
+    --brand-soft:  235 241 255;
+    --fill:        31 94 255;  /* #1F5EFF: buttons and highlights */
+    --fill-dark:   22 70 214;
+    --on-fill:     255 255 255; /* the text that sits on it */
 
     /* The sign-in panel. A vivid blue in daylight; in the dark theme
        a deeper one, because a bright slab beside a dark form is a
        lamp pointed at the person reading it. */
-    --panel-from:  63 122 18;
-    --panel-to:    31 66 9;
+    --panel-from:  31 94 255;
+    --panel-to:    14 48 150;
 
     /* ── Surfaces ──────────────────────────────────────────────────── */
     --bg:          245 247 251;
@@ -60,13 +60,13 @@
     --red-bg:      253 236 236;
     --amber:       154 82 5;
     --amber-bg:    254 243 224;
-    --blue:        11 101 141;
-    --blue-bg:     227 243 251;
+    --blue:        29 78 216;
+    --blue-bg:     235 241 255;
 
     /* ── Charts ────────────────────────────────────────────────────── */
     /* Checked, not guessed: two warm hues an orange apart are the same
        colour to a protan reader, so the third leaves the family. */
-    --cat-a: #5a9a22;
+    --cat-a: #1f5eff;
     --cat-b: #e8862a;
     --cat-c: #b5179e;
 
@@ -90,93 +90,97 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
-      --navy:        10 24 20;
-      --navy-deep:   5 15 12;
-      --navy-soft:   22 44 36;
-      --brand:      146 208 80;
-      --brand-dark: 183 228 135;
-      --brand-soft: 28 44 16;
-      --fill:       146 208 80;
-      --fill-dark:  125 189 58;
-      --on-fill:    16 33 8;
+      /* Near-black, cool, with one strong blue: the trading-desk look. */
+      --navy:        13 15 20;   /* the rail */
+      --navy-deep:   6 7 10;
+      --navy-soft:   24 27 35;
+      --brand:      96 145 255;  /* blue words and marks on dark */
+      --brand-dark: 140 175 255;
+      --brand-soft: 20 32 66;
+      --fill:       31 94 255;   /* #1F5EFF: buttons, the banner */
+      --fill-dark:  22 70 214;
+      --on-fill:    255 255 255;
 
-      --panel-from:  20 92 52;
-      --panel-to:    8 34 21;
+      --panel-from:  31 94 255;
+      --panel-to:    14 48 150;
 
-      --bg:          9 15 13;
-      --surface:     16 25 22;
-      --surface-2:   21 32 28;
-      --surface-sunk:12 19 17;
-      --border:      33 48 42;
-      --border-firm: 52 72 63;
+      --bg:          10 11 15;
+      --surface:     17 19 24;
+      --surface-2:   22 25 31;
+      --surface-sunk:13 15 19;
+      --border:      30 34 42;
+      --border-firm: 46 51 62;
 
-      --text:        234 240 250;
-      --text-2:      189 201 221;
-      --muted:       152 167 193;
-      --faint:       136 151 178;
+      --text:        236 239 245;
+      --text-2:      190 196 208;
+      --muted:       135 143 160;
+      --faint:       112 120 138;
 
-      --green:       92 214 146;
-      --green-bg:    16 45 35;
-      --red:         255 134 134;
-      --red-bg:      58 25 32;
-      --amber:       250 190 88;
-      --amber-bg:    52 38 16;
-      --blue:        112 200 236;
-      --blue-bg:     16 44 62;
+      --green:       52 211 120;
+      --green-bg:    14 42 30;
+      --red:         255 107 107;
+      --red-bg:      56 22 28;
+      --amber:       250 190 70;
+      --amber-bg:    50 38 14;
+      --blue:        112 160 255;
+      --blue-bg:     20 32 66;
 
-      --cat-a: #4ade80;
+      --cat-a: #3b7bff;
       --cat-b: #f0952f;
       --cat-c: #e06bd0;
 
       --shadow-sm:   none;
       --shadow:      none;
-      --shadow-lg:   0 2px 6px rgba(0, 0, 0, 0.45), 0 24px 56px -16px rgba(0, 0, 0, 0.7);
+      --shadow-lg:   0 2px 6px rgba(0, 0, 0, 0.5), 0 24px 56px -16px rgba(0, 0, 0, 0.75);
     }
   }
 
   /* And when they have. The toggle writes this attribute. */
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --navy:        10 24 20;
-    --navy-deep:   5 15 12;
-    --navy-soft:   22 44 36;
-    --brand:      74 222 128;
-    --brand-dark: 134 239 172;
-    --brand-soft: 18 48 32;
-    --fill:       22 128 64;  /* a solid that carries white text */
-    --fill-dark:  15 88 44;
+    /* Near-black, cool, with one strong blue: the trading-desk look. */
+    --navy:        13 15 20;   /* the rail */
+    --navy-deep:   6 7 10;
+    --navy-soft:   24 27 35;
+    --brand:      96 145 255;  /* blue words and marks on dark */
+    --brand-dark: 140 175 255;
+    --brand-soft: 20 32 66;
+    --fill:       31 94 255;   /* #1F5EFF: buttons, the banner */
+    --fill-dark:  22 70 214;
+    --on-fill:    255 255 255;
 
-    --panel-from:  20 92 52;
-    --panel-to:    8 34 21;
+    --panel-from:  31 94 255;
+    --panel-to:    14 48 150;
 
-    --bg:          9 15 13;
-    --surface:     16 25 22;
-    --surface-2:   21 32 28;
-    --surface-sunk:12 19 17;
-    --border:      33 48 42;
-    --border-firm: 52 72 63;
+    --bg:          10 11 15;
+    --surface:     17 19 24;
+    --surface-2:   22 25 31;
+    --surface-sunk:13 15 19;
+    --border:      30 34 42;
+    --border-firm: 46 51 62;
 
-    --text:        234 240 250;
-    --text-2:      189 201 221;
-    --muted:       152 167 193;
-    --faint:       136 151 178;
+    --text:        236 239 245;
+    --text-2:      190 196 208;
+    --muted:       135 143 160;
+    --faint:       112 120 138;
 
-    --green:       92 214 146;
-    --green-bg:    16 45 35;
-    --red:         255 134 134;
-    --red-bg:      58 25 32;
-    --amber:       250 190 88;
-    --amber-bg:    52 38 16;
-    --blue:        112 200 236;
-    --blue-bg:     16 44 62;
+    --green:       52 211 120;
+    --green-bg:    14 42 30;
+    --red:         255 107 107;
+    --red-bg:      56 22 28;
+    --amber:       250 190 70;
+    --amber-bg:    50 38 14;
+    --blue:        112 160 255;
+    --blue-bg:     20 32 66;
 
-    --cat-a: #4ade80;
+    --cat-a: #3b7bff;
     --cat-b: #f0952f;
     --cat-c: #e06bd0;
 
     --shadow-sm:   none;
     --shadow:      none;
-    --shadow-lg:   0 2px 6px rgba(0, 0, 0, 0.45), 0 24px 56px -16px rgba(0, 0, 0, 0.7);
+    --shadow-lg:   0 2px 6px rgba(0, 0, 0, 0.5), 0 24px 56px -16px rgba(0, 0, 0, 0.75);
+
   }
 
   html {
@@ -187,7 +191,7 @@
 
   body {
     @apply bg-bg text-ink font-sans;
-    font-size: 12.5px;
+    font-size: 12px;
     line-height: 1.5;
     font-feature-settings: 'cv11', 'ss01';
   }
@@ -204,7 +208,7 @@
   /* Every heading: Inter ExtraBold. */
   h1, h2, h3, h4 {
     @apply font-display;
-    font-weight: 800 !important;
+    font-weight: 700 !important;
     letter-spacing: -0.015em;
   }
 
@@ -237,6 +241,29 @@
     :root:not([data-theme="light"]) select,
     :root:not([data-theme="light"]) input,
     :root:not([data-theme="light"]) textarea { color-scheme: dark; }
+  }
+}
+
+@layer components {
+  /* A page's banner. Inside it the theme is re-pitched to sit on blue,
+     so buttons, chips and boxes put there need no changes of their own. */
+  .ah-hero {
+    --text: 255 255 255;
+    --text-2: 232 238 255;
+    --muted: 205 218 255;
+    --faint: 180 198 250;
+    --surface: 52 112 255;
+    --surface-2: 66 124 255;
+    --surface-sunk: 22 76 230;
+    --border: 120 160 255;
+    --border-firm: 150 185 255;
+    --fill: 255 255 255;
+    --fill-dark: 232 238 255;
+    --on-fill: 22 70 214;
+    --brand: 255 255 255;
+    --green: 160 255 200;
+    --green-bg: 255 255 255;
+    color: rgb(var(--text));
   }
 }
 

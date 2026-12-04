@@ -83,7 +83,7 @@ export default function Purchasing() {
           ].map(([k, v, c]) => (
             <div key={k} className="rounded-xl border border-line bg-surface px-4 py-3">
               <p className="text-[11.5px] text-ink-muted">{k}</p>
-              <p className={cn('tnum text-[15px] font-bold text-ink', c)}>{v}</p>
+              <p className={cn('tnum text-[14px] font-bold text-ink', c)}>{v}</p>
             </div>
           ))}
         </div>
@@ -331,7 +331,7 @@ function NewPo({ suppliers, products, onClose, onDone }) {
                     </span>
                     <Input type="number" min="0" step="any" inputMode="decimal" value={l.qty} placeholder="0" onChange={(e) => set(i, 'qty', e.target.value)} className="tnum h-8 text-right" />
                     <Input type="number" min="1" inputMode="numeric" value={l.unitCost} onChange={(e) => set(i, 'unitCost', e.target.value)} className="tnum h-8 text-right" />
-                    <button type="button" aria-label="Remove" onClick={() => setLines((ls) => ls.filter((_, n) => n !== i))} className="text-[15px] leading-none text-ink-faint hover:text-bad">×</button>
+                    <button type="button" aria-label="Remove" onClick={() => setLines((ls) => ls.filter((_, n) => n !== i))} className="text-[14px] leading-none text-ink-faint hover:text-bad">×</button>
                   </li>
                 );
               })}
@@ -456,7 +456,7 @@ function ShowPo({ id, onClose, onBill }) {
           </TableWrap>
           {!!list(po.deliveries).length && (
             <div>
-              <h3 className="mb-1 text-[15px] font-bold uppercase tracking-[0.06em] text-ink-muted">Deliveries</h3>
+              <h3 className="mb-1 text-[14px] font-bold uppercase tracking-[0.06em] text-ink-muted">Deliveries</h3>
               <ul className="space-y-0.5 text-[11.5px] text-ink-2">
                 {po.deliveries.map((d) => <li key={d.id}>{d.day} · {d.ref} · {d.qty} {d.name} · {d.user_name}</li>)}
               </ul>

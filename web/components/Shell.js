@@ -113,17 +113,17 @@ export default function Shell({ allow, children }) {
           needs to be found at a glance. */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-rail flex-col border-r border-black/20 bg-navy',
+          'fixed inset-y-0 left-0 z-40 flex w-rail flex-col border-r border-white/[.06] bg-navy',
           'transition-transform duration-200 ease-out',
           'max-lg:shadow-lg',
           menuOpen ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full'
         )}
       >
-        <div className="flex items-center h-14 shrink-0 gap-2.5 border-b border-white/10 px-4">
-          <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-gradient-to-br from-fill to-fill-dark text-[11.5px] font-extrabold text-white">
+        <div className="mx-3 flex h-16 shrink-0 items-center gap-2.5 border-b border-white/[.06] px-1.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#1f5eff] text-[11px] font-extrabold text-white">
             AH
           </span>
-          <span className="font-display text-[13px] font-extrabold tracking-[.04em] text-white">AL HADEED</span>
+          <span className="font-display text-[13px] tracking-[-0.01em] text-white"><b className="font-bold">Al</b> <span className="font-normal text-white/85">Hadeed</span></span>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-2.5 py-3">
@@ -136,7 +136,7 @@ export default function Shell({ allow, children }) {
                 type="button"
                 onClick={() => setMoreOpen((m) => !m)}
                 aria-expanded={moreOpen || !!current?.more}
-                className="mt-3 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.5 font-display text-[13px] font-semibold text-white/70 transition-colors duration-150 hover:bg-white/[.06] hover:text-white [&_svg]:size-[18px]"
+                className="mt-3 flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 font-display text-[12.5px] font-medium text-white/55 transition-colors duration-150 hover:bg-white/[.05] hover:text-white [&_svg]:size-[16px]"
               >
                 <span className={cn('transition-transform duration-200', moreOpen || current?.more ? 'rotate-90' : '')}>
                   <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 5l5 5-5 5" /></svg>
@@ -151,7 +151,7 @@ export default function Shell({ allow, children }) {
           )}
         </nav>
 
-        <div className="border-t border-white/10 px-4 py-3">
+        <div className="mx-3 border-t border-white/[.06] px-1.5 py-3">
           <span
             title="These screens re-check the shop on their own"
             className={cn('inline-flex items-center gap-2 text-[11.5px]', failing ? 'text-bad' : 'text-white/65')}
@@ -163,12 +163,18 @@ export default function Shell({ allow, children }) {
       </aside>
 
       {/* ── The bar ───────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-30 flex items-center h-14 gap-3 border-b border-line/80 bg-surface/85 px-4 backdrop-blur-xl backdrop-saturate-150 lg:px-8">
+      <header className="sticky top-0 z-30 flex h-16 items-center gap-3 bg-bg/85 px-4 backdrop-blur-xl backdrop-saturate-150 lg:px-5">
         <IconButton className="lg:hidden" onClick={() => setMenuOpen((m) => !m)} aria-label="Menu" aria-expanded={menuOpen}>
           {Icon.menu()}
         </IconButton>
 
-        <h1 className="min-w-0 flex-1 truncate font-display text-[14px] font-bold tracking-[-.015em] text-ink">{title}</h1>
+        <div className="min-w-0 flex-1">
+          <h1 className="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 font-display text-[12.5px] font-semibold text-ink">
+            <span className="text-ink-muted [&>svg]:size-[14px]">{Icon.home?.()}</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3 shrink-0 text-ink-faint"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <span className="truncate">{title}</span>
+          </h1>
+        </div>
 
         <div className="flex items-center gap-2">
           <GuideButton />
@@ -180,16 +186,16 @@ export default function Shell({ allow, children }) {
               onClick={() => setAccountOpen((o) => !o)}
               aria-expanded={accountOpen}
               className={cn(
-                'flex items-center gap-2.5 rounded-full border border-line bg-surface py-1 pl-1 pr-2.5',
-                'transition-[border-color,transform] duration-150 ease-out hover:border-line-firm active:scale-[.98]'
+                'flex items-center gap-2.5 rounded-lg bg-fill py-1 pl-1 pr-3 text-on-fill',
+                'transition-[filter,transform] duration-150 ease-out hover:brightness-110 active:scale-[.98]'
               )}
             >
-              <span className="grid size-[30px] shrink-0 place-items-center rounded-full bg-navy text-[11.5px] font-bold text-white">
+              <span className="grid size-[28px] shrink-0 place-items-center rounded-full bg-white/20 text-[11px] font-bold text-white">
                 {initials(user.fullName)}
               </span>
               <span className="hidden flex-col text-left leading-[1.25] sm:flex">
-                <b className="text-[11.5px] font-semibold text-ink">{user.fullName}</b>
-                <em className="text-[11.5px] not-italic text-ink-muted">{DESK_LABEL[user.role]}</em>
+                <b className="text-[11.5px] font-semibold text-white">{user.fullName}</b>
+                <em className="text-[10.5px] not-italic text-white/75">{DESK_LABEL[user.role]}</em>
               </span>
             </button>
 
@@ -220,7 +226,7 @@ export default function Shell({ allow, children }) {
       </header>
 
       <Offline />
-      <main className="mx-auto max-w-[1600px] px-4 pb-10 pt-4 lg:px-4 lg:pt-5">{children}</main>
+      <main className="mx-auto max-w-[1600px] px-4 pb-10 pt-2 lg:px-5">{children}</main>
 
       {/* The veil only exists on a phone, where the rail slides over. */}
       {menuOpen && (
@@ -310,7 +316,7 @@ function Alerts({ unread, home, onSeen }) {
         >
           <div className="flex items-center justify-between border-b border-line bg-surface-2 py-3 pl-4 pr-2.5">
             <div>
-              <b className="font-display text-[13px] font-bold text-ink">Alerts</b>
+              <b className="font-display text-[12.5px] font-bold text-ink">Alerts</b>
               <span className="ml-2 text-[11.5px] text-ink-faint">
                 {rows === null ? '' : rows.length === 0 ? 'nothing new' : `last ${Math.min(rows.length, SHOWN)}`}
               </span>
@@ -501,15 +507,14 @@ function NavLink({ item, on, big }) {
       href={item.href}
       aria-current={on ? 'page' : undefined}
       className={cn(
-        'relative mb-0.5 flex items-center gap-3 rounded-lg px-2.5 font-display transition-colors duration-150 ease-out',
-        big ? 'py-2 text-[13.5px] [&_svg]:size-[17px]' : 'py-[6px] text-[12.5px] [&_svg]:size-[15px]',
+        'relative mb-1 flex items-center gap-3 rounded-lg px-3 font-display transition-colors duration-150 ease-out',
+        big ? 'py-[9px] text-[12.5px] [&_svg]:size-[16px]' : 'py-[7px] text-[12.5px] [&_svg]:size-[15px]',
         on
-          ? 'bg-white/[.09] font-bold text-white ring-1 ring-inset ring-white/[.06]'
-          : big ? 'font-semibold text-white/85 hover:bg-white/[.06] hover:text-white' : 'font-medium text-white/65 hover:bg-white/[.06] hover:text-white'
+          ? 'bg-[#1f5eff] font-semibold text-white shadow-[0_8px_20px_-10px_rgb(31_94_255/0.9)]'
+          : 'font-medium text-white/55 hover:bg-white/[.05] hover:text-white'
       )}
     >
-      {on && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-fill" />}
-      <span className={cn('shrink-0', on ? 'text-white' : 'text-white/65')}>{Icon[item.icon]?.()}</span>
+      <span className={cn('shrink-0', on ? 'text-white' : 'text-white/45')}>{Icon[item.icon]?.()}</span>
       {item.label}
     </Link>
   );

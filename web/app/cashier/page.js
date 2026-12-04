@@ -107,7 +107,7 @@ export default function CashierQueue() {
                   <div className="flex flex-wrap items-center gap-2">
                     {/* The order number is read across a desk, so it is
                         the biggest thing in the row after the amount. */}
-                    <span className="tnum font-display text-[14px] font-bold text-ink">{o.order_no}</span>
+                    <span className="tnum font-display text-[13px] font-bold text-ink">{o.order_no}</span>
                     {o.credit_approval?.status === 'pending' && <span className="ml-2 rounded-full bg-info-bg px-2 py-0.5 text-[10.5px] font-bold text-info">Waiting for the owner</span>}
                     {o.credit_approval?.status === 'rejected' && <span className="ml-2 rounded-full bg-bad-bg px-2 py-0.5 text-[10.5px] font-bold text-bad" title={o.credit_approval.note || ''}>Loan refused</span>}
                     {o.discount?.status === 'pending' && <span className="ml-2 rounded-full bg-warn-bg px-2 py-0.5 text-[10.5px] font-bold text-warn">Discount: wait for manager</span>}
@@ -128,7 +128,7 @@ export default function CashierQueue() {
                 </div>
 
                 <div className="flex w-full shrink-0 items-center justify-between gap-3 sm:w-auto sm:justify-end">
-                  <span className="tnum font-display text-[14px] font-bold text-ink">{money(o.total)}</span>
+                  <span className="tnum font-display text-[13px] font-bold text-ink">{money(o.total)}</span>
                   <Button onClick={() => setPaying(o)}>Open order</Button>
                 </div>
               </li>

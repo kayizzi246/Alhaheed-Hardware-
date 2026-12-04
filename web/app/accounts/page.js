@@ -116,8 +116,8 @@ export default function VerifyPayments() {
             {orders.map((o) => (
               <li key={o.id} className="px-4 py-3.5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="tnum text-[13px] font-bold text-ink">{o.order_no}</span>
-                  <span className="tnum text-[13px] font-bold text-ink">{money(o.amount_paid)}</span>
+                  <span className="tnum text-[12.5px] font-bold text-ink">{o.order_no}</span>
+                  <span className="tnum text-[12.5px] font-bold text-ink">{money(o.amount_paid)}</span>
                 </div>
                 <p className="mt-0.5 text-[12px] font-medium text-ink">{o.company_name || o.ordered_by_name}</p>
                 <p className="mt-1 text-[11.5px] text-ink-muted">

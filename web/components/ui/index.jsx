@@ -40,7 +40,7 @@ const buttonVariants = cva(
         // A light edge along the top and a coloured glow beneath: the
         // button reads as something to press, not a painted rectangle.
         primary:
-          'bg-[linear-gradient(180deg,rgb(var(--fill)/0.94),rgb(var(--fill)))] text-on-fill ' +
+          'bg-fill text-on-fill shadow-[0_6px_16px_-8px_rgb(var(--fill)/0.9)] ' +
           'hover:brightness-[1.07]',
         outline:
           'border border-line bg-surface text-ink-2 hover:border-line-firm hover:bg-surface-2 hover:text-ink',
@@ -54,8 +54,8 @@ const buttonVariants = cva(
       },
       size: {
         sm: 'h-8 px-2.5 text-[11.5px]',
-        md: 'h-9 px-3.5 text-[12.5px]',
-        lg: 'h-12 px-4 text-[13px]',
+        md: 'h-9 px-3.5 text-[12px]',
+        lg: 'h-11 px-4 text-[12.5px]',
         icon: 'h-9 w-9',
       },
       block: { true: 'w-full' },
@@ -99,7 +99,7 @@ IconButton.displayName = 'IconButton';
 export const Card = React.forwardRef(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn('overflow-hidden rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgb(15_27_51/0.04),0_1px_12px_-4px_rgb(15_27_51/0.05)]', className)}
+    className={cn('overflow-hidden rounded-xl border border-line bg-surface', className)}
     {...props}
   />
 ));
@@ -108,7 +108,7 @@ Card.displayName = 'Card';
 export const CardHead = ({ className, children, ...props }) => (
   <div
     className={cn(
-      'flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-2.5',
+      'flex flex-wrap items-start justify-between gap-3 px-4 pb-2 pt-3.5',
       className
     )}
     {...props}
@@ -118,11 +118,11 @@ export const CardHead = ({ className, children, ...props }) => (
 );
 
 export const CardTitle = ({ className, ...props }) => (
-  <h2 className={cn('text-[15px] text-ink', className)} {...props} />
+  <h2 className={cn('text-[13.5px] font-semibold tracking-[-0.01em] text-ink', className)} {...props} />
 );
 
 export const CardNote = ({ className, ...props }) => (
-  <p className={cn('mt-0.5 text-[12.5px] text-ink-muted', className)} {...props} />
+  <p className={cn('mt-0.5 text-[11.5px] text-ink-muted', className)} {...props} />
 );
 
 export const CardBody = ({ className, ...props }) => (
@@ -179,13 +179,13 @@ export const StatusChip = ({ status, children }) => (
 // the layout sideways on every phone. 16px on a phone, back to 14px
 // from the small breakpoint up, where no browser does this.
 const fieldBase =
-  'w-full rounded-lg border border-line-firm/80 bg-surface px-3 text-base sm:text-[12.5px] text-ink ' +
+  'w-full rounded-lg border border-line bg-surface-sunk px-3 text-base sm:text-[12.5px] text-ink ' +
   'placeholder:text-ink-faint transition-[border-color,box-shadow] duration-150 ease-out ' +
   'focus:border-brand focus:outline-none focus:ring-[3px] focus:ring-brand/20 ' +
   'disabled:cursor-not-allowed disabled:opacity-60';
 
 export const Input = React.forwardRef(({ className, ...props }, ref) => (
-  <input ref={ref} className={cn(fieldBase, 'h-11 text-[14.5px]', className)} {...props} />
+  <input ref={ref} className={cn(fieldBase, 'h-10 text-[13px]', className)} {...props} />
 ));
 Input.displayName = 'Input';
 
@@ -355,7 +355,7 @@ export function Segmented({ value, onChange, options, label }) {
             onClick={() => onChange(o.value)}
             className={cn(
               'rounded-[7px] px-3.5 py-2 text-[11.5px] font-semibold transition-colors duration-150 ease-out',
-              on ? 'bg-surface text-ink ring-1 ring-line' : 'text-ink-muted hover:text-ink'
+              on ? 'bg-fill text-on-fill' : 'text-ink-muted hover:text-ink'
             )}
           >
             {o.label}
@@ -374,14 +374,14 @@ export const TableWrap = ({ className, ...props }) => (
 );
 
 export const Table = ({ className, ...props }) => (
-  <table className={cn('w-full border-collapse text-[12.5px]', className)} {...props} />
+  <table className={cn('w-full border-collapse text-[11.5px]', className)} {...props} />
 );
 
 export const Th = ({ className, num, ...props }) => (
   <th
     className={cn(
-      'whitespace-nowrap border-b border-line bg-surface-2 px-3 py-1.5 sm:first:pl-4 sm:last:pr-4',
-      'text-[10.5px] font-bold uppercase tracking-[.06em] text-ink-muted',
+      'whitespace-nowrap border-b border-line bg-surface-sunk/60 px-3 py-2 sm:first:pl-4 sm:last:pr-4',
+      'text-[10px] font-semibold uppercase tracking-[.07em] text-ink-faint',
       num ? 'text-right' : 'text-left',
       className
     )}
@@ -391,7 +391,7 @@ export const Th = ({ className, num, ...props }) => (
 
 export const Td = ({ className, num, ...props }) => (
   <td
-    className={cn('border-b border-line px-3 py-1.5 align-middle text-[12px] sm:first:pl-4 sm:last:pr-4 text-ink-2', num && 'tnum text-right', className)}
+    className={cn('border-b border-line/70 px-3 py-2 align-middle text-[11.5px] sm:first:pl-4 sm:last:pr-4 text-ink-2', num && 'tnum text-right', className)}
     {...props}
   />
 );
@@ -485,11 +485,18 @@ export const Spinner = ({ className }) => (
 
 /* ── Page furniture ──────────────────────────────────────────────── */
 
-export const PageHead = ({ title, sub, children }) => (
-  <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
-    <div className="min-w-0">
-      <h1 className="text-[21px] leading-tight tracking-[-0.02em] text-ink">{title}</h1>
-      {sub && <p className="mt-0.5 text-[12px] text-ink-muted">{sub}</p>}
+export const PageHead = ({ title, sub, eyebrow, children }) => (
+  <header className="ah-hero relative isolate mb-4 flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-2xl bg-[linear-gradient(115deg,#1f5eff_0%,#1a52ec_60%,#1746d4_100%)] px-5 py-4 sm:px-6">
+    <span aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 -z-10 size-72 rounded-full bg-white/10 blur-3xl" />
+    <div className="flex min-w-0 items-center gap-3.5">
+      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-[13px] font-extrabold tracking-[-0.02em] text-[#1f5eff]">
+        AH
+      </span>
+      <div className="min-w-0">
+        <p className="text-[10px] font-semibold uppercase tracking-[.12em] text-white/70">{eyebrow || 'Al Hadeed'}</p>
+        <h1 className="text-[19px] leading-tight tracking-[-0.02em] text-white">{title}</h1>
+        {sub && <p className="mt-0.5 text-[11.5px] text-white/75">{sub}</p>}
+      </div>
     </div>
     {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
   </header>
@@ -740,7 +747,7 @@ export const TabsTrigger = ({ className, ...props }) => (
   <TabsPrimitive.Trigger
     className={cn(
       'rounded-[7px] px-3.5 py-1.5 text-[11.5px] font-semibold text-ink-muted transition-colors duration-150',
-      'data-[state=active]:bg-surface data-[state=active]:text-ink data-[state=active]:ring-1 data-[state=active]:ring-line',
+      'data-[state=active]:bg-fill data-[state=active]:text-on-fill',
       className
     )}
     {...props}

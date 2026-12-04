@@ -262,7 +262,7 @@ const BLANK = {
 function Section({ title, children }) {
   return (
     <section className="space-y-3">
-      <h3 className="text-[15px] font-bold uppercase tracking-[.06em] text-ink-muted">{title}</h3>
+      <h3 className="text-[14px] font-bold uppercase tracking-[.06em] text-ink-muted">{title}</h3>
       {children}
     </section>
   );
@@ -757,7 +757,7 @@ function Total({ label, value, strong }) {
   return (
     <div className="min-w-0">
       <span className="block text-ink-muted">{label}</span>
-      <span className={cn('tnum text-[13px]', strong ? 'font-bold text-brand-dark' : 'font-semibold text-ink')}>{money(value)}</span>
+      <span className={cn('tnum text-[12.5px]', strong ? 'font-bold text-brand-dark' : 'font-semibold text-ink')}>{money(value)}</span>
     </div>
   );
 }

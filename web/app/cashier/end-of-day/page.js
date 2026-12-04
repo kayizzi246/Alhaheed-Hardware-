@@ -65,7 +65,7 @@ export default function EndOfDayPage() {
                   <Tr><Td>Card</Td><Td num>{money(data.card)}</Td></Tr>
                   <tr className="bg-surface-2">
                     <Td className="font-bold text-ink">Total</Td>
-                    <Td num className="font-display text-[13px] font-extrabold text-ink">{blind ? '' : money(data.total)}</Td>
+                    <Td num className="font-display text-[12.5px] font-extrabold text-ink">{blind ? '' : money(data.total)}</Td>
                   </tr>
                 </tbody>
               </Table>
@@ -126,7 +126,7 @@ function CloseTill({ onState }) {
             <p className="text-[12px] text-ink-2">Count all the cash in the drawer. Type the total. You cannot change it later.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Cash in the drawer (UGX)">
-                <Input type="number" inputMode="numeric" min="0" value={counted} onChange={(e) => setCounted(e.target.value)} className="tnum text-[15px] font-semibold" />
+                <Input type="number" inputMode="numeric" min="0" value={counted} onChange={(e) => setCounted(e.target.value)} className="tnum text-[14px] font-semibold" />
               </Field>
               <Field label="Note" hint="Needed if the cash is not right.">
                 <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />

@@ -579,7 +579,7 @@ function ProductForm({ product, categories, suppliers, onClose, onDone, onDelete
             </Field>
             <div className="rounded-xl border border-line bg-surface-2 px-4 py-3">
               <p className="text-[11.5px] font-semibold text-ink-muted">Profit on each</p>
-              <p className={cn('tnum mt-1 text-[15px] font-bold', margin === null ? 'text-ink-faint' : margin < 0 ? 'text-bad' : 'text-ok')}>
+              <p className={cn('tnum mt-1 text-[14px] font-bold', margin === null ? 'text-ink-faint' : margin < 0 ? 'text-bad' : 'text-ok')}>
                 {margin === null ? (price > 0 ? 'Add the buy price' : 'No price yet') : money(price - cost)}
               </p>
               {margin !== null && (
@@ -592,7 +592,7 @@ function ProductForm({ product, categories, suppliers, onClose, onDone, onDelete
           {editing && product.last_buy && (
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl border border-line bg-surface-2 px-4 py-3">
               <p className="text-[11.5px] font-semibold text-ink-muted">Last bought</p>
-              <p className="tnum text-[13.5px] font-bold text-ink">{money(product.last_buy.cost)}</p>
+              <p className="tnum text-[13px] font-bold text-ink">{money(product.last_buy.cost)}</p>
               <p className="text-[11.5px] text-ink-muted">
                 {[product.last_buy.supplier, product.last_buy.fdn && `FDN ${product.last_buy.fdn}`, product.last_buy.date].filter(Boolean).join(' · ')}
               </p>
@@ -669,7 +669,7 @@ function ProductForm({ product, categories, suppliers, onClose, onDone, onDelete
 
 const Section = ({ title, children }) => (
   <section className="space-y-4">
-    <h3 className="text-[15px] font-bold uppercase tracking-[0.06em] text-ink-muted">{title}</h3>
+    <h3 className="text-[14px] font-bold uppercase tracking-[0.06em] text-ink-muted">{title}</h3>
     {children}
   </section>
 );
@@ -756,7 +756,7 @@ function StockMove({ product, suppliers, onClose, onDone }) {
           ].map(([label, v, tone]) => (
             <div key={label} className="rounded-xl bg-surface-2 px-3 py-2.5">
               <p className="text-[11px] text-ink-muted">{label}</p>
-              <p className={cn('tnum text-[17px] font-bold', tone)}>{v} <span className="text-[11.5px] font-semibold text-ink-muted">{product.unit}</span></p>
+              <p className={cn('tnum text-[16px] font-bold', tone)}>{v} <span className="text-[11.5px] font-semibold text-ink-muted">{product.unit}</span></p>
             </div>
           ))}
         </div>
@@ -783,7 +783,7 @@ function StockMove({ product, suppliers, onClose, onDone }) {
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={kind === 'count' ? `How many ${product.unit} are on the shelf?` : kind === 'correction' ? `${product.unit} to add, or minus to take off` : `How many ${product.unit}?`}>
-            <Input type="number" step="any" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} onFocus={(e) => e.target.select()} className="tnum text-[15px] font-semibold" autoFocus />
+            <Input type="number" step="any" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} onFocus={(e) => e.target.select()} className="tnum text-[14px] font-semibold" autoFocus />
           </Field>
           <Field label={kind === 'received' ? 'Delivery date' : 'Date'}>
             <Input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
@@ -820,7 +820,7 @@ function StockMove({ product, suppliers, onClose, onDone }) {
         {qty !== '' && !(kind === 'count' && n === now) && (
           <div className={cn('flex items-center justify-between rounded-xl px-4 py-3', after < 0 ? 'bg-bad-bg' : 'bg-surface-2')}>
             <span className="text-[11.5px] text-ink-muted">Stock after this</span>
-            <span className={cn('tnum text-[13px] font-bold', after < 0 ? 'text-bad' : 'text-ink')}>
+            <span className={cn('tnum text-[12.5px] font-bold', after < 0 ? 'text-bad' : 'text-ink')}>
               {now} → {after} {product.unit}
               {after < 0 && <span className="ml-2 text-[11.5px] font-semibold">Cannot go below zero</span>}
             </span>
@@ -915,7 +915,7 @@ function History({ product, onClose, onStock, onEdit, onDelete }) {
       </dl>
 
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[15px] font-bold uppercase tracking-[0.06em] text-ink-muted">Stock history</h3>
+        <h3 className="text-[14px] font-bold uppercase tracking-[0.06em] text-ink-muted">Stock history</h3>
         <Segmented
           label="Show"
           value={kind}
@@ -1060,7 +1060,7 @@ function StockBook({ kinds }) {
           ].map(([k, v, c]) => (
             <div key={k} className="bg-surface px-4 py-3 sm:px-4">
               <p className="text-[11.5px] text-ink-muted">{k}</p>
-              <p className={cn('tnum text-[14px] font-bold', c)}>{v}</p>
+              <p className={cn('tnum text-[13px] font-bold', c)}>{v}</p>
             </div>
           ))}
         </div>
@@ -1182,8 +1182,8 @@ function ImportSheet({ onClose, onDone }) {
         <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line px-4 py-3">
           <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} className="mt-0.5 size-[18px] accent-[rgb(var(--fill))]" />
           <span>
-            <b className="block text-[14px] text-ink">This is the whole list</b>
-            <span className="text-[13px] text-ink-muted">Products not on it come off sale (hidden, not deleted: old orders keep their names).</span>
+            <b className="block text-[13px] text-ink">This is the whole list</b>
+            <span className="text-[12.5px] text-ink-muted">Products not on it come off sale (hidden, not deleted: old orders keep their names).</span>
           </span>
         </label>
 

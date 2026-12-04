@@ -76,7 +76,7 @@ export function ConfirmHost() {
               <span className={cn('mx-auto grid size-12 place-items-center rounded-full', danger ? 'bg-bad-bg text-bad' : 'bg-brand-soft text-brand')}>
                 {danger ? <Bin /> : <Question />}
               </span>
-              <DialogPrimitive.Title className="mt-4 text-[14px] font-bold leading-snug text-ink">{ask.title}</DialogPrimitive.Title>
+              <DialogPrimitive.Title className="mt-4 text-[13px] font-bold leading-snug text-ink">{ask.title}</DialogPrimitive.Title>
               {ask.body && (
                 <DialogPrimitive.Description className="mt-1.5 text-[12px] leading-relaxed text-ink-muted">{ask.body}</DialogPrimitive.Description>
               )}

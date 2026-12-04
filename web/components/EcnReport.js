@@ -65,7 +65,7 @@ export default function EcnReport() {
           <Card>
             <CardHead>
               <CardTitle>Orders and ECN numbers</CardTitle>
-              <span className="text-[13px] text-ink-muted">{by.credit ? `${money(by.credit)} of it on loans` : ''}</span>
+              <span className="text-[12.5px] text-ink-muted">{by.credit ? `${money(by.credit)} of it on loans` : ''}</span>
             </CardHead>
             {!rows.length ? (
               <Empty title="No orders approved on this day" />

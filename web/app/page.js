@@ -159,9 +159,9 @@ export default function LoginPage() {
     } catch (err) { setError(err.message); setBusy(false); setCode(''); }
   }
 
-  const label = 'mb-2 block text-[14px] font-semibold text-ink';
+  const label = 'mb-2 block text-[13px] font-semibold text-ink';
   const box =
-    'h-[52px] rounded-xl border-line bg-surface text-[16px] sm:text-[16px] shadow-none ' +
+    'h-[52px] rounded-xl border-line bg-surface text-[15px] sm:text-[15px] shadow-none ' +
     'hover:border-line-firm focus:border-brand focus:ring-4 focus:ring-brand/15';
 
   return (
@@ -170,19 +170,19 @@ export default function LoginPage() {
       <main className="relative flex flex-1 flex-col px-5 py-6 sm:px-10">
         <header className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="grid size-10 place-items-center rounded-xl bg-fill text-[13px] font-extrabold text-on-fill">
+            <span className="grid size-10 place-items-center rounded-xl bg-fill text-[12.5px] font-extrabold text-on-fill">
               AH
             </span>
-            <span className="font-display text-[22px] font-black tracking-[-.02em] text-ink">Al Hadeed</span>
+            <span className="font-display text-[20px] font-black tracking-[-.02em] text-ink">Al Hadeed</span>
           </div>
           <ThemeToggle />
         </header>
 
         <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-10">
-          <h1 className="font-display text-[34px] font-black leading-[1.1] tracking-[-.03em] text-ink sm:text-[40px]">
+          <h1 className="font-display text-[28px] font-black leading-[1.1] tracking-[-.03em] text-ink sm:text-[40px]">
             Sign in
           </h1>
-          <p className="mt-2 text-[16px] text-ink-muted">
+          <p className="mt-2 text-[15px] text-ink-muted">
             {reachable === false ? 'The shop cannot be reached just now.' : 'Staff panel. Welcome back.'}
           </p>
 
@@ -203,7 +203,7 @@ export default function LoginPage() {
                   if (key === 'code') { setForgot(false); setNote(''); }
                 }}
                 className={[
-                  'flex h-11 items-center justify-center gap-2 rounded-lg text-[15px] font-semibold',
+                  'flex h-11 items-center justify-center gap-2 rounded-lg text-[14px] font-semibold',
                   'transition-[background-color,color,box-shadow] duration-150 ease-out [&_svg]:size-[18px]',
                   mode === key
                     ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(16,24,40,.08)] ring-1 ring-line'
@@ -219,7 +219,7 @@ export default function LoginPage() {
           <div aria-live="polite" className="mt-6 empty:hidden">
             {note && !error && <Alert kind="ok">{note}</Alert>}
             {forgot && mode === 'code' && !error && (
-              <p className="mb-4 rounded-xl bg-surface-2 px-4 py-3 text-[14px] leading-relaxed text-ink-2">
+              <p className="mb-4 rounded-xl bg-surface-2 px-4 py-3 text-[13px] leading-relaxed text-ink-2">
                 Sign in with a code sent to your phone. Then ask the manager for a new password.
               </p>
             )}
@@ -250,11 +250,11 @@ export default function LoginPage() {
 
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <label htmlFor="password" className="text-[14px] font-semibold text-ink">Password</label>
+                  <label htmlFor="password" className="text-[13px] font-semibold text-ink">Password</label>
                   <button
                     type="button"
                     onClick={() => { setMode('code'); setForgot(true); setError(''); setNote(''); }}
-                    className="text-[14px] font-semibold text-brand-dark hover:underline"
+                    className="text-[13px] font-semibold text-brand-dark hover:underline"
                   >
                     Forgot?
                   </button>
@@ -289,7 +289,7 @@ export default function LoginPage() {
               <Button
                 size="lg"
                 block
-                className="h-[52px] rounded-xl text-[16px] font-bold"
+                className="h-[52px] rounded-xl text-[15px] font-bold"
                 disabled={busy || !identifier.trim() || !password}
               >
                 {busy && <Spinner />}
@@ -326,9 +326,9 @@ export default function LoginPage() {
                     maxLength={6}
                     autoFocus
                     required
-                    className={box + ' tnum text-center text-[24px] font-bold tracking-[.4em]'}
+                    className={box + ' tnum text-center text-[21px] font-bold tracking-[.4em]'}
                   />
-                  <p className="mt-2 text-[13.5px] text-ink-muted">
+                  <p className="mt-2 text-[13px] text-ink-muted">
                     {devCode ? `Test mode: your code is ${devCode}` : '6 numbers. Check your messages.'}
                   </p>
                 </div>
@@ -337,7 +337,7 @@ export default function LoginPage() {
               <Button
                 size="lg"
                 block
-                className="h-[52px] rounded-xl text-[16px] font-bold"
+                className="h-[52px] rounded-xl text-[15px] font-bold"
                 disabled={busy || (codeSent ? code.length !== 6 : phone.trim().length < 9)}
               >
                 {busy && <Spinner />}
@@ -357,7 +357,7 @@ export default function LoginPage() {
             </form>
           )}
 
-          <p className="mt-8 text-center text-[14px] text-ink-muted">
+          <p className="mt-8 text-center text-[13px] text-ink-muted">
             No account? <span className="font-semibold text-ink-2">Ask the manager.</span>
           </p>
         </div>
@@ -370,10 +370,10 @@ export default function LoginPage() {
         <div className="relative w-full max-w-[440px]">
           <OrderFlowArt />
 
-          <h2 className="mt-12 text-center font-display text-[28px] font-black leading-[1.15] tracking-[-.02em]">
+          <h2 className="mt-12 text-center font-display text-[24px] font-black leading-[1.15] tracking-[-.02em]">
             {SLIDES[slide].title}
           </h2>
-          <p className="mx-auto mt-3 max-w-sm text-center text-[15px] leading-relaxed text-white/65">
+          <p className="mx-auto mt-3 max-w-sm text-center text-[14px] leading-relaxed text-white/65">
             {SLIDES[slide].line}
           </p>
 
@@ -451,17 +451,17 @@ function OrderFlowArt() {
           >
             <span
               className={[
-                'tnum grid size-7 shrink-0 place-items-center rounded-lg text-[13.5px] font-extrabold',
+                'tnum grid size-7 shrink-0 place-items-center rounded-lg text-[13px] font-extrabold',
                 i === 0 ? 'bg-fill text-on-fill' : 'bg-white/12 text-white/70',
               ].join(' ')}
             >
               {i + 1}
             </span>
             <span className="min-w-0 flex-1">
-              <b className="block text-[14px] font-semibold leading-tight">{who}</b>
-              <em className="block text-[13.5px] not-italic text-white/50">{what}</em>
+              <b className="block text-[13px] font-semibold leading-tight">{who}</b>
+              <em className="block text-[13px] not-italic text-white/50">{what}</em>
             </span>
-            <span className="tnum shrink-0 rounded-md bg-white/10 px-2 py-1 text-[13px] font-semibold text-white/75">
+            <span className="tnum shrink-0 rounded-md bg-white/10 px-2 py-1 text-[12.5px] font-semibold text-white/75">
               {badge}
             </span>
           </li>
@@ -478,14 +478,14 @@ function Figure({ value, label, first }) {
     <div className={first ? 'pr-6' : 'px-4'}>
       <strong
         className={[
-          'tnum block min-h-[22px] text-center font-display text-[22px] font-extrabold leading-none',
+          'tnum block min-h-[22px] text-center font-display text-[20px] font-extrabold leading-none',
           'transition-opacity duration-200 ease-out',
           known ? 'opacity-100' : 'opacity-0',
         ].join(' ')}
       >
         {known ? String(value) : ' '}
       </strong>
-      <span className="mt-1.5 block text-center text-[13.5px] text-white/50">{label}</span>
+      <span className="mt-1.5 block text-center text-[13px] text-white/50">{label}</span>
     </div>
   );
 }

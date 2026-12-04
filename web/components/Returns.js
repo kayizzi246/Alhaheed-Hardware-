@@ -79,7 +79,7 @@ export default function Returns() {
       {!data ? (
         <Loading>Loading returns…</Loading>
       ) : rows.length === 0 ? (
-        <Card><p className="p-6 text-center text-[14px] text-ink-muted">Nothing here.</p></Card>
+        <Card><p className="p-6 text-center text-[13px] text-ink-muted">Nothing here.</p></Card>
       ) : (
         <div className="grid gap-3 xl:grid-cols-2">
           {rows.map((r) => (
@@ -88,7 +88,7 @@ export default function Returns() {
                 <CardTitle>{r.orderNo} · {r.customer}</CardTitle>
                 <Chip tone={TONE[r.status] || 'grey'}>{r.statusLabel}</Chip>
               </CardHead>
-              <div className="space-y-3 p-4 text-[14px]">
+              <div className="space-y-3 p-4 text-[13px]">
                 <ul className="space-y-1">
                   {list(r.items).map((i) => (
                     <li key={i.id} className="flex justify-between gap-3">
@@ -103,13 +103,13 @@ export default function Returns() {
                   </p>
                 )}
                 <p className="text-ink-2"><b>Why:</b> {r.reason}</p>
-                <p className="text-[13px] text-ink-muted">Asked {dateTime(r.askedAt)}{r.phone ? ` · ${r.phone}` : ''}</p>
+                <p className="text-[12.5px] text-ink-muted">Asked {dateTime(r.askedAt)}{r.phone ? ` · ${r.phone}` : ''}</p>
                 {r.receivedAt && (
-                  <p className="text-[13px] text-ink-muted">Received at the store by <b className="text-ink">{r.receivedBy}</b> · {dateTime(r.receivedAt)}</p>
+                  <p className="text-[12.5px] text-ink-muted">Received at the store by <b className="text-ink">{r.receivedBy}</b> · {dateTime(r.receivedAt)}</p>
                 )}
                 {r.storeNote && <p className="rounded-lg bg-warn-bg px-3 py-2 font-semibold text-warn">“{r.storeNote}”</p>}
                 {r.hasPhoto && <ReturnPhoto id={r.id} />}
-                {r.decidedAt && <p className="text-[13px] text-ink-muted">{r.status === 'refused' ? 'Refused' : 'Approved'} by <b className="text-ink">{r.decidedBy}</b> · {dateTime(r.decidedAt)}</p>}
+                {r.decidedAt && <p className="text-[12.5px] text-ink-muted">{r.status === 'refused' ? 'Refused' : 'Approved'} by <b className="text-ink">{r.decidedBy}</b> · {dateTime(r.decidedAt)}</p>}
                 {r.reply && <p className="text-bad">“{r.reply}”</p>}
                 {['asked', 'received'].includes(r.status) && (
                   <div className="flex flex-wrap justify-end gap-2 pt-1">

@@ -58,7 +58,7 @@ export function DiscountsCard() {
         {rows.map((d) => (
           <li key={d.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-semibold text-ink">{d.customer} <span className="font-normal text-ink-muted">· {d.orderNo} · {d.phone}</span></p>
+              <p className="truncate text-[12.5px] font-semibold text-ink">{d.customer} <span className="font-normal text-ink-muted">· {d.orderNo} · {d.phone}</span></p>
               <p className="truncate text-[12px] text-ink-2">
                 {d.items.map((it) => `${it.qty} × ${it.name}`).join(', ')}
                 {d.note && <span className="text-ink-muted"> · “{d.note}”</span>}
@@ -66,7 +66,7 @@ export function DiscountsCard() {
             </div>
             <div className="text-right">
               <p className="text-[11px] text-ink-muted">{money(d.total)}</p>
-              <b className="text-[14px] tabular-nums text-warn">−{money(d.asked)}</b>
+              <b className="text-[13px] tabular-nums text-warn">−{money(d.asked)}</b>
             </div>
             <div className="flex gap-1.5">
               <Button size="sm" variant="outline" onClick={() => start(d, false)}>Refuse</Button>
