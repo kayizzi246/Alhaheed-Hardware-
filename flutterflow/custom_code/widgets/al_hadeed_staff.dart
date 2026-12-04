@@ -85,11 +85,13 @@ const Color _navy = Color(0xFF0E201A);
 const Color _navyDark = Color(0xFF081511);
 // #92D050 is the shop's green. It is light, so what sits on it is dark
 // (_onLime); green words and marks on white use the deeper _brand.
-const Color _lime = Color(0xFF92D050);
-const Color _onLime = Color(0xFF102108);
-const Color _brand = Color(0xFF3F7A12);
-const Color _brandDark = Color(0xFF2F5E0C);
-const Color _brandPale = Color(0xFFF0F8E6);
+const Color _lime = Color(0xFF15803D);
+// The light green: only for marks on the dark cards.
+const Color _glow = Color(0xFF92D050);
+const Color _onLime = Color(0xFFFFFFFF);
+const Color _brand = Color(0xFF15803D);
+const Color _brandDark = Color(0xFF166534);
+const Color _brandPale = Color(0xFFECFDF3);
 const Color _green = Color(0xFF0E7444);
 const Color _greenPale = Color(0xFFE6F6ED);
 const Color _blue = Color(0xFF0B658D);
@@ -1063,6 +1065,7 @@ Future<bool> _openPayLoan(BuildContext context, {int? suggest}) async {
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    elevation: 0,
     builder: (_) => _PayLoanSheet(suggest: suggest),
   );
   await _LoanStore().load(force: true);
@@ -1212,7 +1215,7 @@ class _LoanStripState extends State<_LoanStrip> {
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [Color(0xFF1F3A12), _onLime],
+                          colors: [Color(0xFF0E5A2B), Color(0xFF0A3F1F)],
                         ),
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -1552,7 +1555,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                     scale: 0.94,
                     onTap: () => setState(() => _network = k),
                     child: _Chip(k == 'mtn' ? 'MTN' : 'Airtel',
-                        bg: _network == k ? _onLime : _white,
+                        bg: _network == k ? _lime : _white,
                         fg: _network == k ? _white : _ink),
                   ),
                 ),
@@ -1795,6 +1798,7 @@ Future<void> _showGuide(BuildContext context, String key) async {
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    elevation: 0,
     builder: (_) => _GuideSheet(title: g.$1, steps: g.$2),
   );
   final p = await SharedPreferences.getInstance();
@@ -2048,7 +2052,7 @@ class _UpdateScreen extends StatelessWidget {
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFFA6DD6A), _lime],
+                        colors: [Color(0xFF22A055), _lime],
                       ),
                       borderRadius: BorderRadius.circular(30),
                     ),
@@ -2598,6 +2602,7 @@ Future<bool> _bulkDelete(BuildContext context, String path, List<int> ids,
     context: context,
     barrierDismissible: false,
     builder: (c) => AlertDialog(
+        elevation: 0,
       backgroundColor: _white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text('Delete ${ids.length} $what?', style: _title(18)),
@@ -2801,6 +2806,7 @@ class _ListTabState extends State<_ListTab> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       builder: widget.addSheet!,
     );
     if (done == true) await _load();
@@ -3064,6 +3070,7 @@ class _OrderCard extends StatelessWidget {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       // The store delivers by quantity, part now and part later.
       builder: (_) => action == 'release'
           ? _DeliverSheet(orderNo: '${order['order_no']}')
@@ -3415,6 +3422,7 @@ class _OrderSheetState extends State<_OrderSheet> {
       barrierDismissible: false,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
+        elevation: 0,
           backgroundColor: _white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text('How much off?', style: _title(18)),
@@ -3968,6 +3976,7 @@ class _RequestCardState extends State<_RequestCard> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       builder: (_) => _PaySheet(widget.request),
     );
     if (body != null) await _send('pay', body);
@@ -3979,6 +3988,7 @@ class _RequestCardState extends State<_RequestCard> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       builder: (_) => const _ReasonSheet(),
     );
     if (why != null) await _send('decide', {'approve': false, 'note': why});
@@ -4466,6 +4476,7 @@ class _StockTabState extends State<_StockTab> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       builder: (_) => sheet,
     );
     if (done != null) {
@@ -4633,6 +4644,7 @@ class _StockTabState extends State<_StockTab> {
                             ),
                             const SizedBox(width: 8),
                             PopupMenuButton<String>(
+                              elevation: 0,
                               initialValue: _sort,
                               onSelected: (v) => setState(() => _sort = v),
                               color: _white,
@@ -5087,6 +5099,7 @@ class _MoveSheetState extends State<_MoveSheet> {
                     isScrollControlled: true,
                     useSafeArea: true,
                     backgroundColor: Colors.transparent,
+    elevation: 0,
                     builder: (_) =>
                         _ProductSheet(product: p, suppliers: widget.suppliers),
                   );
@@ -5316,6 +5329,7 @@ class _ProductSheetState extends State<_ProductSheet> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
+        elevation: 0,
         title: Text('Delete ${_p!['name']}?', style: _title(18)),
         content: Text(
             'It comes off sale and out of the app. Past orders keep its name '
@@ -5591,6 +5605,7 @@ class _WorkersTabState extends State<_WorkersTab> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       builder: (_) => sheet,
     );
     if (done == null) return;
@@ -5632,6 +5647,7 @@ class _WorkersTabState extends State<_WorkersTab> {
     final how = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
+        elevation: 0,
         title: Text('Approve ${_monthName(_period)}?', style: _title(18)),
         content: Text(
             '$count payslips, ${_ugx(total)} in all. Approved payslips cannot '
@@ -6114,6 +6130,7 @@ class _WorkerSheetState extends State<_WorkerSheet> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
+        elevation: 0,
         title: Text('Delete ${_w!['fullName']}?', style: _title(18)),
         content: Text(
             'They come off the payroll. Salaries and advances already paid '
@@ -6986,6 +7003,7 @@ class _StoreQueueState extends State<_StoreQueue> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       builder: (_) => _DeliverSheet(orderNo: '${o['order_no']}'),
     );
     if (done == true) await _load();
@@ -7168,6 +7186,7 @@ class _DeliveryState extends State<_Delivery> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       builder: (_) => _ReleaseSheet(
         orderId: _int(widget.order['id']),
         orderNo: '${widget.order['order_no']}',
@@ -7473,7 +7492,7 @@ class _ReleaseSheetState extends State<_ReleaseSheet> {
                     scale: 0.95,
                     onTap: () => setState(() => _comment.text = t),
                     child: _Chip(t,
-                        bg: _comment.text == t ? _onLime : _tile,
+                        bg: _comment.text == t ? _lime : _tile,
                         fg: _comment.text == t ? _white : _inkSoft),
                   ),
               ]),
@@ -7547,6 +7566,7 @@ class _ReturnsBoxState extends State<_ReturnsBox> {
       useSafeArea: true,
       isDismissible: false,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       builder: (_) => _ReturnSheet(r),
     );
     if (done == true) await _load();
@@ -7835,6 +7855,7 @@ void _toast(BuildContext context, String message, {bool bad = false}) =>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
+        elevation: 0,
         backgroundColor: bad ? _ember : _ink,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         content: Text(message, style: _txt(13.5, color: _white)),
@@ -8034,7 +8055,7 @@ Widget _bLoanCard(Map<String, dynamic> a) {
               ? _ember
               : used >= 0.8
                   ? const Color(0xFFE0A030)
-                  : _lime,
+                  : _glow,
         ),
       ),
       const SizedBox(height: 6),
@@ -8045,9 +8066,9 @@ Widget _bLoanCard(Map<String, dynamic> a) {
           style: _txt(11, color: _white.withOpacity(0.65))),
       const SizedBox(height: 12),
       Row(children: [
-        fig('Left to use', _shortUgx(_bn(a['available'])), _lime),
+        fig('Left to use', _shortUgx(_bn(a['available'])), _glow),
         fig('Late', late > 0 ? _shortUgx(late) : 'Nothing',
-            late > 0 ? const Color(0xFFFF8A80) : _lime),
+            late > 0 ? const Color(0xFFFF8A80) : _glow),
         fig('Days to pay', '${_bn(a['termsDays'])}', _white),
       ]),
     ]),
@@ -8107,6 +8128,7 @@ class _LoansListState extends State<_LoansList> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       builder: (_) => _LoanSheet(customerId: _bn(a['customerId']), name: '${a['name']}'),
     );
     await _load();
@@ -8331,6 +8353,7 @@ class _PayChecksState extends State<_PayChecks> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
+        elevation: 0,
         backgroundColor: _white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Did the money come?', style: _title(18, weight: FontWeight.w800)),
@@ -8370,6 +8393,7 @@ class _PayChecksState extends State<_PayChecks> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
+        elevation: 0,
           backgroundColor: _white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text('Not found', style: _title(18, weight: FontWeight.w800)),
@@ -8384,7 +8408,7 @@ class _PayChecksState extends State<_PayChecks> {
                   _Pressable(
                     scale: 0.95,
                     onTap: () => set(() => why.text = t),
-                    child: _Chip(t, bg: why.text == t ? _onLime : _tile, fg: why.text == t ? _white : _ink),
+                    child: _Chip(t, bg: why.text == t ? _lime : _tile, fg: why.text == t ? _white : _ink),
                   ),
               ]),
               const SizedBox(height: 10),
@@ -8551,7 +8575,7 @@ class _LimitEditorState extends State<_LimitEditor> {
     if (!_open) {
       return Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: _bButton('Change limit', () => setState(() => _open = true), tint: _onLime),
+        child: _bButton('Change limit', () => setState(() => _open = true), tint: _ink),
       );
     }
     return Container(
@@ -8584,7 +8608,7 @@ class _LimitEditorState extends State<_LimitEditor> {
               scale: 0.95,
               onTap: () => setState(() => _c.text = '${m * 1000000}'),
               child: _Chip('${m}M',
-                  bg: _v == m * 1000000 ? _onLime : _brandPale,
+                  bg: _v == m * 1000000 ? _lime : _brandPale,
                   fg: _v == m * 1000000 ? _white : _brandDark),
             ),
         ]),

@@ -82,11 +82,13 @@ const Color _navy = Color(0xFF0E201A);
 const Color _navyDark = Color(0xFF081511);
 // #92D050 is the shop's green. It is light, so what sits on it is dark
 // (_onLime); green words and marks on white use the deeper _brand.
-const Color _lime = Color(0xFF92D050);
-const Color _onLime = Color(0xFF102108);
-const Color _brand = Color(0xFF3F7A12);
-const Color _brandDark = Color(0xFF2F5E0C);
-const Color _brandPale = Color(0xFFF0F8E6);
+const Color _lime = Color(0xFF15803D);
+// The light green: only for marks on the dark cards.
+const Color _glow = Color(0xFF92D050);
+const Color _onLime = Color(0xFFFFFFFF);
+const Color _brand = Color(0xFF15803D);
+const Color _brandDark = Color(0xFF166534);
+const Color _brandPale = Color(0xFFECFDF3);
 const Color _green = Color(0xFF0E7444);
 const Color _greenPale = Color(0xFFE6F6ED);
 const Color _blue = Color(0xFF0B658D);
@@ -1185,6 +1187,7 @@ Future<bool> _openPayLoan(BuildContext context, {int? suggest}) async {
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    elevation: 0,
     builder: (_) => _PayLoanSheet(suggest: suggest),
   );
   await _LoanStore().load(force: true);
@@ -1334,7 +1337,7 @@ class _LoanStripState extends State<_LoanStrip> {
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [Color(0xFF1F3A12), _onLime],
+                          colors: [Color(0xFF0E5A2B), Color(0xFF0A3F1F)],
                         ),
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -1674,7 +1677,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                     scale: 0.94,
                     onTap: () => setState(() => _network = k),
                     child: _Chip(k == 'mtn' ? 'MTN' : 'Airtel',
-                        bg: _network == k ? _onLime : _white,
+                        bg: _network == k ? _lime : _white,
                         fg: _network == k ? _white : _ink),
                   ),
                 ),
@@ -1917,6 +1920,7 @@ Future<void> _showGuide(BuildContext context, String key) async {
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    elevation: 0,
     builder: (_) => _GuideSheet(title: g.$1, steps: g.$2),
   );
   final p = await SharedPreferences.getInstance();
@@ -2170,7 +2174,7 @@ class _UpdateScreen extends StatelessWidget {
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFFA6DD6A), _lime],
+                        colors: [Color(0xFF22A055), _lime],
                       ),
                       borderRadius: BorderRadius.circular(30),
                     ),
@@ -2347,6 +2351,7 @@ void _toast(BuildContext context, String message, {bool bad = false}) =>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
+        elevation: 0,
         backgroundColor: bad ? _ember : _ink,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         content: Text(message, style: _txt(13.5, color: _white)),
@@ -2468,7 +2473,7 @@ class _OrderNowBar extends StatelessWidget {
                   height: 58,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
-                    color: _onLime,
+                    color: _ink,
                     borderRadius: BorderRadius.circular(29),
                   ),
                   child: Row(children: [
@@ -2496,7 +2501,7 @@ class _OrderNowBar extends StatelessWidget {
                               color: _white.withOpacity(0.85))),
                     const SizedBox(width: 6),
                     const Icon(Icons.arrow_forward_rounded,
-                        size: 22, color: _lime),
+                        size: 22, color: _glow),
                     const SizedBox(width: 10),
                   ]),
                 ),
@@ -2606,6 +2611,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
+    elevation: 0,
         builder: (_) => const _SignInSheet(),
       ).then((_) {
         if (mounted) setState(() {});
@@ -2617,6 +2623,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
+    elevation: 0,
         builder: (_) => _ProductSheet(product: product),
       ).then((_) {
         if (mounted) setState(() {});
@@ -2627,6 +2634,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
+    elevation: 0,
         builder: (_) => const _ProfileSheet(),
       ).then((_) {
         // Signing out leaves the catalogue where it is. There is nothing
@@ -3015,12 +3023,6 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
           color: _white,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: const Color(0xFFE6ECE8)),
-          boxShadow: [
-            BoxShadow(
-                color: _ink.withOpacity(0.05),
-                blurRadius: 14,
-                offset: const Offset(0, 6)),
-          ],
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -3782,6 +3784,7 @@ class _ProductSheetState extends State<_ProductSheet> {
     messenger.showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
+        elevation: 0,
         backgroundColor: _ink,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         content: Text('$_qty added to your order.',

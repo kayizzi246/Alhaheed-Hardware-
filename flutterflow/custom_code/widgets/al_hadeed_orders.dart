@@ -79,11 +79,13 @@ const Color _navy = Color(0xFF0E201A);
 const Color _navyDark = Color(0xFF081511);
 // #92D050 is the shop's green. It is light, so what sits on it is dark
 // (_onLime); green words and marks on white use the deeper _brand.
-const Color _lime = Color(0xFF92D050);
-const Color _onLime = Color(0xFF102108);
-const Color _brand = Color(0xFF3F7A12);
-const Color _brandDark = Color(0xFF2F5E0C);
-const Color _brandPale = Color(0xFFF0F8E6);
+const Color _lime = Color(0xFF15803D);
+// The light green: only for marks on the dark cards.
+const Color _glow = Color(0xFF92D050);
+const Color _onLime = Color(0xFFFFFFFF);
+const Color _brand = Color(0xFF15803D);
+const Color _brandDark = Color(0xFF166534);
+const Color _brandPale = Color(0xFFECFDF3);
 const Color _green = Color(0xFF0E7444);
 const Color _greenPale = Color(0xFFE6F6ED);
 const Color _blue = Color(0xFF0B658D);
@@ -1057,6 +1059,7 @@ Future<bool> _openPayLoan(BuildContext context, {int? suggest}) async {
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    elevation: 0,
     builder: (_) => _PayLoanSheet(suggest: suggest),
   );
   await _LoanStore().load(force: true);
@@ -1206,7 +1209,7 @@ class _LoanStripState extends State<_LoanStrip> {
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [Color(0xFF1F3A12), _onLime],
+                          colors: [Color(0xFF0E5A2B), Color(0xFF0A3F1F)],
                         ),
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -1546,7 +1549,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                     scale: 0.94,
                     onTap: () => setState(() => _network = k),
                     child: _Chip(k == 'mtn' ? 'MTN' : 'Airtel',
-                        bg: _network == k ? _onLime : _white,
+                        bg: _network == k ? _lime : _white,
                         fg: _network == k ? _white : _ink),
                   ),
                 ),
@@ -1789,6 +1792,7 @@ Future<void> _showGuide(BuildContext context, String key) async {
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    elevation: 0,
     builder: (_) => _GuideSheet(title: g.$1, steps: g.$2),
   );
   final p = await SharedPreferences.getInstance();
@@ -2042,7 +2046,7 @@ class _UpdateScreen extends StatelessWidget {
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFFA6DD6A), _lime],
+                        colors: [Color(0xFF22A055), _lime],
                       ),
                       borderRadius: BorderRadius.circular(30),
                     ),
@@ -2219,6 +2223,7 @@ void _toast(BuildContext context, String message, {bool bad = false}) =>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
+        elevation: 0,
         backgroundColor: bad ? _ember : _ink,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         content: Text(message, style: _txt(13.5, color: _white)),
@@ -2312,6 +2317,7 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
+    elevation: 0,
         builder: (_) => _TrackingSheet(orderId: id),
       ).then((changed) {
         // The sheet pops `true` after a cancellation, so the list behind
@@ -2627,6 +2633,7 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       builder: (_) => const _PeriodSheet(),
     );
     if (picked == null) return;
@@ -2676,11 +2683,11 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: _lime.withOpacity(0.18),
+                  color: _glow.withOpacity(0.18),
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: const Icon(Icons.receipt_long_rounded,
-                    size: 18, color: _lime),
+                    size: 18, color: _glow),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -2705,7 +2712,7 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
           Row(
             children: [
               fig('Bought', _ugx(spent), _white),
-              fig('Paid', _ugx(paid), _lime),
+              fig('Paid', _ugx(paid), _glow),
               fig('Left to pay', _ugx(balance),
                   balance > 0 ? const Color(0xFFFFB74D) : _white),
             ],
@@ -2718,7 +2725,7 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
                 value: (paid / spent).clamp(0.0, 1.0),
                 minHeight: 6,
                 backgroundColor: _white.withOpacity(0.12),
-                color: _lime,
+                color: _glow,
               ),
             ),
           ],
@@ -3041,6 +3048,7 @@ class _TrackingSheetState extends State<_TrackingSheet> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       builder: (_) => const _ConfirmSheet(
         icon: Icons.cancel_outlined,
         title: 'Cancel this order?',
@@ -3289,6 +3297,7 @@ class _TrackingSheetState extends State<_TrackingSheet> {
                     isScrollControlled: true,
                     useSafeArea: true,
                     backgroundColor: Colors.transparent,
+    elevation: 0,
                     builder: (_) =>
                         _ReceiptSheet(order: o, payment: payment),
                   ),
@@ -3951,6 +3960,7 @@ class _ReturnCardState extends State<_ReturnCard> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       builder: (_) => _ReturnAskSheet(order: widget.order),
     );
     if (sent == true) await _load();
@@ -4145,7 +4155,7 @@ class _ReturnAskSheetState extends State<_ReturnAskSheet> {
                 });
               },
               child: _Chip(_all ? 'Clear' : 'Return all',
-                  bg: _all ? _tile : _onLime, fg: _all ? _ink : _white),
+                  bg: _all ? _tile : _lime, fg: _all ? _ink : _white),
             ),
           ]),
           const SizedBox(height: 8),
@@ -4203,7 +4213,7 @@ class _ReturnAskSheetState extends State<_ReturnAskSheet> {
                       color: _why == label ? _lime : _white,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                          color: _why == label ? _onLime : const Color(0xFFDCE3DE),
+                          color: _why == label ? _brandDark : const Color(0xFFDCE3DE),
                           width: _why == label ? 2 : 1.2),
                     ),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [

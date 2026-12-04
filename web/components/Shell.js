@@ -510,7 +510,7 @@ function NavLink({ item, on, big }) {
         'relative mb-1 flex items-center gap-3 rounded-lg px-3 font-display transition-colors duration-150 ease-out',
         big ? 'py-[9px] text-[12.5px] [&_svg]:size-[16px]' : 'py-[7px] text-[12.5px] [&_svg]:size-[15px]',
         on
-          ? 'bg-[#1f5eff] font-semibold text-white shadow-[0_8px_20px_-10px_rgb(31_94_255/0.9)]'
+          ? 'bg-[#1f5eff] font-semibold text-white'
           : 'font-medium text-white/55 hover:bg-white/[.05] hover:text-white'
       )}
     >

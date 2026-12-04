@@ -781,6 +781,80 @@ async function exportStatement(customerId) {
   await exportCreditStatement(customerId);
 }
 
+/** The report on screen: three totals, then cash or loan sales, line by line. */
+function SalesReportView({ d, part, setPart }) {
+  const cash = list(d.cash);
+  const loan = list(d.credit);
+  const sum = (rows) => rows.reduce((n, r) => n + (Number(r.amount) || 0), 0);
+  const rows = part === 'cash' ? cash : loan;
+  const tiles = [
+    ['Cash sales', sum(cash), 'cash'],
+    ['Loan sales', sum(loan), 'loan'],
+    ['All sales', sum(cash) + sum(loan), null],
+  ];
+  return (
+    <div className="mt-4">
+      <div className="grid grid-cols-3 gap-2">
+        {tiles.map(([k, v, key]) => (
+          <button
+            key={k}
+            type="button"
+            disabled={!key}
+            onClick={() => key && setPart(key)}
+            className={cn(
+              'rounded-lg border px-3 py-2 text-left',
+              key && part === key ? 'border-brand bg-brand/10' : 'border-line bg-surface',
+              !key && 'cursor-default'
+            )}
+          >
+            <div className="text-[11.5px] text-ink-muted">{k}</div>
+            <div className="font-display text-[15px] font-semibold text-ink">{money(v)}</div>
+          </button>
+        ))}
+      </div>
+      <div className="mt-3 max-h-[46vh] overflow-auto rounded-lg border border-line">
+        <table className="w-full text-[12.5px]">
+          <thead className="sticky top-0 bg-surface-2 text-left text-ink-muted">
+            <tr>
+              <th className="px-2.5 py-2 font-medium">Date</th>
+              <th className="px-2.5 py-2 font-medium">Ref</th>
+              <th className="px-2.5 py-2 font-medium">Customer</th>
+              <th className="px-2.5 py-2 font-medium">Item</th>
+              <th className="px-2.5 py-2 text-right font-medium">Qty</th>
+              <th className="px-2.5 py-2 text-right font-medium">Price</th>
+              <th className="px-2.5 py-2 text-right font-medium">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 && (
+              <tr><td colSpan={7} className="px-2.5 py-6 text-center text-ink-muted">No {part === 'cash' ? 'cash' : 'loan'} sales on these days.</td></tr>
+            )}
+            {rows.map((r, i) => (
+              <tr key={i} className="border-t border-line">
+                <td className="whitespace-nowrap px-2.5 py-1.5">{r.date}</td>
+                <td className="whitespace-nowrap px-2.5 py-1.5 text-ink-muted">{r.reference}</td>
+                <td className="px-2.5 py-1.5">{r.customer}</td>
+                <td className="px-2.5 py-1.5">{r.item}</td>
+                <td className="px-2.5 py-1.5 text-right tabular-nums">{r.qty}</td>
+                <td className="px-2.5 py-1.5 text-right tabular-nums">{money(r.unitPrice)}</td>
+                <td className="px-2.5 py-1.5 text-right font-medium tabular-nums">{money(r.amount)}</td>
+              </tr>
+            ))}
+          </tbody>
+          {rows.length > 0 && (
+            <tfoot className="sticky bottom-0 bg-surface-2 font-semibold">
+              <tr className="border-t border-line">
+                <td colSpan={6} className="px-2.5 py-2">Total {part === 'cash' ? 'cash' : 'loan'} sales</td>
+                <td className="px-2.5 py-2 text-right tabular-nums">{money(sum(rows))}</td>
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+    </div>
+  );
+}
+
 /** The "Cash and Credit Sales Detailed Report", for any days. */
 function SalesReportButton() {
   const [open, setOpen] = useState(false);
@@ -789,6 +863,19 @@ function SalesReportButton() {
   const [to, setTo] = useState(today);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [seen, setSeen] = useState(null);
+  const [part, setPart] = useState('cash');
+
+  async function view() {
+    setBusy(true);
+    setError('');
+    try {
+      setSeen(await api(`/api/manager/credit/sales-report?${new URLSearchParams({ from, to })}`));
+    } catch (e) {
+      setError(e.message);
+    }
+    setBusy(false);
+  }
 
   async function go() {
     setBusy(true);
@@ -810,14 +897,20 @@ function SalesReportButton() {
         <Modal
           title="Cash and loan sales report"
           description="Every item sold. Cash sales and loan sales apart, with totals."
-          onClose={() => setOpen(false)}
-          footer={<><Button variant="outline" onClick={() => setOpen(false)}>Close</Button><Button disabled={busy || from > to} onClick={go}>{busy ? 'Making it…' : 'Download'}</Button></>}
+          wide={!!seen}
+          onClose={() => { setOpen(false); setSeen(null); }}
+          footer={<>
+            <Button variant="outline" onClick={() => { setOpen(false); setSeen(null); }}>Close</Button>
+            <Button variant="outline" disabled={busy || from > to} onClick={view}>{busy && !seen ? 'Loading…' : 'View'}</Button>
+            <Button disabled={busy || from > to} onClick={go}>{busy && seen ? 'Making it…' : 'Download'}</Button>
+          </>}
         >
           <Alert>{error}</Alert>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="From"><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-            <Field label="To"><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+            <Field label="From"><Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setSeen(null); }} /></Field>
+            <Field label="To"><Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setSeen(null); }} /></Field>
           </div>
+          {seen && <SalesReportView d={seen} part={part} setPart={setPart} />}
         </Modal>
       )}
     </>

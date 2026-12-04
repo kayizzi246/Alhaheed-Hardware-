@@ -40,7 +40,7 @@ const buttonVariants = cva(
         // A light edge along the top and a coloured glow beneath: the
         // button reads as something to press, not a painted rectangle.
         primary:
-          'bg-fill text-on-fill shadow-[0_6px_16px_-8px_rgb(var(--fill)/0.9)] ' +
+          'bg-fill text-on-fill ' +
           'hover:brightness-[1.07]',
         outline:
           'border border-line bg-surface text-ink-2 hover:border-line-firm hover:bg-surface-2 hover:text-ink',
@@ -255,7 +255,7 @@ export const Select = React.forwardRef(
               'z-[60] min-w-[var(--radix-select-trigger-width)] max-w-[min(92vw,420px)] overflow-hidden',
               'max-h-[min(360px,var(--radix-select-content-available-height))]',
               'rounded-xl border border-line bg-surface p-1 text-ink',
-              'shadow-[0_16px_40px_-12px_rgb(15_27_51/0.22),0_3px_8px_rgb(15_27_51/0.06)]',
+              '',
               'origin-[var(--radix-select-content-transform-origin)] data-[state=open]:animate-pop-in'
             )}
           >
@@ -661,7 +661,7 @@ export const DialogContent = React.forwardRef(
           // Tall content scrolls inside the dialog rather than pushing
           // its buttons off the bottom of a laptop screen.
           'max-h-[min(88vh,840px)] overflow-y-auto',
-          'rounded-2xl border border-line/80 bg-surface shadow-[0_24px_64px_-16px_rgb(15_27_51/0.35),0_4px_12px_-4px_rgb(15_27_51/0.12)]',
+          'rounded-2xl border border-line/80 bg-surface',
           // A modal is not anchored to a trigger, so it scales from its
           // own centre — and from .96, never 0. `dialog-in` rather than
           // `pop-in` because this box is centred by a translate, and

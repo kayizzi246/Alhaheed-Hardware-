@@ -79,9 +79,7 @@
        one. A single shadow always reads as a sticker. */
     --shadow-sm: none;
     --shadow: none;
-    --shadow-lg:
-      0 1px 3px rgba(15, 27, 51, 0.07),
-      0 18px 44px -12px rgba(15, 27, 51, 0.22);
+    --shadow-lg: none;
 
     --sidebar-w: 248px;
   }
@@ -131,7 +129,7 @@
 
       --shadow-sm:   none;
       --shadow:      none;
-      --shadow-lg:   0 2px 6px rgba(0, 0, 0, 0.5), 0 24px 56px -16px rgba(0, 0, 0, 0.75);
+      --shadow-lg:   none;
     }
   }
 
@@ -179,7 +177,7 @@
 
     --shadow-sm:   none;
     --shadow:      none;
-    --shadow-lg:   0 2px 6px rgba(0, 0, 0, 0.5), 0 24px 56px -16px rgba(0, 0, 0, 0.75);
+    --shadow-lg:   none;
 
   }
 

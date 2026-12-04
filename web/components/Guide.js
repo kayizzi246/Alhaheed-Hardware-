@@ -221,7 +221,7 @@ export function GuideButton() {
             aria-modal="true"
             aria-label={guide.title}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[440px] origin-center animate-[guideIn_220ms_cubic-bezier(.23,1,.32,1)] overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_24px_64px_-12px_rgba(16,33,8,.35)]"
+            className="w-full max-w-[440px] origin-center animate-[guideIn_220ms_cubic-bezier(.23,1,.32,1)] overflow-hidden rounded-2xl border border-line bg-surface"
           >
             {/* Head: which page, which step, close. */}
             <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">

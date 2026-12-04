@@ -78,11 +78,13 @@ const Color _navy = Color(0xFF0E201A);
 const Color _navyDark = Color(0xFF081511);
 // #92D050 is the shop's green. It is light, so what sits on it is dark
 // (_onLime); green words and marks on white use the deeper _brand.
-const Color _lime = Color(0xFF92D050);
-const Color _onLime = Color(0xFF102108);
-const Color _brand = Color(0xFF3F7A12);
-const Color _brandDark = Color(0xFF2F5E0C);
-const Color _brandPale = Color(0xFFF0F8E6);
+const Color _lime = Color(0xFF15803D);
+// The light green: only for marks on the dark cards.
+const Color _glow = Color(0xFF92D050);
+const Color _onLime = Color(0xFFFFFFFF);
+const Color _brand = Color(0xFF15803D);
+const Color _brandDark = Color(0xFF166534);
+const Color _brandPale = Color(0xFFECFDF3);
 const Color _green = Color(0xFF0E7444);
 const Color _greenPale = Color(0xFFE6F6ED);
 const Color _blue = Color(0xFF0B658D);
@@ -1056,6 +1058,7 @@ Future<bool> _openPayLoan(BuildContext context, {int? suggest}) async {
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    elevation: 0,
     builder: (_) => _PayLoanSheet(suggest: suggest),
   );
   await _LoanStore().load(force: true);
@@ -1205,7 +1208,7 @@ class _LoanStripState extends State<_LoanStrip> {
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [Color(0xFF1F3A12), _onLime],
+                          colors: [Color(0xFF0E5A2B), Color(0xFF0A3F1F)],
                         ),
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -1545,7 +1548,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                     scale: 0.94,
                     onTap: () => setState(() => _network = k),
                     child: _Chip(k == 'mtn' ? 'MTN' : 'Airtel',
-                        bg: _network == k ? _onLime : _white,
+                        bg: _network == k ? _lime : _white,
                         fg: _network == k ? _white : _ink),
                   ),
                 ),
@@ -1788,6 +1791,7 @@ Future<void> _showGuide(BuildContext context, String key) async {
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    elevation: 0,
     builder: (_) => _GuideSheet(title: g.$1, steps: g.$2),
   );
   final p = await SharedPreferences.getInstance();
@@ -2041,7 +2045,7 @@ class _UpdateScreen extends StatelessWidget {
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFFA6DD6A), _lime],
+                        colors: [Color(0xFF22A055), _lime],
                       ),
                       borderRadius: BorderRadius.circular(30),
                     ),
@@ -2218,6 +2222,7 @@ void _toast(BuildContext context, String message, {bool bad = false}) =>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
+        elevation: 0,
         backgroundColor: bad ? _ember : _ink,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         content: Text(message, style: _txt(13.5, color: _white)),
@@ -2309,6 +2314,7 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
+    elevation: 0,
         builder: (_) => _StageSheet(stage: stage, label: label),
       );
 
@@ -2318,6 +2324,7 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
+    elevation: 0,
         builder: (_) => _RefundSheet(refund: refund),
       ).then((decided) {
         if (decided == true) _load();
@@ -2447,11 +2454,11 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
                             width: 34,
                             height: 34,
                             decoration: BoxDecoration(
-                              color: _lime.withOpacity(0.18),
+                              color: _glow.withOpacity(0.18),
                               borderRadius: BorderRadius.circular(11),
                             ),
                             child: const Icon(Icons.payments_rounded,
-                                size: 18, color: _lime),
+                                size: 18, color: _glow),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -3678,7 +3685,7 @@ Widget _bLoanCard(Map<String, dynamic> a) {
               ? _ember
               : used >= 0.8
                   ? const Color(0xFFE0A030)
-                  : _lime,
+                  : _glow,
         ),
       ),
       const SizedBox(height: 6),
@@ -3689,9 +3696,9 @@ Widget _bLoanCard(Map<String, dynamic> a) {
           style: _txt(11, color: _white.withOpacity(0.65))),
       const SizedBox(height: 12),
       Row(children: [
-        fig('Left to use', _shortUgx(_bn(a['available'])), _lime),
+        fig('Left to use', _shortUgx(_bn(a['available'])), _glow),
         fig('Late', late > 0 ? _shortUgx(late) : 'Nothing',
-            late > 0 ? const Color(0xFFFF8A80) : _lime),
+            late > 0 ? const Color(0xFFFF8A80) : _glow),
         fig('Days to pay', '${_bn(a['termsDays'])}', _white),
       ]),
     ]),
@@ -3751,6 +3758,7 @@ class _LoansListState extends State<_LoansList> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       builder: (_) => _LoanSheet(customerId: _bn(a['customerId']), name: '${a['name']}'),
     );
     await _load();
@@ -3975,6 +3983,7 @@ class _PayChecksState extends State<_PayChecks> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
+        elevation: 0,
         backgroundColor: _white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Did the money come?', style: _title(18, weight: FontWeight.w800)),
@@ -4014,6 +4023,7 @@ class _PayChecksState extends State<_PayChecks> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
+        elevation: 0,
           backgroundColor: _white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text('Not found', style: _title(18, weight: FontWeight.w800)),
@@ -4028,7 +4038,7 @@ class _PayChecksState extends State<_PayChecks> {
                   _Pressable(
                     scale: 0.95,
                     onTap: () => set(() => why.text = t),
-                    child: _Chip(t, bg: why.text == t ? _onLime : _tile, fg: why.text == t ? _white : _ink),
+                    child: _Chip(t, bg: why.text == t ? _lime : _tile, fg: why.text == t ? _white : _ink),
                   ),
               ]),
               const SizedBox(height: 10),
@@ -4195,7 +4205,7 @@ class _LimitEditorState extends State<_LimitEditor> {
     if (!_open) {
       return Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: _bButton('Change limit', () => setState(() => _open = true), tint: _onLime),
+        child: _bButton('Change limit', () => setState(() => _open = true), tint: _ink),
       );
     }
     return Container(
@@ -4228,7 +4238,7 @@ class _LimitEditorState extends State<_LimitEditor> {
               scale: 0.95,
               onTap: () => setState(() => _c.text = '${m * 1000000}'),
               child: _Chip('${m}M',
-                  bg: _v == m * 1000000 ? _onLime : _brandPale,
+                  bg: _v == m * 1000000 ? _lime : _brandPale,
                   fg: _v == m * 1000000 ? _white : _brandDark),
             ),
         ]),
@@ -4685,7 +4695,7 @@ class _BooksCardState extends State<_BooksCard> {
                       const SizedBox(height: 3),
                       Text(_bn(d['overdueIn']) > 0 ? '${_shortUgx(_bn(d['overdueIn']))} late' : 'Nothing late',
                           style: _txt(11, weight: FontWeight.w700,
-                              color: _bn(d['overdueIn']) > 0 ? const Color(0xFFFF8A80) : _lime)),
+                              color: _bn(d['overdueIn']) > 0 ? const Color(0xFFFF8A80) : _glow)),
                     ]),
                   ),
                 ),
@@ -4791,7 +4801,7 @@ class _BooksPageState extends State<_BooksPage> {
             decoration: BoxDecoration(color: _navy, borderRadius: BorderRadius.circular(18)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Icon(Icons.south_west_rounded, size: 15, color: _lime),
+                Icon(Icons.south_west_rounded, size: 15, color: _glow),
                 const SizedBox(width: 5),
                 Text('Customers not paid', style: _txt(11.5, color: _white.withOpacity(0.7))),
               ]),
@@ -4928,6 +4938,7 @@ class _BooksPageState extends State<_BooksPage> {
                     isScrollControlled: true,
                     useSafeArea: true,
                     backgroundColor: Colors.transparent,
+    elevation: 0,
                     builder: (_) => _SupplierSheet(name: '${b['supplier']}'),
                   );
                   await _load();
@@ -4965,6 +4976,7 @@ class _BooksPageState extends State<_BooksPage> {
                     isScrollControlled: true,
                     useSafeArea: true,
                     backgroundColor: Colors.transparent,
+    elevation: 0,
                     builder: (_) => _LoanSheet(customerId: _bn(a['customerId']), name: '${a['name']}'),
                   );
                   await _load();
@@ -5107,6 +5119,7 @@ class _SupplierListState extends State<_SupplierList> {
           isScrollControlled: true,
           useSafeArea: true,
           backgroundColor: Colors.transparent,
+    elevation: 0,
           builder: (_) => _SupplierSheet(name: '${r['supplier']}'),
         );
         await _load();
@@ -5507,6 +5520,7 @@ class _DiscountsCardState extends State<_DiscountsCard> {
           final total = _bn(d['total']);
           final ok = !yes || (v > 0 && v < total);
           return AlertDialog(
+        elevation: 0,
             backgroundColor: _white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Text(yes ? 'Give a discount' : 'Refuse the discount',
@@ -5709,6 +5723,7 @@ class _ApprovalsCardState extends State<_ApprovalsCard> {
             isScrollControlled: true,
             useSafeArea: true,
             backgroundColor: Colors.transparent,
+    elevation: 0,
             builder: (_) => const _ApprovalsSheet(),
           );
           await _load();

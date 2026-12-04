@@ -67,7 +67,7 @@ export function ConfirmHost() {
             // Centred on the page, beside the menu, like every other pop-up.
             'lg:left-[calc(50%+var(--sidebar-w)/2)]',
             'rounded-2xl border border-line/80 bg-surface px-4 pb-6 pt-7 text-center',
-            'shadow-[0_24px_64px_-16px_rgb(15_27_51/0.35),0_4px_12px_-4px_rgb(15_27_51/0.12)]',
+            '',
             'data-[state=open]:animate-dialog-in'
           )}
         >

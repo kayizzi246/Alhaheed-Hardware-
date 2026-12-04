@@ -206,7 +206,7 @@ export default function LoginPage() {
                   'flex h-11 items-center justify-center gap-2 rounded-lg text-[14px] font-semibold',
                   'transition-[background-color,color,box-shadow] duration-150 ease-out [&_svg]:size-[18px]',
                   mode === key
-                    ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(16,24,40,.08)] ring-1 ring-line'
+                    ? 'bg-surface text-ink ring-1 ring-line'
                     : 'text-ink-muted hover:text-ink',
                 ].join(' ')}
               >

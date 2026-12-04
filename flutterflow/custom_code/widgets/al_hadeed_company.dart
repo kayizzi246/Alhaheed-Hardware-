@@ -79,11 +79,13 @@ const Color _navy = Color(0xFF0E201A);
 const Color _navyDark = Color(0xFF081511);
 // #92D050 is the shop's green. It is light, so what sits on it is dark
 // (_onLime); green words and marks on white use the deeper _brand.
-const Color _lime = Color(0xFF92D050);
-const Color _onLime = Color(0xFF102108);
-const Color _brand = Color(0xFF3F7A12);
-const Color _brandDark = Color(0xFF2F5E0C);
-const Color _brandPale = Color(0xFFF0F8E6);
+const Color _lime = Color(0xFF15803D);
+// The light green: only for marks on the dark cards.
+const Color _glow = Color(0xFF92D050);
+const Color _onLime = Color(0xFFFFFFFF);
+const Color _brand = Color(0xFF15803D);
+const Color _brandDark = Color(0xFF166534);
+const Color _brandPale = Color(0xFFECFDF3);
 const Color _green = Color(0xFF0E7444);
 const Color _greenPale = Color(0xFFE6F6ED);
 const Color _blue = Color(0xFF0B658D);
@@ -1057,6 +1059,7 @@ Future<bool> _openPayLoan(BuildContext context, {int? suggest}) async {
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    elevation: 0,
     builder: (_) => _PayLoanSheet(suggest: suggest),
   );
   await _LoanStore().load(force: true);
@@ -1206,7 +1209,7 @@ class _LoanStripState extends State<_LoanStrip> {
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [Color(0xFF1F3A12), _onLime],
+                          colors: [Color(0xFF0E5A2B), Color(0xFF0A3F1F)],
                         ),
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -1546,7 +1549,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                     scale: 0.94,
                     onTap: () => setState(() => _network = k),
                     child: _Chip(k == 'mtn' ? 'MTN' : 'Airtel',
-                        bg: _network == k ? _onLime : _white,
+                        bg: _network == k ? _lime : _white,
                         fg: _network == k ? _white : _ink),
                   ),
                 ),
@@ -1789,6 +1792,7 @@ Future<void> _showGuide(BuildContext context, String key) async {
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    elevation: 0,
     builder: (_) => _GuideSheet(title: g.$1, steps: g.$2),
   );
   final p = await SharedPreferences.getInstance();
@@ -2042,7 +2046,7 @@ class _UpdateScreen extends StatelessWidget {
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFFA6DD6A), _lime],
+                        colors: [Color(0xFF22A055), _lime],
                       ),
                       borderRadius: BorderRadius.circular(30),
                     ),
@@ -2219,6 +2223,7 @@ void _toast(BuildContext context, String message, {bool bad = false}) =>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
+        elevation: 0,
         backgroundColor: bad ? _ember : _ink,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         content: Text(message, style: _txt(13.5, color: _white)),
@@ -2310,6 +2315,7 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
+    elevation: 0,
         builder: (_) => const _StaffSheet(),
       ).then((added) {
         if (added == true) _load();
@@ -2321,6 +2327,7 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
+    elevation: 0,
         builder: (_) => _StaffSheet(member: member),
       ).then((changed) {
         if (changed == true) _load();
@@ -2332,6 +2339,7 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       builder: (_) => const _SignInSheet(),
     );
     if (ok == true && mounted) await _boot();
@@ -2342,6 +2350,7 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
+    elevation: 0,
         builder: (_) => const _ProfileSheet(),
       ).then((_) {
         if (!_Session().signedIn && mounted) {
@@ -2833,6 +2842,7 @@ class _StaffSheetState extends State<_StaffSheet> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+    elevation: 0,
       builder: (_) => _ConfirmSheet(
         icon: Icons.person_remove_outlined,
         title: 'Remove ${_name.text.trim()}?',
@@ -3134,6 +3144,7 @@ class _DeleteAccountSheet extends StatefulWidget {
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
+    elevation: 0,
         builder: (_) => const _DeleteAccountSheet(),
       );
 
@@ -3190,6 +3201,7 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
     messenger.showSnackBar(
       const SnackBar(
         behavior: SnackBarBehavior.floating,
+        elevation: 0,
         content: Text('Your account has been deleted.'),
       ),
     );
@@ -3820,6 +3832,7 @@ class _CreditCardState extends State<_CreditCard> {
           isScrollControlled: true,
           useSafeArea: true,
           backgroundColor: Colors.transparent,
+    elevation: 0,
           builder: (_) => _CreditSheet(data: _data!),
         ),
         child: Container(
@@ -4169,6 +4182,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
+    elevation: 0,
         builder: (_) => _CreditSheet(data: _credit!),
       );
 
@@ -4333,6 +4347,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                         isScrollControlled: true,
                         useSafeArea: true,
                         backgroundColor: Colors.transparent,
+    elevation: 0,
                         builder: (c) => _Sheet(
                           child: Padding(
                             padding: EdgeInsets.fromLTRB(20, 4, 20, MediaQuery.paddingOf(c).bottom + 20),
@@ -4425,10 +4440,10 @@ class _CustomerHomeState extends State<_CustomerHome> {
                   width: 30,
                   height: 30,
                   decoration: BoxDecoration(
-                    color: _lime.withOpacity(0.18),
+                    color: _glow.withOpacity(0.18),
                     borderRadius: BorderRadius.circular(9),
                   ),
-                  child: const Icon(Icons.account_balance_wallet_rounded, size: 17, color: _lime),
+                  child: const Icon(Icons.account_balance_wallet_rounded, size: 17, color: _glow),
                 ),
                 const SizedBox(width: 9),
                 Text('Loan account',
@@ -4463,7 +4478,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                     width: inLimit,
                     height: 9,
                     decoration: BoxDecoration(
-                      color: over > 0 ? _ember : (used >= 0.8 ? const Color(0xFFE0A030) : _lime),
+                      color: over > 0 ? _ember : (used >= 0.8 ? const Color(0xFFE0A030) : _glow),
                       borderRadius: BorderRadius.circular(5),
                     ),
                   ),
@@ -4480,9 +4495,9 @@ class _CustomerHomeState extends State<_CustomerHome> {
               const SizedBox(height: 14),
               Row(children: [
                 _darkFigure('You can still take', _shortUgx(_ci(a['available'])),
-                    _ci(a['available']) > 0 ? _lime : _white.withOpacity(0.5)),
+                    _ci(a['available']) > 0 ? _glow : _white.withOpacity(0.5)),
                 _darkFigure('Late', late > 0 ? _shortUgx(late) : 'Nothing',
-                    late > 0 ? const Color(0xFFFF8A80) : _lime),
+                    late > 0 ? const Color(0xFFFF8A80) : _glow),
                 _darkFigure('Pay within', '${_ci(a['termsDays'])} days', _white),
               ]),
             ],
@@ -4562,10 +4577,10 @@ class _CustomerHomeState extends State<_CustomerHome> {
                   width: 30,
                   height: 30,
                   decoration: BoxDecoration(
-                    color: _lime.withOpacity(0.18),
+                    color: _glow.withOpacity(0.18),
                     borderRadius: BorderRadius.circular(9),
                   ),
-                  child: const Icon(Icons.account_balance_wallet_rounded, size: 17, color: _lime),
+                  child: const Icon(Icons.account_balance_wallet_rounded, size: 17, color: _glow),
                 ),
                 const SizedBox(width: 9),
                 Text('Loan account',
@@ -4595,7 +4610,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
               Row(children: [
                 _darkFigure('Limit', 'None', _white.withOpacity(0.6)),
                 _darkFigure('Left to pay', _shortUgx(0), _white),
-                _darkFigure('Paid', _shortUgx(0), _lime),
+                _darkFigure('Paid', _shortUgx(0), _glow),
               ]),
             ],
           ),
