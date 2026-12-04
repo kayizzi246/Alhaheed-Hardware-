@@ -158,7 +158,7 @@ function HeroFig({ label, value, note, up }) {
     <div className="min-w-[130px] rounded-xl bg-white/10 px-3.5 py-2 ring-1 ring-inset ring-white/15">
       <span className="block text-[10px] font-semibold uppercase tracking-[.08em] text-white/70">{label}</span>
       <b className="tnum block font-display text-[17px] font-bold leading-tight text-white">{value}</b>
-      <span className={cn('block text-[11px]', up === true ? 'text-[#8dffbf]' : up === false ? 'text-[#ffc2c2]' : 'text-white/70')}>{note}</span>
+      <span className={cn('block text-[11px]', up === true ? 'text-[#1f5e0c]' : up === false ? 'text-[#a3201f]' : 'text-white/70')}>{note}</span>
     </div>
   );
 }
@@ -256,18 +256,18 @@ function Curve({ points }) {
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" aria-hidden="true">
           <defs>
             <linearGradient id="ah-sales" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#1f5eff" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#1f5eff" stopOpacity="0" />
+              <stop offset="0%" stopColor="#92d050" stopOpacity="0.5" />
+              <stop offset="100%" stopColor="#92d050" stopOpacity="0" />
             </linearGradient>
           </defs>
           {ticks.map((t) => <line key={t} x1="0" x2={W} y1={y(t)} y2={y(t)} stroke="currentColor" className="text-line" strokeDasharray="4 6" vectorEffect="non-scaling-stroke" />)}
           <path d={area} fill="url(#ah-sales)" />
-          <path d={line} fill="none" stroke="#3d78ff" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+          <path d={line} fill="none" stroke="#3f7a12" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
         </svg>
         {p && (
           <>
             <span className="pointer-events-none absolute bottom-[26px] top-[14px] w-px bg-ink-faint/40" style={{ left: pct(x(at), W) }} />
-            <span className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#1f5eff] shadow" style={{ left: pct(x(at), W), top: pct(y(p.total), H) }} />
+            <span className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#3f7a12]" style={{ left: pct(x(at), W), top: pct(y(p.total), H) }} />
             <span className={cn('pointer-events-none absolute top-0 z-10 whitespace-nowrap rounded-lg bg-navy px-2.5 py-1.5 text-[11px] text-white shadow-lg ring-1 ring-white/10', at > n / 2 ? '-translate-x-[calc(100%+10px)]' : 'translate-x-[10px]')} style={{ left: pct(x(at), W) }}>
               <span className="block text-white/60">{new Date(p.day + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
               <b className="tnum">{money(p.total)}</b>

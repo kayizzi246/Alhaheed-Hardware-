@@ -82,13 +82,13 @@ const Color _navy = Color(0xFF0E201A);
 const Color _navyDark = Color(0xFF081511);
 // #92D050 is the shop's green. It is light, so what sits on it is dark
 // (_onLime); green words and marks on white use the deeper _brand.
-const Color _lime = Color(0xFF15803D);
+const Color _lime = Color(0xFF92D050);
 // The light green: only for marks on the dark cards.
 const Color _glow = Color(0xFF92D050);
-const Color _onLime = Color(0xFFFFFFFF);
-const Color _brand = Color(0xFF15803D);
-const Color _brandDark = Color(0xFF166534);
-const Color _brandPale = Color(0xFFECFDF3);
+const Color _onLime = Color(0xFF102108);
+const Color _brand = Color(0xFF3F7A12);
+const Color _brandDark = Color(0xFF2F5E0C);
+const Color _brandPale = Color(0xFFF0F8E6);
 const Color _green = Color(0xFF0E7444);
 const Color _greenPale = Color(0xFFE6F6ED);
 const Color _blue = Color(0xFF0B658D);
@@ -1080,20 +1080,6 @@ class _Header extends StatelessWidget {
               child: Column(children: [
               Row(
                 children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: _onLime.withOpacity(0.10),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _onLime.withOpacity(0.18)),
-                    ),
-                    child: Text('AH',
-                        style: _title(14,
-                            weight: FontWeight.w800, color: _onLime)),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1337,7 +1323,7 @@ class _LoanStripState extends State<_LoanStrip> {
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [Color(0xFF0E5A2B), Color(0xFF0A3F1F)],
+                          colors: [Color(0xFF1F3A12), _onLime],
                         ),
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -1677,7 +1663,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                     scale: 0.94,
                     onTap: () => setState(() => _network = k),
                     child: _Chip(k == 'mtn' ? 'MTN' : 'Airtel',
-                        bg: _network == k ? _lime : _white,
+                        bg: _network == k ? _onLime : _white,
                         fg: _network == k ? _white : _ink),
                   ),
                 ),
@@ -2174,7 +2160,7 @@ class _UpdateScreen extends StatelessWidget {
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFF22A055), _lime],
+                        colors: [Color(0xFFA6DD6A), _lime],
                       ),
                       borderRadius: BorderRadius.circular(30),
                     ),

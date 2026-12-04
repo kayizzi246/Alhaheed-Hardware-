@@ -120,9 +120,6 @@ export default function Shell({ allow, children }) {
         )}
       >
         <div className="mx-3 flex h-16 shrink-0 items-center gap-2.5 border-b border-white/[.06] px-1.5">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#1f5eff] text-[11px] font-extrabold text-white">
-            AH
-          </span>
           <span className="font-display text-[13px] tracking-[-0.01em] text-white"><b className="font-bold">Al</b> <span className="font-normal text-white/85">Hadeed</span></span>
         </div>
 
@@ -510,7 +507,7 @@ function NavLink({ item, on, big }) {
         'relative mb-1 flex items-center gap-3 rounded-lg px-3 font-display transition-colors duration-150 ease-out',
         big ? 'py-[9px] text-[12.5px] [&_svg]:size-[16px]' : 'py-[7px] text-[12.5px] [&_svg]:size-[15px]',
         on
-          ? 'bg-[#1f5eff] font-semibold text-white'
+          ? 'bg-fill font-semibold text-on-fill'
           : 'font-medium text-white/55 hover:bg-white/[.05] hover:text-white'
       )}
     >

@@ -26,18 +26,18 @@
     /* #1F5EFF, a strong blue, carries white text; a deeper shade is
        used for blue words and marks on white. (The shop green, #92D050,
        stays in the phone app.) */
-    --brand:       29 78 216;   /* blue text on white */
-    --brand-dark:  30 64 175;
-    --brand-soft:  235 241 255;
-    --fill:        31 94 255;  /* #1F5EFF: buttons and highlights */
-    --fill-dark:   22 70 214;
-    --on-fill:     255 255 255; /* the text that sits on it */
+    --brand:       63 122 18;   /* green words and marks on white */
+    --brand-dark:  47 94 12;
+    --brand-soft:  240 248 230;
+    --fill:        146 208 80;  /* #92D050: the shop green, buttons and highlights */
+    --fill-dark:   120 184 58;
+    --on-fill:     16 33 8;     /* dark ink on the green */
 
     /* The sign-in panel. A vivid blue in daylight; in the dark theme
        a deeper one, because a bright slab beside a dark form is a
        lamp pointed at the person reading it. */
-    --panel-from:  31 94 255;
-    --panel-to:    14 48 150;
+    --panel-from:  146 208 80;
+    --panel-to:    63 122 18;
 
     /* ── Surfaces ──────────────────────────────────────────────────── */
     --bg:          245 247 251;
@@ -66,7 +66,7 @@
     /* ── Charts ────────────────────────────────────────────────────── */
     /* Checked, not guessed: two warm hues an orange apart are the same
        colour to a protan reader, so the third leaves the family. */
-    --cat-a: #1f5eff;
+    --cat-a: #3f7a12;
     --cat-b: #e8862a;
     --cat-c: #b5179e;
 
@@ -92,12 +92,12 @@
       --navy:        13 15 20;   /* the rail */
       --navy-deep:   6 7 10;
       --navy-soft:   24 27 35;
-      --brand:      96 145 255;  /* blue words and marks on dark */
-      --brand-dark: 140 175 255;
-      --brand-soft: 20 32 66;
-      --fill:       31 94 255;   /* #1F5EFF: buttons, the banner */
-      --fill-dark:  22 70 214;
-      --on-fill:    255 255 255;
+      --brand:      146 208 80;  /* green words and marks on dark */
+      --brand-dark: 182 228 132;
+      --brand-soft: 26 40 18;
+      --fill:       146 208 80;  /* #92D050: buttons, the banner */
+      --fill-dark:  120 184 58;
+      --on-fill:    16 33 8;
 
       --panel-from:  31 94 255;
       --panel-to:    14 48 150;
@@ -140,15 +140,15 @@
     --navy:        13 15 20;   /* the rail */
     --navy-deep:   6 7 10;
     --navy-soft:   24 27 35;
-    --brand:      96 145 255;  /* blue words and marks on dark */
-    --brand-dark: 140 175 255;
-    --brand-soft: 20 32 66;
-    --fill:       31 94 255;   /* #1F5EFF: buttons, the banner */
-    --fill-dark:  22 70 214;
-    --on-fill:    255 255 255;
+    --brand:      146 208 80;  /* green words and marks on dark */
+    --brand-dark: 182 228 132;
+    --brand-soft: 26 40 18;
+    --fill:       146 208 80;  /* #92D050: buttons, the banner */
+    --fill-dark:  120 184 58;
+    --on-fill:    16 33 8;
 
-    --panel-from:  31 94 255;
-    --panel-to:    14 48 150;
+    --panel-from:  146 208 80;
+    --panel-to:    63 122 18;
 
     --bg:          10 11 15;
     --surface:     17 19 24;
@@ -246,23 +246,30 @@
   /* A page's banner. Inside it the theme is re-pitched to sit on blue,
      so buttons, chips and boxes put there need no changes of their own. */
   .ah-hero {
-    --text: 255 255 255;
-    --text-2: 232 238 255;
-    --muted: 205 218 255;
-    --faint: 180 198 250;
-    --surface: 52 112 255;
-    --surface-2: 66 124 255;
-    --surface-sunk: 22 76 230;
-    --border: 120 160 255;
-    --border-firm: 150 185 255;
-    --fill: 255 255 255;
-    --fill-dark: 232 238 255;
-    --on-fill: 22 70 214;
-    --brand: 255 255 255;
-    --green: 160 255 200;
+    --text: 16 33 8;
+    --text-2: 31 56 18;
+    --muted: 47 78 26;
+    --faint: 63 96 38;
+    --surface: 168 220 112;
+    --surface-2: 178 226 126;
+    --surface-sunk: 132 194 70;
+    --border: 120 178 62;
+    --border-firm: 96 150 46;
+    --fill: 16 33 8;
+    --fill-dark: 31 56 18;
+    --on-fill: 255 255 255;
+    --brand: 16 33 8;
+    --green: 16 80 30;
     --green-bg: 255 255 255;
     color: rgb(var(--text));
   }
+  /* Words in the banner were written white for the blue; on the green
+     they read dark. */
+  .ah-hero .text-white { color: rgb(16 33 8); }
+  .ah-hero [class*="text-white/"] { color: rgb(16 33 8 / 0.72); }
+  .ah-hero [class*="ring-white/"] { --tw-ring-color: rgb(16 33 8 / 0.14); }
+  .ah-hero [class*="bg-white/10"] { background-color: rgb(255 255 255 / 0.32); }
+
 }
 
 @layer utilities {

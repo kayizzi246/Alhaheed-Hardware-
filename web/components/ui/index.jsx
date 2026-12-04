@@ -486,12 +486,9 @@ export const Spinner = ({ className }) => (
 /* ── Page furniture ──────────────────────────────────────────────── */
 
 export const PageHead = ({ title, sub, eyebrow, children }) => (
-  <header className="ah-hero relative isolate mb-4 flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-2xl bg-[linear-gradient(115deg,#1f5eff_0%,#1a52ec_60%,#1746d4_100%)] px-5 py-4 sm:px-6">
+  <header className="ah-hero relative isolate mb-4 flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-2xl bg-[linear-gradient(115deg,#a6dd6a_0%,#92d050_55%,#86c443_100%)] px-5 py-4 sm:px-6">
     <span aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 -z-10 size-72 rounded-full bg-white/10 blur-3xl" />
     <div className="flex min-w-0 items-center gap-3.5">
-      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-[13px] font-extrabold tracking-[-0.02em] text-[#1f5eff]">
-        AH
-      </span>
       <div className="min-w-0">
         <p className="text-[10px] font-semibold uppercase tracking-[.12em] text-white/70">{eyebrow || 'Al Hadeed'}</p>
         <h1 className="text-[19px] leading-tight tracking-[-0.02em] text-white">{title}</h1>

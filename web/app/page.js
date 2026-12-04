@@ -170,9 +170,6 @@ export default function LoginPage() {
       <main className="relative flex flex-1 flex-col px-5 py-6 sm:px-10">
         <header className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="grid size-10 place-items-center rounded-xl bg-fill text-[12.5px] font-extrabold text-on-fill">
-              AH
-            </span>
             <span className="font-display text-[20px] font-black tracking-[-.02em] text-ink">Al Hadeed</span>
           </div>
           <ThemeToggle />
