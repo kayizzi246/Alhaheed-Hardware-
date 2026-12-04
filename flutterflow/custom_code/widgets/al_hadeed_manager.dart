@@ -2277,6 +2277,14 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
         _data = r;
         _loading = false;
       });
+      // The latest orders: nice to have, so a failure here is quiet.
+      _apiGet('/api/orders?limit=5').then((o) {
+        if (!mounted) return;
+        setState(() => _latest = ((o['orders'] as List?) ?? const [])
+            .map((x) => (x as Map).cast<String, dynamic>())
+            .take(5)
+            .toList());
+      }).catchError((_) {});
     } on _ApiError catch (e) {
       if (!mounted) return;
       if (e.unauthorised) {
@@ -2501,6 +2509,55 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
             ],
           ),
 
+          const SizedBox(height: 12),
+          _salesChart(((d['last7Days'] as List?) ?? const [])
+              .map((x) => (x as Map).cast<String, dynamic>())
+              .toList()),
+          const SizedBox(height: 12),
+          _barsCard(
+            'Orders not finished',
+            Icons.receipt_long_rounded,
+            empty: 'All orders are finished.',
+            rows: [
+              for (final s in const [
+                ('cashier', 'Waiting to pay'),
+                ('accounts', 'Paid, to check'),
+                ('store', 'At the store'),
+              ])
+                if (((byStage[s.$1] as num?) ?? 0) > 0)
+                  (
+                    s.$2,
+                    (byStage[s.$1] as num).toInt(),
+                    0,
+                    '${byStage[s.$1]}',
+                    false,
+                    () => _openStage(s.$1, s.$2),
+                  ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const _OwedCard(),
+          const SizedBox(height: 12),
+          _barsCard(
+            'Low on stock',
+            Icons.inventory_2_outlined,
+            empty: 'All stocked.',
+            rows: [
+              for (final p in lowStock.take(5))
+                (
+                  '${p['name'] ?? ''}',
+                  ((p['stock_available'] as num?) ?? 0).toInt().clamp(0, 1 << 30),
+                  (((p['reorder_level'] as num?) ?? 0).toInt() * 2).clamp(1, 1 << 30),
+                  '${((p['stock_available'] as num?) ?? 0).toInt()} left',
+                  ((p['stock_available'] as num?) ?? 0) < ((p['reorder_level'] as num?) ?? 0),
+                  null,
+                ),
+            ],
+          ),
+          if (_latest.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _latestCard(),
+          ],
           const SizedBox(height: 14),
           const _DiscountsCard(),
           const _PayChecks(),
@@ -2558,6 +2615,130 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
                 overflow: TextOverflow.ellipsis,
                 style: _title(18,
                     weight: FontWeight.w800, color: tone ?? _ink)),
+          ],
+        ),
+      );
+
+  /// A white card of bars, like the panel's: a name, a bar, a number.
+  /// Each row: (label, value, max (0 = the biggest row), shown, bad, onTap).
+  Widget _barsCard(String title, IconData icon,
+      {required String empty,
+      required List<(String, int, int, String, bool, VoidCallback?)> rows}) {
+    final top = rows.fold<int>(1, (m, r) => r.$2 > m ? r.$2 : m);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+      decoration: BoxDecoration(
+        color: _white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(icon, size: 17, color: _brand),
+            const SizedBox(width: 6),
+            Text(title, style: _title(14)),
+          ]),
+          const SizedBox(height: 8),
+          if (rows.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(children: [
+                const Icon(Icons.check_circle_rounded, size: 16, color: _green),
+                const SizedBox(width: 6),
+                Text(empty, style: _txt(12.5, color: _mid)),
+              ]),
+            ),
+          for (final r in rows)
+            _Pressable(
+              scale: 0.98,
+              onTap: r.$6,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(children: [
+                  SizedBox(
+                    width: 112,
+                    child: Text(r.$1,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _txt(12.5, color: _inkSoft)),
+                  ),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: (r.$2 / (r.$3 > 0 ? r.$3 : top)).clamp(0.0, 1.0),
+                        minHeight: 8,
+                        backgroundColor: _hairline,
+                        color: r.$5 ? _ember : _lime,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(r.$4,
+                      style: _txt(12.5,
+                          weight: FontWeight.w800,
+                          color: r.$5 ? _ember : _ink)),
+                  if (r.$6 != null)
+                    const Icon(Icons.chevron_right_rounded,
+                        size: 18, color: _light),
+                ]),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The last few orders: number, who, state, total.
+  Widget _latestCard() => Container(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+        decoration: BoxDecoration(
+          color: _white,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Icon(Icons.shopping_bag_outlined, size: 17, color: _brand),
+              const SizedBox(width: 6),
+              Text('Latest orders', style: _title(14)),
+            ]),
+            const SizedBox(height: 6),
+            for (final o in _latest)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                decoration: const BoxDecoration(
+                  border: Border(top: BorderSide(color: _hairline)),
+                ),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${o['order_no'] ?? ''}',
+                            style: _txt(13, weight: FontWeight.w800, color: _ink)),
+                        Text(
+                            '${o['company_name'] ?? o['ordered_by_name'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _txt(11.5, color: _mid)),
+                      ],
+                    ),
+                  ),
+                  _Chip('${o['status_label'] ?? ''}',
+                      bg: o['status'] == 'cancelled' ? _emberPale : const Color(0xFFEFF6E6),
+                      fg: o['status'] == 'cancelled' ? _ember : _brandDark),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 74,
+                    child: Text(_shortUgx(((o['total'] as num?) ?? 0).toInt()),
+                        textAlign: TextAlign.right,
+                        style: _txt(13, weight: FontWeight.w800, color: _ink)),
+                  ),
+                ]),
+              ),
           ],
         ),
       );
@@ -2727,7 +2908,7 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Sales, last 7 days', style: _title(15.5)),
+          Text('Sales this week', style: _title(15.5)),
           const SizedBox(height: 2),
           // The selected day, in words. This is the chart's label layer:
           // it is what makes the bars readable without relying on colour.
@@ -2799,7 +2980,7 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
           const SizedBox(height: 4),
           const Divider(height: 1, thickness: 1, color: _hairline),
           const SizedBox(height: 8),
-          Text('Tap a day to read its total.',
+          Text('Tap a day.',
               style: _txt(11.5, color: _light)),
         ],
       ),
@@ -2807,6 +2988,7 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
   }
 
   int _selectedDay = 6;
+  List<Map<String, dynamic>> _latest = const [];
 }
 
 // ═══════════════════════════════════════════════════════════════
