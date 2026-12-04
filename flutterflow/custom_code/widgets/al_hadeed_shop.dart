@@ -690,12 +690,59 @@ class _CartStore extends ChangeNotifier {
     return 0;
   }
 
-  Future<void> add(Map<String, dynamic> product, int quantity) async {
+  /// How many more can go in the cart: never more than the shelf has.
+  int roomFor(Map<String, dynamic> product) {
+    final shelf = (product['stock_available'] as num?)?.toInt();
+    if (shelf == null) return 1 << 30;
+    final have = quantityOf((product['id'] as num).toInt());
+    return shelf - have < 0 ? 0 : shelf - have;
+  }
+
+  /// The most this line may have, or null when the stock is not known.
+  int? maxOf(int productId) {
+    for (final l in lines) {
+      if (l['productId'] == productId) return l['stock'] as int?;
+    }
+    return null;
+  }
+
+  /// Fresh stock from the shop: a line never asks for more than is left.
+  Future<void> syncStock(List<Map<String, dynamic>> products) async {
+    var changed = false;
+    for (final p in products) {
+      final id = (p['id'] as num?)?.toInt();
+      final shelf = (p['stock_available'] as num?)?.toInt();
+      if (id == null || shelf == null) continue;
+      final i = lines.indexWhere((l) => l['productId'] == id);
+      if (i < 0) continue;
+      if (lines[i]['stock'] != shelf) {
+        lines[i]['stock'] = shelf;
+        changed = true;
+      }
+      if ((lines[i]['quantity'] as int) > shelf) {
+        if (shelf <= 0) {
+          lines.removeAt(i);
+        } else {
+          lines[i]['quantity'] = shelf;
+        }
+        changed = true;
+      }
+    }
+    if (changed) await _save();
+  }
+
+  /// Adds up to what the shelf has. Gives back how many went in.
+  Future<int> add(Map<String, dynamic> product, int quantity) async {
     final id = (product['id'] as num).toInt();
+    final shelf = (product['stock_available'] as num?)?.toInt();
+    final have = quantityOf(id);
+    var want = have + quantity;
+    if (shelf != null && want > shelf) want = shelf;
+    if (want <= have) return 0;
     final existing = lines.indexWhere((l) => l['productId'] == id);
     if (existing >= 0) {
-      lines[existing]['quantity'] =
-          (lines[existing]['quantity'] as int) + quantity;
+      lines[existing]['quantity'] = want;
+      if (shelf != null) lines[existing]['stock'] = shelf;
     } else {
       lines.add({
         'productId': id,
@@ -704,15 +751,19 @@ class _CartStore extends ChangeNotifier {
         'code': product['code'],
         'category': product['category_name'],
         'price': (product['price'] as num).toInt(),
-        'quantity': quantity,
+        'quantity': want,
+        if (shelf != null) 'stock': shelf,
       });
     }
     await _save();
+    return want - have;
   }
 
   Future<void> setQuantity(int productId, int quantity) async {
     final i = lines.indexWhere((l) => l['productId'] == productId);
     if (i < 0) return;
+    final shelf = lines[i]['stock'];
+    if (shelf is int && quantity > shelf) quantity = shelf;
     if (quantity <= 0) {
       lines.removeAt(i);
     } else {
@@ -2552,6 +2603,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
         _categories = (cats['categories'] as List).cast<Map<String, dynamic>>();
         _loading = false;
       });
+      await _CartStore().syncStock(_products);
     } on _ApiError catch (e) {
       if (!mounted) return;
       if (e.unauthorised) {
@@ -2790,8 +2842,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
             )
           else
             SliverPadding(
-              // Room under the last row for the Order now bar.
-              padding: const EdgeInsets.fromLTRB(10, 2, 10, 90),
+              padding: const EdgeInsets.fromLTRB(10, 2, 10, 6),
               sliver: SliverGrid(
                 gridDelegate:
                     const SliverGridDelegateWithFixedCrossAxisCount(
@@ -2806,6 +2857,8 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                 ),
               ),
             ),
+          // Room under it for the Order now bar.
+          const SliverToBoxAdapter(child: _PoweredBy()),
         ],
       ),
     );
@@ -2999,6 +3052,8 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
     // No price yet: shown, but nothing to add.
     final stock = priced ? (p['stock_available'] as num?)?.toInt() ?? 0 : 0;
     final inCart = _CartStore().quantityOf((p['id'] as num).toInt());
+    // Nothing more to add once the cart holds all that is left.
+    final full = stock <= 0 || inCart >= stock;
     final colour = _categoryColour(p['category_name'] as String?);
 
     return _Pressable(
@@ -3086,7 +3141,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                       ),
                       _Pressable(
                         scale: 0.86,
-                        onTap: stock <= 0
+                        onTap: full
                             ? null
                             : () async {
                                 await _CartStore().add(p, 1);
@@ -3099,7 +3154,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                         child: Container(
                           width: 40,
                           height: 40,
-                          decoration: stock <= 0
+                          decoration: full
                               ? const BoxDecoration(
                                   color: _tile, shape: BoxShape.circle)
                               : const BoxDecoration(
@@ -3107,7 +3162,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                                   shape: BoxShape.circle,
                                 ),
                           child: Icon(Icons.add_rounded,
-                              size: 26, color: stock <= 0 ? _light : _onLime),
+                              size: 26, color: full ? _light : _onLime),
                         ),
                       ),
                     ],
@@ -3517,9 +3572,15 @@ class _ProductSheetState extends State<_ProductSheet> {
   int _qty = 1;
 
   bool get _priced => _price > 0;
-  int get _stock => _priced
+  int get _shelf => _priced
       ? (widget.product['stock_available'] as num?)?.toInt() ?? 0
       : 0;
+
+  /// How many more can go in the cart.
+  int get _stock {
+    final room = _shelf - _CartStore().quantityOf((widget.product['id'] as num).toInt());
+    return room < 0 ? 0 : room;
+  }
   int get _price => ((widget.product['price'] as num?) ?? 0).toInt();
 
   String _n(num v) => v == v.roundToDouble() ? '${v.toInt()}' : '$v';
@@ -3543,7 +3604,7 @@ class _ProductSheetState extends State<_ProductSheet> {
     final p = widget.product;
     final mq = MediaQuery.of(context);
     final colour = _categoryColour(p['category_name'] as String?);
-    final low = _stock > 0 && _stock <= 5;
+    final low = _shelf > 0 && _shelf <= 5;
 
     return _Sheet(
       child: Padding(
@@ -3594,13 +3655,13 @@ class _ProductSheetState extends State<_ProductSheet> {
             const SizedBox(height: 6),
             if (!_priced)
               const _Chip('Ask for the price', bg: _bluePale, fg: _blue)
-            else if (_stock <= 0)
+            else if (_shelf <= 0)
               const _Chip('Out of stock', bg: _emberPale, fg: _ember)
             else
               _Chip(
                 low
-                    ? 'Only $_stock left'
-                    : '$_stock ${p['unit'] ?? 'unit'} in stock',
+                    ? 'Only $_shelf left'
+                    : '$_shelf ${p['unit'] ?? 'unit'} in stock',
                 bg: low ? _amberPale : _greenPale,
                 fg: low ? _amber : _green,
               ),
@@ -3706,9 +3767,11 @@ class _ProductSheetState extends State<_ProductSheet> {
                     Text(
                       !_priced
                           ? 'No price yet'
-                          : _stock <= 0
+                          : _shelf <= 0
                               ? 'Out of stock'
-                              : 'Order now',
+                              : _stock <= 0
+                                  ? 'All in your cart'
+                                  : 'Order now',
                       style: _txt(15,
                           weight: FontWeight.w600,
                           color: _stock <= 0 ? _light : _onLime),
@@ -3754,6 +3817,8 @@ class _ProductSheetState extends State<_ProductSheet> {
   Future<void> _order({required bool straightToCart}) async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    if (_qty > _stock) _qty = _stock;
+    if (_qty <= 0) return;
     await _CartStore().add(widget.product, _qty);
     if (!mounted) return;
     HapticFeedback.mediumImpact();
@@ -4086,6 +4151,37 @@ class _ProfileSheetState extends State<_ProfileSheet> {
                   style: _txt(13, weight: FontWeight.w600, color: _ink)),
             ),
           ],
+        ),
+      );
+}
+
+/// "Powered by Pearlsoft Solutions" under the last product. Tap: WhatsApp.
+class _PoweredBy extends StatelessWidget {
+  const _PoweredBy();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+        child: Center(
+          child: _Pressable(
+            scale: 0.96,
+            onTap: () => launchURL('https://wa.me/256704892253'),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: _white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFE6ECE8)),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('Powered by ', style: _txt(11.5, color: _light)),
+                Text('Pearlsoft Solutions',
+                    style: _txt(11.5, weight: FontWeight.w700, color: _ink)),
+                const SizedBox(width: 6),
+                const Icon(Icons.chat_rounded, size: 14, color: Color(0xFF25D366)),
+              ]),
+            ),
+          ),
         ),
       );
 }

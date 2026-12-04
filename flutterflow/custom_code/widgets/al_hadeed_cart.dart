@@ -686,12 +686,59 @@ class _CartStore extends ChangeNotifier {
     return 0;
   }
 
-  Future<void> add(Map<String, dynamic> product, int quantity) async {
+  /// How many more can go in the cart: never more than the shelf has.
+  int roomFor(Map<String, dynamic> product) {
+    final shelf = (product['stock_available'] as num?)?.toInt();
+    if (shelf == null) return 1 << 30;
+    final have = quantityOf((product['id'] as num).toInt());
+    return shelf - have < 0 ? 0 : shelf - have;
+  }
+
+  /// The most this line may have, or null when the stock is not known.
+  int? maxOf(int productId) {
+    for (final l in lines) {
+      if (l['productId'] == productId) return l['stock'] as int?;
+    }
+    return null;
+  }
+
+  /// Fresh stock from the shop: a line never asks for more than is left.
+  Future<void> syncStock(List<Map<String, dynamic>> products) async {
+    var changed = false;
+    for (final p in products) {
+      final id = (p['id'] as num?)?.toInt();
+      final shelf = (p['stock_available'] as num?)?.toInt();
+      if (id == null || shelf == null) continue;
+      final i = lines.indexWhere((l) => l['productId'] == id);
+      if (i < 0) continue;
+      if (lines[i]['stock'] != shelf) {
+        lines[i]['stock'] = shelf;
+        changed = true;
+      }
+      if ((lines[i]['quantity'] as int) > shelf) {
+        if (shelf <= 0) {
+          lines.removeAt(i);
+        } else {
+          lines[i]['quantity'] = shelf;
+        }
+        changed = true;
+      }
+    }
+    if (changed) await _save();
+  }
+
+  /// Adds up to what the shelf has. Gives back how many went in.
+  Future<int> add(Map<String, dynamic> product, int quantity) async {
     final id = (product['id'] as num).toInt();
+    final shelf = (product['stock_available'] as num?)?.toInt();
+    final have = quantityOf(id);
+    var want = have + quantity;
+    if (shelf != null && want > shelf) want = shelf;
+    if (want <= have) return 0;
     final existing = lines.indexWhere((l) => l['productId'] == id);
     if (existing >= 0) {
-      lines[existing]['quantity'] =
-          (lines[existing]['quantity'] as int) + quantity;
+      lines[existing]['quantity'] = want;
+      if (shelf != null) lines[existing]['stock'] = shelf;
     } else {
       lines.add({
         'productId': id,
@@ -700,15 +747,19 @@ class _CartStore extends ChangeNotifier {
         'code': product['code'],
         'category': product['category_name'],
         'price': (product['price'] as num).toInt(),
-        'quantity': quantity,
+        'quantity': want,
+        if (shelf != null) 'stock': shelf,
       });
     }
     await _save();
+    return want - have;
   }
 
   Future<void> setQuantity(int productId, int quantity) async {
     final i = lines.indexWhere((l) => l['productId'] == productId);
     if (i < 0) return;
+    final shelf = lines[i]['stock'];
+    if (shelf is int && quantity > shelf) quantity = shelf;
     if (quantity <= 0) {
       lines.removeAt(i);
     } else {
@@ -2407,6 +2458,9 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   }
 
   Future<void> _boot() async {
+    // Check the cart against what is on the shelf now.
+    _apiGet('/api/products').then((r) => _CartStore().syncStock(
+        [for (final p in (r['products'] as List? ?? const [])) (p as Map).cast<String, dynamic>()])).catchError((_) {});
     await _Session().load();
     if (!mounted) return;
     setState(() => _sessionRead = true);
@@ -3371,7 +3425,9 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                           style: _title(21, weight: FontWeight.w800)),
                     ),
                     _step(Icons.add_rounded,
-                        onTap: () => _CartStore().setQuantity(id, qty + 1)),
+                        onTap: (_CartStore().maxOf(id) ?? qty + 1) > qty
+                            ? () => _CartStore().setQuantity(id, qty + 1)
+                            : null),
                     const Spacer(),
                     Text(_ugx(price * qty),
                         style: _title(15, weight: FontWeight.w800)),
@@ -3385,18 +3441,28 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     );
   }
 
-  Widget _step(IconData icon, {required VoidCallback onTap}) => _Pressable(
+  Widget _step(IconData icon, {required VoidCallback? onTap}) => _Pressable(
         scale: 0.84,
         onTap: onTap,
         child: Container(
           width: 46,
           height: 46,
           decoration: BoxDecoration(
-            color: icon == Icons.add_rounded ? _lime : _white,
+            color: onTap == null
+                ? _tile
+                : icon == Icons.add_rounded
+                    ? _lime
+                    : _white,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: const Color(0xFFDCE3DE), width: 1.2),
           ),
-          child: Icon(icon, size: 26, color: icon == Icons.add_rounded ? _onLime : _ink),
+          child: Icon(icon,
+              size: 26,
+              color: onTap == null
+                  ? _light
+                  : icon == Icons.add_rounded
+                      ? _onLime
+                      : _ink),
         ),
       );
 
