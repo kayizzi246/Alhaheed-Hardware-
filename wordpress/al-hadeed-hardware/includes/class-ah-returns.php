@@ -190,7 +190,9 @@ class AH_Returns {
 
 	private static function tell_desk( $desk, $title, $text, $order ) {
 		if ( class_exists( 'AH_Push' ) ) {
-			AH_Push::send( AH_Push::desk( $desk ), $title, $text, array( 'kind' => 'return', 'orderId' => $order->get_id() ) );
+			// The manager hears about every step as well.
+			$to = array_merge( AH_Push::desk( $desk ), AH_Push::desk( 'manager' ) );
+			AH_Push::send( $to, $title, $text, array( 'kind' => 'return', 'orderId' => $order->get_id() ) );
 		}
 	}
 
@@ -254,7 +256,7 @@ class AH_Returns {
 			'created_at'  => current_time( 'mysql' ),
 		) );
 		$id = (int) $wpdb->insert_id;
-		AH_Flow::log_event( $order->get_id(), 'store', 'return_asked', null, null, $me->ID, sprintf( 'Return asked: UGX %s · %s', number_format( $amount ), $reason ) );
+		AH_Flow::log_event( $order->get_id(), 'store', 'return_asked', null, null, $me->ID, 'Return asked: ' . $reason );
 		self::tell_desk( 'store', 'Goods coming back', AH_Shape::order_no( $order ) . ': the customer is returning goods. Receive them and take a photo.', $order );
 		return array( 'return' => self::shape( self::row( $id ) ) );
 	}
@@ -357,8 +359,9 @@ class AH_Returns {
 			) );
 		}
 
-		AH_Flow::log_event( $order->get_id(), 'accounts', 'return_refunded', null, null, $me->ID, sprintf( 'Return approved: UGX %s off the loan, goods back in stock', number_format( $amount ) ) );
+		AH_Flow::log_event( $order->get_id(), 'accounts', 'return_refunded', null, null, $me->ID, 'Return approved: off the loan, goods back in stock' );
 		self::tell_customer( $r, $order, sprintf( '%s: your return is approved. UGX %s is off your loan.', AH_Sms::shop_name(), number_format( $amount ) ) );
+		self::tell_desk( 'store', 'Return approved', AH_Shape::order_no( $order ) . ': return approved. Goods back in stock.', $order );
 		return array( 'return' => self::shape( self::row( (int) $r['id'] ) ) );
 	}
 
@@ -384,6 +387,7 @@ class AH_Returns {
 		if ( $order ) {
 			AH_Flow::log_event( $order->get_id(), 'store', 'return_refused', null, null, $me->ID, 'Return refused: ' . $why );
 			self::tell_customer( $r, $order, sprintf( '%s: your return for %s was refused: %s', AH_Sms::shop_name(), AH_Shape::order_no( $order ), $why ) );
+			self::tell_desk( 'store', 'Return refused', AH_Shape::order_no( $order ) . ': return refused: ' . $why, $order );
 		}
 		return array( 'return' => self::shape( self::row( (int) $r['id'] ) ) );
 	}
