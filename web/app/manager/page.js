@@ -155,10 +155,10 @@ export default function ManagerConsole() {
 /** One figure inside the blue banner. */
 function HeroFig({ label, value, note, up }) {
   return (
-    <div className="min-w-[130px] rounded-xl bg-white/10 px-3.5 py-2 ring-1 ring-inset ring-white/15">
-      <span className="block text-[10px] font-semibold uppercase tracking-[.08em] text-white/70">{label}</span>
-      <b className="tnum block font-display text-[17px] font-bold leading-tight text-white">{value}</b>
-      <span className={cn('block text-[11px]', up === true ? 'text-[#1f5e0c]' : up === false ? 'text-[#a3201f]' : 'text-white/70')}>{note}</span>
+    <div className="min-w-[130px] rounded-xl border border-line bg-surface px-3.5 py-2">
+      <span className="block text-[10px] font-semibold uppercase tracking-[.08em] text-ink-faint">{label}</span>
+      <b className="tnum block font-display text-[17px] font-bold leading-tight text-ink">{value}</b>
+      <span className={cn('block text-[11px]', up === true ? 'text-brand' : up === false ? 'text-[#d93636]' : 'text-ink-muted')}>{note}</span>
     </div>
   );
 }

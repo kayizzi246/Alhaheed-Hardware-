@@ -486,13 +486,12 @@ export const Spinner = ({ className }) => (
 /* ── Page furniture ──────────────────────────────────────────────── */
 
 export const PageHead = ({ title, sub, eyebrow, children }) => (
-  <header className="ah-hero relative isolate mb-4 flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-2xl bg-[linear-gradient(115deg,#a6dd6a_0%,#92d050_55%,#86c443_100%)] px-5 py-4 sm:px-6">
-    <span aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 -z-10 size-72 rounded-full bg-white/10 blur-3xl" />
+  <header className="mb-4 flex flex-wrap items-center justify-between gap-4 py-1">
     <div className="flex min-w-0 items-center gap-3.5">
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-[.12em] text-white/70">{eyebrow || 'Al Hadeed'}</p>
-        <h1 className="text-[19px] leading-tight tracking-[-0.02em] text-white">{title}</h1>
-        {sub && <p className="mt-0.5 text-[11.5px] text-white/75">{sub}</p>}
+        <p className="text-[10px] font-semibold uppercase tracking-[.12em] text-ink-faint">{eyebrow || 'Al Hadeed'}</p>
+        <h1 className="text-[19px] leading-tight tracking-[-0.02em] text-ink">{title}</h1>
+        {sub && <p className="mt-0.5 text-[11.5px] text-ink-muted">{sub}</p>}
       </div>
     </div>
     {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
