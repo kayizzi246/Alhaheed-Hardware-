@@ -47,6 +47,8 @@ class AH_Import {
 		add_filter( 'woocommerce_product_export_product_default_columns', array( __CLASS__, 'columns' ) );
 		add_filter( 'woocommerce_product_export_product_column_ah_unit', array( __CLASS__, 'export_unit' ), 10, 2 );
 		add_filter( 'woocommerce_product_export_product_column_ah_reorder_level', array( __CLASS__, 'export_reorder' ), 10, 2 );
+		add_filter( 'woocommerce_product_export_product_column_ah_cost', array( __CLASS__, 'export_cost' ), 10, 2 );
+		add_filter( 'woocommerce_product_export_product_column_ah_supplier', array( __CLASS__, 'export_supplier' ), 10, 2 );
 
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 20 );
 	}
@@ -54,6 +56,9 @@ class AH_Import {
 	public static function columns( $options ) {
 		$options['ah_unit']          = 'Unit (bag, length, tin…)';
 		$options['ah_reorder_level'] = 'Reorder level';
+		$options['ah_cost']          = 'Buy price (what the shop pays)';
+		$options['ah_supplier']      = 'Supplier';
+		$options['ah_category']      = 'Category (one name)';
 		return $options;
 	}
 
@@ -71,6 +76,24 @@ class AH_Import {
 		foreach ( array( 'reorder level', 'reorder', 'reorder at', 'minimum stock', 'min stock', 'reorder point' ) as $name ) {
 			$columns[ $name ] = 'ah_reorder_level';
 		}
+		// The shop's buy price. WooCommerce has no field for it.
+		foreach ( array( 'purchase price', 'buy price', 'buying price', 'cost', 'cost price', 'unit cost', 'buy' ) as $name ) {
+			$columns[ $name ] = 'ah_cost';
+		}
+		// "Selling price" is the normal price. ("Sale price" stays
+		// WooCommerce's money-off price.)
+		foreach ( array( 'selling price', 'sell price', 'retail price', 'unit price', 'price' ) as $name ) {
+			$columns[ $name ] = 'regular_price';
+		}
+		foreach ( array( 'code', 'product code', 'item code' ) as $name ) {
+			$columns[ $name ] = 'sku';
+		}
+		foreach ( array( 'category', 'category name', 'categoryname', 'group' ) as $name ) {
+			$columns[ $name ] = 'ah_category';
+		}
+		foreach ( array( 'supplier', 'vendor', 'supplier name' ) as $name ) {
+			$columns[ $name ] = 'ah_supplier';
+		}
 		return $columns;
 	}
 
@@ -85,6 +108,21 @@ class AH_Import {
 		}
 		if ( isset( $data['ah_reorder_level'] ) && '' !== $data['ah_reorder_level'] ) {
 			$product->update_meta_data( '_ah_reorder_level', (int) $data['ah_reorder_level'] );
+		}
+		$cost = self::money( $data['ah_cost'] ?? '' );
+		if ( null !== $cost ) {
+			$product->update_meta_data( '_ah_cost', $cost );
+		}
+		if ( isset( $data['ah_supplier'] ) && '' !== trim( (string) $data['ah_supplier'] ) ) {
+			$product->update_meta_data( '_ah_supplier', sanitize_text_field( (string) $data['ah_supplier'] ) );
+		}
+		// One category by name: "FLATBARS" finds "Flat Bars" and takes
+		// the sheet's spelling, the same as the panel's import.
+		if ( isset( $data['ah_category'] ) && '' !== trim( (string) $data['ah_category'] ) ) {
+			$term = AH_Catalogue::sheet_category( sanitize_text_field( trim( (string) $data['ah_category'] ) ) );
+			if ( ! is_wp_error( $term ) ) {
+				$product->set_category_ids( array( (int) $term['term_id'] ) );
+			}
 		}
 		return $product;
 	}
@@ -107,6 +145,24 @@ class AH_Import {
 		if ( isset( $data['ah_reorder_level'] ) && '' !== $data['ah_reorder_level'] ) {
 			update_post_meta( $id, '_ah_reorder_level', (int) $data['ah_reorder_level'] );
 		}
+		$cost = self::money( $data['ah_cost'] ?? '' );
+		if ( null !== $cost ) {
+			update_post_meta( $id, '_ah_cost', $cost );
+		}
+	}
+
+	/** "17,400" or "UGX 17400" → 17400. Empty → null (leave it as it is). */
+	private static function money( $v ) {
+		$digits = preg_replace( '/[^0-9.]/', '', (string) $v );
+		return '' === $digits ? null : (int) round( (float) $digits );
+	}
+
+	public static function export_cost( $value, $product ) {
+		return get_post_meta( $product->get_id(), '_ah_cost', true );
+	}
+
+	public static function export_supplier( $value, $product ) {
+		return get_post_meta( $product->get_id(), '_ah_supplier', true );
 	}
 
 	public static function export_unit( $value, $product ) {

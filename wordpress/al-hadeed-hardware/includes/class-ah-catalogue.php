@@ -289,7 +289,7 @@ class AH_Catalogue {
 	 * group (letters and numbers only, any case); the shop takes the
 	 * sheet's spelling, so it reads exactly like the price list.
 	 */
-	private static function sheet_category( $name ) {
+	public static function sheet_category( $name ) {
 		static $terms = null;
 		$key = strtolower( preg_replace( '/[^a-z0-9]/i', '', $name ) );
 		if ( '' === $key ) {
