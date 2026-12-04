@@ -2831,9 +2831,9 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Your delivery man', style: _title(18)),
+            Text('Your driver', style: _title(18)),
             const SizedBox(height: 2),
-            Text('The store checks his name and plate, then gives him the goods.',
+            Text('The store checks his name and plate.',
                 style: _txt(13.5, color: _mid, height: 1.4)),
             const SizedBox(height: 14),
             for (var i = 0; i < _drivers.length; i++)
@@ -2905,7 +2905,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                   child: Row(children: [
                     const Icon(Icons.person_add_alt_rounded, size: 18, color: _brand),
                     const SizedBox(width: 8),
-                    Text('A different delivery man',
+                    Text('Another driver',
                         style: _txt(13, weight: FontWeight.w700, color: _brandDark)),
                   ]),
                 ),
@@ -2928,7 +2928,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 16),
-              _ask(Icons.two_wheeler_rounded, 'He comes with'),
+              _ask(Icons.two_wheeler_rounded, 'Vehicle'),
               const SizedBox(height: 6),
               Wrap(children: [
                 _vehicleChip('Boda boda', Icons.two_wheeler_rounded),
@@ -2945,7 +2945,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 6),
-              Text('Saved on this phone for your next order.', style: _txt(11, color: _light)),
+              Text('Saved for next time.', style: _txt(11, color: _light)),
             ],
           ],
         ),
@@ -3026,18 +3026,18 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                   ],
                 ]),
 
-                _section(3, 'How it gets to you', [
+                _section(3, 'Delivery', [
                   _deliveryOption(
                     value: 'shop_delivery',
                     icon: Icons.local_shipping_outlined,
-                    title: 'We deliver it',
-                    line: 'Our truck brings it to you. Free of charge.',
+                    title: 'We bring it',
+                    line: 'Free. Our truck brings it.',
                   ),
                   _deliveryOption(
                     value: 'own_transport',
                     icon: Icons.two_wheeler_outlined,
-                    title: 'I send my driver',
-                    line: 'He picks it up at the shop.',
+                    title: 'I pick it up',
+                    line: 'My driver comes to the shop.',
                   ),
                   if (_delivery == 'own_transport') _driverBox(),
                 ]),
@@ -4210,6 +4210,39 @@ class _SignInSheetState extends State<_SignInSheet> {
   String? _error;
   String? _devCode;
 
+  /// How many codes were sent: restarts the 30-second wait.
+  int _sends = 0;
+
+  /// Send a new code to the same number.
+  Future<void> _resend() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await _apiPost('/api/auth/otp/request', {
+        'phone': _phone.text.trim(),
+        if (_askName) 'fullName': _name.text.trim(),
+      });
+      if (!mounted) return;
+      HapticFeedback.mediumImpact();
+      setState(() {
+        _busy = false;
+        _sends++;
+        _code.clear();
+        _devCode = r['devCode']?.toString();
+      });
+      _toast(context, 'New code sent');
+    } on _ApiError catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
+    }
+  }
+
   @override
   void dispose() {
     for (final c in [_phone, _name, _code, _who, _password]) {
@@ -4258,6 +4291,7 @@ class _SignInSheetState extends State<_SignInSheet> {
         setState(() {
           _sent = true;
           _busy = false;
+          _sends++;
           // Only ever sent back by a shop still in test mode.
           _devCode = r['devCode']?.toString();
         });
@@ -4466,6 +4500,38 @@ class _SignInSheetState extends State<_SignInSheet> {
                 ),
               ),
             ),
+            if (_sent && !_usePassword) ...[
+              const SizedBox(height: 6),
+              // Wait 30 seconds, then a new code can be sent.
+              TweenAnimationBuilder<double>(
+                key: ValueKey(_sends),
+                tween: Tween(begin: 30, end: 0),
+                duration: const Duration(seconds: 30),
+                builder: (_, left, __) {
+                  final wait = left.ceil();
+                  final can = wait <= 0 && !_busy;
+                  return _Pressable(
+                    scale: 0.97,
+                    onTap: can ? _resend : null,
+                    child: Container(
+                      height: 48,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: can ? _brandPale : _tile,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: can ? _brand : _tile, width: 1.5),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.refresh_rounded, size: 20, color: can ? _brand : _light),
+                        const SizedBox(width: 6),
+                        Text(wait > 0 ? 'Send a new code in ${wait}s' : 'Send a new code',
+                            style: _txt(15, weight: FontWeight.w800, color: can ? _brandDark : _light)),
+                      ]),
+                    ),
+                  );
+                },
+              ),
+            ],
             if (_sent && !_usePassword)
               Center(
                 child: TextButton(

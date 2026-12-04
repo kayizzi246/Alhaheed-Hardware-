@@ -3403,6 +3403,39 @@ class _SignInSheetState extends State<_SignInSheet> {
   String? _error;
   String? _devCode;
 
+  /// How many codes were sent: restarts the 30-second wait.
+  int _sends = 0;
+
+  /// Send a new code to the same number.
+  Future<void> _resend() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await _apiPost('/api/auth/otp/request', {
+        'phone': _phone.text.trim(),
+        if (_askName) 'fullName': _name.text.trim(),
+      });
+      if (!mounted) return;
+      HapticFeedback.mediumImpact();
+      setState(() {
+        _busy = false;
+        _sends++;
+        _code.clear();
+        _devCode = r['devCode']?.toString();
+      });
+      _toast(context, 'New code sent');
+    } on _ApiError catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
+    }
+  }
+
   @override
   void dispose() {
     for (final c in [_phone, _name, _code, _who, _password]) {
@@ -3451,6 +3484,7 @@ class _SignInSheetState extends State<_SignInSheet> {
         setState(() {
           _sent = true;
           _busy = false;
+          _sends++;
           // Only ever sent back by a shop still in test mode.
           _devCode = r['devCode']?.toString();
         });
@@ -3659,6 +3693,38 @@ class _SignInSheetState extends State<_SignInSheet> {
                 ),
               ),
             ),
+            if (_sent && !_usePassword) ...[
+              const SizedBox(height: 6),
+              // Wait 30 seconds, then a new code can be sent.
+              TweenAnimationBuilder<double>(
+                key: ValueKey(_sends),
+                tween: Tween(begin: 30, end: 0),
+                duration: const Duration(seconds: 30),
+                builder: (_, left, __) {
+                  final wait = left.ceil();
+                  final can = wait <= 0 && !_busy;
+                  return _Pressable(
+                    scale: 0.97,
+                    onTap: can ? _resend : null,
+                    child: Container(
+                      height: 48,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: can ? _brandPale : _tile,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: can ? _brand : _tile, width: 1.5),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.refresh_rounded, size: 20, color: can ? _brand : _light),
+                        const SizedBox(width: 6),
+                        Text(wait > 0 ? 'Send a new code in ${wait}s' : 'Send a new code',
+                            style: _txt(15, weight: FontWeight.w800, color: can ? _brandDark : _light)),
+                      ]),
+                    ),
+                  );
+                },
+              ),
+            ],
             if (_sent && !_usePassword)
               Center(
                 child: TextButton(
