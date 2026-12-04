@@ -2607,7 +2607,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         // The header runs under the status bar, so the clock and battery
         // need to be light over it.
-        value: SystemUiOverlayStyle.light
+        value: (_headShown ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
             .copyWith(statusBarColor: Colors.transparent),
         child: Container(
           width: widget.width ?? mq.size.width,
@@ -2617,7 +2617,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
             backgroundColor: _bg,
             body: Column(
               children: [
-                ListenableBuilder(
+                _hideable(ListenableBuilder(
                   listenable: _Session(),
                   builder: (_, __) => _Header(
                     guide: 'shop',
@@ -2635,7 +2635,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                       ),
                     ),
                   ),
-                ),
+                )),
                 Expanded(
                   child: Stack(children: [
                     _body(mq),
@@ -2650,6 +2650,37 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
           ),
         ),
       ),
+    );
+  }
+
+  /// The green bar: hidden while scrolling down, back on scrolling up.
+  bool _headShown = true;
+
+  bool _onScroll(ScrollUpdateNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    final d = n.scrollDelta ?? 0;
+    final show = n.metrics.pixels <= 8 ? true : d > 4 ? false : d < -4 ? true : _headShown;
+    if (show != _headShown) setState(() => _headShown = show);
+    return false;
+  }
+
+  Widget _hideable(Widget child) {
+    final top = MediaQuery.paddingOf(context).top;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: _headShown ? 1 : 0),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+      child: child,
+      builder: (_, t, c) => Column(mainAxisSize: MainAxisSize.min, children: [
+        ClipRect(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            heightFactor: t,
+            child: Opacity(opacity: t.clamp(0.0, 1.0), child: c),
+          ),
+        ),
+        SizedBox(height: top * (1 - t)),
+      ]),
     );
   }
 
@@ -2678,7 +2709,12 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
           ),
           child: _searchAndFilters(),
         ),
-        Expanded(child: _grid(shown)),
+        Expanded(
+          child: NotificationListener<ScrollUpdateNotification>(
+            onNotification: _onScroll,
+            child: _grid(shown),
+          ),
+        ),
       ],
     );
   }
@@ -2812,10 +2848,10 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
             ),
           ),
           SizedBox(
-            height: 48,
+            height: 38,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               children: [
                 _filterChip('All', null),
                 // Main categories as chips; their sub-categories show as
@@ -2896,7 +2932,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
   Widget _filterChip(String label, int? id) {
     final on = _categoryId == id;
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.only(right: 6),
       child: _Pressable(
         scale: 0.94,
         onTap: () => setState(() {
@@ -2904,7 +2940,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
           _subId = null;
         }),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 22),
+          padding: const EdgeInsets.symmetric(horizontal: 13),
           alignment: Alignment.center,
           // Flat: no shadow, no rim. Green when chosen.
           decoration: BoxDecoration(
@@ -2912,9 +2948,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
             borderRadius: BorderRadius.circular(24),
           ),
           child: Text(label,
-              style: _txt(16,
-                  weight: on ? FontWeight.w800 : FontWeight.w600,
-                  color: on ? _onLime : _ink)),
+              style: _txt(13, weight: FontWeight.w800, color: on ? _onLime : _ink)),
         ),
       ),
     );
@@ -3508,10 +3542,10 @@ class _ProductSheetState extends State<_ProductSheet> {
                 _stepButton(Icons.remove_rounded,
                     onTap: _qty > 1 ? () => setState(() => _qty--) : null),
                 SizedBox(
-                  width: 54,
+                  width: 62,
                   child: Text('$_qty',
                       textAlign: TextAlign.center,
-                      style: _title(18, weight: FontWeight.w700)),
+                      style: _title(24, weight: FontWeight.w800)),
                 ),
                 // Capped at what is actually on the shelf: the API
                 // refuses an over-stock order anyway, and finding that
@@ -3641,13 +3675,14 @@ class _ProductSheetState extends State<_ProductSheet> {
         scale: 0.86,
         onTap: onTap,
         child: Container(
-          width: 38,
-          height: 38,
+          width: 52,
+          height: 52,
           decoration: BoxDecoration(
-            color: onTap == null ? _tile : _white,
-            borderRadius: BorderRadius.circular(12),
+            color: onTap == null ? _tile : icon == Icons.add_rounded ? _lime : _white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: onTap == null ? _tile : const Color(0xFFDCE3DE), width: 1.2),
           ),
-          child: Icon(icon, size: 18, color: onTap == null ? _light : _ink),
+          child: Icon(icon, size: 28, color: onTap == null ? _light : icon == Icons.add_rounded ? _onLime : _ink),
         ),
       );
 }

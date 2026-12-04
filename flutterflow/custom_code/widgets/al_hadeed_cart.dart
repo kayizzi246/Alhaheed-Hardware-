@@ -3370,10 +3370,10 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                     _step(Icons.remove_rounded,
                         onTap: () => _CartStore().setQuantity(id, qty - 1)),
                     SizedBox(
-                      width: 42,
+                      width: 52,
                       child: Text('$qty',
                           textAlign: TextAlign.center,
-                          style: _title(15.5, weight: FontWeight.w700)),
+                          style: _title(21, weight: FontWeight.w800)),
                     ),
                     _step(Icons.add_rounded,
                         onTap: () => _CartStore().setQuantity(id, qty + 1)),
@@ -3394,13 +3394,14 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         scale: 0.84,
         onTap: onTap,
         child: Container(
-          width: 32,
-          height: 32,
+          width: 46,
+          height: 46,
           decoration: BoxDecoration(
-            color: _white,
-            borderRadius: BorderRadius.circular(10),
+            color: icon == Icons.add_rounded ? _lime : _white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFDCE3DE), width: 1.2),
           ),
-          child: Icon(icon, size: 16, color: _ink),
+          child: Icon(icon, size: 26, color: icon == Icons.add_rounded ? _onLime : _ink),
         ),
       );
 
