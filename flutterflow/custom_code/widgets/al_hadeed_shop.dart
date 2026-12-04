@@ -3657,7 +3657,7 @@ class _ProductSheetState extends State<_ProductSheet> {
 // ═══════════════════════════════════════════════════════════════
 
 /// The web pages Google Play asks every app to link to.
-const String _panelBase = 'https://alhaheed-hardware.vercel.app';
+const String _panelBase = 'https://panel.pearlfx.online';
 
 /// Who is signed in, in full: contact, account, and what they have
 /// bought from the shop.

@@ -4293,7 +4293,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                       )),
               const Divider(height: 1, color: _hairline),
               _link(Icons.privacy_tip_outlined, 'Privacy policy',
-                  () => launchURL('https://alhaheed-hardware.vercel.app/privacy')),
+                  () => launchURL('https://panel.pearlfx.online/privacy')),
               const Divider(height: 1, color: _hairline),
               _link(Icons.settings_outlined, 'My account', widget.onProfile),
               const Divider(height: 1, color: _hairline),

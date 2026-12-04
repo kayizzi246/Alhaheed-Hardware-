@@ -6594,7 +6594,7 @@ class _SlipSheetState extends State<_SlipSheet> {
 }
 
 /// The web pages Google Play asks every app to link to.
-const String _panelBase = 'https://alhaheed-hardware.vercel.app';
+const String _panelBase = 'https://panel.pearlfx.online';
 
 /// The signed-in staff member: who they are, what their desk does, and
 /// the shop's privacy policy.

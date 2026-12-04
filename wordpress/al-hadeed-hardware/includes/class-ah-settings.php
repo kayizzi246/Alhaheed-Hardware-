@@ -559,7 +559,7 @@ class AH_Settings {
 								name="<?php echo esc_attr( self::OPTION ); ?>[cors_origins]"
 								value="<?php echo esc_attr( $o['cors_origins'] ); ?>">
 								<p class="description">Comma-separated, e.g.
-								<code>https://alhaheed-hardware.vercel.app</code>. <code>*</code> allows
+								<code>https://panel.pearlfx.online</code>. <code>*</code> allows
 								any site to call the API, fine while testing, worth narrowing once the
 								panel has its address.</p></td>
 						</tr>
