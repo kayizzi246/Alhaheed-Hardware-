@@ -551,7 +551,7 @@ class AH_Admin {
 
 		self::head(
 			'Accounts',
-			$s['awaiting'] ? sprintf( '%d payment%s to check', $s['awaiting'], 1 === $s['awaiting'] ? '' : 's' ) : 'Everything is verified'
+			$s['awaiting'] ? sprintf( '%d payment%s to check', $s['awaiting'], 1 === $s['awaiting'] ? '' : 's' ) : 'Everything is checked'
 		);
 
 		self::tiles(
@@ -564,7 +564,7 @@ class AH_Admin {
 		);
 
 		if ( ! $orders ) {
-			self::empty_state( 'yes-alt', 'Nothing to verify', 'Every payment the cashier has taken has been checked against the till.' );
+			self::empty_state( 'yes-alt', 'Nothing to check', 'Every payment Accounts took is checked.' );
 		} else {
 			echo '<h2 class="ah-section">Payments to check</h2>';
 
@@ -698,7 +698,7 @@ class AH_Admin {
 		);
 
 		if ( ! $orders ) {
-			self::empty_state( 'yes-alt', 'Nothing to release', 'Approved orders appear here once Accounts have verified the payment.' );
+			self::empty_state( 'yes-alt', 'Nothing to release', 'Orders show here when Accounts has checked the payment.' );
 		}
 
 		foreach ( $orders as $o ) {
@@ -833,7 +833,7 @@ class AH_Admin {
 		);
 
 		$stages = array(
-			array( 'cashier', 'At the cashier', 'waiting to pay' ),
+			array( 'cashier', 'At Accounts', 'waiting to pay' ),
 			array( 'accounts', 'At accounts', 'to verify' ),
 			array( 'store', 'At the store', 'to pick &amp; release' ),
 			array( 'done', 'Completed', 'released' ),

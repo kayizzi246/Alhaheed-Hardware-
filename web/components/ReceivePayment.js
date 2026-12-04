@@ -87,10 +87,10 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
   const after = credit ? credit.owed + onLoan : 0;
   // The same rules the server applies, said before Confirm is pressed.
   const blocked = !credit ? null
-    : credit.status === 'hold' ? 'Credit is stopped for this customer.'
-    : credit.status === 'closed' ? 'This credit account is closed.'
-    : credit.overdue > 0 ? `${money(credit.overdue)} is past the ${credit.termsDays} days to pay. Pay that first.`
-    : after > credit.limit ? `This would make ${money(after)} owed. The limit is ${money(credit.limit)}. Only ${money(Math.max(0, credit.limit - credit.owed))} is left.`
+    : credit.status === 'hold' ? 'Loans are stopped for this customer.'
+    : credit.status === 'closed' ? 'This loan is closed.'
+    : credit.overdue > 0 ? `${money(credit.overdue)} is late. It was due within ${credit.termsDays} days. Pay that first.`
+    : after > credit.limit ? `Then they would owe ${money(after)}. The most they can owe is ${money(credit.limit)}. Only ${money(Math.max(0, credit.limit - credit.owed))} is left.`
     : null;
   const [amount, setAmount] = useState(String(order.total));
   const [ref, setRef] = useState('');
@@ -198,7 +198,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
           },
         });
         if (res.order?.credit_approval?.status === 'pending') {
-          onDone(`${order.order_no} is waiting for the owner to approve the loan. It stays in the queue until then`);
+          onDone(`${order.order_no} is waiting for the owner to say yes to the loan. It stays in the list until then.`);
           return;
         }
         const no = res.order?.payment?.receipt_no || '';
@@ -258,7 +258,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
               ? busy || !partOk || order.credit_approval?.status === 'pending' || (blocked && !(isManager && override.trim().length >= 5))
               : busy || reading !== null || paid < order.total || (needsRef && (!normaliseRef(ref) || dupe)))}
           >
-            {busy ? 'Recording…' : onCredit ? (isManager ? (partNow ? `Take ${money(partNow)}, ${money(onLoan)} on loan` : 'Put on loan & approve') : 'Ask the owner to approve the loan') : 'Approve & send to the store'}
+            {busy ? 'Recording…' : onCredit ? (isManager ? (partNow ? `Take ${money(partNow)}, ${money(onLoan)} on loan` : 'Put on loan & approve') : 'Ask the owner for the loan') : 'OK, send to the store'}
           </Button>
         </>
       }
@@ -318,14 +318,14 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
         </Field>
 
         {order.wants_credit && !credit && (
-          <Alert kind="warn">The customer asked for credit, but has no credit account. Take payment, or ask the manager.</Alert>
+          <Alert kind="warn">The customer wants a loan, but has no loan. Take the money, or ask the manager.</Alert>
         )}
 
         {onCredit && order.credit_approval?.status === 'pending' && (
           <Alert kind="warn">This loan is waiting for the owner. It cannot be sent again. Take cash instead, or wait.</Alert>
         )}
         {onCredit && order.credit_approval?.status === 'rejected' && (
-          <Alert>The owner refused this loan{order.credit_approval.note ? `: “${order.credit_approval.note}”` : '.'} Take payment another way.</Alert>
+          <Alert>The owner refused this loan{order.credit_approval.note ? `: “${order.credit_approval.note}”` : '.'} Take the money another way.</Alert>
         )}
         {onCredit && credit && (first.done || blocked) && (
           <div className="space-y-3">
@@ -333,11 +333,11 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
             {blocked && payFirst > 0 && (
               <div className="space-y-2 rounded-lg border border-warn/30 bg-warn-bg/60 p-3">
                 <p className="text-[12.5px] font-bold text-ink">Take {money(payFirst)} from them first</p>
-                <p className="text-[11.5px] text-ink-2">That pays what is late and brings them under the limit. Then put this order on credit.</p>
+                <p className="text-[11.5px] text-ink-2">That pays what is late and takes them under the most they can owe. Then put this order on loan.</p>
                 <div className="flex flex-wrap items-end gap-2">
                   <Input className="w-[140px]" inputMode="numeric" value={first.amount} placeholder={String(payFirst)} onChange={(e) => setFirst((x) => ({ ...x, amount: e.target.value.replace(/D/g, '') }))} />
                   <Segmented label="Paid by" value={first.method} onChange={(v) => setFirst((x) => ({ ...x, method: v }))} options={[{ value: 'cash', label: 'Cash' }, { value: 'mobile_money', label: 'MoMo' }, { value: 'bank', label: 'Bank' }]} />
-                  {first.method !== 'cash' && <Input className="w-[150px]" value={first.ref} placeholder="Transaction ID" onChange={(e) => setFirst((x) => ({ ...x, ref: e.target.value }))} />}
+                  {first.method !== 'cash' && <Input className="w-[150px]" value={first.ref} placeholder={first.method === 'bank' ? 'Slip number' : 'Code in the SMS'} onChange={(e) => setFirst((x) => ({ ...x, ref: e.target.value }))} />}
                   <Button type="button" size="sm" disabled={first.busy || !(Number(first.amount) > 0) || (first.method !== 'cash' && first.ref.trim().length < 3)} onClick={takeFirst}>
                     {first.busy ? 'Saving…' : 'Receive'}
                   </Button>
@@ -383,7 +383,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
           <>
             <Field
               label="Proof of payment"
-              hint={proof ? null : 'A screenshot or photo of the message. The transaction ID is read off it for you.'}
+              hint={proof ? null : 'A screenshot or photo of the SMS. The code is read from it for you.'}
             >
               {!proof ? (
                 <label
@@ -411,7 +411,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
                     {reading ? (
                       <>
                         <span className="block font-medium text-ink">
-                          {reading.stage === 'preparing' ? 'Getting the reader ready…' : 'Reading the transaction ID…'}
+                          {reading.stage === 'preparing' ? 'Getting the reader ready…' : 'Reading the code…'}
                         </span>
                         <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-surface-sunk">
                           <span
@@ -422,7 +422,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
                       </>
                     ) : found?.failed || (found && !found.ref) ? (
                       <span className="block text-ink-muted">
-                        Could not read an ID off this picture. Type it in below. The picture is kept as the record.
+                        Could not read a code from this picture. Type it below. The picture is kept.
                       </span>
                     ) : found?.ref ? (
                       <span className="block text-ink-muted">
@@ -457,12 +457,12 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
             )}
 
             <Field
-              label="Transaction ID"
+              label={method === 'mobile_money' ? 'Code in the SMS' : 'Slip number'}
               hint={
                 refFrom === 'picture' ? 'Filled in from the picture. Correct it if it is wrong.'
                   : refFrom === 'pasted' ? 'Taken from the message you pasted.'
-                    : method === 'mobile_money' ? 'From the MTN or Airtel message. You can paste the whole message here.'
-                      : 'The RRN or reference on the card slip.'
+                    : method === 'mobile_money' ? 'From the MTN or Airtel SMS. You can paste the whole SMS here.'
+                      : 'The number on the card slip.'
               }
               error={dupe ? `Already used. It paid for order ${dupe.orderNo} (receipt ${dupe.receiptNo}).` : null}
             >
@@ -489,7 +489,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
           </>
         )}
         </>)}
-        <Field label="ECN number from Venus" hint={ecnOk ? 'It is saved with this order.' : 'Needed. The order cannot be approved without it.'}>
+        <Field label="ECN number from Venus" hint={ecnOk ? 'It is saved with this order.' : 'Needed. You cannot finish the order without it.'}>
           <Input
             value={ecn}
             onChange={(e) => setEcn(e.target.value.toUpperCase())}

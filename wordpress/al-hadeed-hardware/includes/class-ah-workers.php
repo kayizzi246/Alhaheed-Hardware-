@@ -473,7 +473,7 @@ class AH_Workers {
 		$data['gross'] = $data['base_pay'] + $data['allowance'] + $data['overtime'] + $data['bonus'];
 		$data['net']   = $data['gross'] - $data['deductions'] - $data['advance_recovered'];
 		if ( $data['net'] < 0 ) {
-			return new WP_Error( 'ah_below_zero', 'Deductions and advances come to more than the pay. Lower one of them.', array( 'status' => 400 ) );
+			return new WP_Error( 'ah_below_zero', 'Money taken off is more than the pay. Make one of them smaller.', array( 'status' => 400 ) );
 		}
 
 		$wpdb->update( AH_Install::table( 'payslips' ), $data, array( 'id' => (int) $slip['id'] ) );

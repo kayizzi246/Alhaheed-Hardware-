@@ -37,11 +37,11 @@ const KINDS = [
 /** How money leaves the shop, what to ask about each, and what it leaves behind. */
 const PAY = [
   { value: 'cash', label: 'Cash' },
-  { value: 'mtn_momo', label: 'MTN Mobile Money', number: 'Phone number', ref: 'Transaction ID' },
-  { value: 'airtel_money', label: 'Airtel Money', number: 'Phone number', ref: 'Transaction ID' },
-  { value: 'bank', label: 'Bank transfer', number: 'Bank and account number', ref: 'Transaction ID' },
+  { value: 'mtn_momo', label: 'MTN Mobile Money', number: 'Phone number', ref: 'Code in the SMS' },
+  { value: 'airtel_money', label: 'Airtel Money', number: 'Phone number', ref: 'Code in the SMS' },
+  { value: 'bank', label: 'Bank transfer', number: 'Bank and account number', ref: 'Slip number' },
   { value: 'cheque', label: 'Cheque', ref: 'Cheque number' },
-  { value: 'card', label: 'Card', ref: 'Transaction ID' },
+  { value: 'card', label: 'Card', ref: 'Slip number' },
 ];
 
 /** Who is paid and how. `paid` asks for the proof as well. */
@@ -403,7 +403,7 @@ export default function Expenses() {
  */
 const SETTLE = [
   { value: 'paid', label: 'Already paid' },
-  { value: 'approve', label: 'Cashier to pay' },
+  { value: 'approve', label: 'Accounts to pay' },
 ];
 
 function RaiseDialog({ who, boss, onClose, onDone }) {
@@ -428,7 +428,7 @@ function RaiseDialog({ who, boss, onClose, onDone }) {
         r.expense.status === 'paid'
           ? `${r.expense.ref} added. It is in the cash book.`
           : r.expense.status === 'approved'
-            ? `${r.expense.ref} added. The cashier has been told to pay it.`
+            ? `${r.expense.ref} added. Accounts will pay it.`
             : `${r.expense.ref} added. The manager has been told.`,
         r.expense.status
       );
@@ -465,7 +465,7 @@ function RaiseDialog({ who, boss, onClose, onDone }) {
 
         <Field
           label="What is it for?"
-          hint="Be specific: “grinder disc for the workshop”, not “parts”."
+          hint="Say exactly what: “grinder disc for the workshop”, not “parts”."
         >
           <Input
             value={details}
@@ -491,7 +491,7 @@ function RaiseDialog({ who, boss, onClose, onDone }) {
             label="Has it been paid?"
             hint={settle === 'paid'
               ? 'It goes in today’s cash book as money out.'
-              : 'It waits under “To pay” until the cashier pays it out.'}
+              : 'It waits under “To pay” until Accounts pays it.'}
           >
             <Segmented label="Has it been paid?" value={settle} onChange={setSettle} options={SETTLE} />
           </Field>
@@ -531,7 +531,7 @@ function DecideDialog({ e, approve, onClose, onDone }) {
       });
       onDone(
         approve
-          ? `${e.ref} approved${changed ? ` at ${money(Number(amount))}` : ''}. The cashier has been told.`
+          ? `${e.ref} approved${changed ? ` at ${money(Number(amount))}` : ''}. Accounts can pay it now.`
           : `${e.ref} declined. ${e.raised_by} has been told why.`
       );
     } catch (err) {

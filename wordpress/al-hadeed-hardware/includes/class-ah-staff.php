@@ -137,7 +137,7 @@ class AH_Staff {
 			$views['ah_customers'] = sprintf(
 				'<a href="%s">%s <span class="count">(%d)</span></a>',
 				esc_url( admin_url( 'admin.php?page=wc-admin&path=/customers' ) ),
-				'Customers in WooCommerce',
+				'Customers in the shop',
 				$customers
 			);
 		}
@@ -303,7 +303,7 @@ class AH_Staff {
 		if ( $id === get_current_user_id() ) {
 			return new WP_Error(
 				'ah_self',
-				'You cannot change your own desk or suspend yourself.',
+				'You cannot change your own desk or stop yourself.',
 				array( 'status' => 400 )
 			);
 		}

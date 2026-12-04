@@ -451,7 +451,7 @@ Map<String, dynamic> _unwrap(http.Response res) {
   try {
     body = jsonDecode(res.body) as Map<String, dynamic>;
   } catch (_) {
-    throw _ApiError('The server sent something unexpected. Try again.');
+    throw _ApiError('Something went wrong. Try again.');
   }
 
   final error = body['error'];
@@ -487,7 +487,7 @@ Future<Map<String, dynamic>> _apiGet(String path) async {
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError("Can't reach the shop. Check your connection.");
+    throw _ApiError('Cannot reach the shop. Check your internet.');
   }
 }
 
@@ -507,7 +507,7 @@ Future<Map<String, dynamic>> _apiSend(
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError("Can't reach the shop. Check your connection.");
+    throw _ApiError('Cannot reach the shop. Check your internet.');
   }
 }
 
@@ -611,7 +611,7 @@ class _Session extends ChangeNotifier {
   /// The line under the logo. A company's buyer can see at a glance
   /// whose account an order will land on.
   String get subtitle {
-    if (!signedIn) return 'Browse the shop, sign in to order';
+    if (!signedIn) return 'Look around. Sign in to order.';
     if (!isCompany) return fullName;
     if (isCompanyOwner) return '$companyName · Owner view';
     return '$companyName · ordering as $fullName'
@@ -760,13 +760,13 @@ Color _categoryColour(String? name) {
     };
 
 String _statusLabel(String status) => switch (status) {
-      'pending_payment' => 'Pending payment',
+      'pending_payment' => 'Not paid yet',
       'paid' => 'Paid',
       'payment_verified' => 'Ready at the store',
       'packed' => 'Being packed',
       'released' => 'Completed',
       'cancelled' => 'Cancelled',
-      'rejected' => 'Payment rejected',
+      'rejected' => 'Payment refused',
       _ => status,
     };
 
@@ -1748,8 +1748,8 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an order number.'),
   ]),
   'orders': ('Your orders', [
-    (Icons.today_rounded, 'Day by day', 'Orders are grouped by day. Each day says Paid or the balance.'),
-    (Icons.payments_rounded, 'Paid and balance', 'Paid is what you gave. Balance is what is still to pay.'),
+    (Icons.today_rounded, 'Day by day', 'Orders are shown by day. Each day says Paid, or what is left to pay.'),
+    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you still owe.'),
     (Icons.touch_app_rounded, 'See one order', 'Tap an order to follow it and get the receipt.'),
   ]),
   'account': ('Your account', [
@@ -1763,13 +1763,13 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'accounts': ('Accounts', [
     (Icons.payments_rounded, 'Orders', 'Tap an order. Take cash, Mobile Money or card, or put it on the loan.'),
-    (Icons.inventory_2_rounded, 'Then the store', 'When you finish, the order goes to the store to give out the goods.'),
+    (Icons.inventory_2_rounded, 'Then the store', 'Then the order goes to the store. The store gives out the goods.'),
     (Icons.account_balance_wallet_rounded, 'Loans', 'In Loans, check payments customers sent and take loan payments.'),
   ]),
   'store': ('Store', [
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
     (Icons.check_circle_rounded, 'Received', 'Tap Received to say you have the order.'),
-    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes, take a photo of the goods on the truck, add a comment if something is wrong.'),
+    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales.'),
@@ -2506,7 +2506,7 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
           const _ApprovalsCard(),
           if (refunds.isNotEmpty) ...[
             const SizedBox(height: 22),
-            _homeHead('Refunds waiting', 'These need your answer.'),
+            _homeHead('Money back waiting', 'These need your answer.'),
             const SizedBox(height: 10),
             for (final r in refunds) _refundCard(r),
           ],
@@ -2993,7 +2993,7 @@ class _RefundSheetState extends State<_RefundSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Refund on #${r['order_no'] ?? ''}', style: _title(21)),
+            Text('Money back on #${r['order_no'] ?? ''}', style: _title(21)),
             const SizedBox(height: 4),
             Text('Asked by ${r['requested_by_name'] ?? ''}',
                 style: _txt(13, color: _mid)),
@@ -3008,7 +3008,7 @@ class _RefundSheetState extends State<_RefundSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('AMOUNT TO REFUND',
+                  Text('MONEY TO GIVE BACK',
                       style: _txt(11,
                           weight: FontWeight.w700, color: _ember)),
                   const SizedBox(height: 6),
@@ -3030,8 +3030,8 @@ class _RefundSheetState extends State<_RefundSheet> {
             ),
             const SizedBox(height: 10),
             Text(
-              'Approving takes this out of the cash book and tells the '
-              'customer. It cannot be undone in the app.',
+              'If you say yes, it comes out of the cash book and the '
+              'customer is told. You cannot undo it in the app.',
               style: _txt(12, color: _light, height: 1.45),
             ),
             if (_error != null) ...[
@@ -3085,7 +3085,7 @@ class _RefundSheetState extends State<_RefundSheet> {
                               child: CircularProgressIndicator(
                                   strokeWidth: 2, color: _white),
                             )
-                          : Text('Approve refund',
+                          : Text('Give it back',
                               style: _txt(14.5,
                                   weight: FontWeight.w600, color: _white)),
                     ),
@@ -3257,7 +3257,7 @@ class _OwedCardState extends State<_OwedCard> {
             const Icon(Icons.account_balance_wallet_outlined,
                 size: 17, color: _brand),
             const SizedBox(width: 6),
-            Text('Credit customers', style: _title(14)),
+            Text('Loan customers', style: _title(14)),
             const Spacer(),
             Text('${_n(s['owing'])} not paid', style: _txt(11.5, color: _mid)),
           ]),
@@ -3344,8 +3344,8 @@ String _bMethod(Object? m) => switch ('${m ?? ''}') {
 (String, Color, Color) _bStatus(String s) => switch (s) {
       'paid' => ('Paid', _green, _greenPale),
       'part' => ('Partly paid', _blue, _bluePale),
-      'overdue' => ('Overdue', _ember, _emberPale),
-      _ => ('Unpaid', _amber, _amberPale),
+      'overdue' => ('Late', _ember, _emberPale),
+      _ => ('Not paid', _amber, _amberPale),
     };
 
 Widget _bPill(String label, Color fg, Color bg) => Container(
@@ -3360,7 +3360,7 @@ Widget _bPill(String label, Color fg, Color bg) => Container(
   final limit = _bn(a['limit']);
   if (a['status'] == 'hold') return ('Stopped', _ember, _emberPale);
   if (a['status'] == 'closed') return ('Closed', _mid, _tile);
-  if (a['status'] == 'none') return ('No account', _mid, _tile);
+  if (a['status'] == 'none') return ('No loan', _mid, _tile);
   if (_bn(a['overdue']) > 0) return ('Late', _ember, _emberPale);
   if (owed > limit) return ('Over limit', _ember, _emberPale);
   if (limit > 0 && owed >= limit * 0.8) return ('Near limit', _amber, _amberPale);
@@ -3626,7 +3626,7 @@ class _LoansListState extends State<_LoansList> {
                     const SizedBox(height: 2),
                     Text(_shortUgx(_bn(s['overdue'])),
                         style: _title(19, weight: FontWeight.w800, color: _bn(s['overdue']) > 0 ? _ember : _green)),
-                    Text('${_bn(s['overdueCount'])} past their days', style: _txt(10.5, color: _mid)),
+                    Text('${_bn(s['overdueCount'])} late', style: _txt(10.5, color: _mid)),
                   ]),
                 ),
               ),
@@ -3798,7 +3798,7 @@ class _PayChecksState extends State<_PayChecks> {
         content: Text(
             n['how'] == 'someone'
                 ? '${n['payer']} gave you ${_ugx(_bn(n['amount']))} in cash?'
-                : 'Check your ${n['how'] == 'bank' ? 'bank' : 'phone'}: ${_ugx(_bn(n['amount']))}, ID ${n['ref']}.',
+                : 'Check your ${n['how'] == 'bank' ? 'bank' : 'phone'}: ${_ugx(_bn(n['amount']))}, code ${n['ref']}.',
             style: _txt(14, color: _inkSoft, height: 1.45)),
         actions: [
           TextButton(
@@ -4029,7 +4029,7 @@ class _LimitEditorState extends State<_LimitEditor> {
           ),
         ]),
         const SizedBox(height: 4),
-        Text('The most this customer may owe.', style: _txt(12, color: _mid)),
+        Text('The most this customer can owe.', style: _txt(12, color: _mid)),
         const SizedBox(height: 10),
         _Field(
           controller: _c,
@@ -4228,7 +4228,7 @@ class _LoanSheetState extends State<_LoanSheet> {
                   onSaved: (r) => setState(() => _d = r),
                 ),
               if (bills.isNotEmpty) ...[
-                _bHead('BILLS NOT YET PAID', trailing: 'oldest paid first'),
+                _bHead('BILLS NOT PAID', trailing: 'oldest paid first'),
                 for (final b in bills)
                   Container(
                     margin: const EdgeInsets.only(bottom: 6),
@@ -4338,7 +4338,7 @@ class _LoanSheetState extends State<_LoanSheet> {
           const SizedBox(height: 10),
           _Field(
             controller: _ref,
-            hint: _how == 'cheque' ? 'Cheque number' : 'Transaction ID',
+            hint: _how == 'cheque' ? 'Cheque number' : _how == 'bank' ? 'Slip number' : 'Code in the SMS',
             capitalisation: TextCapitalization.characters,
             onChanged: (_) => setState(() {}),
           ),
@@ -4367,7 +4367,7 @@ class _LoanSheetState extends State<_LoanSheet> {
         const SizedBox(height: 12),
         _bButton(_n > 0 ? 'Receive ${_ugx(_n)}' : 'Type the amount', ok ? _pay : null, busy: _busy),
         const SizedBox(height: 6),
-        Text('A receipt is made and it goes in the cash book. The customer gets an SMS.',
+        Text('A receipt is made and it goes in the cash book. The customer sees it in the app.',
             textAlign: TextAlign.center, style: _txt(11, color: _mid)),
       ]),
     );
@@ -4691,7 +4691,7 @@ class _BooksPageState extends State<_BooksPage> {
                 Text('Who has not paid us, who we must pay', style: _txt(12, color: _onLime.withOpacity(0.85))),
               ]),
             ),
-            if (_d != null) _bPill(ok ? 'Books add up' : 'Not balanced', ok ? _green : _ember, _white),
+            if (_d != null) _bPill(ok ? 'Books add up' : 'Does not add up', ok ? _green : _ember, _white),
           ]),
         ),
         Expanded(
@@ -5190,7 +5190,7 @@ class _SupplierSheetState extends State<_SupplierSheet> {
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Invoice ${b['ref']}', style: _txt(13, weight: FontWeight.w700, color: _ink)),
+              Text('Bill ${b['ref']}', style: _txt(13, weight: FontWeight.w700, color: _ink)),
               Text(
                   '${_bDay(b['date'])}${b['due'] != null ? ' · ${late ? 'late since' : 'due'} ${_bDay(b['due'])}' : ''}',
                   style: _txt(11.5, color: late ? _ember : _mid)),
@@ -5235,7 +5235,7 @@ class _SupplierSheetState extends State<_SupplierSheet> {
             const SizedBox(height: 8),
             _Field(
               controller: _ref,
-              hint: _how == 'cheque' ? 'Cheque number' : 'Transaction ID',
+              hint: _how == 'cheque' ? 'Cheque number' : _how == 'bank' ? 'Slip number' : 'Code in the SMS',
               capitalisation: TextCapitalization.characters,
               onChanged: (_) => setState(() {}),
             ),
@@ -5758,7 +5758,7 @@ class _ApprovalsSheetState extends State<_ApprovalsSheet> {
               style: _txt(12, weight: FontWeight.w600, color: a['status'] == 'approved' ? _green : _ember)),
         ] else if (a['canDecide'] != true) ...[
           const SizedBox(height: 8),
-          Text(a['mine'] == true ? 'You asked for this. The owner decides it.' : 'Above what you may approve.',
+          Text(a['mine'] == true ? 'You asked for this. The owner decides it.' : 'More than you can approve.',
               style: _txt(12, color: _mid)),
         ] else if (refusing) ...[
           const SizedBox(height: 10),

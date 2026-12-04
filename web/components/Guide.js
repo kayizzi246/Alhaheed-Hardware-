@@ -28,7 +28,7 @@ const G = {
   '/manager/ecn': {
     title: 'Daily ECN report',
     steps: [
-      ['receipt', 'One ECN per order', 'Accounts types the ECN from Venus before approving each order.'],
+      ['receipt', 'One ECN per order', 'Accounts types the ECN from Venus for each order.'],
       ['calendar', 'Pick a day', 'Choose the date. You see every order approved that day.'],
       ['check', 'Check with Venus', 'Each ECN and the total should match Venus. Print it if you want.'],
     ],
@@ -116,7 +116,7 @@ const G = {
     title: 'Check payments',
     steps: [
       ['search', 'Is the money real?', 'Look at each payment. Check MoMo or bank shows it.'],
-      ['check', 'Verify', 'Click Verify when it is right. Send back when it is wrong, and say why.'],
+      ['check', 'OK', 'Click OK when it is right. Click Reject when it is wrong, and say why.'],
     ],
   },
 };

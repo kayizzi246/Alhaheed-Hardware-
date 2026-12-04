@@ -39,7 +39,7 @@ export default function CashBookTable({ date }) {
   if (!entries.length) {
     return (
       <Empty title="Nothing booked yet">
-        Payments the cashiers take are written here automatically.
+        Payments Accounts takes go here by themselves.
       </Empty>
     );
   }
@@ -49,12 +49,12 @@ export default function CashBookTable({ date }) {
       <Table>
         <thead>
           <tr>
-            <Th>Details</Th><Th>Method</Th><Th num>Cash in</Th><Th num>Cash out</Th><Th num>Balance</Th>
+            <Th>Details</Th><Th>Method</Th><Th num>Cash in</Th><Th num>Cash out</Th><Th num>In the drawer</Th>
           </tr>
         </thead>
         <tbody>
           <Tr>
-            <Td className="text-ink-muted">Opening balance</Td>
+            <Td className="text-ink-muted">Money at the start</Td>
             <Td />
             <Td num /><Td num />
             <Td num className="font-semibold text-ink">{money(book.opening)}</Td>
@@ -83,7 +83,7 @@ export default function CashBookTable({ date }) {
         </tbody>
         <tfoot>
           <tr className="bg-surface-2">
-            <Td className="font-bold text-ink">Closing balance</Td>
+            <Td className="font-bold text-ink">Money at the end</Td>
             <Td />
             <Td num className="font-bold text-ok">{totalIn.toLocaleString('en-UG')}</Td>
             <Td num className="font-bold text-bad">{totalOut.toLocaleString('en-UG')}</Td>

@@ -135,7 +135,7 @@ class AH_Import {
 	/** The columns the importer understands, and what each one is for. */
 	private static function spec() {
 		return array(
-			array( 'SKU', 'yes', 'AH-CEM-001', 'The product code. The app, the receipt and the pick list all show it, and it is how a re-import knows it is updating a product rather than adding a second one.' ),
+			array( 'SKU', 'yes', 'AH-CEM-001', 'The product code. The app, the receipt and the pick list show it. With it, a new import changes the product and does not add it twice.' ),
 			array( 'Name', 'yes', 'Hima Cement 50kg', 'What the customer reads.' ),
 			array( 'Regular price', 'yes', '34000', 'Whole shillings. No commas, no "UGX".' ),
 			array( 'Stock', 'recommended', '120', 'How many are on the shelf now.' ),

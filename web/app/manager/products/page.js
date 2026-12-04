@@ -376,7 +376,7 @@ function DeleteProducts({ products, onClose, onDone }) {
       const d = r.deleted ?? n;
       onDone(one ? `${products[0].name} deleted.` : `${d} products deleted.`);
     } catch (e) {
-      setError(/no route/i.test(e.message) ? 'Deleting needs the new plugin. Upload al-hadeed-hardware.zip (1.9.0) to the website first.' : e.message);
+      setError(/no route/i.test(e.message) ? 'Deleting needs the new update. Upload al-hadeed-hardware.zip (1.9.0) to the website first.' : e.message);
       setBusy(false);
     }
   }
@@ -632,7 +632,7 @@ function ProductForm({ product, categories, suppliers, onClose, onDone, onDelete
           {editing && (
             <Field
               label="Target stock (minimum level)"
-              hint="Below this it goes on the reorder list, and the suggested order tops it back up."
+              hint="Below this, it goes on the list to buy."
             >
               <Input type="number" inputMode="numeric" min="0" value={f.reorderLevel} onChange={set('reorderLevel')} className="tnum sm:max-w-[220px]" />
             </Field>
@@ -883,7 +883,7 @@ function History({ product, onClose, onStock, onEdit, onDelete }) {
       )}
       {s?.shelfMismatch !== null && s?.shelfMismatch !== undefined && (
         <p className="mb-4 rounded-sm border border-bad/25 bg-bad-bg px-3 py-2 text-[11.5px] text-bad">
-          The shop&rsquo;s own count says {s.shelfMismatch}, the stock book says {t?.book}. Count it to settle which is right.
+          The shop&rsquo;s own count says {s.shelfMismatch}, the stock book says {t?.book}. Count it to see which is right.
         </p>
       )}
 
@@ -1120,7 +1120,7 @@ function ImportSheet({ onClose, onDone }) {
   return (
     <Modal
       title="Import from a spreadsheet"
-      description="Excel (.xlsx, .xls) or CSV. Matched on the product code. Existing products are updated, new codes are added, nothing is deleted."
+      description="Excel (.xlsx, .xls) or CSV. We match on the product code. Old products are changed. New codes are added. Nothing is deleted."
       onClose={onClose}
       footer={
         <>
@@ -1253,7 +1253,7 @@ function ProductPicture({ product }) {
       setGone(true);
       setSaved(false);
     } catch (err) {
-      setError(/no route/i.test(err.message) ? 'This needs the new plugin. Upload the zip to the website first.' : err.message);
+      setError(/no route/i.test(err.message) ? 'This needs the new update. Upload the zip to the website first.' : err.message);
     } finally {
       setBusy(false);
     }

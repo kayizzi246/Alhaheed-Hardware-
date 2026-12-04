@@ -458,7 +458,7 @@ Map<String, dynamic> _unwrap(http.Response res) {
   try {
     body = jsonDecode(res.body) as Map<String, dynamic>;
   } catch (_) {
-    throw _ApiError('The server sent something unexpected. Try again.');
+    throw _ApiError('Something went wrong. Try again.');
   }
 
   final error = body['error'];
@@ -494,7 +494,7 @@ Future<Map<String, dynamic>> _apiGet(String path) async {
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError("Can't reach the shop. Check your connection.");
+    throw _ApiError('Cannot reach the shop. Check your internet.');
   }
 }
 
@@ -514,7 +514,7 @@ Future<Map<String, dynamic>> _apiSend(
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError("Can't reach the shop. Check your connection.");
+    throw _ApiError('Cannot reach the shop. Check your internet.');
   }
 }
 
@@ -618,7 +618,7 @@ class _Session extends ChangeNotifier {
   /// The line under the logo. A company's buyer can see at a glance
   /// whose account an order will land on.
   String get subtitle {
-    if (!signedIn) return 'Browse the shop, sign in to order';
+    if (!signedIn) return 'Look around. Sign in to order.';
     if (!isCompany) return fullName;
     if (isCompanyOwner) return '$companyName · Owner view';
     return '$companyName · ordering as $fullName'
@@ -767,13 +767,13 @@ Color _categoryColour(String? name) {
     };
 
 String _statusLabel(String status) => switch (status) {
-      'pending_payment' => 'Pending payment',
+      'pending_payment' => 'Not paid yet',
       'paid' => 'Paid',
       'payment_verified' => 'Ready at the store',
       'packed' => 'Being packed',
       'released' => 'Completed',
       'cancelled' => 'Cancelled',
-      'rejected' => 'Payment rejected',
+      'rejected' => 'Payment refused',
       _ => status,
     };
 
@@ -1755,8 +1755,8 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an order number.'),
   ]),
   'orders': ('Your orders', [
-    (Icons.today_rounded, 'Day by day', 'Orders are grouped by day. Each day says Paid or the balance.'),
-    (Icons.payments_rounded, 'Paid and balance', 'Paid is what you gave. Balance is what is still to pay.'),
+    (Icons.today_rounded, 'Day by day', 'Orders are shown by day. Each day says Paid, or what is left to pay.'),
+    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you still owe.'),
     (Icons.touch_app_rounded, 'See one order', 'Tap an order to follow it and get the receipt.'),
   ]),
   'account': ('Your account', [
@@ -1770,13 +1770,13 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'accounts': ('Accounts', [
     (Icons.payments_rounded, 'Orders', 'Tap an order. Take cash, Mobile Money or card, or put it on the loan.'),
-    (Icons.inventory_2_rounded, 'Then the store', 'When you finish, the order goes to the store to give out the goods.'),
+    (Icons.inventory_2_rounded, 'Then the store', 'Then the order goes to the store. The store gives out the goods.'),
     (Icons.account_balance_wallet_rounded, 'Loans', 'In Loans, check payments customers sent and take loan payments.'),
   ]),
   'store': ('Store', [
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
     (Icons.check_circle_rounded, 'Received', 'Tap Received to say you have the order.'),
-    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes, take a photo of the goods on the truck, add a comment if something is wrong.'),
+    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales.'),
@@ -2398,8 +2398,8 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
               empty: 'Nothing in the book today',
               onExpired: out,
               summary: (d) => [
-                ('Opening', _ugx(_int(d['opening']))),
-                ('Closing', _ugx(_int(d['closing']))),
+                ('At start', _ugx(_int(d['opening']))),
+                ('At end', _ugx(_int(d['closing']))),
               ],
               row: (e, _) => _PlainCard(
                 title: e['details']?.toString() ?? '',
@@ -3183,7 +3183,7 @@ class _OrderSheetState extends State<_OrderSheet> {
           ),
           if (!_ecnOk) ...[
             const SizedBox(height: 4),
-            Text('Needed. The order cannot be approved without it.',
+            Text('Needed. You cannot finish the order without it.',
                 style: _txt(12, color: _amber, weight: FontWeight.w600)),
           ],
         ]),
@@ -3319,7 +3319,7 @@ class _OrderSheetState extends State<_OrderSheet> {
             const SizedBox(height: 10),
             _Field(
               controller: _text,
-              hint: 'Transaction ID',
+              hint: _how == 'card' ? 'Slip number' : 'Code in the SMS',
               capitalisation: TextCapitalization.characters,
               onChanged: again,
             ),
@@ -3369,7 +3369,7 @@ class _OrderSheetState extends State<_OrderSheet> {
         }
         return [
           _BigButton(
-            'Money is in, verify',
+            'Money is in, OK',
             _full == null
                 ? null
                 : () => _send('/api/accounts/orders/$_id/verify',
@@ -3474,7 +3474,7 @@ class _OrderSheetState extends State<_OrderSheet> {
             : late > 0
                 ? '${_ugx(late)} is late. They must pay that first.'
                 : after > limit
-                    ? 'That makes ${_ugx(after)} owed. The limit is ${_ugx(limit)}. Take more now, or ask the manager.'
+                    ? 'Then they owe ${_ugx(after)}. The most they can owe is ${_ugx(limit)}. Take more money now, or ask the manager.'
                     : null;
     final refOk = part == 0 || _partHow == 'cash' || _partRef.text.trim().length >= 3;
     // The owner's answer, if this loan was asked for already.
@@ -3534,7 +3534,7 @@ class _OrderSheetState extends State<_OrderSheet> {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: _emberPale, borderRadius: BorderRadius.circular(12)),
-          child: Text('The owner refused this loan${'${ap?['note'] ?? ''}'.isNotEmpty ? ': “${ap!['note']}”' : '.'} Take payment another way.',
+          child: Text('The owner refused this loan${'${ap?['note'] ?? ''}'.isNotEmpty ? ': “${ap!['note']}”' : '.'} Take the money another way.',
               style: _txt(12.5, weight: FontWeight.w600, color: _ember)),
         ),
       ],
@@ -4061,7 +4061,7 @@ String _paymentLine(Map<String, dynamic> e) {
     else if (how.isNotEmpty || who.isNotEmpty)
       how.isNotEmpty ? how : 'To $who',
     if ('${e['pay_number'] ?? ''}'.isNotEmpty) '${e['pay_number']}',
-    if ('${e['pay_ref'] ?? ''}'.isNotEmpty) 'ID ${e['pay_ref']}',
+    if ('${e['pay_ref'] ?? ''}'.isNotEmpty) 'Code ${e['pay_ref']}',
   ].join(', ');
 }
 
@@ -4255,7 +4255,7 @@ class _ReasonSheetState extends State<_ReasonSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Why is it declined?', style: _title(20)),
+              Text('Why do you say no?', style: _title(20)),
               const SizedBox(height: 12),
               _Field(
                 controller: _why,
@@ -5318,7 +5318,7 @@ class _ProductSheetState extends State<_ProductSheet> {
         title: Text('Delete ${_p!['name']}?', style: _title(18)),
         content: Text(
             'It comes off sale and out of the app. Past orders keep its name '
-            'and price. To sell it again later, retire it on the web panel instead.',
+            'and price. To sell it again later, take it off sale on the web panel.',
             style: _txt(14, height: 1.45)),
         actions: [
           TextButton(
@@ -5571,7 +5571,7 @@ class _WorkersTabState extends State<_WorkersTab> {
         return;
       }
       setState(() => _error = e.code == 'rest_no_route'
-          ? 'Workers need the new plugin on the website (1.10.0).'
+          ? 'Workers need the new website update (1.10.0).'
           : e.message);
     }
   }
@@ -5619,7 +5619,7 @@ class _WorkersTabState extends State<_WorkersTab> {
         _pay = r;
         _busy = false;
       });
-      _toast(context, '${_int(r['made'])} payslips drafted. Check them, then approve.');
+      _toast(context, '${_int(r['made'])} payslips made. Check them, then approve.');
     } on _ApiError catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -5633,9 +5633,9 @@ class _WorkersTabState extends State<_WorkersTab> {
       builder: (c) => AlertDialog(
         title: Text('Approve ${_monthName(_period)}?', style: _title(18)),
         content: Text(
-            '$count payslips, ${_ugx(total)} in all. Approved payslips can '
-            'no longer be changed.\n\nAccounts can pay them out from '
-            'Expenses, or record that you paid them all in cash.',
+            '$count payslips, ${_ugx(total)} in all. Approved payslips cannot '
+            'be changed.\n\nAccounts can pay them from '
+            'Expenses. Or say you paid them all in cash.',
             style: _txt(14, height: 1.45)),
         actions: [
           TextButton(
@@ -5667,7 +5667,7 @@ class _WorkersTabState extends State<_WorkersTab> {
       _toast(
           context,
           how == 'cash'
-              ? 'Salaries booked as paid in cash.'
+              ? 'Salaries saved as paid in cash.'
               : 'Salaries approved. They are in Expenses for Accounts.');
     } on _ApiError catch (e) {
       if (!mounted) return;
@@ -5720,7 +5720,7 @@ class _WorkersTabState extends State<_WorkersTab> {
                             parent: BouncingScrollPhysics()),
                         padding: const EdgeInsets.fromLTRB(12, 14, 12, 20),
                         children: [
-                          Text('Workers & salaries',
+                          Text('Workers & pay',
                               style: _title(20, weight: FontWeight.w800)),
                           const SizedBox(height: 12),
                           Container(
@@ -5967,7 +5967,7 @@ class _WorkersTabState extends State<_WorkersTab> {
           const _Empty(
             icon: Icons.payments_outlined,
             title: 'Nobody to pay',
-            line: 'Add workers first. The payroll is drafted from them.',
+            line: 'Add workers first. The payslips are made from them.',
           ),
         for (final x in slips)
           _Pressable(
@@ -6325,7 +6325,7 @@ class _AdvanceSheetState extends State<_AdvanceSheet> {
       });
       HapticFeedback.mediumImpact();
       navigator.pop(_settle == 'paid'
-          ? 'Advance booked. It comes off the next payslip.'
+          ? 'Advance saved. It comes off the next payslip.'
           : 'Advance sent to Accounts to pay out.');
     } on _ApiError catch (e) {
       if (!mounted) return;
@@ -6378,7 +6378,7 @@ class _AdvanceSheetState extends State<_AdvanceSheet> {
               const SizedBox(height: 10),
               _Field(
                   controller: _ref,
-                  hint: 'Transaction ID',
+                  hint: _method == 'bank' ? 'Slip number' : 'Code in the SMS',
                   onChanged: changed),
             ],
             if (_error != null) ...[
@@ -6387,7 +6387,7 @@ class _AdvanceSheetState extends State<_AdvanceSheet> {
             ],
             const SizedBox(height: 16),
             _BigButton(
-                _settle == 'paid' ? 'Book the advance' : 'Send to Accounts',
+                _settle == 'paid' ? 'Save the advance' : 'Send to Accounts',
                 ok ? _go : null,
                 busy: _busy),
           ],
@@ -6807,7 +6807,7 @@ class _AccountTabState extends State<_AccountTab> {
               ),
               const SizedBox(height: 8),
               Text(
-                  'Staff accounts are opened and closed by the manager. '
+                  'The manager opens and closes staff accounts. '
                   'To change your details or close your account, ask the manager.',
                   style: _txt(12, color: _mid, height: 1.45)),
               const SizedBox(height: 16),
@@ -7400,7 +7400,7 @@ class _ReleaseSheetState extends State<_ReleaseSheet> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = "Can't reach the shop. Check your connection.";
+          _error = 'Cannot reach the shop. Check your internet.';
         });
       }
     }
@@ -7662,7 +7662,7 @@ class _ReturnSheetState extends State<_ReturnSheet> {
     } catch (_) {
       if (mounted) setState(() {
         _busy = false;
-        _error = "Can't reach the shop. Check your connection.";
+        _error = 'Cannot reach the shop. Check your internet.';
       });
     }
   }
@@ -7882,8 +7882,8 @@ String _bMethod(Object? m) => switch ('${m ?? ''}') {
 (String, Color, Color) _bStatus(String s) => switch (s) {
       'paid' => ('Paid', _green, _greenPale),
       'part' => ('Partly paid', _blue, _bluePale),
-      'overdue' => ('Overdue', _ember, _emberPale),
-      _ => ('Unpaid', _amber, _amberPale),
+      'overdue' => ('Late', _ember, _emberPale),
+      _ => ('Not paid', _amber, _amberPale),
     };
 
 Widget _bPill(String label, Color fg, Color bg) => Container(
@@ -7898,7 +7898,7 @@ Widget _bPill(String label, Color fg, Color bg) => Container(
   final limit = _bn(a['limit']);
   if (a['status'] == 'hold') return ('Stopped', _ember, _emberPale);
   if (a['status'] == 'closed') return ('Closed', _mid, _tile);
-  if (a['status'] == 'none') return ('No account', _mid, _tile);
+  if (a['status'] == 'none') return ('No loan', _mid, _tile);
   if (_bn(a['overdue']) > 0) return ('Late', _ember, _emberPale);
   if (owed > limit) return ('Over limit', _ember, _emberPale);
   if (limit > 0 && owed >= limit * 0.8) return ('Near limit', _amber, _amberPale);
@@ -8164,7 +8164,7 @@ class _LoansListState extends State<_LoansList> {
                     const SizedBox(height: 2),
                     Text(_shortUgx(_bn(s['overdue'])),
                         style: _title(19, weight: FontWeight.w800, color: _bn(s['overdue']) > 0 ? _ember : _green)),
-                    Text('${_bn(s['overdueCount'])} past their days', style: _txt(10.5, color: _mid)),
+                    Text('${_bn(s['overdueCount'])} late', style: _txt(10.5, color: _mid)),
                   ]),
                 ),
               ),
@@ -8336,7 +8336,7 @@ class _PayChecksState extends State<_PayChecks> {
         content: Text(
             n['how'] == 'someone'
                 ? '${n['payer']} gave you ${_ugx(_bn(n['amount']))} in cash?'
-                : 'Check your ${n['how'] == 'bank' ? 'bank' : 'phone'}: ${_ugx(_bn(n['amount']))}, ID ${n['ref']}.',
+                : 'Check your ${n['how'] == 'bank' ? 'bank' : 'phone'}: ${_ugx(_bn(n['amount']))}, code ${n['ref']}.',
             style: _txt(14, color: _inkSoft, height: 1.45)),
         actions: [
           TextButton(
@@ -8567,7 +8567,7 @@ class _LimitEditorState extends State<_LimitEditor> {
           ),
         ]),
         const SizedBox(height: 4),
-        Text('The most this customer may owe.', style: _txt(12, color: _mid)),
+        Text('The most this customer can owe.', style: _txt(12, color: _mid)),
         const SizedBox(height: 10),
         _Field(
           controller: _c,
@@ -8766,7 +8766,7 @@ class _LoanSheetState extends State<_LoanSheet> {
                   onSaved: (r) => setState(() => _d = r),
                 ),
               if (bills.isNotEmpty) ...[
-                _bHead('BILLS NOT YET PAID', trailing: 'oldest paid first'),
+                _bHead('BILLS NOT PAID', trailing: 'oldest paid first'),
                 for (final b in bills)
                   Container(
                     margin: const EdgeInsets.only(bottom: 6),
@@ -8876,7 +8876,7 @@ class _LoanSheetState extends State<_LoanSheet> {
           const SizedBox(height: 10),
           _Field(
             controller: _ref,
-            hint: _how == 'cheque' ? 'Cheque number' : 'Transaction ID',
+            hint: _how == 'cheque' ? 'Cheque number' : _how == 'bank' ? 'Slip number' : 'Code in the SMS',
             capitalisation: TextCapitalization.characters,
             onChanged: (_) => setState(() {}),
           ),
@@ -8905,7 +8905,7 @@ class _LoanSheetState extends State<_LoanSheet> {
         const SizedBox(height: 12),
         _bButton(_n > 0 ? 'Receive ${_ugx(_n)}' : 'Type the amount', ok ? _pay : null, busy: _busy),
         const SizedBox(height: 6),
-        Text('A receipt is made and it goes in the cash book. The customer gets an SMS.',
+        Text('A receipt is made and it goes in the cash book. The customer sees it in the app.',
             textAlign: TextAlign.center, style: _txt(11, color: _mid)),
       ]),
     );

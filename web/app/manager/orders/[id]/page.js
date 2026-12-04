@@ -175,15 +175,15 @@ export default function ManagerOrderDetail() {
                   <Row k="Receipt"><span className="tnum font-bold text-ink">{order.payment.receipt_no}</span></Row>
                   <Row k="Method">{methodLabel(order.payment.method)}</Row>
                   {order.payment.transaction_ref && (
-                    <Row k="Transaction ref"><span className="tnum">{order.payment.transaction_ref}</span></Row>
+                    <Row k="Code in the SMS"><span className="tnum">{order.payment.transaction_ref}</span></Row>
                   )}
                   {order.ecn && <Row k="ECN from Venus"><span className="tnum font-bold text-ink">{order.ecn}</span></Row>}
                   <Row k="Paid"><span className="tnum font-semibold text-ink">{money(order.payment.amount_paid)}</span></Row>
                   <Row k="Taken by">{order.payment.cashier_name}</Row>
-                  <Row k="Verified">
+                  <Row k="Checked">
                     {order.payment.verified === 1 && <span className="text-ok">Yes, by {order.payment.verifier_name}</span>}
                     {order.payment.verified === 0 && <span className="text-ink-muted">Not yet</span>}
-                    {order.payment.verified === -1 && <span className="font-semibold text-bad">Rejected</span>}
+                    {order.payment.verified === -1 && <span className="font-semibold text-bad">Sent back</span>}
                   </Row>
                   {order.payment.verify_remarks && <Row k="Remarks">{order.payment.verify_remarks}</Row>}
                 </tbody>
@@ -250,7 +250,7 @@ export default function ManagerOrderDetail() {
       {cancelling && (
         <Modal
           title={`Cancel ${order.order_no}?`}
-          description="The customer sees it in the app. If money has already been taken, the cashier and accounts will need to sort the refund out between them. The panel cannot move money back on its own."
+          description="The customer sees it in the app. If money was taken, Accounts must give it back by hand. The panel cannot send money back."
           onClose={() => setCancelling(false)}
           footer={
             <>

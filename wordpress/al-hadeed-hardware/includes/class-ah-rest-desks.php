@@ -693,9 +693,9 @@ class AH_Rest_Desks {
 			case 'payment_received':
 				return "Payment received for {$no}";
 			case 'verified':
-				return "Payment verified for {$no}";
+				return "Payment checked for {$no}";
 			case 'rejected':
-				return "Payment rejected on {$no}";
+				return "Payment sent back on {$no}";
 			case 'released':
 				return "{$no} released to the customer";
 			case 'cancelled':

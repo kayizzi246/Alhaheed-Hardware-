@@ -29,7 +29,7 @@ class AH_Credit {
 	const KINDS = array(
 		'sale'       => 'Taken on loan',
 		'payment'    => 'Payment',
-		'opening'    => 'Balance brought forward',
+		'opening'    => 'Owed from before',
 		'adjustment' => 'Correction',
 		'writeoff'   => 'Written off',
 		'reversal'   => 'Sale cancelled',
@@ -311,22 +311,22 @@ class AH_Credit {
 	/** Why more cannot go on this account now, in plain words, or null. */
 	private static function reason_not( $account, $owed, $overdue, $more ) {
 		if ( ! $account ) {
-			return 'This customer has no credit account.';
+			return 'This customer has no loan.';
 		}
 		if ( 'hold' === $account['status'] ) {
-			return 'Credit is stopped for this customer.';
+			return 'Loans are stopped for this customer.';
 		}
 		if ( 'closed' === $account['status'] ) {
-			return 'This credit account is closed.';
+			return 'This loan is closed.';
 		}
 		if ( $overdue > 0 ) {
-			return sprintf( 'UGX %s is past the %d days to pay. Pay that first.', number_format( $overdue ), (int) $account['terms_days'] );
+			return sprintf( 'UGX %s is late. It was due within %d days. Pay that first.', number_format( $overdue ), (int) $account['terms_days'] );
 		}
 		$limit = (int) $account['credit_limit'];
 		if ( $owed + $more > $limit ) {
 			return $more > 0
-				? sprintf( 'This would make UGX %s owed. The limit is UGX %s. Only UGX %s is left.', number_format( $owed + $more ), number_format( $limit ), number_format( max( 0, $limit - $owed ) ) )
-				: sprintf( 'Already owes UGX %s, over the limit of UGX %s.', number_format( $owed ), number_format( $limit ) );
+				? sprintf( 'Then they would owe UGX %s. The most they can owe is UGX %s. Only UGX %s is left.', number_format( $owed + $more ), number_format( $limit ), number_format( max( 0, $limit - $owed ) ) )
+				: sprintf( 'Already owes UGX %s. The most they can owe is UGX %s.', number_format( $owed ), number_format( $limit ) );
 		}
 		return null;
 	}
@@ -486,7 +486,7 @@ class AH_Credit {
 			}
 		}
 		$user = AH_Auth::current();
-		AH_Flow::log_event( 0, 'manager', 'data_exported', null, null, $user ? $user->ID : null, sprintf( 'Cash and credit sales report, %s to %s', $from, $to ) );
+		AH_Flow::log_event( 0, 'manager', 'data_exported', null, null, $user ? $user->ID : null, sprintf( 'Cash and loan sales report, %s to %s', $from, $to ) );
 		return array(
 			'shop'   => get_bloginfo( 'name' ) ?: 'Al Hadeed Hardware',
 			'from'   => $from,
@@ -592,7 +592,7 @@ class AH_Credit {
 		$id   = (int) $req['id'];
 		$user = get_user_by( 'id', $id );
 		if ( ! $user || AH_Roles::desk_of( $user ) ) {
-			return self::err( 'ah_not_customer', 'Credit is for customers only', 400 );
+			return self::err( 'ah_not_customer', 'Loans are for customers only', 400 );
 		}
 		$acc    = self::account( $id );
 		$limit  = null !== $req->get_param( 'limit' ) ? max( 0, (int) $req->get_param( 'limit' ) ) : ( $acc ? (int) $acc['credit_limit'] : 0 );
@@ -618,7 +618,7 @@ class AH_Credit {
 		// An opening balance, when the account is first set up.
 		$opening = (int) $req->get_param( 'openingBalance' );
 		if ( ! $acc && $opening > 0 ) {
-			self::entry( $id, 'opening', $opening, array( 'note' => 'Balance brought forward', 'due_on' => current_time( 'Y-m-d' ) ) );
+			self::entry( $id, 'opening', $opening, array( 'note' => 'Owed from before', 'due_on' => current_time( 'Y-m-d' ) ) );
 		}
 		return array( 'account' => self::summary( $id ) );
 	}
@@ -732,14 +732,14 @@ class AH_Credit {
 			return self::err( 'ah_bad_method', 'Choose how it was paid' );
 		}
 		if ( 'cash' !== $method && strlen( $ref ) < 3 ) {
-			return self::err( 'ah_ref_required', 'Type the transaction or cheque number' );
+			return self::err( 'ah_ref_required', 'Type the code in the SMS, or the cheque number' );
 		}
 		if ( '' !== $ref ) {
 			$norm = AH_Proofs::normalise_ref( $ref );
 			$used = $wpdb->get_var( $wpdb->prepare( 'SELECT receipt_no FROM ' . self::t( 'credit_entries' ) . " WHERE kind = 'payment' AND REPLACE(UPPER(ref), ' ', '') = %s LIMIT 1", $norm ) );
 			$paid = $used ? null : AH_Proofs::already_used( $norm, 0 );
 			if ( $used || $paid ) {
-				return self::err( 'ah_ref_used', sprintf( 'Transaction %s is already recorded (receipt %s). The same payment is never entered twice.', $ref, $used ?: $paid['receipt_no'] ), 409 );
+				return self::err( 'ah_ref_used', sprintf( 'Code %s is already used (receipt %s). A payment is never entered twice.', $ref, $used ?: $paid['receipt_no'] ), 409 );
 			}
 		}
 		if ( ! $again ) {
@@ -786,7 +786,7 @@ class AH_Credit {
 			? sprintf( '%s: we received UGX %s. You owe nothing and have UGX %s with us for your next order. Receipt %s.', self::shop(), number_format( $amount ), number_format( -$left ), $receipt )
 			: sprintf( '%s: we received UGX %s. You now owe UGX %s. Receipt %s.', self::shop(), number_format( $amount ), number_format( $left ), $receipt ) );
 		if ( class_exists( 'AH_Push' ) ) {
-			AH_Push::send( AH_Push::desk( 'manager' ), 'Credit paid UGX ' . number_format( $amount ), sprintf( '%s · now owes UGX %s', $user->display_name, number_format( max( 0, $left ) ) ), array( 'kind' => 'credit_payment' ) );
+			AH_Push::send( AH_Push::desk( 'manager' ), 'Loan paid UGX ' . number_format( $amount ), sprintf( '%s · now owes UGX %s', $user->display_name, number_format( max( 0, $left ) ) ), array( 'kind' => 'credit_payment' ) );
 		}
 		return $receipt;
 	}
@@ -802,7 +802,7 @@ class AH_Credit {
 	public static function check( $order, $due, $override = '', $by = 0 ) {
 		$customer = (int) $order->get_customer_id();
 		if ( ! $customer ) {
-			return self::err( 'ah_no_customer', 'This sale has no customer. Credit needs a named customer with a credit account.' );
+			return self::err( 'ah_no_customer', 'This sale has no customer. A loan needs a named customer who has a loan.' );
 		}
 		$acc    = self::account( $customer );
 		$owed   = self::balance( $customer );
@@ -846,7 +846,7 @@ class AH_Credit {
 		$name = get_user_by( 'id', $customer )->display_name;
 		self::tell( $customer, 'Taken on loan', sprintf( '%s: order %s, UGX %s on loan. You now owe UGX %s. Pay within %d days.', self::shop(), AH_Shape::order_no( $order ), number_format( $amount ), number_format( $owed ), $days ) );
 		if ( class_exists( 'AH_Push' ) ) {
-			AH_Push::send( AH_Push::desk( 'manager' ), 'Credit sale UGX ' . number_format( $amount ), sprintf( '%s · %s · now owes UGX %s', AH_Shape::order_no( $order ), $name, number_format( $owed ) ), array( 'kind' => 'credit_sale' ) );
+			AH_Push::send( AH_Push::desk( 'manager' ), 'Loan sale UGX ' . number_format( $amount ), sprintf( '%s · %s · now owes UGX %s', AH_Shape::order_no( $order ), $name, number_format( $owed ) ), array( 'kind' => 'credit_sale' ) );
 		}
 	}
 
@@ -855,7 +855,7 @@ class AH_Credit {
 		self::tell(
 			(int) $order->get_customer_id(),
 			'Pay UGX ' . number_format( $amount ) . ' first',
-			sprintf( '%s: order %s waits for you. Pay UGX %s off your credit at the shop, then you can collect it or we deliver.', self::shop(), AH_Shape::order_no( $order ), number_format( $amount ) )
+			sprintf( '%s: order %s waits for you. Pay UGX %s off your loan at the shop. Then you can collect it, or we deliver.', self::shop(), AH_Shape::order_no( $order ), number_format( $amount ) )
 		);
 	}
 

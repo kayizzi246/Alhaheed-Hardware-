@@ -27,8 +27,8 @@ const monthStart = () => `${today().slice(0, 7)}-01`;
 const STATUS = {
   paid: ['Paid', 'bg-ok-bg text-ok'],
   part: ['Partly paid', 'bg-info-bg text-info'],
-  unpaid: ['Unpaid', 'bg-warn-bg text-warn'],
-  overdue: ['Overdue', 'bg-bad-bg text-bad'],
+  unpaid: ['Not paid', 'bg-warn-bg text-warn'],
+  overdue: ['Late', 'bg-bad-bg text-bad'],
 };
 function StatusChip({ s }) {
   const [label, tone] = STATUS[s] || [s, 'bg-surface-sunk text-ink-muted'];
@@ -66,20 +66,20 @@ const REPORTS = {
   collections: {
     label: 'Loan payments in',
     dated: true,
-    cols: [C.date(), C.text('Receipt', 'receipt', 11), C.text('Customer', 'customer', 22), C.text('Paid by', 'method', 13), C.text('Transaction', 'ref', 16), C.money('Amount', 'amount'), C.text('Received by', 'by', 15)],
+    cols: [C.date(), C.text('Receipt', 'receipt', 11), C.text('Customer', 'customer', 22), C.text('Paid by', 'method', 13), C.text('Code', 'ref', 16), C.money('Amount', 'amount'), C.text('Received by', 'by', 15)],
     search: (r) => `${r.customer} ${r.receipt} ${r.ref}`,
   },
   supplier_bills: {
     label: 'Supplier bills',
     dated: true,
-    cols: [C.date(), C.text('Supplier', 'supplier', 22), C.text('Invoice', 'invoice', 12), C.text('What', 'kind', 11), C.money('Amount', 'amount'), C.money('Paid', 'paid'), C.money('Left', 'left'), C.date('Due', 'due'), C.text('By', 'by', 14), C.status],
+    cols: [C.date(), C.text('Supplier', 'supplier', 22), C.text('Bill no.', 'invoice', 12), C.text('What', 'kind', 11), C.money('Amount', 'amount'), C.money('Paid', 'paid'), C.money('Left', 'left'), C.date('Due', 'due'), C.text('By', 'by', 14), C.status],
     search: (r) => `${r.supplier} ${r.invoice}`,
     hasStatus: true,
   },
   supplier_payments: {
     label: 'Payments to suppliers',
     dated: true,
-    cols: [C.date(), C.text('Supplier', 'supplier', 22), C.text('Invoice', 'invoice', 12), C.text('Paid by', 'method', 13), C.text('Transaction', 'ref', 16), C.money('Amount', 'amount'), C.text('Paid by (staff)', 'by', 15)],
+    cols: [C.date(), C.text('Supplier', 'supplier', 22), C.text('Bill no.', 'invoice', 12), C.text('Paid by', 'method', 13), C.text('Code', 'ref', 16), C.money('Amount', 'amount'), C.text('Paid by (staff)', 'by', 15)],
     search: (r) => `${r.supplier} ${r.invoice} ${r.ref}`,
   },
   overdue: {
@@ -186,14 +186,14 @@ export default function Books() {
       setData(await api('/api/manager/books'));
       setError('');
     } catch (e) {
-      setError(/no route/i.test(e.message) ? 'This page needs the new plugin. Upload the zip to the website first.' : e.message);
+      setError(/no route/i.test(e.message) ? 'This page needs the new update. Upload the zip to the website first.' : e.message);
     }
   }, []);
   useEffect(() => { load(); }, [load]);
 
   return (
     <>
-      <PageHead title="Debts & books" sub="Who owes the shop, whom the shop owes, and the books behind it." />
+      <PageHead title="Debts & books" sub="Who owes the shop, and who the shop owes." />
       <Alert>{error}</Alert>
       {note && <Alert kind="ok" onDone={() => setNote('')}>{note}</Alert>}
 
@@ -276,7 +276,7 @@ function Overview({ d, onCustomer, onSupplier }) {
           {!list(d.upcoming).length ? <Empty title="Nothing due in the next 14 days" /> : (
             <TableWrap className="max-h-[300px] overflow-y-auto">
               <Table>
-                <thead><tr><Th>Supplier</Th><Th>Invoice</Th><Th>Due</Th><Th num>Left to pay</Th></tr></thead>
+                <thead><tr><Th>Supplier</Th><Th>Bill no.</Th><Th>Due</Th><Th num>Left to pay</Th></tr></thead>
                 <tbody>
                   {d.upcoming.map((b) => (
                     <Tr key={b.id} onClick={() => onSupplier(b.supplier)} className="cursor-pointer">
@@ -323,7 +323,7 @@ function Overview({ d, onCustomer, onSupplier }) {
           <CardHead>
             <CardTitle>The books add up</CardTitle>
             <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-bold', c.balanced ? 'bg-ok-bg text-ok' : 'bg-bad-bg text-bad')}>
-              {c.balanced ? 'Balanced' : 'Not balanced'}
+              {c.balanced ? 'Adds up' : 'Does not add up'}
             </span>
           </CardHead>
           <div className="space-y-1.5 p-3 text-[12px]">
@@ -392,7 +392,7 @@ function ReportView({ type, onRow, from, to, period }) {
             label="Status"
             value={status}
             onChange={setStatus}
-            options={[['all', 'All'], ['overdue', 'Overdue'], ['unpaid', 'Unpaid'], ['part', 'Partly paid'], ['paid', 'Paid']].map(([v, l]) => ({ value: v, label: `${l} (${counts[v] || 0})` }))}
+            options={[['all', 'All'], ['overdue', 'Late'], ['unpaid', 'Not paid'], ['part', 'Partly paid'], ['paid', 'Paid']].map(([v, l]) => ({ value: v, label: `${l} (${counts[v] || 0})` }))}
           />
         )}
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="w-[200px]" />
@@ -499,7 +499,7 @@ function Journal() {
         <Card>
           <CardHead>
             <CardTitle>Trial balance at {day(tb.to)}</CardTitle>
-            <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-bold', tb.balanced ? 'bg-ok-bg text-ok' : 'bg-bad-bg text-bad')}>{tb.balanced ? 'Debits equal credits' : 'Does not balance'}</span>
+            <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-bold', tb.balanced ? 'bg-ok-bg text-ok' : 'bg-bad-bg text-bad')}>{tb.balanced ? 'It adds up' : 'Does not add up'}</span>
           </CardHead>
           <DataTable cols={tbCols} rows={list(tb.accounts).filter((a) => a.debit || a.credit)} />
         </Card>
@@ -541,7 +541,7 @@ function SupplierStatement({ name, onClose }) {
     api(`/api/manager/books/supplier?name=${encodeURIComponent(name)}`).then(setD).catch((e) => setError(e.message));
   }, [name]);
   const a = d?.account;
-  const cols = [C.date(), C.text('What', 'what', 26), C.text('Invoice / Ref', 'ref', 18), C.money('Billed', 'billed'), C.money('Paid', 'paid'), C.money('Balance', 'balance', false), C.date('Due', 'due'), C.text('By', 'by', 14)];
+  const cols = [C.date(), C.text('What', 'what', 26), C.text('Bill no. / Ref', 'ref', 18), C.money('Billed', 'billed'), C.money('Paid', 'paid'), C.money('Left to pay', 'balance', false), C.date('Due', 'due'), C.text('By', 'by', 14)];
   return (
     <Modal
       wide

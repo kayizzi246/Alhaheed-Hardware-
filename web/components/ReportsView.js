@@ -148,7 +148,7 @@ export default function ReportsView() {
       </Card>
 
       <Stats>
-        <Stat label="Gross sales (verified)" value={money(sales.totals.gross)} lead icon={Icon.cash()} />
+        <Stat label="Sales (checked)" value={money(sales.totals.gross)} lead icon={Icon.cash()} />
         <Stat label="Receipts" value={sales.totals.receipts} icon={Icon.receipt()} />
         <Stat
           label="Average receipt"
@@ -164,7 +164,7 @@ export default function ReportsView() {
       <Card className="mb-4">
         <CardHead><CardTitle>Sales by day</CardTitle></CardHead>
         {byDay.length === 0 ? (
-          <Empty title="No verified sales in this period">Try a longer period.</Empty>
+          <Empty title="No checked sales in these days">Try a longer period.</Empty>
         ) : (
           <CardBody className="space-y-2.5">
             {byDay.map((d) => (

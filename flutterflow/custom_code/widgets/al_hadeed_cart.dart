@@ -451,7 +451,7 @@ Map<String, dynamic> _unwrap(http.Response res) {
   try {
     body = jsonDecode(res.body) as Map<String, dynamic>;
   } catch (_) {
-    throw _ApiError('The server sent something unexpected. Try again.');
+    throw _ApiError('Something went wrong. Try again.');
   }
 
   final error = body['error'];
@@ -487,7 +487,7 @@ Future<Map<String, dynamic>> _apiGet(String path) async {
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError("Can't reach the shop. Check your connection.");
+    throw _ApiError('Cannot reach the shop. Check your internet.');
   }
 }
 
@@ -507,7 +507,7 @@ Future<Map<String, dynamic>> _apiSend(
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError("Can't reach the shop. Check your connection.");
+    throw _ApiError('Cannot reach the shop. Check your internet.');
   }
 }
 
@@ -611,7 +611,7 @@ class _Session extends ChangeNotifier {
   /// The line under the logo. A company's buyer can see at a glance
   /// whose account an order will land on.
   String get subtitle {
-    if (!signedIn) return 'Browse the shop, sign in to order';
+    if (!signedIn) return 'Look around. Sign in to order.';
     if (!isCompany) return fullName;
     if (isCompanyOwner) return '$companyName · Owner view';
     return '$companyName · ordering as $fullName'
@@ -760,13 +760,13 @@ Color _categoryColour(String? name) {
     };
 
 String _statusLabel(String status) => switch (status) {
-      'pending_payment' => 'Pending payment',
+      'pending_payment' => 'Not paid yet',
       'paid' => 'Paid',
       'payment_verified' => 'Ready at the store',
       'packed' => 'Being packed',
       'released' => 'Completed',
       'cancelled' => 'Cancelled',
-      'rejected' => 'Payment rejected',
+      'rejected' => 'Payment refused',
       _ => status,
     };
 
@@ -1748,8 +1748,8 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an order number.'),
   ]),
   'orders': ('Your orders', [
-    (Icons.today_rounded, 'Day by day', 'Orders are grouped by day. Each day says Paid or the balance.'),
-    (Icons.payments_rounded, 'Paid and balance', 'Paid is what you gave. Balance is what is still to pay.'),
+    (Icons.today_rounded, 'Day by day', 'Orders are shown by day. Each day says Paid, or what is left to pay.'),
+    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you still owe.'),
     (Icons.touch_app_rounded, 'See one order', 'Tap an order to follow it and get the receipt.'),
   ]),
   'account': ('Your account', [
@@ -1763,13 +1763,13 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'accounts': ('Accounts', [
     (Icons.payments_rounded, 'Orders', 'Tap an order. Take cash, Mobile Money or card, or put it on the loan.'),
-    (Icons.inventory_2_rounded, 'Then the store', 'When you finish, the order goes to the store to give out the goods.'),
+    (Icons.inventory_2_rounded, 'Then the store', 'Then the order goes to the store. The store gives out the goods.'),
     (Icons.account_balance_wallet_rounded, 'Loans', 'In Loans, check payments customers sent and take loan payments.'),
   ]),
   'store': ('Store', [
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
     (Icons.check_circle_rounded, 'Received', 'Tap Received to say you have the order.'),
-    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes, take a photo of the goods on the truck, add a comment if something is wrong.'),
+    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales.'),
@@ -2958,7 +2958,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
       return _Empty(
         icon: Icons.shopping_basket_outlined,
         title: 'Nothing to order yet',
-        line: 'Pick what you need from the shop and it will be listed '
+        line: 'Pick what you need from the shop. It shows '
             'here, ready to order.',
         action: 'Go to the shop',
         onAction: () => Navigator.of(context).pushReplacement(
@@ -3059,9 +3059,9 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                     icon: Icons.account_balance_wallet_outlined,
                     tone: _ember,
                     bg: _emberPale,
-                    text: 'This is over your spending limit of '
-                        '${_ugx(_Session().spendingLimit!)} per order. Remove '
-                        'something, or ask the company owner to raise it.',
+                    text: 'This is over your limit of '
+                        '${_ugx(_Session().spendingLimit!)} per order. Take '
+                        'something out, or ask the company owner to raise it.',
                   ),
                 ],
                 if (_error != null) ...[
@@ -3091,8 +3091,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
             Text('Sign in to order', style: _title(18)),
             const SizedBox(height: 6),
             Text(
-                'With an SMS code, or your email and password. New here? An '
-                'SMS code creates your account. Your cart stays as it is.',
+                'Use an SMS code, or your email and password. New here? An '
+                'SMS code makes your account. Your cart stays.',
                 style: _txt(13, color: _mid, height: 1.45)),
             const SizedBox(height: 14),
             _Pressable(
@@ -3145,7 +3145,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                           color: _Details().phone.isEmpty ? _brand : _ink),
                     ),
                     const SizedBox(height: 2),
-                    Text('We text your order number here',
+                    Text('The shop calls you on it if needed',
                         style: _txt(12, color: _mid)),
                   ],
                 ),
@@ -3833,8 +3833,8 @@ class _PhoneSheetState extends State<_PhoneSheet> {
               Text('Your phone number', style: _title(21)),
               const SizedBox(height: 6),
               Text(
-                'We text your order number to this phone, and the shop '
-                'calls it if there is any question about the order.',
+                'The shop calls this phone if there is '
+                'a question about your order.',
                 style: _txt(13, color: _mid, height: 1.45),
               ),
               const SizedBox(height: 18),
@@ -4000,12 +4000,12 @@ class _OrderPlacedSheet extends StatelessWidget {
                   order['wants_credit'] == true
                       ? ((order['credit_pay_first'] as num? ?? 0) > 0
                           ? _step(1, 'Pay ${_ugx((order['credit_pay_first'] as num).toInt())} at Accounts first',
-                              'That brings you under your loan limit. Then the order goes on your loan.')
+                              'Then you are under your limit. The order goes on your loan.')
                           : _step(1, 'Show your order number at Accounts',
                               'It goes on your loan. Nothing to pay now.'))
                       : _step(1, 'Pay at Accounts',
-                          'Cash, mobile money or card. Quote your order number.'),
-                  _step(2, 'Accounts verify the payment',
+                          'Cash, Mobile Money or card. Say your order number.'),
+                  _step(2, 'Accounts checks the payment',
                       'Usually a minute or two.'),
                   _step(
                       3,
@@ -4458,7 +4458,7 @@ class _SignInSheetState extends State<_SignInSheet> {
                           _usePassword
                               ? 'Sign in'
                               : _sent
-                                  ? 'Verify & sign in'
+                                  ? 'Sign in'
                                   : 'Text me a code',
                           style: _txt(15,
                               weight: FontWeight.w600, color: _onLime)),

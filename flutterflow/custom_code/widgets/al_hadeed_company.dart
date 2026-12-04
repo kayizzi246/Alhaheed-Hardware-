@@ -452,7 +452,7 @@ Map<String, dynamic> _unwrap(http.Response res) {
   try {
     body = jsonDecode(res.body) as Map<String, dynamic>;
   } catch (_) {
-    throw _ApiError('The server sent something unexpected. Try again.');
+    throw _ApiError('Something went wrong. Try again.');
   }
 
   final error = body['error'];
@@ -488,7 +488,7 @@ Future<Map<String, dynamic>> _apiGet(String path) async {
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError("Can't reach the shop. Check your connection.");
+    throw _ApiError('Cannot reach the shop. Check your internet.');
   }
 }
 
@@ -508,7 +508,7 @@ Future<Map<String, dynamic>> _apiSend(
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError("Can't reach the shop. Check your connection.");
+    throw _ApiError('Cannot reach the shop. Check your internet.');
   }
 }
 
@@ -612,7 +612,7 @@ class _Session extends ChangeNotifier {
   /// The line under the logo. A company's buyer can see at a glance
   /// whose account an order will land on.
   String get subtitle {
-    if (!signedIn) return 'Browse the shop, sign in to order';
+    if (!signedIn) return 'Look around. Sign in to order.';
     if (!isCompany) return fullName;
     if (isCompanyOwner) return '$companyName · Owner view';
     return '$companyName · ordering as $fullName'
@@ -761,13 +761,13 @@ Color _categoryColour(String? name) {
     };
 
 String _statusLabel(String status) => switch (status) {
-      'pending_payment' => 'Pending payment',
+      'pending_payment' => 'Not paid yet',
       'paid' => 'Paid',
       'payment_verified' => 'Ready at the store',
       'packed' => 'Being packed',
       'released' => 'Completed',
       'cancelled' => 'Cancelled',
-      'rejected' => 'Payment rejected',
+      'rejected' => 'Payment refused',
       _ => status,
     };
 
@@ -1749,8 +1749,8 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an order number.'),
   ]),
   'orders': ('Your orders', [
-    (Icons.today_rounded, 'Day by day', 'Orders are grouped by day. Each day says Paid or the balance.'),
-    (Icons.payments_rounded, 'Paid and balance', 'Paid is what you gave. Balance is what is still to pay.'),
+    (Icons.today_rounded, 'Day by day', 'Orders are shown by day. Each day says Paid, or what is left to pay.'),
+    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you still owe.'),
     (Icons.touch_app_rounded, 'See one order', 'Tap an order to follow it and get the receipt.'),
   ]),
   'account': ('Your account', [
@@ -1764,13 +1764,13 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'accounts': ('Accounts', [
     (Icons.payments_rounded, 'Orders', 'Tap an order. Take cash, Mobile Money or card, or put it on the loan.'),
-    (Icons.inventory_2_rounded, 'Then the store', 'When you finish, the order goes to the store to give out the goods.'),
+    (Icons.inventory_2_rounded, 'Then the store', 'Then the order goes to the store. The store gives out the goods.'),
     (Icons.account_balance_wallet_rounded, 'Loans', 'In Loans, check payments customers sent and take loan payments.'),
   ]),
   'store': ('Store', [
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
     (Icons.check_circle_rounded, 'Received', 'Tap Received to say you have the order.'),
-    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes, take a photo of the goods on the truck, add a comment if something is wrong.'),
+    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales.'),
@@ -2616,7 +2616,7 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
               ),
             ),
             const SizedBox(width: 8),
-            _Chip(suspended ? 'Suspended' : 'Active',
+            _Chip(suspended ? 'Stopped' : 'Active',
                 bg: suspended ? _emberPale : _greenPale,
                 fg: suspended ? _ember : _green),
           ],
@@ -2760,11 +2760,11 @@ class _StaffSheetState extends State<_StaffSheet> {
   /// shortest thing that could be real.
   String? _validatePhone(String? v) =>
       (v == null || v.replaceAll(RegExp(r'[^0-9]'), '').length < 9)
-          ? 'They sign in with this number, so it has to be right.'
+          ? 'They sign in with this number. It must be right.'
           : null;
 
   String? _validateRole(String? v) => (v == null || v.trim().length < 2)
-      ? 'Cashier, Buyer, Site Supervisor…'
+      ? 'Buyer, Site Supervisor, Storekeeper…'
       : null;
 
   int? get _limitValue {
@@ -2876,7 +2876,7 @@ class _StaffSheetState extends State<_StaffSheet> {
               Text(
                 _editing
                     ? 'They sign in with their own phone number. Change what '
-                        'they may spend, or stop them ordering altogether.'
+                        'they may spend, or stop them ordering.'
                     : 'They order in the company name, on their own phone, up '
                         'to the limit you set here.',
                 style: _txt(13, color: _mid, height: 1.45),
@@ -2900,14 +2900,14 @@ class _StaffSheetState extends State<_StaffSheet> {
               ],
               _Field(
                 controller: _role,
-                hint: 'Role: Cashier, Buyer, Site Supervisor',
+                hint: 'Role: Buyer, Site Supervisor, Storekeeper',
                 capitalisation: TextCapitalization.words,
                 validator: _validateRole,
               ),
               const SizedBox(height: 10),
               _Field(
                 controller: _limit,
-                hint: 'Spending limit per order (blank = no limit)',
+                hint: 'Spending limit per order (empty = no limit)',
                 keyboardType: TextInputType.number,
                 onChanged: (_) => setState(() {}),
               ),
@@ -2968,7 +2968,7 @@ class _StaffSheetState extends State<_StaffSheet> {
                             color: _suspended ? _greenPale : _brandPale,
                             borderRadius: BorderRadius.circular(24),
                           ),
-                          child: Text(_suspended ? 'Reactivate' : 'Suspend',
+                          child: Text(_suspended ? 'Turn on' : 'Stop',
                               style: _txt(14,
                                   weight: FontWeight.w600,
                                   color:
@@ -3227,9 +3227,9 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
             _point(Icons.person_off_outlined,
                 'Your account, name, phone number, email and addresses are deleted now.'),
             _point(Icons.receipt_long_outlined,
-                'Past orders and receipts stay in the shop\'s books, without your name on them. Payment screenshots stay with their receipts.'),
+                'Past orders and receipts stay in the shop\'s books, without your name. Payment screenshots stay with their receipts.'),
             _point(Icons.remove_shopping_cart_outlined,
-                'Orders you have not paid for are cancelled. One you have paid for must be collected or refunded first.'),
+                'Orders you have not paid for are cancelled. If you paid for one, collect it or get your money back first.'),
             if (owner)
               _point(Icons.group_off_outlined,
                   'The people on your company account become ordinary customers.'),
@@ -3652,7 +3652,7 @@ class _SignInSheetState extends State<_SignInSheet> {
                           _usePassword
                               ? 'Sign in'
                               : _sent
-                                  ? 'Verify & sign in'
+                                  ? 'Sign in'
                                   : 'Text me a code',
                           style: _txt(15,
                               weight: FontWeight.w600, color: _onLime)),
@@ -3913,7 +3913,7 @@ class _CreditSheet extends StatelessWidget {
             ]),
 
             if (bills.isNotEmpty) ...[
-              heading('BILLS NOT YET PAID'),
+              heading('BILLS NOT PAID'),
               for (final b in bills)
                 Container(
                   margin: const EdgeInsets.only(bottom: 6),
@@ -4250,7 +4250,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
               color: _bluePale,
               border: _bluePale,
               child: Text(
-                  'Every order you place is in ${s.companyName}\'s name, and the owner can see it.',
+                  'Every order you place is in ${s.companyName}\'s name. The owner can see it.',
                   style: _txt(12.5, color: _inkSoft, height: 1.45)),
             ),
           ],
@@ -4437,7 +4437,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
           'Pay ${_ugx(payNow)} to take more on loan',
           [
             if (over > 0) 'You are ${_ugx(over)} over your limit.',
-            if (late > 0) '${_ugx(late)} is past the ${_ci(a['termsDays'])} days.',
+            if (late > 0) '${_ugx(late)} is late. You had ${_ci(a['termsDays'])} days.',
             'Tap Pay, or pay at Accounts.',
           ].join(' '),
         ),
@@ -4527,7 +4527,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
               const SizedBox(height: 14),
               Row(children: [
                 _darkFigure('Limit', 'None', _white.withOpacity(0.6)),
-                _darkFigure('Debit', _shortUgx(0), _white),
+                _darkFigure('You owe', _shortUgx(0), _white),
                 _darkFigure('Paid', _shortUgx(0), _lime),
               ]),
             ],

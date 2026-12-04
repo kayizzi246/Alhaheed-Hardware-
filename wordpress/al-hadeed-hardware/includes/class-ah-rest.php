@@ -536,7 +536,7 @@ class AH_Rest {
 			return self::wrong_login( $who, $ip );
 		}
 		if ( 'suspended' === get_user_meta( $user->ID, 'ah_status', true ) ) {
-			return self::err( 'ah_suspended', 'This account has been suspended. Ask the manager.', 403 );
+			return self::err( 'ah_suspended', 'This account is stopped. Ask the manager.', 403 );
 		}
 
 		AH_Limits::clear( 'login_account', $who );
@@ -600,7 +600,7 @@ class AH_Rest {
 			return self::err( 'ah_use_password', 'SMS codes are not switched on for staff yet. Sign in with your password.', 403 );
 		}
 		if ( $user && 'suspended' === get_user_meta( $user->ID, 'ah_status', true ) ) {
-			return self::err( 'ah_suspended', 'This account has been suspended. Ask the manager.', 403 );
+			return self::err( 'ah_suspended', 'This account is stopped. Ask the manager.', 403 );
 		}
 
 		AH_Limits::hit( 'otp_send', $phone );
@@ -1052,7 +1052,7 @@ class AH_Rest {
 			if ( null === $first ) {
 				$refused = AH_Credit::check( $order, AH_Shape::money( $order->get_total() ) );
 				self::refuse_order( $order );
-				return $refused ?: self::err( 'ah_credit_refused', 'Credit cannot be used for this order.', 409 );
+				return $refused ?: self::err( 'ah_credit_refused', 'A loan cannot be used for this order.', 409 );
 			}
 			if ( $first > 0 ) {
 				self::refuse_order( $order );
@@ -1574,11 +1574,11 @@ class AH_Rest {
 		$say    = array(
 			'pending_payment'  => 'Not paid yet. Send the customer to Accounts.',
 			'paid'             => 'Accounts has not finished this order yet. Do not release.',
-			'rejected'         => 'The payment was rejected. Do not release.',
+			'rejected'         => 'The payment was sent back. Do not release.',
 			'payment_verified' => 'Paid and checked. Ready to deliver.',
 			'released'         => 'Everything on this order has already been delivered.',
 			'cancelled'        => 'This order was cancelled. Do not release.',
-			'refunded'         => 'This order was refunded. Do not release.',
+			'refunded'         => 'The money for this order was given back. Do not release.',
 		);
 		$row['canRelease'] = 'payment_verified' === $status;
 		$row['advice']     = $say[ $status ] ?? '';

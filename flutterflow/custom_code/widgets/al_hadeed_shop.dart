@@ -455,7 +455,7 @@ Map<String, dynamic> _unwrap(http.Response res) {
   try {
     body = jsonDecode(res.body) as Map<String, dynamic>;
   } catch (_) {
-    throw _ApiError('The server sent something unexpected. Try again.');
+    throw _ApiError('Something went wrong. Try again.');
   }
 
   final error = body['error'];
@@ -491,7 +491,7 @@ Future<Map<String, dynamic>> _apiGet(String path) async {
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError("Can't reach the shop. Check your connection.");
+    throw _ApiError('Cannot reach the shop. Check your internet.');
   }
 }
 
@@ -511,7 +511,7 @@ Future<Map<String, dynamic>> _apiSend(
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError("Can't reach the shop. Check your connection.");
+    throw _ApiError('Cannot reach the shop. Check your internet.');
   }
 }
 
@@ -615,7 +615,7 @@ class _Session extends ChangeNotifier {
   /// The line under the logo. A company's buyer can see at a glance
   /// whose account an order will land on.
   String get subtitle {
-    if (!signedIn) return 'Browse the shop, sign in to order';
+    if (!signedIn) return 'Look around. Sign in to order.';
     if (!isCompany) return fullName;
     if (isCompanyOwner) return '$companyName · Owner view';
     return '$companyName · ordering as $fullName'
@@ -764,13 +764,13 @@ Color _categoryColour(String? name) {
     };
 
 String _statusLabel(String status) => switch (status) {
-      'pending_payment' => 'Pending payment',
+      'pending_payment' => 'Not paid yet',
       'paid' => 'Paid',
       'payment_verified' => 'Ready at the store',
       'packed' => 'Being packed',
       'released' => 'Completed',
       'cancelled' => 'Cancelled',
-      'rejected' => 'Payment rejected',
+      'rejected' => 'Payment refused',
       _ => status,
     };
 
@@ -1832,8 +1832,8 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an order number.'),
   ]),
   'orders': ('Your orders', [
-    (Icons.today_rounded, 'Day by day', 'Orders are grouped by day. Each day says Paid or the balance.'),
-    (Icons.payments_rounded, 'Paid and balance', 'Paid is what you gave. Balance is what is still to pay.'),
+    (Icons.today_rounded, 'Day by day', 'Orders are shown by day. Each day says Paid, or what is left to pay.'),
+    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you still owe.'),
     (Icons.touch_app_rounded, 'See one order', 'Tap an order to follow it and get the receipt.'),
   ]),
   'account': ('Your account', [
@@ -1847,13 +1847,13 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'accounts': ('Accounts', [
     (Icons.payments_rounded, 'Orders', 'Tap an order. Take cash, Mobile Money or card, or put it on the loan.'),
-    (Icons.inventory_2_rounded, 'Then the store', 'When you finish, the order goes to the store to give out the goods.'),
+    (Icons.inventory_2_rounded, 'Then the store', 'Then the order goes to the store. The store gives out the goods.'),
     (Icons.account_balance_wallet_rounded, 'Loans', 'In Loans, check payments customers sent and take loan payments.'),
   ]),
   'store': ('Store', [
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
     (Icons.check_circle_rounded, 'Received', 'Tap Received to say you have the order.'),
-    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes, take a photo of the goods on the truck, add a comment if something is wrong.'),
+    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales.'),
@@ -3502,7 +3502,7 @@ class _ProductSheetState extends State<_ProductSheet> {
             const SizedBox(height: 16),
             Row(
               children: [
-                Text('Quantity',
+                Text('How many',
                     style: _txt(14.5, weight: FontWeight.w600, color: _ink)),
                 const Spacer(),
                 _stepButton(Icons.remove_rounded,

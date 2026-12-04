@@ -30,7 +30,7 @@ export default function ReconciliationPage() {
 
   return (
     <>
-      <PageHead title="Reconciliation" sub="Payments taken against the cash book, for one day.">
+      <PageHead title="Reconciliation" sub="Payments and the cash book, for one day.">
         <Input
           type="date"
           value={date}
@@ -41,19 +41,19 @@ export default function ReconciliationPage() {
 
       <Alert>{error}</Alert>
 
-      {!data && !error && <Loading>Reconciling…</Loading>}
+      {!data && !error && <Loading>Adding up…</Loading>}
 
       {data && (
         <>
           <Stats>
             <Stat label="Collected" value={money(collected)} icon={Icon.cash()} />
-            <Stat label="Verified" value={money(verified)} tone="ok" icon={Icon.check()} />
-            <Stat label="Still pending" value={money(pending)} icon={Icon.clock()} tone={pending ? 'warn' : 'ok'} />
+            <Stat label="Checked" value={money(verified)} tone="ok" icon={Icon.check()} />
+            <Stat label="Not checked yet" value={money(pending)} icon={Icon.clock()} tone={pending ? 'warn' : 'ok'} />
             <Stat
               label="Cash book difference"
               value={money(Math.abs(data.difference))}
               tone={data.difference === 0 ? 'ok' : 'bad'}
-              note={data.difference === 0 ? 'balanced' : 'needs a look'}
+              note={data.difference === 0 ? 'it adds up' : 'look at it'}
             />
           </Stats>
 
@@ -67,7 +67,7 @@ export default function ReconciliationPage() {
                   <thead>
                     <tr>
                       <Th>Method</Th><Th num>Receipts</Th><Th num>Collected</Th>
-                      <Th num>Verified</Th><Th num>Pending</Th><Th num>Rejected</Th>
+                      <Th num>Checked</Th><Th num>Not checked</Th><Th num>Sent back</Th>
                     </tr>
                   </thead>
                   <tbody>
@@ -92,7 +92,7 @@ export default function ReconciliationPage() {
             <TableWrap>
               <Table>
                 <tbody>
-                  <Tr><Td>Verified payments</Td><Td num>{money(verified)}</Td></Tr>
+                  <Tr><Td>Checked payments</Td><Td num>{money(verified)}</Td></Tr>
                   <Tr><Td>Cash book: cash in</Td><Td num>{money(data.cashBook.cash_in)}</Td></Tr>
                   <Tr><Td>Cash book: cash out</Td><Td num>{money(data.cashBook.cash_out)}</Td></Tr>
                   <tr className="bg-surface-2">
@@ -107,9 +107,9 @@ export default function ReconciliationPage() {
 
             {data.difference !== 0 && (
               <CardBody className="border-t border-line pt-4 text-[11.5px] leading-relaxed text-ink-muted">
-                A difference here usually means a manual cash book entry, an opening balance
-                or an expense, that is not tied to a customer payment. Check the cash book
-                for the day.
+                A difference often means a line typed into the cash book by hand,
+                like money at the start of the day or an expense. Look at the cash book
+                for this day.
               </CardBody>
             )}
           </Card>

@@ -18,7 +18,7 @@ const ROLE_LABEL = { cashier: 'Accounts', accounts: 'Accounts', store: 'Store Ma
 // What the audit trail calls things, in the words the shop uses.
 const ACTION_LABEL = {
   payment_received: 'Took a payment',
-  verified: 'Verified a payment',
+  verified: 'Checked a payment',
   rejected: 'Sent a payment back',
   released: 'Released goods',
   cancelled: 'Cancelled an order',
@@ -36,7 +36,7 @@ const ACTION_LABEL = {
 const say = (a) => ACTION_LABEL[a] || a.replace(/_/g, ' ');
 
 const STATE = {
-  verified: ['good', 'Verified'],
+  verified: ['good', 'Checked'],
   rejected: ['bad', 'Sent back'],
   waiting: ['warn', 'With Accounts'],
 };
@@ -157,8 +157,8 @@ export default function StaffMember() {
       )}
       {s.desk === 'accounts' && (
         <Stats>
-          <Stat label="Verified today" icon={Icon.check()} value={c.today?.verified || 0} lead />
-          <Stat label="Verified this month" icon={Icon.chart()} tone="neutral" value={c.month?.verified || 0} />
+          <Stat label="Checked today" icon={Icon.check()} value={c.today?.verified || 0} lead />
+          <Stat label="Checked this month" icon={Icon.chart()} tone="neutral" value={c.month?.verified || 0} />
           <Stat label="Sent back today" icon={Icon.close()} tone="neutral" value={c.today?.rejected || 0} />
           <Stat label="Sent back this month" icon={Icon.close()} tone="neutral" value={c.month?.rejected || 0} />
         </Stats>

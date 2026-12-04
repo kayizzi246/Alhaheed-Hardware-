@@ -452,7 +452,7 @@ Map<String, dynamic> _unwrap(http.Response res) {
   try {
     body = jsonDecode(res.body) as Map<String, dynamic>;
   } catch (_) {
-    throw _ApiError('The server sent something unexpected. Try again.');
+    throw _ApiError('Something went wrong. Try again.');
   }
 
   final error = body['error'];
@@ -488,7 +488,7 @@ Future<Map<String, dynamic>> _apiGet(String path) async {
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError("Can't reach the shop. Check your connection.");
+    throw _ApiError('Cannot reach the shop. Check your internet.');
   }
 }
 
@@ -508,7 +508,7 @@ Future<Map<String, dynamic>> _apiSend(
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError("Can't reach the shop. Check your connection.");
+    throw _ApiError('Cannot reach the shop. Check your internet.');
   }
 }
 
@@ -612,7 +612,7 @@ class _Session extends ChangeNotifier {
   /// The line under the logo. A company's buyer can see at a glance
   /// whose account an order will land on.
   String get subtitle {
-    if (!signedIn) return 'Browse the shop, sign in to order';
+    if (!signedIn) return 'Look around. Sign in to order.';
     if (!isCompany) return fullName;
     if (isCompanyOwner) return '$companyName · Owner view';
     return '$companyName · ordering as $fullName'
@@ -761,13 +761,13 @@ Color _categoryColour(String? name) {
     };
 
 String _statusLabel(String status) => switch (status) {
-      'pending_payment' => 'Pending payment',
+      'pending_payment' => 'Not paid yet',
       'paid' => 'Paid',
       'payment_verified' => 'Ready at the store',
       'packed' => 'Being packed',
       'released' => 'Completed',
       'cancelled' => 'Cancelled',
-      'rejected' => 'Payment rejected',
+      'rejected' => 'Payment refused',
       _ => status,
     };
 
@@ -1749,8 +1749,8 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an order number.'),
   ]),
   'orders': ('Your orders', [
-    (Icons.today_rounded, 'Day by day', 'Orders are grouped by day. Each day says Paid or the balance.'),
-    (Icons.payments_rounded, 'Paid and balance', 'Paid is what you gave. Balance is what is still to pay.'),
+    (Icons.today_rounded, 'Day by day', 'Orders are shown by day. Each day says Paid, or what is left to pay.'),
+    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you still owe.'),
     (Icons.touch_app_rounded, 'See one order', 'Tap an order to follow it and get the receipt.'),
   ]),
   'account': ('Your account', [
@@ -1764,13 +1764,13 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'accounts': ('Accounts', [
     (Icons.payments_rounded, 'Orders', 'Tap an order. Take cash, Mobile Money or card, or put it on the loan.'),
-    (Icons.inventory_2_rounded, 'Then the store', 'When you finish, the order goes to the store to give out the goods.'),
+    (Icons.inventory_2_rounded, 'Then the store', 'Then the order goes to the store. The store gives out the goods.'),
     (Icons.account_balance_wallet_rounded, 'Loans', 'In Loans, check payments customers sent and take loan payments.'),
   ]),
   'store': ('Store', [
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
     (Icons.check_circle_rounded, 'Received', 'Tap Received to say you have the order.'),
-    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes, take a photo of the goods on the truck, add a comment if something is wrong.'),
+    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales.'),
@@ -2436,7 +2436,7 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
       return _Empty(
         icon: Icons.receipt_long_outlined,
         title: 'Your orders will appear here',
-        line: 'Order from the shop and you can follow each one here, from '
+        line: 'Order from the shop. You can follow each order here, from '
             'paying to collecting. Ordered before? Sign in under '
             'Account.',
         action: 'Go to the shop',
@@ -2666,7 +2666,7 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
             children: [
               fig('Bought', _ugx(spent), _white),
               fig('Paid', _ugx(paid), _lime),
-              fig('Balance', _ugx(balance),
+              fig('Left to pay', _ugx(balance),
                   balance > 0 ? const Color(0xFFFFB74D) : _white),
             ],
           ),
@@ -2743,7 +2743,7 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
                       size: 14,
                       color: allPaid ? _green : _amber),
                   const SizedBox(width: 4),
-                  Text(allPaid ? 'Paid' : 'Balance ${_ugx(left)}',
+                  Text(allPaid ? 'Paid' : 'Left to pay ${_ugx(left)}',
                       style: _txt(11.5,
                           weight: FontWeight.w800,
                           color: allPaid ? _green : _amber)),
@@ -2870,7 +2870,7 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
                     else
                       Text.rich(TextSpan(children: [
                         TextSpan(
-                            text: loan ? 'On loan ' : 'Balance ',
+                            text: loan ? 'On loan ' : 'Left to pay ',
                             style: _txt(12, color: _mid)),
                         TextSpan(
                             text: _ugx(left),
@@ -3004,9 +3004,9 @@ class _TrackingSheetState extends State<_TrackingSheet> {
       builder: (_) => const _ConfirmSheet(
         icon: Icons.cancel_outlined,
         title: 'Cancel this order?',
-        line: 'The shop is told straight away. If you have already paid, '
-            'ask Accounts about a refund. That is the manager to '
-            'approve, not something the app can do.',
+        line: 'The shop is told at once. If you already paid, '
+            'ask Accounts for your money back. The manager must say '
+            'yes. The app cannot do it.',
         confirm: 'Cancel order',
       ),
     );
@@ -3154,8 +3154,8 @@ class _TrackingSheetState extends State<_TrackingSheet> {
                   Icons.error_outline_rounded,
                   _emberPale,
                   _ember,
-                  'Accounts could not match this payment. Accounts has '
-                  'it back. Go to the desk with your receipt.',
+                  'Accounts could not find this payment. '
+                  'Go to Accounts with your receipt.',
                 ),
               ],
               if (status == 'cancelled' && o['cancel_reason'] != null) ...[
@@ -3469,7 +3469,7 @@ class _ReceiptSheet extends StatelessWidget {
             _row('Paid', _ugx((payment['amount_paid'] as num?)?.toInt() ?? 0)),
             _row('Method', _method),
             if ((payment['transaction_ref'] as String?)?.isNotEmpty == true)
-              _row('Transaction ref', payment['transaction_ref'] as String),
+              _row('Code', payment['transaction_ref'] as String),
             _row('Received by', payment['cashier_name'] as String? ?? ''),
             _row('When', _when(payment['created_at'] as String?)),
             const SizedBox(height: 14),
@@ -3487,8 +3487,8 @@ class _ReceiptSheet extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Keep this. It is the same receipt the shop holds, '
-                      'and the one to show if anything is queried later.',
+                      'Keep this. The shop has the same receipt. '
+                      'Show it if there is a question later.',
                       style: _txt(12.5, color: _mid, height: 1.45),
                     ),
                   ),
@@ -4146,7 +4146,7 @@ class _DocsCardState extends State<_DocsCard> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(14)),
           child: Text(
-              'No payment recorded yet. A receipt comes here when the shop records your payment.',
+              'No payment yet. Your receipt shows here when the shop takes your payment.',
               style: _txt(12, color: _mid)),
         )
       else

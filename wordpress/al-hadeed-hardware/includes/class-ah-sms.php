@@ -350,9 +350,9 @@ class AH_Sms {
 		switch ( $api_status ) {
 			case 'paid':
 				if ( 'yes' === $order->get_meta( '_ah_on_credit' ) ) {
-					return "{$shop}: order {$no} is on your credit account. Accounts are checking it now.";
+					return "{$shop}: order {$no} is on your loan. Accounts is checking it now.";
 				}
-				return "{$shop}: payment received for order {$no}. Accounts are checking it now.";
+				return "{$shop}: payment received for order {$no}. Accounts is checking it now.";
 			case 'payment_verified':
 				return "{$shop}: payment confirmed for order {$no}. The store is preparing your goods.";
 			case 'released':
@@ -362,7 +362,7 @@ class AH_Sms {
 			case 'cancelled':
 				return "{$shop}: order {$no} has been cancelled.";
 			case 'refunded':
-				return "{$shop}: a refund has been approved for order {$no}.";
+				return "{$shop}: your money back for order {$no} is approved.";
 			default:
 				return null;
 		}

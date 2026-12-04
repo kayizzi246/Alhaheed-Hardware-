@@ -50,8 +50,8 @@ export default function VerifyPayments() {
       });
       setNotice(
         approve
-          ? `${order.order_no} verified. The store can pack it now.`
-          : `${order.order_no} sent back to the cashier.`
+          ? `${order.order_no} is OK. The store can pack it now.`
+          : `${order.order_no} sent back.`
       );
       load();
     } catch (e) {
@@ -62,7 +62,7 @@ export default function VerifyPayments() {
     }
   }
 
-  if (!data) return error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading payments to verify…</Loading>;
+  if (!data) return error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading payments to check…</Loading>;
 
   const user = getUser();
   const s = data.summary || {};
@@ -71,7 +71,7 @@ export default function VerifyPayments() {
   return (
     <>
       <PageHead
-        title="Verify payments"
+        title="Check payments"
         sub={`${user?.fullName ?? ''} · ${new Date().toLocaleDateString('en-GB', {
           weekday: 'long', day: 'numeric', month: 'long',
         })}`}
@@ -84,21 +84,21 @@ export default function VerifyPayments() {
 
       <Stats>
         <Stat
-          label="Awaiting verification"
+          label="To check"
           value={s.awaiting ?? 0}
           lead={orders.length > 0}
           note={orders.length ? 'oldest first' : 'all checked'}
           icon={Icon.queue()}
           tone={orders.length ? 'warn' : 'ok'}
         />
-        <Stat label="Verified today" value={s.verified_today ?? 0} note="sent on to the store" icon={Icon.check()} tone="ok" />
+        <Stat label="Checked today" value={s.verified_today ?? 0} note="sent to the store" icon={Icon.check()} tone="ok" />
         <Stat label="Cash in today" value={shortMoney(s.cash_in)} note={money(s.cash_in)} icon={Icon.cash()} tone="ok" href="/accounts/cash-book" />
         <Stat label="Cash out today" value={shortMoney(s.cash_out)} note={money(s.cash_out)} icon={Icon.cash()} tone="bad" href="/accounts/cash-book" />
       </Stats>
 
       <Card className="mb-4">
         <CardHead>
-          <CardTitle>Payments awaiting verification</CardTitle>
+          <CardTitle>Payments to check</CardTitle>
           <span className="text-[11.5px] text-ink-muted">
             {orders.length === 0 ? 'nothing waiting' : `${orders.length} to check`}
           </span>
@@ -106,7 +106,7 @@ export default function VerifyPayments() {
 
         {orders.length === 0 ? (
           <Empty title="Nothing to check">
-            Every payment the cashiers have taken has been verified.
+            Every payment is checked.
           </Empty>
         ) : (
           <>
@@ -134,7 +134,7 @@ export default function VerifyPayments() {
                 )}
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <Button variant="danger" disabled={busyId === o.id} onClick={() => setRejecting(o)}>Reject</Button>
-                  <Button variant="good" disabled={busyId === o.id} onClick={() => verify(o, true)}>Verify</Button>
+                  <Button variant="good" disabled={busyId === o.id} onClick={() => verify(o, true)}>OK</Button>
                 </div>
               </li>
             ))}
@@ -194,7 +194,7 @@ export default function VerifyPayments() {
                           disabled={busyId === o.id}
                           onClick={() => verify(o, true)}
                         >
-                          Verify
+                          OK
                         </Button>
                       </div>
                     </Td>
@@ -239,7 +239,7 @@ function RejectModal({ order, onClose, onConfirm, busy }) {
   return (
     <Modal
       title={`Send ${order.order_no} back`}
-      description="The order goes back to the cashier and the customer is told it is being looked at."
+      description="The order goes back. The customer sees that we are looking at it."
       onClose={onClose}
       footer={
         <>
@@ -256,13 +256,13 @@ function RejectModal({ order, onClose, onConfirm, busy }) {
     >
       <Field
         label="Why is it going back?"
-        hint='The cashier reads this. Be specific: "no MM message found", "UGX 5,000 short".'
+        hint='Staff read this. Say what is wrong, like "no MoMo message" or "UGX 5,000 short".'
       >
         <Textarea
           rows={3}
           value={remarks}
           onChange={(e) => setRemarks(e.target.value)}
-          placeholder="No matching entry on the mobile money statement"
+          placeholder="Money not found on Mobile Money"
           autoFocus
         />
       </Field>
@@ -299,12 +299,12 @@ function ProofModal({ order, onClose, onVerify, onReject }) {
   return (
     <Modal
       title={`Proof for ${order.order_no}`}
-      description={`Receipt ${order.receipt_no} · taken by ${order.cashier_name || 'the cashier'}`}
+      description={`Receipt ${order.receipt_no} · taken by ${order.cashier_name || 'Accounts'}`}
       onClose={onClose}
       footer={
         <>
           <Button variant="danger" onClick={onReject}>Reject</Button>
-          <Button variant="good" onClick={onVerify}>It matches, verify</Button>
+          <Button variant="good" onClick={onVerify}>It matches</Button>
         </>
       }
     >
@@ -318,7 +318,7 @@ function ProofModal({ order, onClose, onVerify, onReject }) {
           <dd className="mt-0.5 font-semibold text-ink">{methodLabel(order.method)}</dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-[11px] font-bold uppercase tracking-[.07em] text-ink-muted">Transaction ID</dt>
+          <dt className="text-[11px] font-bold uppercase tracking-[.07em] text-ink-muted">Code in the SMS</dt>
           <dd className="tnum whitespace-normal mt-0.5 break-all font-semibold text-ink">{order.transaction_ref}</dd>
         </div>
       </dl>

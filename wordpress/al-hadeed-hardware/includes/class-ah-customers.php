@@ -289,7 +289,7 @@ class AH_Customers {
 			$sms = AH_Sms::send(
 				$phone,
 				sprintf(
-					'%s: welcome, %s. You are registered with this number. Order from the Al Hadeed app with it, or at the counter any time.',
+					'%s: welcome, %s. You are a customer with this number now. Order on the Al Hadeed app with it, or at the counter.',
 					AH_Sms::shop_name(),
 					strtok( $name, ' ' )
 				),

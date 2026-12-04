@@ -78,7 +78,7 @@ export default function Purchasing() {
           {[
             ['Orders still coming', list(data.orders).filter((o) => ['open', 'partial'].includes(o.status)).length],
             ['Owed to suppliers', money(owed)],
-            ['Overdue', money(overdue), overdue > 0 ? 'text-bad' : ''],
+            ['Late', money(overdue), overdue > 0 ? 'text-bad' : ''],
             ['Came with no order', data.receivedNoPo, data.receivedNoPo ? 'text-warn' : ''],
           ].map(([k, v, c]) => (
             <div key={k} className="rounded-xl border border-line bg-surface px-4 py-3">
@@ -106,7 +106,7 @@ export default function Purchasing() {
         ) : tab === 'orders' ? (
           !list(data.orders).length ? (
             <Empty title="No purchase orders yet" action={<Button onClick={() => setDialog({ kind: 'po' })}>New purchase order</Button>}>
-              Order from a supplier here, then receive against it when the goods arrive.
+              Order from a supplier here. When the goods come, mark them here.
             </Empty>
           ) : (
             <TableWrap>
@@ -132,11 +132,11 @@ export default function Purchasing() {
           <>
             <CardHead><CardTitle>What we owe each supplier</CardTitle></CardHead>
             {!list(data.balances).length ? (
-              <Empty title="No bills yet">Record a supplier&rsquo;s invoice when it comes in.</Empty>
+              <Empty title="No bills yet">Add a supplier&rsquo;s bill when it comes.</Empty>
             ) : (
               <TableWrap>
                 <Table>
-                  <thead><tr><Th>Supplier</Th><Th num>Billed</Th><Th num>Credits</Th><Th num>Paid</Th><Th num>Owed</Th><Th num>Overdue</Th></tr></thead>
+                  <thead><tr><Th>Supplier</Th><Th num>Billed</Th><Th num>Sent back</Th><Th num>Paid</Th><Th num>Owed</Th><Th num>Late</Th></tr></thead>
                   <tbody>
                     {list(data.balances).map((b) => (
                       <Tr key={b.supplier}>
@@ -152,17 +152,17 @@ export default function Purchasing() {
                 </Table>
               </TableWrap>
             )}
-            <CardHead><CardTitle>Bills and credit notes</CardTitle></CardHead>
+            <CardHead><CardTitle>Bills and goods sent back</CardTitle></CardHead>
             {!!list(data.bills).length && (
               <TableWrap>
                 <Table>
-                  <thead><tr><Th>Date</Th><Th>Supplier</Th><Th>Invoice</Th><Th num>Amount</Th><Th num>Owed</Th><Th>Check</Th><Th /></tr></thead>
+                  <thead><tr><Th>Date</Th><Th>Supplier</Th><Th>Bill no.</Th><Th num>Amount</Th><Th num>Owed</Th><Th>Check</Th><Th /></tr></thead>
                   <tbody>
                     {list(data.bills).map((b) => (
                       <Tr key={b.id}>
                         <Td className="tnum whitespace-nowrap text-ink-muted">{b.date}{b.dueDate && <span className={cn('block text-[11.5px]', b.overdue && 'font-semibold text-bad')}>due {b.dueDate}</span>}</Td>
                         <Td className="font-medium text-ink">{b.supplier}</Td>
-                        <Td>{b.kind === 'credit' ? <Chip tone="good">Credit</Chip> : b.invoiceNo}{b.poNo && <span className="block text-[11.5px] text-ink-muted">{b.poNo}</span>}{b.kind === 'credit' && <span className="block text-[11.5px] text-ink-muted">{b.note}</span>}</Td>
+                        <Td>{b.kind === 'credit' ? <Chip tone="good">Sent back</Chip> : b.invoiceNo}{b.poNo && <span className="block text-[11.5px] text-ink-muted">{b.poNo}</span>}{b.kind === 'credit' && <span className="block text-[11.5px] text-ink-muted">{b.note}</span>}</Td>
                         <Td num className={cn(b.amount < 0 && 'text-ok')}>{money(b.amount)}</Td>
                         <Td num className="font-semibold text-ink">{b.kind === 'bill' ? money(b.owed) : ''}</Td>
                         <Td>{b.kind === 'bill' && (b.poId ? <Match m={b.match} /> : <Chip tone="pending">No purchase order</Chip>)}</Td>
@@ -171,8 +171,8 @@ export default function Purchasing() {
                             {b.kind === 'bill' && b.owed > 0 && <Button size="sm" onClick={() => setDialog({ kind: 'pay', bill: b })}>Pay</Button>}
                             {b.kind === 'bill' && b.paid === 0 && (
                               <Button size="sm" variant="outline" className="text-bad" onClick={async () => {
-                                if (!(await confirmAction({ title: `Delete invoice ${b.invoiceNo}?`, body: `From ${b.supplier}, for ${money(b.amount)}. Only for a bill typed by mistake.`, points: ['Nothing has been paid on it.', 'The Audit Trail keeps a record that it was deleted.'], confirm: 'Delete the bill', cancel: 'Keep it' }))) return;
-                                try { await api(`/api/manager/supplier-bills/${b.id}/delete`, { method: 'POST', body: {} }); done(`Invoice ${b.invoiceNo} deleted.`); } catch (e) { setError(e.message); }
+                                if (!(await confirmAction({ title: `Delete bill ${b.invoiceNo}?`, body: `From ${b.supplier}, for ${money(b.amount)}. Only for a bill typed by mistake.`, points: ['Nothing is paid on it.', 'History keeps a note that it was deleted.'], confirm: 'Delete the bill', cancel: 'Keep it' }))) return;
+                                try { await api(`/api/manager/supplier-bills/${b.id}/delete`, { method: 'POST', body: {} }); done(`Bill ${b.invoiceNo} deleted.`); } catch (e) { setError(e.message); }
                               }}>Delete</Button>
                             )}
                           </div>
@@ -186,12 +186,12 @@ export default function Purchasing() {
           </>
         ) : !list(data.returns).length ? (
           <Empty title="Nothing sent back" action={<Button onClick={() => setDialog({ kind: 'return' })}>Send goods back</Button>}>
-            Wrong or damaged goods go back to the supplier here, with a credit note.
+            Send wrong or broken goods back to the supplier here. It takes money off what we owe them.
           </Empty>
         ) : (
           <TableWrap>
             <Table>
-              <thead><tr><Th>Date</Th><Th>Item</Th><Th num>Qty</Th><Th>Supplier</Th><Th>Why</Th><Th num>Credit</Th><Th>By</Th></tr></thead>
+              <thead><tr><Th>Date</Th><Th>Item</Th><Th num>Qty</Th><Th>Supplier</Th><Th>Why</Th><Th num>Off the bill</Th><Th>By</Th></tr></thead>
               <tbody>
                 {list(data.returns).map((r) => (
                   <Tr key={r.id}>
@@ -485,7 +485,7 @@ function NewBill({ po, suppliers, orders, onClose, onDone }) {
     setError('');
     try {
       await api('/api/manager/supplier-bills', { method: 'POST', body: { poId: Number(poId) || 0, supplier, invoiceNo, billDate, dueDate, amount: Number(amount) } });
-      onDone(`Invoice ${invoiceNo} recorded.`);
+      onDone(`Bill ${invoiceNo} saved.`);
     } catch (e) {
       setError(e.message);
       setBusy(false);
@@ -493,7 +493,7 @@ function NewBill({ po, suppliers, orders, onClose, onDone }) {
   }
 
   return (
-    <Modal title="Record a supplier's bill" description="Their invoice. It is checked against what actually arrived." onClose={onClose}
+    <Modal title="Record a supplier's bill" description="Their bill. We check it against what came." onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy || !(supplier || poId) || !invoiceNo.trim() || !(Number(amount) > 0)} onClick={save}>{busy ? 'Saving…' : 'Record the bill'}</Button></>}>
       <div className="space-y-4">
         <Alert>{error}</Alert>
@@ -505,9 +505,9 @@ function NewBill({ po, suppliers, orders, onClose, onDone }) {
         </Field>
         {!poId && <Field label="Supplier"><SupplierField suppliers={suppliers} value={supplier} onChange={setSupplier} /></Field>}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Their invoice no."><Input value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} /></Field>
-          <Field label="Amount on the invoice (UGX)"><Input type="number" min="1" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} className="tnum" /></Field>
-          <Field label="Invoice date"><Input type="date" value={billDate} max={today()} onChange={(e) => setBillDate(e.target.value)} /></Field>
+          <Field label="Their bill no."><Input value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} /></Field>
+          <Field label="Amount on the bill (UGX)"><Input type="number" min="1" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} className="tnum" /></Field>
+          <Field label="Bill date"><Input type="date" value={billDate} max={today()} onChange={(e) => setBillDate(e.target.value)} /></Field>
           <Field label="Pay by (optional)"><Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></Field>
         </div>
         {diff !== null && diff !== 0 && (
@@ -547,7 +547,7 @@ function PayBill({ bill, onClose, onDone }) {
   }
 
   return (
-    <Modal title={`Pay ${bill.supplier}`} description={`Invoice ${bill.invoiceNo} · ${money(bill.owed)} owed`} onClose={onClose}
+    <Modal title={`Pay ${bill.supplier}`} description={`Bill ${bill.invoiceNo} · ${money(bill.owed)} owed`} onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy || !(Number(amount) > 0) || (method !== 'cash' && !ref.trim())} onClick={save}>{busy ? 'Saving…' : 'Record the payment'}</Button></>}>
       <div className="space-y-4">
         <Alert>{error}</Alert>
@@ -560,7 +560,7 @@ function PayBill({ bill, onClose, onDone }) {
               <option value="bank">Bank transfer</option><option value="cheque">Cheque</option><option value="mtn_momo">MTN Mobile Money</option><option value="airtel_money">Airtel Money</option><option value="cash">Cash</option>
             </Select>
           </Field>
-          <Field label={method === 'cheque' ? 'Cheque no.' : 'Transaction ID'}><Input value={ref} onChange={(e) => setRef(e.target.value)} placeholder={method === 'cash' ? 'Not needed for cash' : ''} /></Field>
+          <Field label={method === 'cheque' ? 'Cheque no.' : 'Code in the SMS'}><Input value={ref} onChange={(e) => setRef(e.target.value)} placeholder={method === 'cash' ? 'Not needed for cash' : ''} /></Field>
         </div>
         {twice && <Checkbox label="It is a second payment, not the same one again" checked={again} onChange={(e) => setAgain(e.target.checked)} />}
       </div>
@@ -584,7 +584,7 @@ function ReturnGoods({ suppliers, products, onClose, onDone }) {
     setError('');
     try {
       const r = await api('/api/manager/supplier-returns', { method: 'POST', body: { productId, qty: Number(qty), supplier, ref, reason, date } });
-      onDone(`${qty} ${p?.name} sent back to ${supplier}. Credit of ${money(r.credit)} recorded.`);
+      onDone(`${qty} ${p?.name} sent back to ${supplier}. ${money(r.credit)} taken off what we owe.`);
     } catch (e) {
       setError(e.message);
       setBusy(false);
@@ -592,7 +592,7 @@ function ReturnGoods({ suppliers, products, onClose, onDone }) {
   }
 
   return (
-    <Modal title="Send goods back to a supplier" description="Comes out of the stock book, and a credit note goes against the supplier." onClose={onClose}
+    <Modal title="Send goods back to a supplier" description="It comes out of stock. The money comes off what we owe the supplier." onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy || !productId || !(Number(qty) > 0) || !supplier || reason.trim().length < 3} onClick={save}>{busy ? 'Saving…' : 'Send back'}</Button></>}>
       <div className="space-y-4">
         <Alert>{error}</Alert>

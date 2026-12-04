@@ -47,7 +47,7 @@ export default function Approvals() {
       setD(await api(`/api/approvals?status=${tab}`));
       setError('');
     } catch (e) {
-      setError(/no route/i.test(e.message) ? 'This page needs the new plugin. Upload the zip to the website first.' : e.message);
+      setError(/no route/i.test(e.message) ? 'This page needs the new update. Upload the zip to the website first.' : e.message);
     }
   }, [tab]);
   useEffect(() => { setD(null); load(); }, [load]);
@@ -101,7 +101,7 @@ export default function Approvals() {
 
       {!d && !error && <Card><Loading /></Card>}
       {d && !d.approvals.length && (
-        <Card><Empty title={tab === 'pending' ? 'Nothing waiting' : 'Nothing here'}>{tab === 'pending' ? 'When a cashier sells on loan, it comes here for you to decide.' : 'Try another tab.'}</Empty></Card>
+        <Card><Empty title={tab === 'pending' ? 'Nothing waiting' : 'Nothing here'}>{tab === 'pending' ? 'When Accounts sells on loan, it comes here. You say yes or no.' : 'Try another tab.'}</Empty></Card>
       )}
       <div className="grid gap-3 xl:grid-cols-2">
         {list(d?.approvals).map((a) => (
@@ -154,7 +154,7 @@ function Request({ a, busy, onApprove, onRefuse }) {
             </div>
             {(over || cu.overdue > 0) && (
               <p className="rounded-lg bg-bad-bg px-3 py-2 text-[12px] font-semibold text-bad">
-                {[over && `This goes ${money(cu.after - cu.limit)} over the limit.`, cu.overdue > 0 && `${money(cu.overdue)} is already late (oldest bill ${cu.oldestDays} days).`].filter(Boolean).join(' ')}
+                {[over && `This goes ${money(cu.after - cu.limit)} over the most they can owe.`, cu.overdue > 0 && `${money(cu.overdue)} is already late (oldest bill ${cu.oldestDays} days).`].filter(Boolean).join(' ')}
               </p>
             )}
             <div>

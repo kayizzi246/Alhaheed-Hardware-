@@ -642,9 +642,9 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
               className="flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3 text-left hover:border-brand"
             >
               <span>
-                <span className="block text-[11.5px] font-bold uppercase tracking-wide text-ink-muted">Credit</span>
+                <span className="block text-[11.5px] font-bold uppercase tracking-wide text-ink-muted">Loan</span>
                 <span className="tnum text-[14px] font-bold text-ink">Not paid: {money(credit.owed)}</span>
-                <span className="tnum ml-2 text-[11.5px] text-ink-muted">of {money(credit.limit)} · {credit.termsDays} days</span>
+                <span className="tnum ml-2 text-[11.5px] text-ink-muted">of {money(credit.limit)} · pay within {credit.termsDays} days</span>
                 {credit.overdue > 0 && <span className="ml-2 text-[11.5px] font-semibold text-bad">{money(credit.overdue)} late</span>}
               </span>
               <span className="text-[12px] font-semibold text-brand-dark">Open →</span>
@@ -829,8 +829,8 @@ function DeleteCustomers({ people, onClose, onDone }) {
             {people.map((p) => <li key={p.id}>{p.fullName} <span className="tnum text-ink-muted">{p.phone}</span></li>)}
           </ul>
         )}
-        <p>{one ? 'They come' : 'They come'} off the customer list and can no longer sign in to the app with that account.</p>
-        <p className="text-ink-muted">Everything they bought stays in the sales, the stock book and the reports under their name. Anyone with an order still open is kept until it is finished.</p>
+        <p>They come off the customer list. They cannot sign in to the app with that account any more.</p>
+        <p className="text-ink-muted">What they bought stays in the sales, the stock book and the reports. Anyone with an open order stays until it is finished.</p>
       </div>
     </Modal>
   );

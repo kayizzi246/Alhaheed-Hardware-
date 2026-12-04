@@ -31,7 +31,7 @@ class AH_Statuses {
 	public static function custom() {
 		return array(
 			'wc-ah-paid'     => 'Paid, at Accounts',
-			'wc-ah-verified' => 'Verified, at Store',
+			'wc-ah-verified' => 'Checked, at Store',
 			'wc-ah-rejected' => 'Payment rejected',
 		);
 	}

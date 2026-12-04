@@ -413,11 +413,11 @@ const SLIDES = [
   },
   {
     title: 'The till adds itself up.',
-    line: 'Every payment lands in the cash book as it is taken, so the end of the day is a glance, not an evening.',
+    line: 'Every payment goes in the cash book at once. Closing the day is quick.',
   },
   {
     title: 'Nothing leaves unrecorded.',
-    line: 'Stock comes off the shelf when the goods do, and every move has a name and a time against it.',
+    line: 'Stock goes down when goods leave. Every move has a name and a time.',
   },
 ];
 

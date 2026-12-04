@@ -70,7 +70,7 @@ class AH_Account {
 			return self::err(
 				'ah_open_orders',
 				sprintf(
-					'%s %s paid for but not finished. Collect it, or ask the shop to cancel or refund it, then delete your account.',
+					'%s %s paid for but not finished. Collect it, or ask the shop to cancel it and give the money back. Then delete your account.',
 					implode( ', ', $open ),
 					1 === count( $open ) ? 'is' : 'are'
 				),

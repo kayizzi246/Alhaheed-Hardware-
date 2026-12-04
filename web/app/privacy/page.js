@@ -53,7 +53,7 @@ export default function Privacy() {
 
       <Section title="Who else sees it">
         <ul className="list-disc space-y-1.5 pl-5">
-          <li><b>Our staff</b> at the cashier, accounts and store, to serve your order.</li>
+          <li><b>Our staff</b> at Accounts and the Store, to serve your order.</li>
           <li><b>EgoSMS</b>, which sends our text messages. It gets your phone number and the message.</li>
           <li><b>OneSignal</b>, which sends our push notifications. It gets your phone&apos;s notification ID and the message.</li>
           <li><b>Our web host</b>, where the shop&apos;s system runs.</li>

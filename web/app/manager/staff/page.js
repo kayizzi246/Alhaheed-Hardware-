@@ -279,8 +279,8 @@ function HireDialog({ onClose, onDone }) {
         ) : (
           <p className="text-[12px] leading-relaxed text-ink-2">
             They sign in with <strong className="tnum">{hired.phone}</strong> and a code texted to that phone.
-            This site is on an older version of the plugin, which does not take a password from here.
-            Upload the latest one to set passwords when hiring.
+            The website is not up to date, so it cannot set a password here.
+            Upload the new zip to set passwords when you hire.
           </p>
         )}
       </Modal>
@@ -458,8 +458,8 @@ function DeleteDialog({ person, onClose, onDone }) {
         <Alert>{error}</Alert>
         <p>They are signed out now and can never sign in again. This cannot be undone.</p>
         <p className="text-ink-muted">
-          Their phone number and email are freed, so you can give them to somebody new.
-          Receipts, expenses and the audit trail still show their name against what they did.
+          Their phone number and email are free again. You can give them to someone new.
+          Receipts, expenses and History still show their name.
         </p>
       </div>
     </Modal>

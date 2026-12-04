@@ -177,7 +177,7 @@ function ReceiptModal({ receiptNo, onClose }) {
             <Row k={`Paid (${methodLabel(receipt.method)})`} v={money(receipt.amountPaid)} />
           )}
           {receipt.change > 0 && <Row k="Change" v={money(receipt.change)} />}
-          {receipt.transactionRef && <Row k="Reference" v={receipt.transactionRef} />}
+          {receipt.transactionRef && <Row k="Code" v={receipt.transactionRef} />}
         </dl>
 
         <div className="mt-5 flex flex-col items-center gap-1">

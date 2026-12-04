@@ -144,7 +144,7 @@ export default function MonthlyReport() {
       ) : (
         <>
           <Stats>
-            <Stat label="Gross sales" icon={Icon.cash()} value={money(t.gross)} note={`${t.receipts} verified receipts`} lead />
+            <Stat label="Gross sales" icon={Icon.cash()} value={money(t.gross)} note={`${t.receipts} checked receipts`} lead />
             <Stat label="Internal spending" icon={Icon.cash()} value={money(t.expenses)} note="paid out this month" tone="bad" />
             <Stat label="Sales less spending" icon={Icon.chart()} value={money(t.net)} note="what the month left behind" tone="ok" />
             <Stat label="Orders placed" icon={Icon.receipt()} value={t.orders} note={`average receipt ${money(t.average)}`} />
@@ -157,7 +157,7 @@ export default function MonthlyReport() {
                 <Table>
                   <tbody>
                     <Tr>
-                      <Td className="text-ink-muted">Opening balance</Td>
+                      <Td className="text-ink-muted">Money at the start</Td>
                       <Td num className="font-semibold text-ink">{money(t.opening)}</Td>
                     </Tr>
                     <Tr>
@@ -169,7 +169,7 @@ export default function MonthlyReport() {
                       <Td num className="font-semibold text-ink">{money(t.cash_out)}</Td>
                     </Tr>
                     <Tr>
-                      <Td className="font-semibold text-ink">Closing balance</Td>
+                      <Td className="font-semibold text-ink">Money at the end</Td>
                       <Td num className="font-bold text-ink">{money(t.closing)}</Td>
                     </Tr>
                   </tbody>
@@ -177,7 +177,7 @@ export default function MonthlyReport() {
               </TableWrap>
               <CardNote>
                 Cash in counts every entry in the book. Gross sales counts only
-                payments Accounts has verified, so the two are not the same
+                payments Accounts has checked, so the two are not the same
                 figure and are not meant to match.
               </CardNote>
             </Card>
@@ -215,7 +215,7 @@ export default function MonthlyReport() {
               </span>
             </CardHead>
             {byDay.length === 0 ? (
-              <Empty title="No verified payments this month" />
+              <Empty title="No checked payments this month" />
             ) : (
               <CardBody className="space-y-2.5">
                 {byDay.map((d) => (

@@ -312,13 +312,13 @@ class AH_Purchasing {
 			return self::err( 'ah_not_found', 'That bill was not found', 404 );
 		}
 		if ( 'bill' !== $b['kind'] ) {
-			return self::err( 'ah_credit', 'A credit note comes from goods sent back and stays with that return.', 409 );
+			return self::err( 'ah_credit', 'This comes from goods sent back. It stays with that return.', 409 );
 		}
 		if ( (int) $b['paid'] > 0 ) {
 			return self::err( 'ah_bill_paid', 'Money has been paid on this bill, so it stays in the books.', 409 );
 		}
 		$wpdb->delete( self::t( 'supplier_bills' ), array( 'id' => (int) $b['id'] ) );
-		self::audit( 'bill_deleted', sprintf( '%s invoice %s, UGX %s', $b['supplier'], $b['invoice_no'], number_format( (int) $b['amount'] ) ) );
+		self::audit( 'bill_deleted', sprintf( '%s bill %s, UGX %s', $b['supplier'], $b['invoice_no'], number_format( (int) $b['amount'] ) ) );
 		return array( 'ok' => true );
 	}
 
@@ -380,14 +380,14 @@ class AH_Purchasing {
 			$supplier = $h['supplier'];
 		}
 		if ( '' === $supplier || '' === $no || $amount <= 0 ) {
-			return self::err( 'ah_bill_incomplete', 'A bill needs the supplier, their invoice number and the amount' );
+			return self::err( 'ah_bill_incomplete', 'A bill needs the supplier, their bill number and the amount' );
 		}
 		if ( ! self::date_ok( $date ) ) {
-			return self::err( 'ah_bad_date', 'Enter the date on the invoice' );
+			return self::err( 'ah_bad_date', 'Enter the date on the bill' );
 		}
 		$dupe = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::t( 'supplier_bills' ) . " WHERE supplier = %s AND invoice_no = %s AND kind = 'bill'", $supplier, $no ) );
 		if ( $dupe ) {
-			return self::err( 'ah_bill_twice', sprintf( 'Invoice %s from %s is already recorded. The same invoice is never paid twice.', $no, $supplier ), 409 );
+			return self::err( 'ah_bill_twice', sprintf( 'Bill %s from %s is already saved. A bill is never paid twice.', $no, $supplier ), 409 );
 		}
 		$user = AH_Auth::current();
 		$wpdb->insert( self::t( 'supplier_bills' ), array(
@@ -404,7 +404,7 @@ class AH_Purchasing {
 			'created_name' => $user->display_name,
 			'created_at'   => current_time( 'mysql' ),
 		) );
-		self::audit( 'bill_added', sprintf( '%s invoice %s, UGX %s', $supplier, $no, number_format( $amount ) ) );
+		self::audit( 'bill_added', sprintf( '%s bill %s, UGX %s', $supplier, $no, number_format( $amount ) ) );
 		$bills = self::bills( $po_id ? array( 'po_id' => $po_id ) : array() );
 		return array( 'bill' => $bills ? $bills[0] : null );
 	}
@@ -427,7 +427,7 @@ class AH_Purchasing {
 			return self::err( 'ah_bad_date', 'Enter the date it was paid' );
 		}
 		if ( 'cash' !== $method && '' === $ref ) {
-			return self::err( 'ah_no_ref', 'Enter the transaction or cheque number' );
+			return self::err( 'ah_no_ref', 'Enter the code in the SMS, or the cheque number' );
 		}
 		// One transaction number pays once; the same amount on the same
 		// bill twice in two minutes is a double tap.
@@ -471,7 +471,7 @@ class AH_Purchasing {
 		if ( is_wp_error( $done ) ) {
 			return $done;
 		}
-		self::audit( 'bill_paid', sprintf( '%s invoice %s: UGX %s by %s%s', $b['supplier'], $b['invoice_no'], number_format( $amount ), $method ?: 'cash', $ref ? " ({$ref})" : '' ) );
+		self::audit( 'bill_paid', sprintf( '%s bill %s: UGX %s by %s%s', $b['supplier'], $b['invoice_no'], number_format( $amount ), $method ?: 'cash', $ref ? " ({$ref})" : '' ) );
 		return true;
 	}
 

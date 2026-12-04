@@ -21,7 +21,7 @@ class AH_Roles {
 	/** role slug => [display name, capability] */
 	public static function map() {
 		return array(
-			'ah_cashier'  => array( 'Accounts (was Cashier)', 'ah_desk_cashier' ),
+			'ah_cashier'  => array( 'Accounts', 'ah_desk_cashier' ),
 			'ah_accounts' => array( 'Accounts', 'ah_desk_accounts' ),
 			'ah_store'    => array( 'Store Manager', 'ah_desk_store' ),
 			'ah_manager'  => array( 'Shop Manager', 'ah_desk_manager' ),

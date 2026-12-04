@@ -108,7 +108,7 @@ class AH_Flow {
 		// one ECN belongs to one order. Without it nothing is approved.
 		$ecn = strtoupper( preg_replace( '/\s+/', '', sanitize_text_field( (string) ( $args['ecn'] ?? '' ) ) ) );
 		if ( '' === $ecn ) {
-			return new WP_Error( 'ah_ecn_required', 'Type the ECN number from Venus. The order cannot be approved without it.', array( 'status' => 400 ) );
+			return new WP_Error( 'ah_ecn_required', 'Type the ECN number from Venus. You cannot finish the order without it.', array( 'status' => 400 ) );
 		}
 		global $wpdb;
 		$ecn_on = $wpdb->get_var( $wpdb->prepare( 'SELECT order_id FROM ' . AH_Install::table( 'payments' ) . ' WHERE ecn = %s AND order_id <> %d LIMIT 1', $ecn, $order->get_id() ) );
@@ -136,7 +136,7 @@ class AH_Flow {
 		if ( in_array( $method, array( 'mobile_money', 'card' ), true ) && '' === $ref ) {
 			return new WP_Error(
 				'ah_ref_required',
-				'A transaction reference is required for mobile money and card payments',
+				'Type the code from the SMS or the card slip',
 				array( 'status' => 400 )
 			);
 		}
@@ -151,7 +151,7 @@ class AH_Flow {
 				return new WP_Error(
 					'ah_ref_used',
 					sprintf(
-						'Transaction %s has already paid for order %s (receipt %s). Check the reference.',
+						'Code %s already paid for order %s (receipt %s). Check the code.',
 						$ref,
 						$other ? AH_Shape::order_no( $other ) : '#' . $used['order_id'],
 						$used['receipt_no']
@@ -179,10 +179,10 @@ class AH_Flow {
 					return new WP_Error( 'ah_bad_method', 'Choose how the part was paid', array( 'status' => 400 ) );
 				}
 				if ( 'cash' !== $now_method && strlen( $now_ref ) < 3 ) {
-					return new WP_Error( 'ah_ref_required', 'Type the transaction number for the part paid now', array( 'status' => 400 ) );
+					return new WP_Error( 'ah_ref_required', 'Type the code for the part paid now', array( 'status' => 400 ) );
 				}
 				if ( '' !== $now_ref && AH_Proofs::already_used( $now_ref, 0 ) ) {
-					return new WP_Error( 'ah_ref_used', sprintf( 'Transaction %s has already paid for something. Check the number.', $now_ref ), array( 'status' => 409 ) );
+					return new WP_Error( 'ah_ref_used', sprintf( 'Code %s was already used. Check the number.', $now_ref ), array( 'status' => 409 ) );
 				}
 				if ( ! $order->get_customer_id() ) {
 					return new WP_Error( 'ah_no_customer', 'This sale has no customer. Choose the customer first.', array( 'status' => 400 ) );
@@ -306,7 +306,7 @@ class AH_Flow {
 		if ( 'paid' !== AH_Statuses::to_api( $order->get_status() ) ) {
 			return new WP_Error(
 				'ah_wrong_stage',
-				sprintf( 'Order %s is not waiting for verification', AH_Shape::order_no( $order ) ),
+				sprintf( 'Order %s is not waiting to be checked', AH_Shape::order_no( $order ) ),
 				array( 'status' => 409 )
 			);
 		}
@@ -329,7 +329,7 @@ class AH_Flow {
 		}
 
 		if ( $approve ) {
-			$order->set_status( 'ah-verified', 'Payment verified by Accounts.' );
+			$order->set_status( 'ah-verified', 'Payment checked by Accounts.' );
 			$order->save();
 			self::after_move( $order, 'accounts', 'verified', 'paid', 'payment_verified', $user_id, $remarks );
 		} else {
@@ -378,7 +378,7 @@ class AH_Flow {
 		if ( 'payment_verified' !== AH_Statuses::to_api( $order->get_status() ) ) {
 			return new WP_Error(
 				'ah_wrong_stage',
-				sprintf( 'Order %s has not been verified by Accounts yet', AH_Shape::order_no( $order ) ),
+				sprintf( 'Accounts has not checked order %s yet', AH_Shape::order_no( $order ) ),
 				array( 'status' => 409 )
 			);
 		}
@@ -482,7 +482,7 @@ class AH_Flow {
 		if ( in_array( $status, array( 'released', 'cancelled', 'refunded' ), true ) ) {
 			return new WP_Error(
 				'ah_too_late',
-				'This order has already been completed. Raise a refund instead.',
+				'This order is finished. Ask for the money to go back instead.',
 				array( 'status' => 409 )
 			);
 		}
@@ -502,7 +502,7 @@ class AH_Flow {
 
 		// Goods that have left cannot be cancelled back onto the shelf.
 		if ( 'yes' === $order->get_meta( '_ah_part_released' ) ) {
-			return new WP_Error( 'ah_part_released', 'Some of this order has already been delivered. Deliver the rest, or raise a refund for what is not wanted.', array( 'status' => 409 ) );
+			return new WP_Error( 'ah_part_released', 'Some of this order is already delivered. Deliver the rest, or give money back for what is not wanted.', array( 'status' => 409 ) );
 		}
 
 		$order->update_meta_data( '_ah_cancel_reason', $reason ? sanitize_text_field( $reason ) : null );

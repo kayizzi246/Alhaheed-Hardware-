@@ -10,7 +10,7 @@ import {
 } from '@/components/ui';
 import { Icon } from '@/components/icons';
 
-const OLD_PLUGIN = 'Workers and salaries need the new plugin. Upload al-hadeed-hardware.zip (1.10.0) to the website first.';
+const OLD_PLUGIN = 'Workers and salaries need the new update. Upload al-hadeed-hardware.zip (1.10.0) to the website first.';
 const plain = (e) => (/no route/i.test(e?.message || '') ? OLD_PLUGIN : e?.message || 'Something went wrong.');
 
 const METHODS = [
@@ -33,7 +33,7 @@ const num = (v) => {
 };
 
 const SLIP_TONE = { draft: 'pending', approved: 'info', paid: 'good' };
-const SLIP_WORD = { draft: 'Draft', approved: 'With the cashier', paid: 'Paid' };
+const SLIP_WORD = { draft: 'Draft', approved: 'With Accounts', paid: 'Paid' };
 
 /**
  * Everyone the shop pays, and what they are paid.
@@ -62,7 +62,7 @@ export default function ManagerWorkers() {
 
   return (
     <>
-      <PageHead title="Workers & salaries" sub="Everyone the shop pays, their advances and the monthly payroll.">
+      <PageHead title="Workers & pay" sub="Everyone the shop pays, their advances and the monthly pay.">
         <Segmented
           label="Show"
           value={tab}
@@ -445,7 +445,7 @@ function WorkerForm({ worker, desks, onClose, onDone, onDelete, onAdvance }) {
                           <Td className="tnum">{dateTime(p.paid_at || p.created_at)}</Td>
                           <Td>{p.ref} · {p.details}</Td>
                           <Td num className="tnum">{money(p.amount)}</Td>
-                          <Td><Chip tone={p.status === 'paid' ? 'good' : 'info'}>{p.status === 'paid' ? 'Given' : 'With the cashier'}</Chip></Td>
+                          <Td><Chip tone={p.status === 'paid' ? 'good' : 'info'}>{p.status === 'paid' ? 'Given' : 'With Accounts'}</Chip></Td>
                         </Tr>
                       ))}
                     </tbody>
@@ -481,7 +481,7 @@ function AdvanceDialog({ worker, onClose, onDone }) {
       onDone(
         settle === 'paid'
           ? `${money(num(amount))} advance to ${worker.fullName} booked as ${r.expense?.ref}. It comes off their next payslip.`
-          : `${money(num(amount))} advance to ${worker.fullName} sent to the cashier to pay out.`
+          : `${money(num(amount))} advance to ${worker.fullName} sent to Accounts to pay.`
       );
     } catch (e) {
       setError(plain(e));
@@ -492,13 +492,13 @@ function AdvanceDialog({ worker, onClose, onDone }) {
   return (
     <Modal
       title={`Advance to ${worker.fullName}`}
-      description="Filed as an expense, and taken back from their next payslips."
+      description="It is saved as an expense. It comes off their next payslips."
       onClose={onClose}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button disabled={busy || num(amount) < 1 || (needRef && payRef.trim().length < 3)} onClick={go}>
-            {busy ? 'Saving…' : settle === 'paid' ? 'Book the advance' : 'Send to the cashier'}
+            {busy ? 'Saving…' : settle === 'paid' ? 'Save the advance' : 'Send to Accounts'}
           </Button>
         </>
       }
@@ -519,7 +519,7 @@ function AdvanceDialog({ worker, onClose, onDone }) {
             label="Has it been paid"
             value={settle}
             onChange={setSettle}
-            options={[{ value: 'paid', label: 'I have given it' }, { value: 'approve', label: 'The cashier pays it' }]}
+            options={[{ value: 'paid', label: 'I have given it' }, { value: 'approve', label: 'Accounts pays it' }]}
           />
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -529,7 +529,7 @@ function AdvanceDialog({ worker, onClose, onDone }) {
             </Select>
           </Field>
           {needRef && (
-            <Field label={method === 'cheque' ? 'Cheque number' : 'Transaction ID'}>
+            <Field label={method === 'cheque' ? 'Cheque number' : 'Code in the SMS'}>
               <Input value={payRef} onChange={(e) => setPayRef(e.target.value)} maxLength={64} className="tnum" />
             </Field>
           )}
@@ -644,7 +644,7 @@ function PayrollTab({ workers, reload, say }) {
       <CardHead className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <CardTitle>Payroll for {monthName(period)}</CardTitle>
-          <CardNote>Draft the payslips, adjust days, overtime and deductions, then approve. Approved salaries go to Expenses for the cashier to pay.</CardNote>
+          <CardNote>Make the payslips. Change days, overtime and money taken off. Then approve. Approved pay goes to Expenses for Accounts to pay.</CardNote>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Input type="month" value={period} onChange={(e) => e.target.value && setPeriod(e.target.value)} className="h-9 w-[170px]" aria-label="Month" />
@@ -669,7 +669,7 @@ function PayrollTab({ workers, reload, say }) {
           action={missing.length > 0 && <Button disabled={busy} onClick={start}>Draft {missing.length} payslips</Button>}
         >
           {missing.length > 0
-            ? 'One payslip for each worker, filled from their pay, with any advance they owe taken back.'
+            ? 'One payslip for each worker. Any advance they owe comes off.'
             : 'The payroll is drafted from the workers list.'}
         </Empty>
       ) : (
@@ -678,7 +678,7 @@ function PayrollTab({ workers, reload, say }) {
             <Total label="Gross" value={t.gross} />
             <Total label="Deductions and advances" value={(t.deductions || 0) + (t.advances || 0)} />
             <Total label="Net to pay" value={t.net} strong />
-            <Total label={t.toPay ? 'Still with the cashier' : 'Paid out'} value={t.toPay || t.paidValue} />
+            <Total label={t.toPay ? 'Still with Accounts' : 'Paid out'} value={t.toPay || t.paidValue} />
           </div>
           <TableWrap>
             <Table>
@@ -745,7 +745,7 @@ function PayrollTab({ workers, reload, say }) {
             reload();
             say(cash
               ? `${monthName(period)} salaries approved and booked as paid in cash.`
-              : `${monthName(period)} salaries approved. They are in Expenses for the cashier to pay out.`);
+              : `${monthName(period)} salaries approved. They are in Expenses for Accounts to pay.`);
           }}
         />
       )}
@@ -891,12 +891,12 @@ function ApproveDialog({ period, drafts, onClose, onDone }) {
           label="Who pays"
           value={settle}
           onChange={setSettle}
-          options={[{ value: 'approve', label: 'The cashier pays them' }, { value: 'cash', label: 'I paid them all in cash' }]}
+          options={[{ value: 'approve', label: 'Accounts pays them' }, { value: 'cash', label: 'I paid them all in cash' }]}
         />
         <p className="text-ink-muted">
           {settle === 'cash'
-            ? 'Each salary is booked as paid in cash today, in Expenses and the cash book.'
-            : 'Each salary goes to Expenses, approved, for the cashier to pay out by each worker’s usual method. The cashier gets a text.'}
+            ? 'Each salary is saved as paid in cash today. It goes in Expenses and the cash book.'
+            : 'Each salary goes to Expenses, approved. Accounts pays each worker the usual way. Accounts sees it in the app.'}
         </p>
         <ul className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-line bg-surface-2 px-4 py-3">
           {drafts.map((s) => (

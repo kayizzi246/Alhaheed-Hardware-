@@ -248,7 +248,7 @@ class AH_Books {
 
 		// Supplier bills (and credit notes, which are negative).
 		foreach ( $missing( self::t( 'supplier_bills' ), 'bill', 's.*' ) as $b ) {
-			$memo = sprintf( '%s %s %s', 'bill' === $b['kind'] ? 'Bill from' : 'Credit note from', $b['supplier'], $b['invoice_no'] );
+			$memo = sprintf( '%s %s %s', 'bill' === $b['kind'] ? 'Bill from' : 'Goods sent back to', $b['supplier'], $b['invoice_no'] );
 			self::pair( 'bill', $b['id'], $b['bill_date'], $memo, $b['created_name'], '2010', '2000', (int) $b['amount'] );
 		}
 
@@ -461,7 +461,7 @@ class AH_Books {
 		foreach ( $bills as $x ) {
 			$lines[] = array(
 				'date'   => $x['bill_date'],
-				'what'   => 'bill' === $x['kind'] ? 'Bill' : 'Credit note (goods sent back)',
+				'what'   => 'bill' === $x['kind'] ? 'Bill' : 'Goods sent back',
 				'ref'    => (string) $x['invoice_no'],
 				'due'    => $x['due_date'],
 				'billed' => max( 0, (int) $x['amount'] ),
@@ -684,7 +684,7 @@ class AH_Books {
 					$owed = 'bill' === $b['kind'] ? (int) $b['amount'] - (int) $b['paid'] : 0;
 					$rows[] = array(
 						'date' => $b['bill_date'], 'supplier' => $b['supplier'], 'invoice' => (string) $b['invoice_no'],
-						'kind' => 'bill' === $b['kind'] ? 'Bill' : 'Credit note', 'amount' => (int) $b['amount'],
+						'kind' => 'bill' === $b['kind'] ? 'Bill' : 'Sent back', 'amount' => (int) $b['amount'],
 						'paid' => (int) $b['paid'], 'left' => $owed, 'due' => $b['due_date'], 'by' => (string) $b['created_name'],
 						'status' => 'bill' !== $b['kind'] ? 'paid' : self::status( $owed, (int) $b['paid'], $owed > 0 && $b['due_date'] && $b['due_date'] < $today ? $owed : 0 ),
 					);

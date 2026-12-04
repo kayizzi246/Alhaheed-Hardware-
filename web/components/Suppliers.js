@@ -167,8 +167,8 @@ export default function Suppliers() {
         </CardHead>
         {low.length === 0 ? (
           <Empty title="Nothing is below its reorder level">
-            Set a reorder level on a product and it will appear here when stock
-            drops to it.
+            Set a reorder level on a product. It shows here when stock
+            gets that low.
           </Empty>
         ) : (
           <TableWrap>
@@ -195,9 +195,8 @@ export default function Suppliers() {
           </TableWrap>
         )}
         <CardNote>
-          The suggestion is enough to get back above the reorder level with the
-          same again as headroom. Ordering exactly the shortfall means ordering
-          again next week.
+          The suggested amount takes you above the reorder level, with extra.
+          If you order only what is missing, you will order again next week.
         </CardNote>
       </Card>
 
@@ -306,7 +305,7 @@ function AddSupplier({ onClose, onDone, onError }) {
   return (
     <Modal
       title="Add a supplier"
-      description="The address gets typed once here, and is never retyped from memory again."
+      description="Type the address once here. You never type it again."
       onClose={onClose}
       footer={
         <>

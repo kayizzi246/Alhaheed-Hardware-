@@ -118,7 +118,7 @@ class AH_PayNotices {
 				return self::err( 'ah_payer', 'Type the name of the person bringing the money' );
 			}
 		} elseif ( strlen( $ref ) < 4 ) {
-			return self::err( 'ah_ref', 'Type the transaction ID from your message' );
+			return self::err( 'ah_ref', 'Type the code in the SMS' );
 		}
 		// The same transaction told twice is one payment.
 		if ( '' !== $ref ) {

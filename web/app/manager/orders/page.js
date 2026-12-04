@@ -12,7 +12,7 @@ import { confirmAction } from '@/components/Confirm';
 
 const STATUSES = [
   ['all', 'All'],
-  ['pending_payment', 'At Cashier'],
+  ['pending_payment', 'At Accounts'],
   ['paid', 'At Accounts'],
   ['payment_verified', 'At Store'],
   ['released', 'Completed'],
@@ -81,7 +81,7 @@ function ManagerOrders() {
       setError('');
       load();
     } catch (e) {
-      setError(/no route/i.test(e.message) ? 'Deleting orders needs the new plugin. Upload the zip to the website first.' : e.message);
+      setError(/no route/i.test(e.message) ? 'Deleting orders needs the new update. Upload the zip to the website first.' : e.message);
     }
   }
 
@@ -329,8 +329,8 @@ function OrderDialog({ id, onClose, onChanged, onDelete }) {
               <span className="font-semibold text-ink">{order.payment.receipt_no}</span>
               {' · '}{methodLabel(order.payment.method)}
               {' · '}taken by {order.payment.cashier_name}
-              {order.payment.verified === 1 && <span className="text-ok"> · verified</span>}
-              {order.payment.verified === -1 && <span className="text-bad"> · rejected</span>}
+              {order.payment.verified === 1 && <span className="text-ok"> · checked</span>}
+              {order.payment.verified === -1 && <span className="text-bad"> · sent back</span>}
             </p>
           )}
         </div>

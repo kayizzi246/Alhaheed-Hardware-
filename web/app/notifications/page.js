@@ -139,7 +139,7 @@ export default function NotificationsPage() {
           </ul>
         )}
       </Card>
-      <p className="text-[11.5px] text-ink-muted">Deleting an alert only clears it from your list. The Audit Trail keeps a record of everything, so nothing can be hidden by deleting it.</p>
+      <p className="text-[11.5px] text-ink-muted">Deleting an alert only takes it off your list. History keeps everything. Nothing can be hidden this way.</p>
     </>
   );
 }

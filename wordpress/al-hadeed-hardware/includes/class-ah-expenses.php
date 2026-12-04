@@ -85,7 +85,7 @@ class AH_Expenses {
 		if ( strlen( (string) $ref ) < 3 ) {
 			return new WP_Error(
 				'ah_no_ref',
-				'cheque' === $method ? 'Enter the cheque number' : 'Enter the transaction ID',
+				'cheque' === $method ? 'Enter the cheque number' : 'Enter the code in the SMS',
 				array( 'status' => 400 )
 			);
 		}
@@ -315,7 +315,7 @@ class AH_Expenses {
 				self::tell(
 					'cashier',
 					sprintf(
-						'%s: %s approved for UGX %s: %s. Pay it out and book it.',
+						'%s: %s approved for UGX %s: %s. Pay it, then mark it paid.',
 						AH_Sms::shop_name(), $ref, number_format( $amount ), $details
 					)
 				);
@@ -370,7 +370,7 @@ class AH_Expenses {
 		$amount = ( null !== $amount && (int) $amount > 0 ) ? (int) $amount : (int) $row['amount'];
 
 		if ( ! $approve && strlen( $note ) < 3 ) {
-			return new WP_Error( 'ah_no_reason', 'Say why it is declined. Whoever asked will read it', array( 'status' => 400 ) );
+			return new WP_Error( 'ah_no_reason', 'Say why you say no. The person who asked reads it.', array( 'status' => 400 ) );
 		}
 
 		$wpdb->update(
@@ -404,7 +404,7 @@ class AH_Expenses {
 			self::tell(
 				'cashier',
 				sprintf(
-					'%s: %s approved for UGX %s: %s. Pay it out and book it.',
+					'%s: %s approved for UGX %s: %s. Pay it, then mark it paid.',
 					AH_Sms::shop_name(), $row['ref'], number_format( $amount ), $row['details']
 				)
 			);

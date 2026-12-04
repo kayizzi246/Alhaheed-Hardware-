@@ -359,7 +359,7 @@ class AH_Docs {
 		$p->text( $p->w - 46, $y + 12, self::ugx( $total ), 11.5, true, self::DARK, 'right' );
 		$y += 36;
 		if ( ! empty( $s['on_credit'] ) ) {
-			$p->text( 40, $y, 'This order is on the customer\'s loan. Payments on it are shown on the account statement.', 9, false, self::SOFT );
+			$p->text( 40, $y, 'This order is on the customer\'s loan. Payments on it are on the loan statement.', 9, false, self::SOFT );
 			$y += 14;
 		}
 		$p->text( 40, $y, 'Show the order number at the store to collect your goods. Thank you for buying from ' . self::shop() . '.', 9, false, self::SOFT );
@@ -562,10 +562,10 @@ class AH_Docs {
 		$brown  = array( 0.72, 0.28, 0.05 );
 		$green  = array( 0.13, 0.62, 0.27 );
 		$black  = array( 0.05, 0.05, 0.05 );
-		$period = sprintf( 'For the Period starting : %s   Ending: %s', self::venus_day( $from ), self::venus_day( $to ) );
+		$period = sprintf( 'From: %s   To: %s', self::venus_day( $from ), self::venus_day( $to ) );
 		$printed = wp_date( 'l, F j, Y' );
 
-		$p = new AH_Pdf( AH_Pdf::A4_W, AH_Pdf::A4_H, false, 'Cash and Credit Sales Detailed Report' );
+		$p = new AH_Pdf( AH_Pdf::A4_W, AH_Pdf::A4_H, false, 'Cash and Loan Sales Detailed Report' );
 		// Columns: x for left-aligned, right edge for numbers.
 		$L = 60;
 		$R = $p->w - 55;
@@ -589,7 +589,7 @@ class AH_Docs {
 
 		// First page: the heading, centred.
 		$p->text( $p->w / 2, 74, strtoupper( self::shop() ), 15, true, $green, 'center' );
-		$p->text( $p->w / 2, 108, 'Cash and Credit Sales Detailed Report', 12.5, false, $green, 'center' );
+		$p->text( $p->w / 2, 108, 'Cash and Loan Sales Detailed Report', 12.5, false, $green, 'center' );
 		$p->text( $p->w / 2 - 20, 140, $period, 9.5, true, $red, 'center' );
 		$y = $bar( 155 );
 
@@ -645,7 +645,7 @@ class AH_Docs {
 		};
 
 		$section( 'Cash Sale', $cash, $sum['cash'] );
-		$section( 'Credit Sale', $credit, $sum['credit'] );
+		$section( 'Loan Sale', $credit, $sum['credit'] );
 
 		$y -= 4;
 		if ( $y > $p->h - 100 ) {
@@ -697,16 +697,16 @@ class AH_Docs {
 		self::kv( $p, 40, $l, 'PHONE', $a['phone'] ?: '-' );
 		$r = $y;
 		self::kv( $p, 320, $r, 'LOAN LIMIT', self::ugx( $a['limit'] ) );
-		self::kv( $p, 320, $r, 'DAYS TO PAY', $a['termsDays'] . ' days' );
+		self::kv( $p, 320, $r, 'PAY WITHIN', $a['termsDays'] . ' days' );
 		$y = max( $l, $r );
 
 		// The figures in boxes.
 		$boxes = array(
-			array( 'Opening balance', self::ugx( $opening ), self::INK ),
+			array( 'Owed from before', self::ugx( $opening ), self::INK ),
 			array( 'Bought on loan', self::ugx( $bought ), self::INK ),
-			array( 'Payments made', self::ugx( $paid ), self::GREEN ),
-			array( $a['owed'] < 0 ? 'Paid ahead' : 'Outstanding', self::ugx( abs( $a['owed'] ) ), self::INK ),
-			array( 'Overdue', self::ugx( $a['overdue'] ), $a['overdue'] ? self::RED : self::GREEN ),
+			array( 'Paid back', self::ugx( $paid ), self::GREEN ),
+			array( $a['owed'] < 0 ? 'Paid ahead' : 'You owe', self::ugx( abs( $a['owed'] ) ), self::INK ),
+			array( 'Late', self::ugx( $a['overdue'] ), $a['overdue'] ? self::RED : self::GREEN ),
 		);
 		$bw = ( $p->w - 80 - 4 * 6 ) / 5;
 		foreach ( $boxes as $i => $b ) {
@@ -736,7 +736,7 @@ class AH_Docs {
 		}
 		self::table( $p, $y, array(
 			array( 'DATE', 56, 'left' ), array( 'DETAILS', 118, 'left' ), array( 'REF', 52, 'left' ), array( 'DUE', 54, 'left' ),
-			array( 'BOUGHT', 78, 'right' ), array( 'PAID', 78, 'right' ), array( 'BALANCE', 79, 'right' ),
+			array( 'BOUGHT', 78, 'right' ), array( 'PAID', 78, 'right' ), array( 'OWED', 79, 'right' ),
 		), $rows, $title, $num, $date, $note );
 
 		if ( $bills ) {
@@ -747,12 +747,12 @@ class AH_Docs {
 				self::head( $p, $title, $num, $date );
 				$y = 104;
 			}
-			$p->text( 40, $y, 'BILLS NOT YET PAID (OLDEST IS PAID FIRST)', 9, true, self::INK );
+			$p->text( 40, $y, 'BILLS NOT PAID (OLDEST IS PAID FIRST)', 9, true, self::INK );
 			$y += 8;
 			$rows = array();
 			foreach ( $bills as $b ) {
 				$late   = $b['due'] < $today;
-				$rows[] = array( self::day( $b['date'] ), (string) ( $b['ref'] ?? '' ), self::day( $b['due'] ), array( $late ? 'Overdue' : 'Not yet due', $late ? self::RED : self::GREEN, true ), array( self::ugx( $b['left'] ), self::INK, true ) );
+				$rows[] = array( self::day( $b['date'] ), (string) ( $b['ref'] ?? '' ), self::day( $b['due'] ), array( $late ? 'Late' : 'Not due yet', $late ? self::RED : self::GREEN, true ), array( self::ugx( $b['left'] ), self::INK, true ) );
 			}
 			self::table( $p, $y, array( array( 'BOUGHT ON', 100, 'left' ), array( 'RECEIPT', 110, 'left' ), array( 'PAY BY', 100, 'left' ), array( 'STATE', 105, 'left' ), array( 'LEFT TO PAY', 100, 'right' ) ), $rows, $title, $num, $date, $note );
 		}

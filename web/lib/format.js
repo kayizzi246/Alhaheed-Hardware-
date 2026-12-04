@@ -42,16 +42,16 @@ export const methodLabel = (m) =>
     bank: 'Bank transfer',
     cheque: 'Cheque',
     card: 'Card',
-    credit: 'On credit',
+    credit: 'On loan',
   })[m] || m || '';
 
 export const statusLabel = (s) =>
   ({
-    pending_payment: 'Pending',
+    pending_payment: 'Not paid',
     paid: 'Paid',
-    payment_verified: 'Verified',
+    payment_verified: 'At the store',
     released: 'Completed',
     cancelled: 'Cancelled',
     rejected: 'Rejected',
-    refunded: 'Refunded',
+    refunded: 'Money given back',
   })[s] || s;

@@ -113,7 +113,7 @@ export default function Exceptions() {
         {!tills ? (
           <Loading>Loading…</Loading>
         ) : !list(tills.closes).length ? (
-          <Empty title="No closings in these dates">Cashiers close the till on their End of day page.</Empty>
+          <Empty title="No closings in these dates">Accounts closes the till on the Close the day page.</Empty>
         ) : (
           <TableWrap>
             <Table>

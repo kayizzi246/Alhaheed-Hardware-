@@ -282,7 +282,7 @@ class AH_Returns {
 		), array( 'id' => (int) $r['id'] ) );
 		if ( $order ) {
 			AH_Flow::log_event( $order->get_id(), 'store', 'return_received', null, null, $me->ID, 'Returned goods received at the store' );
-			self::tell_desk( 'cashier', 'Return to approve', AH_Shape::order_no( $order ) . ': the store received returned goods. Approve the refund.', $order );
+			self::tell_desk( 'cashier', 'Return to approve', AH_Shape::order_no( $order ) . ': the store received returned goods. Approve the return.', $order );
 		}
 		return array( 'return' => self::shape( self::row( (int) $r['id'] ), false ) );
 	}

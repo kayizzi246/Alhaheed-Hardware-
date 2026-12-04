@@ -32,17 +32,17 @@ export default function SaleBlocked({ error, busy, onOverride, onCancel }) {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Why it is allowed. Kept with the order, under your name."
-            aria-label="Reason for overriding"
+            aria-label="Why you allow it"
           />
           <div className="flex flex-wrap justify-end gap-2">
             {onCancel && <Button variant="outline" size="sm" onClick={onCancel}>Change the sale</Button>}
             <Button size="sm" variant="danger" disabled={busy || reason.trim().length < 5} onClick={() => onOverride(reason.trim())}>
-              {busy ? 'Saving…' : 'Override and sell'}
+              {busy ? 'Saving…' : 'Allow and sell'}
             </Button>
           </div>
         </>
       ) : (
-        <p className="text-[11.5px] text-ink-2">Only the manager can override this. Change the sale, or ask the manager to sell it from their login.</p>
+        <p className="text-[11.5px] text-ink-2">Only the manager can allow this. Change the sale, or ask the manager to sell it.</p>
       )}
     </div>
   );
