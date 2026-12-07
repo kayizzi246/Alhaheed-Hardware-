@@ -106,7 +106,7 @@ export default function Shell({ allow, children }) {
   const first = String(user.fullName || '').trim().split(/\s+/)[0] || '';
 
   return (
-    <div className="min-h-dvh lg:bg-navy lg:pl-rail print:bg-transparent print:pl-0" data-may-export={user.role === 'manager' ? 'yes' : 'no'}>
+    <div className="min-h-dvh lg:bg-navy lg:py-3 lg:pl-rail print:bg-transparent print:p-0" data-may-export={user.role === 'manager' ? 'yes' : 'no'}>
       <ConfirmHost />
       {/* ── The rail ──────────────────────────────────────────────── */}
       {/* The rail is the shop's dark warm navy, the same slab the
@@ -117,7 +117,7 @@ export default function Shell({ allow, children }) {
           needs to be found at a glance. */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-rail flex-col border-r border-white/[.06] bg-navy',
+          'fixed inset-y-0 left-0 z-40 flex w-rail flex-col bg-navy max-lg:border-r max-lg:border-white/[.06]',
           'transition-transform duration-200 ease-out',
           'max-lg:shadow-lg',
           menuOpen ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full'
@@ -133,9 +133,9 @@ export default function Shell({ allow, children }) {
             <span className="block truncate text-[11.5px] text-white/55">{user.phone || DESK_LABEL[user.role]}</span>
           </span>
         </div>
-        <p className="px-6 pb-2 pt-1 text-[10.5px] font-semibold uppercase tracking-[.1em] text-white/45">Main menu</p>
+        <p className="px-6 pt-1 text-[10.5px] font-semibold uppercase tracking-[.1em] text-white/45">Main menu</p>
 
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden pb-3 pl-4 pr-4 pt-1 lg:pr-0">
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden pb-6 pl-4 pr-4 pt-5 lg:pr-0">
           {items.filter((i) => i.href && !i.more).map((item) => (
             <NavLink key={item.href} item={item} on={item === current} big />
           ))}
@@ -175,7 +175,7 @@ export default function Shell({ allow, children }) {
       </aside>
 
       {/* ── The page: a white sheet with round corners on the black. ── */}
-      <div className="min-h-dvh bg-bg lg:my-3 lg:mr-3 lg:min-h-[calc(100dvh-24px)] lg:rounded-[32px] print:m-0 print:rounded-none">
+      <div className="min-h-dvh bg-bg lg:mr-3 lg:min-h-[calc(100dvh-24px)] lg:rounded-[32px] print:m-0 print:rounded-none">
       <header className="sticky top-0 z-30 flex h-[76px] items-center gap-3 bg-bg/90 px-4 backdrop-blur-xl backdrop-saturate-150 lg:rounded-t-[32px] lg:px-9">
         <IconButton className="lg:hidden" onClick={() => setMenuOpen((m) => !m)} aria-label="Menu" aria-expanded={menuOpen}>
           {Icon.menu()}
@@ -560,8 +560,8 @@ function NavLink({ item, on, big }) {
     >
       {on && (
         <>
-          <span aria-hidden="true" className="pointer-events-none absolute -top-5 right-0 hidden size-5 rounded-br-[20px] shadow-[6px_6px_0_6px_rgb(var(--bg))] lg:block" />
-          <span aria-hidden="true" className="pointer-events-none absolute -bottom-5 right-0 hidden size-5 rounded-tr-[20px] shadow-[6px_-6px_0_6px_rgb(var(--bg))] lg:block" />
+          <span aria-hidden="true" className="pointer-events-none absolute -top-5 right-0 hidden size-5 bg-[radial-gradient(circle_at_0_0,transparent_19.5px,rgb(var(--bg))_20px)] lg:block" />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-5 right-0 hidden size-5 bg-[radial-gradient(circle_at_0_100%,transparent_19.5px,rgb(var(--bg))_20px)] lg:block" />
         </>
       )}
       <span className={cn('shrink-0', on ? 'text-[#3f7a12] lg:text-brand' : 'text-white/55')}>{Icon[item.icon]?.()}</span>
