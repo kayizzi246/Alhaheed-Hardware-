@@ -259,7 +259,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
               ? busy || !partOk || order.credit_approval?.status === 'pending' || (blocked && !(isManager && override.trim().length >= 5))
               : busy || reading !== null || paid < order.total || (needsRef && paid > order.total) || (needsRef && (!normaliseRef(ref) || dupe)))}
           >
-            {busy ? 'Recording…' : onCredit ? (isManager ? (partNow ? `Take ${money(partNow)}, ${money(onLoan)} on loan` : 'Put on loan & approve') : 'Ask the owner for the loan') : 'OK, send to the store'}
+            {busy ? 'Recording…' : onCredit ? (isManager ? (partNow ? `Take ${money(partNow)}, ${money(onLoan)} on credit` : 'Approve') : 'Approve') : 'OK, send to the store'}
           </Button>
         </>
       }
