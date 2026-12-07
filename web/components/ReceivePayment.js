@@ -296,8 +296,8 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
         {stop && (
           <div className="space-y-2 rounded-lg border border-bad/30 bg-bad-bg p-3">
             <p className="text-[13px] font-bold text-bad">Cancel order {order.order_no}?</p>
-            <p className="text-[12px] text-ink-2">The customer sees it is cancelled. Nothing was paid.</p>
-            <Input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Why? (you can leave it empty)" autoFocus />
+            <p className="text-[12px] text-ink-2">The customer gets a message that it is cancelled. Nothing was paid.</p>
+            <Input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Why? The customer reads this. (Can be empty)" autoFocus />
           </div>
         )}
 
