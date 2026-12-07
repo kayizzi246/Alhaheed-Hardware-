@@ -23,3 +23,6 @@ private/
 *.csv
 *.xlsx
 *.xls
+
+# Built panel for uploading to hosting (made from the code, never committed)
+panel-upload/
