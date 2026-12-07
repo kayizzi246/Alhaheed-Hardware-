@@ -73,7 +73,7 @@ export default function CashierQueue() {
         {/* Blue when somebody is waiting to pay — the one thing on this
             screen that needs the cashier now. */}
         <Stat
-          label="Waiting for payment"
+          label="Orders waiting"
           value={s.waiting ?? 0}
           lead={orders.length > 0}
           note={orders.length ? 'oldest first' : 'queue is clear'}
@@ -87,7 +87,7 @@ export default function CashierQueue() {
 
       <Card className="mb-4">
         <CardHead>
-          <CardTitle>Waiting for payment</CardTitle>
+          <CardTitle>Orders waiting</CardTitle>
           <span className="text-[11.5px] text-ink-muted">
             {orders.length === 0 ? 'nothing waiting' : `${orders.length} in the queue`}
           </span>
