@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { GuideButton } from '@/components/Guide';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -77,6 +77,11 @@ export default function Shell({ allow, children }) {
   // page is the classic mobile-nav bug.
   useEffect(() => { setMenuOpen(false); }, [pathname]);
 
+  // On a big screen the white page scrolls inside the black frame, so
+  // a new page must start at its own top.
+  const sheet = useRef(null);
+  useEffect(() => { sheet.current?.scrollTo(0, 0); }, [pathname]);
+
   const signOut = () => {
     clearSession();
     router.replace('/');
@@ -106,7 +111,7 @@ export default function Shell({ allow, children }) {
   const first = String(user.fullName || '').trim().split(/\s+/)[0] || '';
 
   return (
-    <div className="min-h-dvh lg:bg-navy lg:py-3 lg:pl-rail print:bg-transparent print:p-0" data-may-export={user.role === 'manager' ? 'yes' : 'no'}>
+    <div className="min-h-dvh lg:h-dvh lg:overflow-hidden lg:bg-navy lg:py-3 lg:pl-rail print:h-auto print:overflow-visible print:bg-transparent print:p-0" data-may-export={user.role === 'manager' ? 'yes' : 'no'}>
       <ConfirmHost />
       {/* ── The rail ──────────────────────────────────────────────── */}
       {/* The rail is the shop's dark warm navy, the same slab the
@@ -175,7 +180,7 @@ export default function Shell({ allow, children }) {
       </aside>
 
       {/* ── The page: a white sheet with round corners on the black. ── */}
-      <div className="min-h-dvh bg-bg lg:mr-3 lg:min-h-[calc(100dvh-24px)] lg:rounded-[32px] print:m-0 print:rounded-none">
+      <div ref={sheet} className="min-h-dvh bg-bg lg:-ml-[2px] lg:mr-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-[32px] print:m-0 print:h-auto print:overflow-visible print:rounded-none">
       <header className="sticky top-0 z-30 flex h-[76px] items-center gap-3 bg-bg/90 px-4 backdrop-blur-xl backdrop-saturate-150 lg:rounded-t-[32px] lg:px-9">
         <IconButton className="lg:hidden" onClick={() => setMenuOpen((m) => !m)} aria-label="Menu" aria-expanded={menuOpen}>
           {Icon.menu()}
