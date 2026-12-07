@@ -197,12 +197,12 @@ function Tile({ i, href, tone, Icon, label, value, format, note }) {
         href={href}
         className={cn('group flex h-full min-w-0 flex-col rounded-[18px] p-4 transition-transform duration-150 ease-out active:scale-[.98] sm:p-5 [container-type:inline-size]', soft)}
       >
-        <span className="flex items-center gap-3">
-          <span className={cn('grid size-10 shrink-0 place-items-center rounded-[12px]', solid)}>
+        <span className="flex items-center gap-2.5 sm:gap-3">
+          <span className={cn('grid size-9 shrink-0 place-items-center rounded-[12px] sm:size-10', solid)}>
             <Icon className="size-[19px]" strokeWidth={2.1} />
           </span>
-          <span className={cn('min-w-0 flex-1 truncate text-[12.5px] font-semibold', words)}>{label}</span>
-          <ChevronRight className={cn('size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5', words)} strokeWidth={2.4} />
+          <span className={cn('min-w-0 flex-1 text-[12px] font-semibold leading-tight sm:text-[12.5px]', words)}>{label}</span>
+          <ChevronRight className={cn('size-4 shrink-0 max-sm:hidden transition-transform duration-200 group-hover:translate-x-0.5', words)} strokeWidth={2.4} />
         </span>
         <b className="tnum mt-4 block font-display text-[clamp(19px,11cqi,26px)] font-bold leading-none tracking-[-0.035em] text-ink">
           <CountUp value={value} format={format} />

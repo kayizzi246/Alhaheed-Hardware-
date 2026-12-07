@@ -181,23 +181,23 @@ export default function Shell({ allow, children }) {
 
       {/* ── The page: a white sheet with round corners on the black. ── */}
       <div ref={sheet} className="min-h-dvh bg-bg lg:-ml-[2px] lg:mr-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-[32px] print:m-0 print:h-auto print:overflow-visible print:rounded-none">
-      <header className="sticky top-0 z-30 flex h-[76px] items-center gap-3 bg-bg/90 px-4 backdrop-blur-xl backdrop-saturate-150 lg:rounded-t-[32px] lg:px-9">
-        <IconButton className="lg:hidden" onClick={() => setMenuOpen((m) => !m)} aria-label="Menu" aria-expanded={menuOpen}>
+      <header className="sticky top-0 z-30 flex h-[64px] items-center gap-2 bg-bg/90 px-3 sm:h-[76px] sm:gap-3 sm:px-4 backdrop-blur-xl backdrop-saturate-150 lg:rounded-t-[32px] lg:px-9">
+        <IconButton className="shrink-0 lg:hidden" onClick={() => setMenuOpen((m) => !m)} aria-label="Menu" aria-expanded={menuOpen}>
           {Icon.menu()}
         </IconButton>
 
-        <div className="flex min-w-0 flex-1 items-baseline gap-x-5 gap-y-0.5 max-sm:flex-col">
-          <h1 className="truncate font-display text-[18px] leading-tight tracking-[-0.025em] text-ink sm:text-[22px]">
-            {home ? <>{hello}, <i className="capitalize">{first}</i> <span aria-hidden="true">👋</span></> : title}
+        <div className="flex min-w-0 flex-1 items-baseline gap-x-5">
+          <h1 className="min-w-0 truncate font-display text-[16px] leading-tight tracking-[-0.025em] text-ink sm:text-[22px]">
+            {home ? <><span className="sm:hidden">Hi</span><span className="max-sm:hidden">{hello}</span>, <i className="capitalize">{first}</i> <span aria-hidden="true">👋</span></> : title}
           </h1>
           {home && (
-            <Link href="/notifications" className="shrink-0 text-[12px] text-ink-muted hover:text-ink">
+            <Link href="/notifications" className="hidden shrink-0 text-[12px] text-ink-muted hover:text-ink md:inline">
               {unread ? <>You have <b className="font-semibold text-brand">{unread} new {unread === 1 ? 'alert' : 'alerts'}</b></> : 'No new alerts'}
             </Link>
           )}
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <GuideButton />
           <Alerts unread={unread} home={HOME[user.role]} onSeen={() => setUnread(0)} />
 
@@ -207,7 +207,7 @@ export default function Shell({ allow, children }) {
               onClick={() => setAccountOpen((o) => !o)}
               aria-expanded={accountOpen}
               className={cn(
-                'group flex h-[44px] items-center gap-2.5 rounded-full border bg-surface-2 py-1 pl-1 pr-3.5',
+                'group flex h-[40px] items-center gap-2.5 rounded-full border bg-surface-2 p-0.5 sm:h-[44px] sm:py-1 sm:pl-1 sm:pr-3.5',
                 'transition-[border-color,transform] duration-150 ease-out active:scale-[.97]',
                 accountOpen ? 'border-fill' : 'border-transparent hover:border-line-firm'
               )}
@@ -338,7 +338,7 @@ function Alerts({ unread, home, onSeen }) {
   return (
     <div className="relative" onClick={(e) => e.stopPropagation()}>
       <IconButton
-        className="size-[44px] rounded-full bg-surface-2 hover:border-line-firm hover:bg-surface-2"
+        className="size-[40px] rounded-full bg-surface-2 hover:border-line-firm hover:bg-surface-2 sm:size-[44px]"
         onClick={() => (open ? setOpen(false) : openPanel())}
         aria-expanded={open}
         aria-haspopup="true"
@@ -348,7 +348,7 @@ function Alerts({ unread, home, onSeen }) {
         {unread > 0 && (
           <b
             aria-hidden="true"
-            className="tnum absolute right-[6px] top-[6px] grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-surface-2 bg-fill px-1 text-[10px] font-bold text-on-fill"
+            className="tnum absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-surface-2 bg-fill px-1 text-[10px] font-bold text-on-fill"
           >
             {unread}
           </b>

@@ -209,7 +209,7 @@ export function GuideButton() {
         onClick={() => { setI(0); setOpen(true); }}
         aria-label="How this page works"
         title="How this page works"
-        className="grid size-[44px] place-items-center rounded-full border border-transparent bg-surface-2 text-[15px] font-extrabold text-brand transition-[border-color,transform] duration-150 hover:border-brand active:scale-95"
+        className="grid size-[40px] shrink-0 place-items-center sm:size-[44px] rounded-full border border-transparent bg-surface-2 text-[15px] font-extrabold text-brand transition-[border-color,transform] duration-150 hover:border-brand active:scale-95"
       >
         ?
       </button>
