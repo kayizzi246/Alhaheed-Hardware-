@@ -176,6 +176,11 @@ export default function CashierQueue() {
             setNotice(`Payment recorded. Receipt ${receiptNo} sent to Accounts.`);
             load();
           }}
+          onCancelled={(orderNo) => {
+            setPaying(null);
+            setNotice(`Order ${orderNo} is cancelled.`);
+            load();
+          }}
         />
       )}
     </>

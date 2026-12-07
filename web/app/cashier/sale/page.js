@@ -149,19 +149,21 @@ export default function CounterSale() {
     return (
       <Card className="mx-auto mt-4 max-w-md overflow-hidden">
         <div className="bg-navy px-4 py-4 text-center text-white">
-          <p className="text-[11px] font-bold uppercase tracking-[.12em] text-white/60">{done.waiting ? 'Saved · not paid' : 'Paid'}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[.12em] text-white/60">{done.cancelled ? 'Cancelled' : done.waiting ? 'Saved · not paid' : 'Paid'}</p>
           <p className="tnum mt-1 font-mono text-[22px] font-bold text-lime">{done.orderNo}</p>
         </div>
         <div className="px-4 py-4 text-center">
           <p className="mx-auto max-w-sm text-[12.5px] leading-relaxed text-ink-2">
-            {done.waiting
+            {done.cancelled
+              ? 'This sale is cancelled. Nothing was paid.'
+              : done.waiting
               ? 'The sale is saved in the order queue. Take the money from there when they are ready.'
               : <>Receipt <strong className="tnum text-ink">{done.receiptNo}</strong>. The payment is with Accounts.</>}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Button size="lg" onClick={() => { setDone(null); reset(); }}>Next sale</Button>
-            <Link href={done.waiting ? '/cashier' : '/cashier/receipts'} className="inline-flex h-11 items-center rounded-sm border border-line px-4 text-[12.5px] font-semibold text-ink hover:bg-surface-2">
-              {done.waiting ? 'Order queue' : 'Receipts'}
+            <Link href={done.waiting || done.cancelled ? '/cashier' : '/cashier/receipts'} className="inline-flex h-11 items-center rounded-sm border border-line px-4 text-[12.5px] font-semibold text-ink hover:bg-surface-2">
+              {done.waiting || done.cancelled ? 'Order queue' : 'Receipts'}
             </Link>
           </div>
         </div>
@@ -260,6 +262,10 @@ export default function CounterSale() {
           }}
           onDone={(receiptNo) => {
             setDone({ orderNo: paying.order.order_no, receiptNo });
+            setPaying(null);
+          }}
+          onCancelled={(orderNo) => {
+            setDone({ orderNo, cancelled: true });
             setPaying(null);
           }}
         />

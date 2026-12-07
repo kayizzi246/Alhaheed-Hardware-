@@ -23,7 +23,23 @@ const METHODS = [
   { value: 'card', label: 'Card' },
 ];
 
-export default function ReceivePayment({ order, onClose, onDone, initialMethod }) {
+export default function ReceivePayment({ order, onClose, onDone, onCancelled, initialMethod }) {
+  // Cancelling the order. Allowed here only because nothing is paid yet:
+  // the server refuses a paid order unless the manager does it.
+  const [stop, setStop] = useState(false);
+  const [why, setWhy] = useState('');
+  const [stopping, setStopping] = useState(false);
+  async function cancelOrder() {
+    setStopping(true);
+    setError('');
+    try {
+      await api(`/api/orders/${order.id}/cancel`, { method: 'POST', body: { reason: why.trim() || 'Cancelled at Accounts.' } });
+      (onCancelled || onClose)(order.order_no);
+    } catch (e) {
+      setError(e.message);
+      setStopping(false);
+    }
+  }
   // A till key pressed (Cash, Mobile Money, Card, On credit) opens it ready.
   const [method, setMethod] = useState(initialMethod && initialMethod !== 'credit' ? initialMethod : 'cash');
   // The customer's credit account, if they have one: then "On credit"
@@ -251,7 +267,16 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
       onClose={onClose}
       footer={
         <>
-          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+          {stop ? (
+            <>
+              <Button type="button" variant="outline" onClick={() => setStop(false)} disabled={stopping}>No, keep it</Button>
+              <Button type="button" variant="danger" onClick={cancelOrder} disabled={stopping}>
+                {stopping ? 'Cancelling…' : 'Yes, cancel the order'}
+              </Button>
+            </>
+          ) : (<>
+          <Button type="button" variant="danger" className="mr-auto" onClick={() => setStop(true)} disabled={busy}>Cancel order</Button>
+          <Button type="button" variant="outline" onClick={onClose}>Close</Button>
           <Button
             type="submit"
             form="pay"
@@ -261,11 +286,20 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
           >
             {busy ? 'Recording…' : onCredit ? (isManager ? (partNow ? `Take ${money(partNow)}, ${money(onLoan)} on credit` : 'Approve') : 'Approve') : 'OK, send to the store'}
           </Button>
+          </>)}
         </>
       }
     >
       <form id="pay" onSubmit={submit} className="space-y-4">
         <Alert>{error}</Alert>
+
+        {stop && (
+          <div className="space-y-2 rounded-lg border border-bad/30 bg-bad-bg p-3">
+            <p className="text-[13px] font-bold text-bad">Cancel order {order.order_no}?</p>
+            <p className="text-[12px] text-ink-2">The customer sees it is cancelled. Nothing was paid.</p>
+            <Input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Why? (you can leave it empty)" autoFocus />
+          </div>
+        )}
 
         {/* What they bought, then what they pay. */}
         <div className="overflow-hidden rounded-sm border border-line">
