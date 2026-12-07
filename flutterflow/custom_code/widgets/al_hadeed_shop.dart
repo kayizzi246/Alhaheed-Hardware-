@@ -1,0 +1,4203 @@
+// Automatic FlutterFlow imports
+import '/flutter_flow/flutter_flow_theme.dart';
+import '/flutter_flow/flutter_flow_util.dart';
+import '/custom_code/widgets/index.dart'; // Imports other custom widgets
+import '/flutter_flow/custom_functions.dart'; // Imports custom functions
+import 'package:flutter/material.dart' hide RepeatMode;
+// Begin custom widget code
+// DO NOT REMOVE OR MODIFY THE CODE ABOVE!
+
+// ╔═══════════════════════════════════════════════════════════════╗
+// ║  NAME THIS CUSTOM WIDGET:   AlHadeedShop                      ║
+// ║  DEPENDENCY:                onesignal_flutter: ^5.2.0         ║
+// ╚═══════════════════════════════════════════════════════════════╝
+//
+// FlutterFlow looks for a class with exactly the name typed in the
+// "Custom Widget" box. The default is "NewCustomWidget", and leaving
+// it there is what produces:
+//
+//     No widget "NewCustomWidget" found.
+//
+// So set the name field to:
+//
+//     AlHadeedShop
+//
+// Spelling and capitals both matter. Then switch on "Width and Height
+// (required)" — this widget already accepts them — and Save.
+//
+// The shelf: every product, searchable, tap one to add it.
+
+
+// The shared core below is identical in all five screen files, so each
+// file carries a few helpers it does not use itself. That is an analyzer
+// warning, not an error, and silencing it keeps real warnings visible.
+// ignore_for_file: unused_element
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:onesignal_flutter/onesignal_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+
+// ═══════════════════════════════════════════════════════════════
+//  WHERE THE API LIVES
+//
+//  The one line to change when you deploy. Must match the value in
+//  al_hadeed_cart.dart, al_hadeed_orders.dart,
+//  al_hadeed_company.dart and al_hadeed_manager.dart.
+//
+//  On a real phone `localhost` means the phone itself, so while testing
+//  use the computer's LAN address: http://192.168.1.14:4000
+// ═══════════════════════════════════════════════════════════════
+const String _apiBase = 'https://pearlfx.online';
+
+// Everything from here down to the screen itself is repeated, identically,
+// in all five screen files. That is deliberate: FlutterFlow generates
+// `custom_code/widgets/index.dart` as a list of
+// `export 'al_hadeed_shop.dart' show AlHadeedShop;` lines, so a widget
+// class is the only thing that crosses from one custom widget file to
+// another. A shared helper is simply not visible, and the build fails
+// with "The function '_txt' isn't defined".
+
+// ═══════════════════════════════════════════════════════════════
+//  TOKENS — identical in shop, cart, orders, company and manager.
+// ═══════════════════════════════════════════════════════════════
+const Color _white = Color(0xFFFFFFFF);
+const Color _bg = Color(0xFFF3F6F4);
+const Color _ink = Color(0xFF0F1B33);
+const Color _inkSoft = Color(0xFF394862);
+const Color _mid = Color(0xFF55637D);
+const Color _light = Color(0xFF626F88);
+const Color _hairline = Color(0xFFEEF2EF);
+const Color _tile = Color(0xFFF2F5F3);
+const Color _navy = Color(0xFF0E201A);
+const Color _navyDark = Color(0xFF081511);
+// #92D050 is the shop's green. It is light, so what sits on it is dark
+// (_onLime); green words and marks on white use the deeper _brand.
+const Color _lime = Color(0xFF92D050);
+// The light green: only for marks on the dark cards.
+const Color _glow = Color(0xFF92D050);
+const Color _onLime = Color(0xFF102108);
+const Color _brand = Color(0xFF3F7A12);
+const Color _brandDark = Color(0xFF2F5E0C);
+const Color _brandPale = Color(0xFFF0F8E6);
+const Color _green = Color(0xFF0E7444);
+const Color _greenPale = Color(0xFFE6F6ED);
+const Color _blue = Color(0xFF0B658D);
+const Color _bluePale = Color(0xFFE3F3FB);
+const Color _amber = Color(0xFF9A5205);
+const Color _amberPale = Color(0xFFFEF3E0);
+const Color _ember = Color(0xFFC02B2B);
+const Color _emberPale = Color(0xFFFDECEC);
+
+const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
+
+/// Soft depth for cards: a tight contact shadow and a wide faint one —
+/// the same layered shadow the staff panel's cards use.
+// Flat: no shadows anywhere.
+const List<BoxShadow> _cardShadow = [];
+
+/// The brand's blue, deepening — hero cards, the header, the add button.
+const LinearGradient _heroGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [_lime, _lime],
+);
+
+double _ui = 1.0;
+
+bool get _isApple =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS);
+
+double _trackingFor(double s) {
+  if (s >= 24) return -0.025;
+  if (s >= 20) return -0.020;
+  if (s >= 17) return -0.013;
+  if (s >= 15) return -0.007;
+  if (s >= 13) return 0.0;
+  return 0.008;
+}
+
+TextStyle _font(
+  double size, {
+  FontWeight weight = FontWeight.w400,
+  Color color = _inkSoft,
+  double height = 1.3,
+  String? family,
+}) {
+  final s = size * _ui * 0.92; // one size step smaller everywhere
+  final base = TextStyle(
+    fontSize: s,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    letterSpacing: s * _trackingFor(s),
+  );
+  // Each weight is its own font file. Asking google_fonts with the
+  // weight loads the real one; a family name alone only loads regular,
+  // and bold is then faked and looks thin.
+  // Inter everywhere, headings ExtraBold: the same as the web panel.
+  return GoogleFonts.inter(textStyle: base);
+}
+
+/// Loaded once by google_fonts, then cached on the phone.
+// Text: Inter. Headings: Manrope (see _font).
+
+/// Headings: Manrope at its heaviest (800 is the most it has).
+const String _display = 'display';
+
+/// Cards and rows rise into place, one after another.
+Widget _rise(Widget w, [int i = 0]) => w
+    .animate()
+    .fadeIn(duration: 160.ms, delay: (i.clamp(0, 5) * 20).ms);
+
+TextStyle _title(double size,
+        {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
+    _font(size,
+        weight: FontWeight.w800, color: color, height: 1.15, family: _display);
+
+TextStyle _txt(double size,
+        {FontWeight weight = FontWeight.w400,
+        Color color = _inkSoft,
+        double height = 1.3}) =>
+    _font(size, weight: weight, color: color, height: height);
+
+BoxDecoration _liquid({
+  Color? tint,
+  bool onDark = false,
+  double radius = 999,
+  bool circle = false,
+}) {
+  final List<Color> fill;
+  final Color rim;
+  if (tint != null) {
+    fill = [tint, tint];
+    rim = _white.withOpacity(0.40);
+  } else if (onDark) {
+    fill = [_white.withOpacity(0.16), _white.withOpacity(0.16)];
+    rim = _white.withOpacity(0.42);
+  } else {
+    fill = const [_white, _white];
+    rim = _ink.withOpacity(0.10);
+  }
+  return BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: fill,
+    ),
+    shape: circle ? BoxShape.circle : BoxShape.rectangle,
+    borderRadius: circle ? null : BorderRadius.circular(radius),
+    border: Border.all(color: rim, width: 1),
+  );
+}
+
+class _GradientRim extends BoxBorder {
+  const _GradientRim(this.gradient, {this.width = 1});
+
+  final Gradient gradient;
+  final double width;
+
+  @override
+  BorderSide get top => BorderSide.none;
+  @override
+  BorderSide get bottom => BorderSide.none;
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.all(width);
+  @override
+  bool get isUniform => true;
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    ui.TextDirection? textDirection,
+    BoxShape shape = BoxShape.rectangle,
+    BorderRadius? borderRadius,
+  }) {
+    final paint = Paint()
+      ..strokeWidth = width
+      ..shader = gradient.createShader(rect)
+      ..style = PaintingStyle.stroke;
+    final inner = rect.deflate(width / 2);
+    if (borderRadius != null) {
+      canvas.drawRRect(borderRadius.toRRect(inner), paint);
+    } else {
+      canvas.drawRect(inner, paint);
+    }
+  }
+
+  @override
+  ShapeBorder scale(double t) => _GradientRim(gradient, width: width * t);
+}
+
+class _Glass extends StatelessWidget {
+  const _Glass({
+    required this.child,
+    this.height,
+    this.radius = 22,
+    this.blur = 24,
+    this.padding,
+  });
+
+  final Widget child;
+  final double? height;
+  final double radius;
+  final double blur;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: _NoBlur(child: Container(
+            height: height,
+            padding: padding,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(radius),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [_white, _white],
+              ),
+              border: _GradientRim(
+                LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [_white.withOpacity(0.95), _ink.withOpacity(0.12)],
+                ),
+              ),
+            ),
+            child: child,
+          ),
+        ),
+      );
+}
+
+/// Was a blur. Solid surfaces now: cheaper to draw, crisper to read.
+class _NoBlur extends StatelessWidget {
+  const _NoBlur({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+class _Pressable extends StatefulWidget {
+  const _Pressable({required this.child, this.onTap, this.scale = 0.96});
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final double scale;
+
+  @override
+  State<_Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<_Pressable> {
+  bool _down = false;
+
+  void _set(bool v) {
+    if (_down != v && mounted) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => _set(true),
+        onTapUp: (_) => _set(false),
+        onTapCancel: () => _set(false),
+        onTap: widget.onTap == null
+            ? null
+            : () {
+                HapticFeedback.lightImpact();
+                widget.onTap!();
+              },
+        child: AnimatedScale(
+          scale: _down ? widget.scale : 1.0,
+          duration: Duration(milliseconds: _down ? 100 : 160),
+          curve: _ease,
+          child: widget.child,
+        ),
+      );
+}
+
+class _Skeleton extends StatefulWidget {
+  const _Skeleton(this.width, this.height, {this.radius = 12});
+
+  final double width;
+  final double height;
+  final double radius;
+
+  @override
+  State<_Skeleton> createState() => _SkeletonState();
+}
+
+class _SkeletonState extends State<_Skeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: widget.width == 0 ? null : widget.width,
+        height: widget.height,
+        decoration: BoxDecoration(
+          color: _tile,
+          borderRadius: BorderRadius.circular(widget.radius),
+        ),
+      )
+          .animate(onPlay: (c) => c.repeat())
+          .shimmer(duration: 1300.ms, color: _white.withOpacity(0.75));
+}
+
+/// A text field styled to match the tiles, with no Material underline
+/// or outline fighting the flat look.
+class _Field extends StatelessWidget {
+  const _Field({
+    super.key,
+    required this.controller,
+    this.obscure = false,
+    required this.hint,
+    this.validator,
+    this.keyboardType,
+    this.maxLines = 1,
+    this.maxLength,
+    this.autofocus = false,
+    this.onChanged,
+    this.capitalisation = TextCapitalization.none,
+  });
+
+  final TextEditingController controller;
+  final bool obscure;
+  final String hint;
+  final String? Function(String?)? validator;
+  final TextInputType? keyboardType;
+  final int maxLines;
+  final int? maxLength;
+  final bool autofocus;
+  final ValueChanged<String>? onChanged;
+  final TextCapitalization capitalisation;
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+        controller: controller,
+        validator: validator,
+        obscureText: obscure,
+        autocorrect: !obscure,
+        keyboardType: keyboardType,
+        maxLines: maxLines,
+        maxLength: maxLength,
+        autofocus: autofocus,
+        onChanged: onChanged,
+        textCapitalization: capitalisation,
+        cursorColor: _brand,
+        style: _txt(16, weight: FontWeight.w600, color: _ink),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: _txt(15.5, color: _light),
+          counterText: '',
+          // White with a clear edge: it always looks like a box to type in.
+          filled: true,
+          fillColor: _white,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: _brand, width: 2),
+          ),
+          errorStyle: _txt(12, color: _ember),
+        ),
+      );
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  THE API
+// ═══════════════════════════════════════════════════════════════
+
+class _ApiError implements Exception {
+  _ApiError(this.message, {this.unauthorised = false, this.code});
+  final String message;
+  final String? code;
+  final bool unauthorised;
+  @override
+  String toString() => message;
+}
+
+/// The API answers `{ ...data }` or `{ "error": "in plain words" }`, so a
+/// failure arrives with the wording the server wrote — including the
+/// spending-limit and out-of-stock messages, which explain themselves far
+/// better than a status code would.
+Map<String, dynamic> _unwrap(http.Response res) {
+  Map<String, dynamic> body;
+  try {
+    body = jsonDecode(res.body) as Map<String, dynamic>;
+  } catch (_) {
+    throw _ApiError('Something went wrong. Try again.');
+  }
+
+  final error = body['error'];
+  // A sign-in that has run out: forget it, so the screen asks the person
+  // to sign in again instead of showing "you are not allowed to do that".
+  if (res.statusCode == 401 && _Session().token != null) {
+    _Session().signOut();
+    throw _ApiError('Please sign in again.', unauthorised: true);
+  }
+  if (error != null) {
+    throw _ApiError(
+      error is String ? error : 'Something went wrong.',
+      unauthorised: res.statusCode == 401,
+      code: body['code']?.toString(),
+    );
+  }
+  return body;
+}
+
+Map<String, String> _headers({bool json = false}) => {
+      'Accept': 'application/json',
+      if (json) 'Content-Type': 'application/json',
+      if (_Session().token != null)
+        'Authorization': 'Bearer ${_Session().token}',
+    };
+
+Future<Map<String, dynamic>> _apiGet(String path) async {
+  try {
+    final res = await http
+        .get(Uri.parse(_apiBase).resolve(path), headers: _headers())
+        .timeout(const Duration(seconds: 20));
+    return _unwrap(res);
+  } on _ApiError {
+    rethrow;
+  } catch (_) {
+    throw _ApiError('Cannot reach the shop. Check your internet.');
+  }
+}
+
+Future<Map<String, dynamic>> _apiSend(
+    String method, String path, Object body) async {
+  try {
+    final uri = Uri.parse(_apiBase).resolve(path);
+    final headers = _headers(json: true);
+    final payload = jsonEncode(body);
+    final res = await switch (method) {
+      'PATCH' => http.patch(uri, headers: headers, body: payload),
+      'DELETE' => http.delete(uri, headers: headers, body: payload),
+      _ => http.post(uri, headers: headers, body: payload),
+    }
+        .timeout(const Duration(seconds: 20));
+    return _unwrap(res);
+  } on _ApiError {
+    rethrow;
+  } catch (_) {
+    throw _ApiError('Cannot reach the shop. Check your internet.');
+  }
+}
+
+Future<Map<String, dynamic>> _apiPost(String path, Object body) =>
+    _apiSend('POST', path, body);
+
+// ═══════════════════════════════════════════════════════════════
+//  MONEY
+// ═══════════════════════════════════════════════════════════════
+
+String _ugx(int amount) =>
+    'UGX ${amount.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}';
+
+String _shortUgx(int amount) {
+  if (amount >= 1000000) {
+    final m = amount / 1000000;
+    final t = m >= 100 || m == m.roundToDouble()
+        ? m.round().toString()
+        : m.toStringAsFixed(1);
+    return 'UGX ${t}M';
+  }
+  if (amount >= 1000) return 'UGX ${(amount / 1000).round()}K';
+  return 'UGX $amount';
+}
+
+/// "09:26" from the API's "2026-11-19 09:26:41".
+String _shortTime(String? stamp) {
+  if (stamp == null || stamp.length < 16) return '';
+  return stamp.substring(11, 16);
+}
+
+/// "19 Nov, 09:26" — enough to tell two orders apart without the year
+/// taking up half the row.
+String _when(String? stamp) {
+  if (stamp == null || stamp.length < 16) return '';
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  final month = int.tryParse(stamp.substring(5, 7)) ?? 1;
+  final day = stamp.substring(8, 10);
+  return '${int.parse(day)} ${months[month - 1]}, ${stamp.substring(11, 16)}';
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  WHO IS SIGNED IN
+// ═══════════════════════════════════════════════════════════════
+
+/// The signed-in customer, kept on the phone so the app opens straight
+/// into the shop rather than asking for a code every time.
+class _Session extends ChangeNotifier {
+  factory _Session() => _instance;
+  _Session._();
+  static final _Session _instance = _Session._();
+
+  static const _kToken = 'alhadeed.token';
+  static const _kUser = 'alhadeed.user';
+
+  SharedPreferences? _prefs;
+  String? token;
+  Map<String, dynamic>? user;
+
+  Future<void> load() async {
+    _prefs = await SharedPreferences.getInstance();
+    token = _prefs!.getString(_kToken);
+    final raw = _prefs!.getString(_kUser);
+    if (raw != null) {
+      try {
+        user = jsonDecode(raw) as Map<String, dynamic>;
+      } catch (_) {
+        user = null;
+      }
+    } else {
+      user = null;
+    }
+    notifyListeners();
+  }
+
+  bool get signedIn => token != null && user != null;
+
+  /// 'customer', or the desk: 'store' | 'cashier' | 'accounts' | 'manager'.
+  String get role => user?['role'] as String? ?? 'customer';
+  bool get isStaff => signedIn && role != 'customer';
+  String get fullName => user?['fullName'] as String? ?? '';
+  String get phone => user?['phone'] as String? ?? '';
+  String get accountType => user?['accountType'] as String? ?? 'individual';
+  bool get isCompany => accountType != 'individual';
+  bool get isCompanyOwner => accountType == 'company_owner';
+  String? get staffRole => user?['staffRole'] as String?;
+  int? get spendingLimit => (user?['spendingLimit'] as num?)?.toInt();
+  // The sign-in response carries companyId but not the company's name, so
+  // the name is fetched from /auth/me right after signing in and kept
+  // alongside it. Both shapes are read here so an older stored session
+  // still shows something sensible.
+  String get companyName =>
+      user?['companyName'] as String? ??
+      (user?['company'] as Map<String, dynamic>?)?['company_name']
+          as String? ??
+      'Company account';
+
+  /// The line under the logo. A company's buyer can see at a glance
+  /// whose account an order will land on.
+  String get subtitle {
+    if (!signedIn) return 'Look around. Sign in to order.';
+    if (!isCompany) return fullName;
+    if (isCompanyOwner) return '$companyName · Owner view';
+    return '$companyName · ordering as $fullName'
+        '${staffRole == null ? '' : ' ($staffRole)'}';
+  }
+
+  Future<void> save(String newToken, Map<String, dynamic> newUser) async {
+    _prefs ??= await SharedPreferences.getInstance();
+    token = newToken;
+    user = newUser;
+    await _prefs!.setString(_kToken, newToken);
+    await _prefs!.setString(_kUser, jsonEncode(newUser));
+    notifyListeners();
+  }
+
+  Future<void> signOut() async {
+    _prefs ??= await SharedPreferences.getInstance();
+    token = null;
+    user = null;
+    await _prefs!.remove(_kToken);
+    await _prefs!.remove(_kUser);
+    notifyListeners();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  THE CART
+// ═══════════════════════════════════════════════════════════════
+
+/// Kept on the phone, not on the server: a cart is a private scribble
+/// until it is submitted, and losing it to a dropped connection on the
+/// way to the shop would be its own small disaster.
+class _CartStore extends ChangeNotifier {
+  factory _CartStore() => _instance;
+  _CartStore._();
+  static final _CartStore _instance = _CartStore._();
+
+  static const _key = 'alhadeed.cart';
+  SharedPreferences? _prefs;
+  List<Map<String, dynamic>> lines = [];
+
+  Future<void> load() async {
+    _prefs = await SharedPreferences.getInstance();
+    final raw = _prefs!.getString(_key);
+    if (raw != null) {
+      try {
+        lines = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
+      } catch (_) {
+        lines = [];
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> _save() async {
+    _prefs ??= await SharedPreferences.getInstance();
+    await _prefs!.setString(_key, jsonEncode(lines));
+    notifyListeners();
+  }
+
+  int get count => lines.fold(0, (n, l) => n + (l['quantity'] as int));
+
+  int get subtotal =>
+      lines.fold(0, (n, l) => n + (l['price'] as int) * (l['quantity'] as int));
+
+  int quantityOf(int productId) {
+    for (final l in lines) {
+      if (l['productId'] == productId) return l['quantity'] as int;
+    }
+    return 0;
+  }
+
+  /// How many more can go in the cart: never more than the shelf has.
+  int roomFor(Map<String, dynamic> product) {
+    final shelf = (product['stock_available'] as num?)?.toInt();
+    if (shelf == null) return 1 << 30;
+    final have = quantityOf((product['id'] as num).toInt());
+    return shelf - have < 0 ? 0 : shelf - have;
+  }
+
+  /// The most this line may have, or null when the stock is not known.
+  int? maxOf(int productId) {
+    for (final l in lines) {
+      if (l['productId'] == productId) return l['stock'] as int?;
+    }
+    return null;
+  }
+
+  /// Fresh stock from the shop: a line never asks for more than is left.
+  Future<void> syncStock(List<Map<String, dynamic>> products) async {
+    var changed = false;
+    for (final p in products) {
+      final id = (p['id'] as num?)?.toInt();
+      final shelf = (p['stock_available'] as num?)?.toInt();
+      if (id == null || shelf == null) continue;
+      final i = lines.indexWhere((l) => l['productId'] == id);
+      if (i < 0) continue;
+      if (lines[i]['stock'] != shelf) {
+        lines[i]['stock'] = shelf;
+        changed = true;
+      }
+      if ((lines[i]['quantity'] as int) > shelf) {
+        if (shelf <= 0) {
+          lines.removeAt(i);
+        } else {
+          lines[i]['quantity'] = shelf;
+        }
+        changed = true;
+      }
+    }
+    if (changed) await _save();
+  }
+
+  /// Adds up to what the shelf has. Gives back how many went in.
+  Future<int> add(Map<String, dynamic> product, int quantity) async {
+    final id = (product['id'] as num).toInt();
+    final shelf = (product['stock_available'] as num?)?.toInt();
+    final have = quantityOf(id);
+    var want = have + quantity;
+    if (shelf != null && want > shelf) want = shelf;
+    if (want <= have) return 0;
+    final existing = lines.indexWhere((l) => l['productId'] == id);
+    if (existing >= 0) {
+      lines[existing]['quantity'] = want;
+      if (shelf != null) lines[existing]['stock'] = shelf;
+    } else {
+      lines.add({
+        'productId': id,
+        'name': product['name'],
+        'unit': product['unit'],
+        'code': product['code'],
+        'category': product['category_name'],
+        'price': (product['price'] as num).toInt(),
+        'quantity': want,
+        if (shelf != null) 'stock': shelf,
+      });
+    }
+    await _save();
+    return want - have;
+  }
+
+  Future<void> setQuantity(int productId, int quantity) async {
+    final i = lines.indexWhere((l) => l['productId'] == productId);
+    if (i < 0) return;
+    final shelf = lines[i]['stock'];
+    if (shelf is int && quantity > shelf) quantity = shelf;
+    if (quantity <= 0) {
+      lines.removeAt(i);
+    } else {
+      lines[i]['quantity'] = quantity;
+    }
+    await _save();
+  }
+
+  Future<void> clear() async {
+    lines = [];
+    await _save();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SHARED PIECES
+// ═══════════════════════════════════════════════════════════════
+
+/// A colour per category, so cement is always grey-blue and paint is
+/// always violet. Hashed from the name rather than hard-coded, because
+/// the Manager can add a category on the web panel at any time.
+Color _categoryColour(String? name) {
+  const palette = [
+    Color(0xFF4A6E8A),
+    Color(0xFF8A5A3C),
+    Color(0xFF3F7F6B),
+    Color(0xFF8A6FAE),
+    Color(0xFF2F6E9E),
+    Color(0xFFB07A2A),
+    Color(0xFF5B6E7F),
+  ];
+  if (name == null || name.isEmpty) return palette[0];
+  var h = 0;
+  for (final c in name.codeUnits) {
+    h = (h * 31 + c) & 0x7FFFFFFF;
+  }
+  return palette[h % palette.length];
+}
+
+/// One colour pair per status, used on every screen, so a chip means the
+/// same thing wherever it turns up.
+(Color, Color) _statusColours(String status) => switch (status) {
+      'pending_payment' => (_amberPale, _amber),
+      'paid' => (_bluePale, _blue),
+      'payment_verified' => (_bluePale, _blue),
+      'packed' => (_bluePale, _blue),
+      'released' => (_greenPale, _green),
+      'cancelled' => (_emberPale, _ember),
+      'rejected' => (_emberPale, _ember),
+      _ => (_tile, _mid),
+    };
+
+String _statusLabel(String status) => switch (status) {
+      'pending_payment' => 'Not paid yet',
+      'paid' => 'Paid',
+      'payment_verified' => 'Ready at the store',
+      'packed' => 'Being packed',
+      'released' => 'Completed',
+      'cancelled' => 'Cancelled',
+      'rejected' => 'Payment refused',
+      _ => status,
+    };
+
+/// The small square on the product sheet, when there is no photograph
+/// to put there: the category's colour and the first letter of its name.
+Widget _initialTile(Map<String, dynamic> product, Color colour) => ColoredBox(
+      color: colour,
+      child: Center(
+        child: Text(
+          (product['category_name'] as String? ?? '?')
+              .characters
+              .first
+              .toUpperCase(),
+          style: _title(24, weight: FontWeight.w800, color: _white),
+        ),
+      ),
+    );
+
+/// The photograph of a product, where there is one.
+///
+/// A shop that has not photographed its stock yet still gets a tidy
+/// shelf: the fallback is the category's colour with its name on it,
+/// which is what every tile looked like before any pictures existed.
+///
+/// That fallback is also the error state. On a dropped connection the
+/// default is Flutter's broken-image glyph — a grey icon that says
+/// "something is wrong with this app" when the truth is that the line
+/// went away for a second. The coloured tile says nothing is wrong,
+/// which is nearer the truth and much easier to look at on a wall of
+/// twenty products.
+class _ProductPicture extends StatelessWidget {
+  const _ProductPicture(
+      {required this.product, required this.colour, this.large = false});
+
+  final Map<String, dynamic> product;
+  final Color colour;
+
+  /// The product sheet: the whole item shows, sharp, nothing cut off.
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    // The small copy for the grid: quick on a slow line.
+    final url = (product['picture_small'] as String?) ??
+        (product['picture'] as String?);
+
+    if (url == null || url.isEmpty) return _fallback();
+
+    // Kept on the phone after the first look: the shelf opens
+    // instantly next time, even on a slow line.
+    return CachedNetworkImage(
+      imageUrl: url,
+      fit: large ? BoxFit.contain : BoxFit.cover,
+      // The shelf is a grid of twenty; full-resolution decodes of all
+      // of them is how a mid-range Android runs out of memory.
+      memCacheWidth: large ? 1100 : 420,
+      fadeInDuration: const Duration(milliseconds: 150),
+      placeholder: (_, __) => _fallback(dim: true),
+      errorWidget: (_, __, ___) => _fallback(),
+    );
+  }
+
+  /// No photo yet: the category's own colour and a picture of what
+  /// kind of thing it is, so the shelf still looks full and tidy.
+  Widget _fallback({bool dim = false}) {
+    final cat = '${product['category_name'] ?? ''}';
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [colour.withOpacity(0.10), colour.withOpacity(0.22)],
+        ),
+      ),
+      child: dim
+          ? const SizedBox.expand()
+          : Stack(children: [
+              Positioned(
+                right: -18,
+                bottom: -18,
+                child: Icon(_categoryIcon(cat),
+                    size: large ? 180 : 96, color: colour.withOpacity(0.10)),
+              ),
+              Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    width: large ? 84 : 54,
+                    height: large ? 84 : 54,
+                    decoration: BoxDecoration(
+                      color: _white.withOpacity(0.85),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(_categoryIcon(cat),
+                        size: large ? 42 : 28, color: colour),
+                  ),
+                  if (cat.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(cat.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _txt(9.5, weight: FontWeight.w800, color: colour)),
+                  ],
+                ]),
+              ),
+            ]),
+    );
+  }
+}
+
+/// A picture for each kind of goods, guessed from the category's name.
+IconData _categoryIcon(String name) {
+  final n = name.toLowerCase();
+  if (n.contains('pipe') || n.contains('plumb')) return Icons.plumbing_rounded;
+  if (n.contains('mesh') || n.contains('wire')) return Icons.grid_4x4_rounded;
+  if (n.contains('plate') || n.contains('sheet')) return Icons.crop_square_rounded;
+  if (n.contains('angle')) return Icons.architecture_rounded;
+  if (n.contains('flat') || n.contains('bar')) return Icons.horizontal_rule_rounded;
+  if (n.contains('weld') || n.contains('rod')) return Icons.bolt_rounded;
+  if (n.contains('cement') || n.contains('sand')) return Icons.foundation_rounded;
+  if (n.contains('elect')) return Icons.electrical_services_rounded;
+  if (n.contains('paint')) return Icons.format_paint_rounded;
+  if (n.contains('nail') || n.contains('screw') || n.contains('bolt')) return Icons.hardware_rounded;
+  if (n.contains('roof')) return Icons.roofing_rounded;
+  if (n.contains('tool')) return Icons.handyman_rounded;
+  return Icons.inventory_2_rounded;
+}
+
+
+class _Chip extends StatelessWidget {
+  const _Chip(this.label,
+      {required this.bg, required this.fg, this.bold = true});
+
+  final String label;
+  final Color bg;
+  final Color fg;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          label,
+          style: _txt(11.5,
+              weight: bold ? FontWeight.w700 : FontWeight.w500, color: fg),
+        ),
+      );
+}
+
+/// The bottom bar. Four screens, and everything else the app does is a
+/// sheet that slides over whichever one you are on — so you never lose
+/// your place to look something up.
+///
+/// The other three screens are reached by their widget class, which is
+/// the only thing FlutterFlow lets cross between custom widget files.
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({required this.current});
+
+  /// 'shop' | 'cart' | 'orders' | 'loans' | 'company'
+  final String current;
+
+  void _go(BuildContext context, Widget page) =>
+      Navigator.of(context).pushReplacement(PageRouteBuilder(
+        pageBuilder: (_, __, ___) => page,
+        transitionDuration: const Duration(milliseconds: 180),
+        reverseTransitionDuration: const Duration(milliseconds: 140),
+        transitionsBuilder: (_, a, __, child) =>
+            FadeTransition(opacity: CurvedAnimation(parent: a, curve: Curves.easeOut), child: child),
+      ));
+
+  @override
+  Widget build(BuildContext context) {
+    final owner = _Session().isCompanyOwner;
+    // Outline when idle, filled where you are.
+    final items = <(String, String, IconData, IconData, Widget)>[
+      ('shop', 'Shop', Icons.storefront_outlined, Icons.storefront_rounded,
+          const AlHadeedShop()),
+      ('cart', 'Cart', Icons.shopping_cart_outlined,
+          Icons.shopping_cart_rounded, const AlHadeedCart()),
+      ('orders', 'Orders', Icons.receipt_long_outlined,
+          Icons.receipt_long_rounded, const AlHadeedOrders()),
+      ('loans', 'Loans', Icons.account_balance_wallet_outlined,
+          Icons.account_balance_wallet_rounded, const AlHadeedLoans()),
+      (
+        'company',
+        owner ? 'Company' : 'Account',
+        owner ? Icons.business_outlined : Icons.person_outline_rounded,
+        owner ? Icons.business_rounded : Icons.person_rounded,
+        const AlHadeedCompany()
+      ),
+    ];
+
+    // A floating bar rather than a slab across the bottom: it sits on
+    // the page, and the tab you are on is lit by a soft pill.
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+          16, 6, 16, MediaQuery.paddingOf(context).bottom + 10),
+      child: _Glass(
+        radius: 24,
+        blur: 18,
+        padding: const EdgeInsets.all(6),
+        child: Row(
+          children: [
+            for (final (key, label, icon, iconOn, page) in items)
+              Expanded(
+                child: _Pressable(
+                  scale: 0.94,
+                  onTap: key == current ? null : () => _go(context, page),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: _ease,
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    decoration: BoxDecoration(
+                      color:
+                          key == current ? _brandPale : _white.withOpacity(0),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Icon(key == current ? iconOn : icon,
+                                size: 21,
+                                color: key == current ? _brand : _light),
+                            if (key == 'cart')
+                              ListenableBuilder(
+                                listenable: _CartStore(),
+                                builder: (_, __) {
+                                  final n = _CartStore().count;
+                                  if (n == 0) return const SizedBox.shrink();
+                                  return Positioned(
+                                    right: -9,
+                                    top: -6,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 5, vertical: 1),
+                                      decoration: BoxDecoration(
+                                        gradient: _heroGradient,
+                                        borderRadius: BorderRadius.circular(9),
+                                        border:
+                                            Border.all(color: _onLime, width: 2),
+                                      ),
+                                      constraints:
+                                          const BoxConstraints(minWidth: 19),
+                                      child: Text('$n',
+                                          textAlign: TextAlign.center,
+                                          style: _txt(10,
+                                              weight: FontWeight.w800,
+                                              color: _onLime)),
+                                    ),
+                                  );
+                                },
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(label,
+                            style: _txt(10.5,
+                                weight: key == current
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: key == current ? _brand : _light)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The header every screen wears: the brand's blue, rounded at its foot.
+class _Header extends StatelessWidget {
+  const _Header({required this.subtitle, this.trailing, this.guide});
+
+  final String subtitle;
+  final Widget? trailing;
+
+  /// Which "how this screen works" guide the ? button opens.
+  final String? guide;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        clipBehavior: Clip.antiAlias,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [_lime, _lime],
+          ),
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+        ),
+        child: Stack(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                  16, MediaQuery.paddingOf(context).top + 8, 14, 12),
+              child: Column(children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Just the name, big and heavy: no second line.
+                        Text('Al Hadeed',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _title(21,
+                                weight: FontWeight.w900, color: _onLime)),
+                      ],
+                    ),
+                  ),
+                  if (guide != null) ...[
+                    _GuideButton(guide!),
+                    if (trailing != null) const SizedBox(width: 8),
+                  ],
+                  if (trailing != null) trailing!,
+                ],
+              ),
+              // A customer sees their loan here, with the way to pay it.
+              const _LoanStrip(),
+              // An app the shop no longer allows stops here.
+              const _UpdateCheck(),
+              ]),
+            ),
+          ],
+        ),
+      );
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  THE CUSTOMER'S LOAN: IN THE HEADER, AND PAYING IT
+// ═══════════════════════════════════════════════════════════════
+
+/// The signed-in customer's loan, fetched once a minute at most and
+/// shared by every screen, so the header never waits on it twice.
+class _LoanStore extends ChangeNotifier {
+  factory _LoanStore() => _instance;
+  _LoanStore._();
+  static final _LoanStore _instance = _LoanStore._();
+
+  Map<String, dynamic>? data;
+  DateTime? _at;
+  String? _for;
+  bool _busy = false;
+
+  Map<String, dynamic>? get account =>
+      (data?['account'] as Map?)?.cast<String, dynamic>();
+  Map<String, dynamic> get payTo =>
+      (data?['payTo'] as Map?)?.cast<String, dynamic>() ?? const {};
+  List<Map<String, dynamic>> get notices => [
+        for (final n in (data?['notices'] as List? ?? const []))
+          (n as Map).cast<String, dynamic>(),
+      ];
+  int get payFirst => (data?['payFirst'] as num?)?.toInt() ?? 0;
+  int get waiting => notices.where((n) => n['status'] == 'pending').length;
+
+  Future<void> load({bool force = false}) async {
+    final s = _Session();
+    if (!s.signedIn || s.isStaff) {
+      if (data != null) {
+        data = null;
+        notifyListeners();
+      }
+      return;
+    }
+    if (_busy) return;
+    if (!force &&
+        _for == s.token &&
+        _at != null &&
+        DateTime.now().difference(_at!).inSeconds < 60) return;
+    _busy = true;
+    try {
+      data = await _apiGet('/api/me/credit');
+      _at = DateTime.now();
+      _for = s.token;
+      notifyListeners();
+    } catch (_) {
+      // The header simply shows nothing: the screen still works.
+    } finally {
+      _busy = false;
+    }
+  }
+}
+
+/// Opens the "Make a payment" sheet. True when something was sent.
+Future<bool> _openPayLoan(BuildContext context, {int? suggest}) async {
+  final sent = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    builder: (_) => _PayLoanSheet(suggest: suggest),
+  );
+  await _LoanStore().load(force: true);
+  return sent == true;
+}
+
+/// The loan, in the header: what is owed against the limit the manager
+/// set, a bar that fills as it nears the limit, and the way to pay.
+class _LoanStrip extends StatefulWidget {
+  const _LoanStrip();
+
+  @override
+  State<_LoanStrip> createState() => _LoanStripState();
+}
+
+class _LoanStripState extends State<_LoanStrip> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _LoanStore().load());
+  }
+
+  int _n(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([_LoanStore(), _Session()]),
+        builder: (context, _) {
+          final store = _LoanStore();
+          final a = store.account;
+          if (!_Session().signedIn || _Session().isStaff || a == null) {
+            return const SizedBox.shrink();
+          }
+          // Orders taken but not yet booked at Accounts are owed too.
+          final owed = _n(a['owed']) + _n(a['waiting']);
+          final limit = _n(a['limit']);
+          if (limit <= 0 && owed <= 0) return const SizedBox.shrink();
+          final share = limit > 0 ? (owed / limit).clamp(0.0, 1.0) : 1.0;
+          final full = store.payFirst > 0;
+          final fill = full
+              ? _ember
+              : share >= 0.8
+                  ? _amber
+                  : _onLime;
+          final line = store.waiting > 0
+              ? 'Payment being checked'
+              : full
+                  ? 'Pay ${_ugx(store.payFirst)} (late)'
+                  : owed <= 0
+                      ? 'All paid'
+                      : 'You can still take ${_ugx(_n(a['available']))}';
+          return Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+              decoration: BoxDecoration(
+                color: _white.withOpacity(0.32),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: _white.withOpacity(0.45)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('LOAN NOT PAID',
+                            style: _txt(10.5,
+                                weight: FontWeight.w800,
+                                color: _onLime.withOpacity(0.62))),
+                        const SizedBox(height: 2),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(_ugx(owed < 0 ? 0 : owed),
+                              style: _title(19,
+                                  weight: FontWeight.w900, color: _onLime)),
+                        ),
+                        Text('Limit ${_ugx(limit)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _txt(11.5,
+                                weight: FontWeight.w600,
+                                color: _onLime.withOpacity(0.7))),
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: Stack(
+                            children: [
+                              Container(
+                                  height: 6,
+                                  color: _onLime.withOpacity(0.12)),
+                              FractionallySizedBox(
+                                widthFactor: share.toDouble(),
+                                child: Container(
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: fill,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                              ).animate().scaleX(
+                                  begin: 0,
+                                  alignment: Alignment.centerLeft,
+                                  duration: 700.ms,
+                                  curve: _ease),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Icon(
+                                store.waiting > 0
+                                    ? Icons.hourglass_top_rounded
+                                    : full
+                                        ? Icons.error_rounded
+                                        : Icons.check_circle_rounded,
+                                size: 13,
+                                color: full && store.waiting == 0
+                                    ? _ember
+                                    : _onLime.withOpacity(0.75)),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(line,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _txt(11.5,
+                                      weight: FontWeight.w700,
+                                      color: full && store.waiting == 0
+                                          ? _ember
+                                          : _onLime.withOpacity(0.85))),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  _Pressable(
+                    scale: 0.94,
+                    onTap: () => _openPayLoan(context),
+                    child: Container(
+                      width: 74,
+                      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF1F3A12), _onLime],
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 30,
+                            height: 30,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: _lime,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.payments_rounded,
+                                size: 17, color: _onLime),
+                          ),
+                          const SizedBox(height: 6),
+                          Text('Pay',
+                              textAlign: TextAlign.center,
+                              style: _txt(14,
+                                  weight: FontWeight.w800,
+                                  color: _white,
+                                  height: 1.15)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+}
+
+/// "Make a payment": Mobile Money, the bank, or someone bringing cash.
+/// The customer tells the shop what they sent; a cashier checks the
+/// money came and only then takes it off the loan.
+class _PayLoanSheet extends StatefulWidget {
+  const _PayLoanSheet({this.suggest});
+
+  /// How much to put in the amount box: what this order needs.
+  final int? suggest;
+
+  @override
+  State<_PayLoanSheet> createState() => _PayLoanSheetState();
+}
+
+class _PayLoanSheetState extends State<_PayLoanSheet> {
+  String? _way; // mobile | bank | someone
+  String _network = 'mtn';
+  final _amount = TextEditingController();
+  final _ref = TextEditingController();
+  final _payer = TextEditingController();
+  final _payerPhone = TextEditingController();
+  final _payerPlate = TextEditingController();
+  bool _sending = false;
+  bool _sent = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final first = widget.suggest ?? _LoanStore().payFirst;
+    if (first > 0) _amount.text = '$first';
+    final mobile = (_LoanStore().payTo['mobile'] as List?) ?? const [];
+    if (mobile.isNotEmpty) {
+      _network = ((mobile.first as Map)['key'] ?? 'mtn').toString();
+    }
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _ref.dispose();
+    _payer.dispose();
+    _payerPhone.dispose();
+    _payerPlate.dispose();
+    super.dispose();
+  }
+
+  int get _money => int.tryParse(_amount.text.replaceAll(RegExp('[^0-9]'), '')) ?? 0;
+
+  bool get _ready {
+    if (_money < 1000 || _sending) return false;
+    if (_way == 'someone') return _payer.text.trim().length >= 2;
+    return _ref.text.trim().length >= 4;
+  }
+
+  Future<void> _send() async {
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await _apiPost('/api/me/credit/notice', {
+        'amount': _money,
+        'how': _way == 'mobile' ? _network : _way,
+        if (_way != 'someone') 'ref': _ref.text.trim(),
+        if (_way == 'someone') 'payer': _payer.text.trim(),
+        if (_way == 'someone') 'payerPhone': _payerPhone.text.trim(),
+        if (_way == 'someone' && _payerPlate.text.trim().isNotEmpty)
+          'payerPlate': _payerPlate.text.trim(),
+      });
+      HapticFeedback.mediumImpact();
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _sent = true;
+      });
+      _LoanStore().load(force: true);
+    } on _ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _error = e.message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _Sheet(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+          child: AnimatedSwitcher(
+            duration: 220.ms,
+            switchInCurve: _ease,
+            child: _sent
+                ? _done()
+                : _way == null
+                    ? _choose()
+                    : _form(),
+          ),
+        ),
+      );
+
+  Widget _head(String title, String line, {VoidCallback? back}) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (back != null) ...[
+            _Pressable(
+              scale: 0.9,
+              onTap: back,
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                    color: _tile, borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.arrow_back_rounded,
+                    size: 18, color: _ink),
+              ),
+            ),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: _title(20, weight: FontWeight.w900)),
+                const SizedBox(height: 3),
+                Text(line, style: _txt(13, color: _mid, height: 1.4)),
+              ],
+            ),
+          ),
+        ],
+      );
+
+  Widget _choose() {
+    final s = _LoanStore();
+    final a = s.account ?? const {};
+    // The same total as the loan card: booked, plus loan orders waiting
+    // at Accounts.
+    final owed = ((a['owed'] as num?)?.toInt() ?? 0) +
+        ((a['waiting'] as num?)?.toInt() ?? 0);
+    return Column(
+      key: const ValueKey('choose'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _head(
+            'Make a payment',
+            s.payFirst > 0
+                ? 'Not paid: ${_ugx(owed)}. Pay ${_ugx(s.payFirst)} or more to order on loan again.'
+                : 'Not paid: ${_ugx(owed < 0 ? 0 : owed)}. How will you pay?'),
+        const SizedBox(height: 16),
+        _wayTile(0, 'mobile', Icons.phone_iphone_rounded, 'Mobile Money',
+            'MTN or Airtel', const Color(0xFFFFC400), const Color(0xFFFFF7D6)),
+        _wayTile(1, 'bank', Icons.account_balance_rounded, 'Bank',
+            'Pay into the shop\'s account', _blue, _bluePale),
+        _wayTile(2, 'someone', Icons.directions_walk_rounded,
+            'Send someone', 'They bring cash to the shop', _green, _greenPale),
+        for (final n in s.notices.take(3)) _noticeRow(n),
+      ],
+    );
+  }
+
+  Widget _wayTile(int i, String key, IconData icon, String title, String line,
+          Color tone, Color bg) =>
+      _rise(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _Pressable(
+              scale: 0.97,
+              onTap: () => setState(() {
+                _way = key;
+                _error = null;
+              }),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: _white,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                          color: bg, borderRadius: BorderRadius.circular(14)),
+                      child: Icon(icon,
+                          size: 23,
+                          color: key == 'mobile' ? const Color(0xFF7A5B00) : tone),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title,
+                              style: _txt(15.5,
+                                  weight: FontWeight.w800, color: _ink)),
+                          const SizedBox(height: 2),
+                          Text(line, style: _txt(12.5, color: _mid)),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded,
+                        size: 22, color: _light),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          i);
+
+  Widget _noticeRow(Map<String, dynamic> n) {
+    final st = n['status'];
+    final tone = st == 'confirmed'
+        ? _green
+        : st == 'rejected'
+            ? _ember
+            : _amber;
+    final label = st == 'confirmed'
+        ? 'Received'
+        : st == 'rejected'
+            ? 'Not found'
+            : 'Being checked';
+    final amount = (n['amount'] as num?)?.toInt() ?? 0;
+    final why = (n['reason'] ?? '').toString();
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+          color: _tile, borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        children: [
+          Icon(
+              st == 'confirmed'
+                  ? Icons.check_circle_rounded
+                  : st == 'rejected'
+                      ? Icons.cancel_rounded
+                      : Icons.hourglass_top_rounded,
+              size: 18,
+              color: tone),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${_ugx(amount)} · ${n['howLabel'] ?? ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _txt(13, weight: FontWeight.w700, color: _ink)),
+                if (st == 'rejected' && why.isNotEmpty)
+                  Text(why, style: _txt(12, color: _ember)),
+              ],
+            ),
+          ),
+          Text(label, style: _txt(12, weight: FontWeight.w800, color: tone)),
+        ],
+      ),
+    );
+  }
+
+  Widget _copyLine(String label, String value) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(
+          children: [
+            SizedBox(
+                width: 78,
+                child: Text(label, style: _txt(12, color: _mid))),
+            Expanded(
+              child: Text(value,
+                  style: _txt(14.5, weight: FontWeight.w800, color: _ink)),
+            ),
+            _Pressable(
+              scale: 0.9,
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: value));
+                _toast(context, 'Copied');
+              },
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                    color: _white, borderRadius: BorderRadius.circular(10)),
+                child: Text('Copy',
+                    style:
+                        _txt(12, weight: FontWeight.w800, color: _brand)),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _whereTo() {
+    final to = _LoanStore().payTo;
+    final rows = <Widget>[];
+    if (_way == 'mobile') {
+      final ways = [
+        for (final w in (to['mobile'] as List? ?? const []))
+          (w as Map).cast<String, dynamic>(),
+      ];
+      final pick = ways.where((w) => w['key'] == _network).toList();
+      if (ways.length > 1 || ways.isEmpty) {
+        rows.add(Row(
+          children: [
+            for (final k in const ['mtn', 'airtel'])
+              if (ways.isEmpty || ways.any((w) => w['key'] == k))
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: _Pressable(
+                    scale: 0.94,
+                    onTap: () => setState(() => _network = k),
+                    child: _Chip(k == 'mtn' ? 'MTN' : 'Airtel',
+                        bg: _network == k ? _onLime : _white,
+                        fg: _network == k ? _white : _ink),
+                  ),
+                ),
+          ],
+        ));
+      }
+      if (pick.isNotEmpty) {
+        rows
+          ..add(_copyLine('Send to', '${pick.first['number']}'))
+          ..add(_copyLine('Name', '${pick.first['name']}'));
+      }
+    } else if (_way == 'bank' && to['bank'] is Map) {
+      final b = (to['bank'] as Map).cast<String, dynamic>();
+      rows
+        ..add(_copyLine('Bank', '${b['bank']}'))
+        ..add(_copyLine('Account', '${b['account']}'))
+        ..add(_copyLine('Name', '${b['name']}'));
+      if ('${b['branch'] ?? ''}'.isNotEmpty) {
+        rows.add(_copyLine('Branch', '${b['branch']}'));
+      }
+    }
+    final missing = _way != 'someone' &&
+        !rows.any((w) => w is Padding);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      decoration: BoxDecoration(
+          color: _brandPale, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+              _way == 'someone'
+                  ? '1. Give them the money'
+                  : '1. Send the money here',
+              style: _txt(13, weight: FontWeight.w800, color: _brandDark)),
+          if (_way == 'someone')
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                  'They pay at Accounts and get a receipt for you.',
+                  style: _txt(12.5, color: _inkSoft, height: 1.4)),
+            ),
+          if (missing)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('Call the shop for the number.',
+                  style: _txt(12.5, color: _inkSoft)),
+            ),
+          ...rows,
+        ],
+      ),
+    );
+  }
+
+  Widget _form() {
+    final someone = _way == 'someone';
+    return Column(
+      key: ValueKey('form$_way'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _head(
+            _way == 'mobile'
+                ? 'Mobile Money'
+                : _way == 'bank'
+                    ? 'Bank'
+                    : 'Send someone',
+            someone
+                ? 'Tell us who is coming with the money.'
+                : 'Send money. Then type the code.',
+            back: () => setState(() {
+                  _way = null;
+                  _error = null;
+                })),
+        const SizedBox(height: 14),
+        _whereTo(),
+        const SizedBox(height: 14),
+        Text(someone ? '2. Who is coming' : '2. Tell us you paid',
+            style: _txt(13, weight: FontWeight.w800, color: _ink)),
+        const SizedBox(height: 8),
+        Text('Amount (UGX)', style: _txt(13, weight: FontWeight.w700, color: _inkSoft)),
+        const SizedBox(height: 6),
+        _Field(
+          controller: _amount,
+          hint: 'Example: 50000',
+          keyboardType: TextInputType.number,
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 8),
+        if (someone) ...[
+          _Field(
+            controller: _payer,
+            hint: 'Their name',
+            capitalisation: TextCapitalization.words,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          _Field(
+            controller: _payerPhone,
+            hint: 'Their phone (if you have it)',
+            keyboardType: TextInputType.phone,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          _Field(
+            controller: _payerPlate,
+            hint: 'Car number plate (if they come by car)',
+            capitalisation: TextCapitalization.characters,
+            onChanged: (_) => setState(() {}),
+          ),
+        ] else
+          _Field(
+            controller: _ref,
+            hint: _way == 'bank' ? 'Slip number' : 'Code in the SMS',
+            capitalisation: TextCapitalization.characters,
+            onChanged: (_) => setState(() {}),
+          ),
+        if (_error != null) ...[
+          const SizedBox(height: 10),
+          Text(_error!, style: _txt(13, color: _ember, weight: FontWeight.w600)),
+        ],
+        const SizedBox(height: 16),
+        _Pressable(
+          scale: 0.97,
+          onTap: _ready ? _send : null,
+          child: AnimatedOpacity(
+            duration: 160.ms,
+            opacity: _ready ? 1 : 0.45,
+            child: Container(
+              height: 54,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: _heroGradient,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: _sending
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2.4, color: _onLime))
+                  : Text(someone ? 'Send' : 'I have paid',
+                      style: _txt(16, weight: FontWeight.w900, color: _onLime)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text('The shop checks it, then takes it off your loan.',
+            textAlign: TextAlign.center,
+            style: _txt(11.5, color: _light, height: 1.4)),
+      ],
+    );
+  }
+
+  Widget _done() => Column(
+        key: const ValueKey('done'),
+        children: [
+          const SizedBox(height: 10),
+          Container(
+            width: 72,
+            height: 72,
+            decoration: const BoxDecoration(
+                color: _greenPale, shape: BoxShape.circle),
+            child:
+                const Icon(Icons.check_rounded, size: 40, color: _green),
+          ).animate().scale(
+              begin: const Offset(0.8, 0.8), duration: 320.ms, curve: _ease),
+          const SizedBox(height: 14),
+          Text('Sent', style: _title(22, weight: FontWeight.w900)),
+          const SizedBox(height: 6),
+          Text(
+              _way == 'someone'
+                  ? 'When they pay at the shop, it comes off your loan.'
+                  : 'The shop will check it and take it off your loan.',
+              textAlign: TextAlign.center,
+              style: _txt(13.5, color: _mid, height: 1.45)),
+          const SizedBox(height: 20),
+          _Pressable(
+            scale: 0.97,
+            onTap: () => Navigator.of(context).pop(true),
+            child: Container(
+              height: 50,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  color: _tile, borderRadius: BorderRadius.circular(16)),
+              child: Text('Done',
+                  style: _txt(15, weight: FontWeight.w800, color: _ink)),
+            ),
+          ),
+        ],
+      );
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  "HOW THIS SCREEN WORKS": a few short steps, in plain words.
+//  Opens by itself the first time; any time after from the ? button.
+// ═══════════════════════════════════════════════════════════════
+
+const Map<String, (String, List<(IconData, String, String)>)> _guides = {
+  'shop': ('The shop', [
+    (Icons.search_rounded, 'Find what you need', 'Type in the search box, or tap a group like Cement.'),
+    (Icons.add_circle_rounded, 'Add to your order', 'Tap + on an item. It goes in your Cart.'),
+    (Icons.account_balance_wallet_rounded, 'Your loan', 'At the top you see what is not paid and your limit. Tap Make a payment to pay.'),
+  ]),
+  'cart': ('Your order', [
+    (Icons.shopping_cart_rounded, 'Check your items', 'Change how many with − and +.'),
+    (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Your order goes on your loan.'),
+    (Icons.local_offer_rounded, 'Want a discount?', 'Switch on Ask for a discount and type how much. The manager answers.'),
+    (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an order number.'),
+  ]),
+  'orders': ('Your orders', [
+    (Icons.today_rounded, 'Day by day', 'Orders are shown by day. Each day says Paid, or what is left to pay.'),
+    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you have not paid yet.'),
+    (Icons.touch_app_rounded, 'See one order', 'Tap an order to follow it and get the receipt.'),
+  ]),
+  'account': ('Your account', [
+    (Icons.person_rounded, 'Your details', 'Your name and phone. The shop uses them to reach you.'),
+    (Icons.receipt_long_rounded, 'Statement', 'Download a statement of everything you took and paid.'),
+  ]),
+  'cashier': ('Accounts', [
+    (Icons.people_alt_rounded, 'Orders', 'Each card is an order. Tap it, take the money or put it on the loan.'),
+    (Icons.payments_rounded, 'Take the money', 'Tap the order, choose how they pay, then confirm.'),
+    (Icons.account_balance_wallet_rounded, 'Loans', 'In the Loans tab, check payments customers sent and take loan payments.'),
+  ]),
+  'accounts': ('Accounts', [
+    (Icons.payments_rounded, 'Orders', 'Tap an order. Take cash, Mobile Money or card, or put it on the loan.'),
+    (Icons.inventory_2_rounded, 'Then the store', 'Then the order goes to the store. The store gives out the goods.'),
+    (Icons.account_balance_wallet_rounded, 'Loans', 'In Loans, check payments customers sent and take loan payments.'),
+  ]),
+  'store': ('Store', [
+    (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
+    (Icons.check_circle_rounded, 'Received', 'Tap Received to say you have the order.'),
+    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
+  ]),
+  'manager': ('Your shop today', [
+    (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales.'),
+    (Icons.local_offer_rounded, 'Discount asked', 'A customer wants money off. Give it or refuse.'),
+    (Icons.phone_iphone_rounded, 'Payments to check', 'A customer says they paid their loan. Check, then tap Received.'),
+    (Icons.schedule_rounded, 'Waiting', 'Orders not finished yet. Tap Orders to see them.'),
+  ]),
+};
+
+Future<void> _showGuide(BuildContext context, String key) async {
+  final g = _guides[key];
+  if (g == null) return;
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    builder: (_) => _GuideSheet(title: g.$1, steps: g.$2),
+  );
+  final p = await SharedPreferences.getInstance();
+  await p.setBool('alhadeed.guide.$key', true);
+}
+
+/// The round ? in the header. The first visit opens the guide by itself.
+class _GuideButton extends StatefulWidget {
+  const _GuideButton(this.guideKey);
+  final String guideKey;
+
+  @override
+  State<_GuideButton> createState() => _GuideButtonState();
+}
+
+class _GuideButtonState extends State<_GuideButton> {
+  static final Set<String> _shownNow = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _firstTime();
+  }
+
+  Future<void> _firstTime() async {
+    if (_shownNow.contains(widget.guideKey)) return;
+    final p = await SharedPreferences.getInstance();
+    if (p.getBool('alhadeed.guide.${widget.guideKey}') == true) return;
+    _shownNow.add(widget.guideKey);
+    await Future.delayed(const Duration(milliseconds: 900));
+    if (mounted) _showGuide(context, widget.guideKey);
+  }
+
+  @override
+  Widget build(BuildContext context) => _Pressable(
+        scale: 0.9,
+        onTap: () => _showGuide(context, widget.guideKey),
+        child: Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: _liquid(circle: true, onDark: true),
+          child: Text('?',
+              style: _title(18, weight: FontWeight.w800, color: _onLime)),
+        ),
+      );
+}
+
+class _GuideSheet extends StatefulWidget {
+  const _GuideSheet({required this.title, required this.steps});
+  final String title;
+  final List<(IconData, String, String)> steps;
+
+  @override
+  State<_GuideSheet> createState() => _GuideSheetState();
+}
+
+class _GuideSheetState extends State<_GuideSheet> {
+  int _i = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, head, text) = widget.steps[_i];
+    final last = _i == widget.steps.length - 1;
+    return _Sheet(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+            22, 6, 22, MediaQuery.paddingOf(context).bottom + 22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Expanded(
+                child: Text(
+                    '${widget.title.toUpperCase()} · ${_i + 1} OF ${widget.steps.length}',
+                    style: _txt(11.5, weight: FontWeight.w700, color: _mid)),
+              ),
+              GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: Text('Skip',
+                    style: _txt(14, weight: FontWeight.w700, color: _mid)),
+              ),
+            ]),
+            const SizedBox(height: 18),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              switchInCurve: _ease,
+              transitionBuilder: (c, a) => FadeTransition(
+                opacity: a,
+                child: SlideTransition(
+                  position: Tween(begin: const Offset(0.06, 0), end: Offset.zero)
+                      .animate(a),
+                  child: c,
+                ),
+              ),
+              child: Column(
+                key: ValueKey(_i),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 68,
+                    height: 68,
+                    decoration: BoxDecoration(
+                      color: _brandPale,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: Icon(icon, size: 34, color: _brand),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(head, style: _title(24)),
+                  const SizedBox(height: 8),
+                  Text(text, style: _txt(16.5, color: _inkSoft, height: 1.5)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            Row(children: [
+              for (var n = 0; n < widget.steps.length; n++)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  margin: const EdgeInsets.only(right: 6),
+                  width: n == _i ? 22 : 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: n == _i ? _brand : _light.withOpacity(0.28),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              const Spacer(),
+              if (_i > 0)
+                _Pressable(
+                  scale: 0.95,
+                  onTap: () => setState(() => _i--),
+                  child: Container(
+                    height: 50,
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                        color: _tile, borderRadius: BorderRadius.circular(16)),
+                    child: Text('Back',
+                        style: _txt(15.5, weight: FontWeight.w700, color: _ink)),
+                  ),
+                ),
+              const SizedBox(width: 8),
+              _Pressable(
+                scale: 0.95,
+                onTap: () => last
+                    ? Navigator.of(context).pop()
+                    : setState(() => _i++),
+                child: Container(
+                  height: 50,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                      color: _lime, borderRadius: BorderRadius.circular(16)),
+                  child: Text(last ? 'Got it' : 'Next',
+                      style:
+                          _txt(15.5, weight: FontWeight.w800, color: _onLime)),
+                ),
+              ),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  MUST UPDATE: an app older than the one the shop allows stops here.
+//  Raise _appVersion with every new app you publish, then type the
+//  same number in Settings → App updates on the website.
+// ═══════════════════════════════════════════════════════════════
+
+const String _appVersion = '1.0.0';
+
+/// True when version a is older than b ("1.2.0" < "1.10.0").
+bool _olderThan(String a, String b) {
+  List<int> p(String v) =>
+      v.split('.').map((x) => int.tryParse(x.trim()) ?? 0).toList();
+  final x = p(a), y = p(b);
+  for (var i = 0; i < 3; i++) {
+    final m = i < x.length ? x[i] : 0, n = i < y.length ? y[i] : 0;
+    if (m != n) return m < n;
+  }
+  return false;
+}
+
+/// Sits in the header, draws nothing. Asks the shop once per launch.
+class _UpdateCheck extends StatefulWidget {
+  const _UpdateCheck();
+
+  @override
+  State<_UpdateCheck> createState() => _UpdateCheckState();
+}
+
+class _UpdateCheckState extends State<_UpdateCheck> {
+  static bool _asked = false;
+  static bool _showing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_asked) return;
+    _asked = true;
+    _check();
+  }
+
+  Future<void> _check() async {
+    try {
+      final r = await _apiGet('/api/app/version');
+      final min = '${r['min'] ?? '1.0.0'}';
+      if (!_olderThan(_appVersion, min) || !mounted || _showing) return;
+      _showing = true;
+      await Navigator.of(context, rootNavigator: true).push(PageRouteBuilder(
+        opaque: true,
+        pageBuilder: (_, __, ___) => _UpdateScreen(url: '${r['url'] ?? ''}'),
+        transitionsBuilder: (_, a, __, c) =>
+            FadeTransition(opacity: a, child: c),
+      ));
+      _showing = false;
+    } catch (_) {
+      // Offline or an older website: carry on.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+class _UpdateScreen extends StatelessWidget {
+  const _UpdateScreen({required this.url});
+  final String url;
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+        // The back button cannot get round it.
+        canPop: false,
+        child: Scaffold(
+          backgroundColor: _bg,
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(28, 20, 28, 28),
+              child: Column(
+                children: [
+                  const Spacer(),
+                  Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFA6DD6A), _lime],
+                      ),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: const Icon(Icons.system_update_rounded,
+                        size: 48, color: _onLime),
+                  ).animate().scale(
+                      begin: const Offset(0.85, 0.85),
+                      duration: 400.ms,
+                      curve: _ease),
+                  const SizedBox(height: 24),
+                  Text('Update the app',
+                      textAlign: TextAlign.center, style: _title(28)),
+                  const SizedBox(height: 10),
+                  Text(
+                      'A new Al Hadeed app is ready. Update it to keep using the shop.',
+                      textAlign: TextAlign.center,
+                      style: _txt(16.5, color: _inkSoft, height: 1.5)),
+                  const Spacer(),
+                  if (url.isNotEmpty)
+                    _Pressable(
+                      scale: 0.97,
+                      onTap: () => launchURL(url),
+                      child: Container(
+                        height: 58,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: _lime,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Text('Update now',
+                            style: _txt(17,
+                                weight: FontWeight.w800, color: _onLime)),
+                      ),
+                    )
+                  else
+                    Text('Ask the shop for the new app.',
+                        textAlign: TextAlign.center,
+                        style: _txt(15, weight: FontWeight.w700, color: _ink)),
+                  const SizedBox(height: 10),
+                  Text('Your orders and loan are safe.',
+                      textAlign: TextAlign.center,
+                      style: _txt(13, color: _mid)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Every screen's "nothing here yet" and "that did not work" state.
+class _Empty extends StatelessWidget {
+  const _Empty({
+    required this.icon,
+    required this.title,
+    required this.line,
+    this.action,
+    this.onAction,
+    this.tone = _mid,
+  });
+
+  final IconData icon;
+  final String title;
+  final String line;
+  final String? action;
+  final VoidCallback? onAction;
+  final Color tone;
+
+  @override
+  Widget build(BuildContext context) => _rise(Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // A soft rounded tile with a ring, not a flat grey disc.
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: tone == _ember
+                        ? [_emberPale, _emberPale]
+                        : [_brandPale, _brandPale],
+                  ),
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(
+                      color: tone == _ember
+                          ? _ember.withOpacity(0.18)
+                          : _brand.withOpacity(0.14)),
+                ),
+                child: Icon(icon,
+                    size: 32, color: tone == _ember ? _ember : _brand),
+              ),
+              const SizedBox(height: 16),
+              Text(title, textAlign: TextAlign.center, style: _title(19)),
+              const SizedBox(height: 8),
+              Text(line,
+                  textAlign: TextAlign.center,
+                  style: _txt(13.5, color: _mid, height: 1.5)),
+              if (action != null) ...[
+                const SizedBox(height: 20),
+                _Pressable(
+                  scale: 0.98,
+                  onTap: onAction,
+                  child: Container(
+                    height: 46,
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                    alignment: Alignment.center,
+                    decoration: _liquid(tint: _lime, radius: 23),
+                    child: Text(action!,
+                        style:
+                            _txt(15, weight: FontWeight.w600, color: _onLime)),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ));
+}
+
+/// The shell every sheet in the app sits in: grab handle, rounded top,
+/// lifted clear of the keyboard.
+class _Sheet extends StatelessWidget {
+  const _Sheet({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    _ui = (mq.size.width / 390).clamp(0.86, 1.08);
+    return Padding(
+      // Lifts the sheet above the keyboard, or the submit button sits
+      // under it and cannot be reached.
+      padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        child: _NoBlur(child: Container(
+        decoration: BoxDecoration(
+          color: _white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border(top: BorderSide(color: _white.withOpacity(0.9), width: 1.2)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(top: 10, bottom: 8),
+                decoration: BoxDecoration(
+                  color: _hairline,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              child,
+            ],
+          ),
+        ),
+      ),
+      ),
+      ),
+    );
+  }
+}
+
+void _toast(BuildContext context, String message, {bool bad = false}) =>
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        elevation: 0,
+        backgroundColor: bad ? _ember : _ink,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        content: Text(message, style: _txt(13.5, color: _white)),
+      ),
+    );
+
+// ═══════════════════════════════════════════════════════════════
+//  PUSH NOTIFICATIONS (OneSignal)
+//
+//  Needs the dependency  onesignal_flutter: ^5.2.0  on this widget.
+//  It asks the phone for permission, then keeps OneSignal told who is
+//  signed in ("ah-<user id>"). The shop sends to that name: sales to
+//  the manager, waiting work to each desk, order news to the customer.
+//  The App ID comes from the shop's Settings.
+// ═══════════════════════════════════════════════════════════════
+
+bool _pushStarted = false;
+String? _pushWho;
+
+Future<void> _startPush() async {
+  // Push needs a phone: the web preview has none.
+  if (kIsWeb || _pushStarted) return;
+  _pushStarted = true;
+
+  String appId = '';
+  try {
+    final r = await _apiGet('/api/push/config');
+    appId = r['appId']?.toString() ?? '';
+  } on _ApiError {
+    _pushStarted = false; // No connection now: try again next open.
+    return;
+  }
+  if (appId.isEmpty) {
+    _pushStarted = false; // Not set up in Settings yet.
+    return;
+  }
+
+  try {
+    OneSignal.initialize(appId);
+    await OneSignal.Notifications.requestPermission(true);
+  } catch (_) {
+    return;
+  }
+
+  // Follow whoever signs in or out on this phone, from any screen.
+  Future<void> follow() async {
+    final prefs = await SharedPreferences.getInstance();
+    String? who;
+    final raw = prefs.getString('alhadeed.user');
+    if (raw != null && prefs.getString('alhadeed.token') != null) {
+      try {
+        final id = (jsonDecode(raw) as Map)['id'];
+        if (id != null) who = 'ah-$id';
+      } catch (_) {}
+    }
+    if (who == _pushWho) return;
+    _pushWho = who;
+    if (who == null) {
+      OneSignal.logout();
+    } else {
+      OneSignal.login(who);
+    }
+  }
+
+  await follow();
+  Timer.periodic(const Duration(seconds: 5), (_) => follow());
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SCREEN 1 OF 4 — THE SHOP
+// ═══════════════════════════════════════════════════════════════
+
+/// The product list: search, filter by category, add to cart.
+///
+/// This is the app's front door. If nobody is signed in yet the sign-in
+/// sheet comes up over it rather than on a separate page — there is no
+/// second screen to build or navigate back from, and the catalogue is
+/// already behind it when you finish.
+class AlHadeedShop extends StatefulWidget {
+  const AlHadeedShop({super.key, this.width, this.height});
+
+  /// FlutterFlow fills these in from the canvas when "Width and Height"
+  /// is switched on. They are not something to wire up, but the
+  /// constructor has to accept them or saving fails with:
+  /// Parameter "width" not found.
+  final double? width;
+  final double? height;
+
+  @override
+  State<AlHadeedShop> createState() => _AlHadeedShopState();
+}
+
+/// The wide "Order now" button floating over the shop, just above the
+/// bottom bar. With items in the cart it says how many and the total.
+class _OrderNowBar extends StatelessWidget {
+  const _OrderNowBar();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _CartStore(),
+        builder: (context, _) {
+          final n = _CartStore().count;
+          // Only once something is in the cart: before that there is
+          // nothing to order.
+          if (n == 0) return const SizedBox.shrink();
+          return Center(
+            child: FractionallySizedBox(
+              widthFactor: 0.86,
+              child: _Pressable(
+                scale: 0.97,
+                onTap: () => Navigator.of(context).pushReplacement(
+                    PageRouteBuilder(
+                  pageBuilder: (_, __, ___) => const AlHadeedCart(),
+                  transitionDuration: const Duration(milliseconds: 180),
+                  transitionsBuilder: (_, a, __, c) =>
+                      FadeTransition(opacity: a, child: c),
+                )),
+                child: Container(
+                  height: 58,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: _ink,
+                    borderRadius: BorderRadius.circular(29),
+                  ),
+                  child: Row(children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                          color: _lime, shape: BoxShape.circle),
+                      child: n == 0
+                          ? const Icon(Icons.shopping_cart_rounded,
+                              size: 20, color: _onLime)
+                          : Text('$n',
+                              style: _title(16, color: _onLime)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text('Order now',
+                          style: _title(18, color: _white)),
+                    ),
+                    if (n > 0)
+                      Text(_ugx(_CartStore().subtotal),
+                          style: _txt(13.5,
+                              weight: FontWeight.w700,
+                              color: _white.withOpacity(0.85))),
+                    const SizedBox(width: 6),
+                    const Icon(Icons.arrow_forward_rounded,
+                        size: 22, color: _glow),
+                    const SizedBox(width: 10),
+                  ]),
+                ),
+              ),
+            ),
+          ).animate().slideY(begin: 0.6, duration: 220.ms, curve: _ease).fadeIn(duration: 160.ms);
+        },
+      );
+}
+
+class _AlHadeedShopState extends State<AlHadeedShop> {
+  bool _sessionRead = false;
+  final _search = TextEditingController();
+
+  List<Map<String, dynamic>> _products = [];
+  List<Map<String, dynamic>> _categories = [];
+  int? _categoryId;
+  int? _subId;
+  String _query = '';
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _boot();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _boot() async {
+    await _Session().load();
+    if (!mounted) return;
+    // Push notifications start here, for customers and staff alike:
+    // this is the first screen the app opens.
+    unawaited(_startPush());
+    setState(() => _sessionRead = true);
+    if (_Session().isStaff) return;
+    await _CartStore().load();
+    if (!mounted) return;
+    // Nobody is asked who they are to look at a shelf. The catalogue is
+    // public, so it loads whether or not anyone has signed in; the phone
+    // number is wanted at the point of ordering and not before.
+    await _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final products = await _apiGet('/api/products');
+      final cats = await _apiGet('/api/products/categories');
+      if (!mounted) return;
+      setState(() {
+        _products = (products['products'] as List).cast<Map<String, dynamic>>();
+        _categories = (cats['categories'] as List).cast<Map<String, dynamic>>();
+        _loading = false;
+      });
+      await _CartStore().syncStock(_products);
+    } on _ApiError catch (e) {
+      if (!mounted) return;
+      if (e.unauthorised) {
+        // A token that expired while the app was closed. Drop it and
+        // carry on browsing: the catalogue needs no account anyway.
+        await _Session().signOut();
+        if (!mounted) return;
+        await _load();
+        return;
+      }
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
+    }
+  }
+
+  List<Map<String, dynamic>> get _shown {
+    final q = _query.trim().toLowerCase();
+    final list = _products.where((p) {
+      // A sub-category narrows it; a main category takes in its sub-categories.
+      if (_subId != null) {
+        if (p['category_id'] != _subId) return false;
+      } else if (_categoryId != null &&
+          p['category_id'] != _categoryId &&
+          p['category_parent'] != _categoryId) {
+        return false;
+      }
+      if (q.isEmpty) return true;
+      final name = (p['name'] as String? ?? '').toLowerCase();
+      final code = (p['code'] as String? ?? '').toLowerCase();
+      final cat = (p['category_name'] as String? ?? '').toLowerCase();
+      return name.contains(q) || code.contains(q) || cat.contains(q);
+    }).toList();
+    // Things they can buy first; out of stock at the end (order kept).
+    bool has(Map<String, dynamic> p) => ((p['stock_available'] as num?) ?? 0) > 0;
+    return [...list.where(has), ...list.where((p) => !has(p))];
+  }
+
+  /// Looking needs no account; ordering does, and the cart asks for it.
+  Future<void> _openSignIn() => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+    elevation: 0,
+        builder: (_) => const _SignInSheet(),
+      ).then((_) {
+        if (mounted) setState(() {});
+      });
+
+  Future<void> _openProduct(Map<String, dynamic> product) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+    elevation: 0,
+        builder: (_) => _ProductSheet(product: product),
+      ).then((_) {
+        if (mounted) setState(() {});
+      });
+
+  Future<void> _openProfile() => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+    elevation: 0,
+        builder: (_) => const _ProfileSheet(),
+      ).then((_) {
+        // Signing out leaves the catalogue where it is. There is nothing
+        // to hide behind an account.
+        if (mounted) setState(() {});
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    _ui = (mq.size.width / 390).clamp(0.86, 1.08);
+    if (!_sessionRead) return Container(color: _bg);
+    // Staff have their own side of the app. It replaces this screen, so
+    // there is no shop underneath to go back to.
+    if (_Session().isStaff) {
+      return AlHadeedStaff(width: widget.width, height: widget.height);
+    }
+
+    return MediaQuery(
+      data: mq.copyWith(
+        textScaler:
+            mq.textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.2),
+      ),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        // The header runs under the status bar, so the clock and battery
+        // need to be light over it.
+        value: (_headShown ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+            .copyWith(statusBarColor: Colors.transparent),
+        child: Container(
+          width: widget.width ?? mq.size.width,
+          height: widget.height ?? mq.size.height,
+          color: _bg,
+          child: Scaffold(
+            backgroundColor: _bg,
+            body: Column(
+              children: [
+                _hideable(ListenableBuilder(
+                  listenable: _Session(),
+                  builder: (_, __) => _Header(
+                    guide: 'shop',
+                    subtitle: _Session().subtitle,
+                    trailing: _Pressable(
+                      scale: 0.9,
+                      onTap:
+                          _Session().signedIn ? _openProfile : _openSignIn,
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: _liquid(circle: true, onDark: true),
+                        child: const Icon(Icons.person_outline_rounded,
+                            size: 19, color: _onLime),
+                      ),
+                    ),
+                  ),
+                )),
+                Expanded(
+                  child: Stack(children: [
+                    _body(mq),
+                    // Order now: always in reach, just above the bar.
+                    const Positioned(
+                        left: 0, right: 0, bottom: 10, child: _OrderNowBar()),
+                  ]),
+                ),
+              ],
+            ),
+            bottomNavigationBar: const _BottomBar(current: 'shop'),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The green bar: hidden while scrolling down, back on scrolling up.
+  bool _headShown = true;
+
+  bool _onScroll(ScrollUpdateNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    final d = n.scrollDelta ?? 0;
+    final show = n.metrics.pixels <= 8 ? true : d > 4 ? false : d < -4 ? true : _headShown;
+    if (show != _headShown) setState(() => _headShown = show);
+    return false;
+  }
+
+  Widget _hideable(Widget child) {
+    final top = MediaQuery.paddingOf(context).top;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: _headShown ? 1 : 0),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+      child: child,
+      builder: (_, t, c) => Column(mainAxisSize: MainAxisSize.min, children: [
+        ClipRect(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            heightFactor: t,
+            child: Opacity(opacity: t.clamp(0.0, 1.0), child: c),
+          ),
+        ),
+        SizedBox(height: top * (1 - t)),
+      ]),
+    );
+  }
+
+  Widget _body(MediaQueryData mq) {
+    if (_loading) return _loadingState(mq);
+    if (_error != null) {
+      return _Empty(
+        icon: Icons.cloud_off_rounded,
+        tone: _ember,
+        title: "Couldn't load the products",
+        line: _error!,
+        action: 'Try again',
+        onAction: _load,
+      );
+    }
+
+    final shown = _shown;
+
+    // The search box and the categories stay put at the top; only the
+    // products scroll under them.
+    return Column(
+      children: [
+        Container(
+          decoration: const BoxDecoration(
+            color: _bg,
+          ),
+          child: _searchAndFilters(),
+        ),
+        Expanded(
+          child: NotificationListener<ScrollUpdateNotification>(
+            onNotification: _onScroll,
+            child: _grid(shown),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _grid(List<Map<String, dynamic>> shown) {
+    return RefreshIndicator(
+      color: _brand,
+      onRefresh: _load,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics()),
+        slivers: [
+          const SliverToBoxAdapter(child: SizedBox(height: 8)),
+          if (shown.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _Empty(
+                icon: Icons.search_off_rounded,
+                title: 'Nothing matches',
+                line: _query.isEmpty
+                    ? 'No products in this category yet.'
+                    : 'No product matches "$_query".',
+                action: 'Clear filters',
+                onAction: () {
+                  _search.clear();
+                  setState(() {
+                    _query = '';
+                    _categoryId = null;
+                    _subId = null;
+                  });
+                },
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(10, 2, 10, 6),
+              sliver: SliverGrid(
+                gridDelegate:
+                    const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  childAspectRatio: 0.74,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (_, i) => _rise(_productTile(shown[i]), i % 6),
+                  childCount: shown.length,
+                ),
+              ),
+            ),
+          // Room under it for the Order now bar.
+          const SliverToBoxAdapter(child: _PoweredBy()),
+        ],
+      ),
+    );
+  }
+
+  Widget _loadingState(MediaQueryData mq) => ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        children: [
+          _Skeleton(mq.size.width - 28, 46, radius: 14),
+          const SizedBox(height: 14),
+          const Row(
+            children: [
+              _Skeleton(56, 32, radius: 16),
+              SizedBox(width: 8),
+              _Skeleton(78, 32, radius: 16),
+              SizedBox(width: 8),
+              _Skeleton(70, 32, radius: 16),
+            ],
+          ),
+          const SizedBox(height: 18),
+          for (var row = 0; row < 3; row++) ...[
+            const Row(
+              children: [
+                Expanded(child: _Skeleton(0, 190, radius: 18)),
+                SizedBox(width: 12),
+                Expanded(child: _Skeleton(0, 190, radius: 18)),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+        ],
+      );
+
+  Widget _searchAndFilters() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            child: TextField(
+              controller: _search,
+              onChanged: (v) => setState(() => _query = v),
+              cursorColor: _brand,
+              style: _txt(17, weight: FontWeight.w600, color: _ink),
+              decoration: InputDecoration(
+                hintText: 'Search cement, iron bars, paint…',
+                hintStyle: _txt(16.5, color: _light),
+                prefixIcon: const Padding(
+                  padding: EdgeInsets.only(left: 14, right: 8),
+                  child: Icon(Icons.search_rounded, size: 26, color: _brand),
+                ),
+                prefixIconConstraints:
+                    const BoxConstraints(minWidth: 48, minHeight: 48),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded,
+                            size: 18, color: _mid),
+                        onPressed: () {
+                          _search.clear();
+                          setState(() => _query = '');
+                        },
+                      ),
+                filled: true,
+                fillColor: _white,
+                contentPadding: const EdgeInsets.symmetric(vertical: 20),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: const BorderSide(color: _brand, width: 2),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 38,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              children: [
+                _filterChip('All', null),
+                // Main categories as chips; their sub-categories show as
+                // picture tiles once one is chosen.
+                for (final c in _categories.where((c) => _parentOf(c) == 0))
+                  _filterChip(c['name'] as String, (c['id'] as num).toInt()),
+              ],
+            ),
+          ),
+          if (_subs.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 96,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [for (final s in _subs) _subTile(s)],
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+        ],
+      );
+
+  int _parentOf(Map<String, dynamic> c) => (c['parent'] as num?)?.toInt() ?? 0;
+
+  /// The sub-categories of the chosen main category.
+  List<Map<String, dynamic>> get _subs => _categoryId == null
+      ? const []
+      : _categories.where((c) => _parentOf(c) == _categoryId).toList();
+
+  Widget _subTile(Map<String, dynamic> s) {
+    final id = (s['id'] as num).toInt();
+    final on = _subId == id;
+    final pic = s['picture'] as String?;
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: _Pressable(
+        scale: 0.95,
+        onTap: () => setState(() => _subId = on ? null : id),
+        child: SizedBox(
+          width: 76,
+          child: Column(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: _categoryColour(s['name'] as String?),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: on ? _brand : _hairline, width: on ? 2.5 : 1),
+                ),
+                child: pic != null
+                    ? Image.network(pic, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink())
+                    : Center(
+                        child: Text(
+                            (s['name'] as String? ?? '?').characters.first.toUpperCase(),
+                            style: _title(22, weight: FontWeight.w800, color: _white)),
+                      ),
+              ),
+              const SizedBox(height: 5),
+              Text(s['name'] as String? ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: _txt(11.5,
+                      weight: on ? FontWeight.w700 : FontWeight.w500,
+                      color: on ? _brandDark : _inkSoft)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _filterChip(String label, int? id) {
+    final on = _categoryId == id;
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: _Pressable(
+        scale: 0.94,
+        onTap: () => setState(() {
+          _categoryId = id;
+          _subId = null;
+        }),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13),
+          alignment: Alignment.center,
+          // Flat: no shadow, no rim. Green when chosen.
+          decoration: BoxDecoration(
+            color: on ? _lime : _white,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Text(label,
+              style: _txt(13, weight: FontWeight.w800, color: on ? _onLime : _ink)),
+        ),
+      ),
+    );
+  }
+
+  Widget _productTile(Map<String, dynamic> p) {
+    final priced = ((p['price'] as num?) ?? 0) > 0;
+    // No price yet: shown, but nothing to add.
+    final stock = priced ? (p['stock_available'] as num?)?.toInt() ?? 0 : 0;
+    final inCart = _CartStore().quantityOf((p['id'] as num).toInt());
+    // Nothing more to add once the cart holds all that is left.
+    final full = stock <= 0 || inCart >= stock;
+    final colour = _categoryColour(p['category_name'] as String?);
+
+    return _Pressable(
+      scale: 0.97,
+      onTap: () => _openProduct(p),
+      child: Container(
+        decoration: BoxDecoration(
+          color: _white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFE6ECE8)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _ProductPicture(product: p, colour: colour),
+                  if (!priced)
+                    Positioned(
+                      left: 6,
+                      top: 6,
+                      child: _Chip('No price',
+                          bg: _white.withOpacity(0.92), fg: _blue),
+                    )
+                  else if (stock <= 0)
+                    Positioned(
+                      left: 8,
+                      top: 8,
+                      child: _Chip('Out of stock',
+                          bg: _white.withOpacity(0.92), fg: _ember),
+                    )
+                  else if (inCart > 0)
+                    Positioned(
+                      left: 8,
+                      top: 8,
+                      child: _Chip('$inCart in cart',
+                          bg: _white.withOpacity(0.92), fg: _brandDark),
+                    )
+                  else if (stock <= 5)
+                    Positioned(
+                      left: 8,
+                      top: 8,
+                      child: _Chip('Only $stock left',
+                          bg: _white.withOpacity(0.92), fg: _amber),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(9, 7, 6, 7),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p['name'] as String? ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _txt(13,
+                          weight: FontWeight.w700, color: _ink, height: 1.2)),
+                  const SizedBox(height: 1),
+                  Text(
+                      priced && stock > 0
+                          ? '$stock left'
+                          : 'per ${p['unit'] ?? 'unit'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _txt(10.5, color: _light)),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          priced
+                              ? _ugx((p['price'] as num).toInt())
+                              : 'Ask us',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: priced
+                              ? _title(15,
+                                  weight: FontWeight.w900, color: _ink)
+                              : _txt(12, weight: FontWeight.w600, color: _blue),
+                        ),
+                      ),
+                      _Pressable(
+                        scale: 0.86,
+                        onTap: full
+                            ? null
+                            : () async {
+                                await _CartStore().add(p, 1);
+                                if (!mounted) return;
+                                setState(() {});
+                                HapticFeedback.mediumImpact();
+                              },
+                        // Round, in the brand's gradient, with a glow
+                        // beneath it — the one thing on the card to press.
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: full
+                              ? const BoxDecoration(
+                                  color: _tile, shape: BoxShape.circle)
+                              : const BoxDecoration(
+                                  gradient: _heroGradient,
+                                  shape: BoxShape.circle,
+                                ),
+                          child: Icon(Icons.add_rounded,
+                              size: 26, color: full ? _light : _onLime),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SHEET — SIGN IN
+//
+//  Identical in al_hadeed_shop.dart, al_hadeed_cart.dart and
+//  al_hadeed_company.dart.
+// ═══════════════════════════════════════════════════════════════
+
+/// One sign-in for everybody: a customer with an SMS code, or anybody
+/// with a password. Whose account it turns out to be decides which side
+/// of the app opens. Pops `true` once signed in.
+class _SignInSheet extends StatefulWidget {
+  const _SignInSheet();
+
+  @override
+  State<_SignInSheet> createState() => _SignInSheetState();
+}
+
+class _SignInSheetState extends State<_SignInSheet> {
+  final _phone = TextEditingController();
+  final _name = TextEditingController();
+  final _code = TextEditingController();
+  final _who = TextEditingController();
+  final _password = TextEditingController();
+
+  bool _usePassword = false;
+  bool _askName = false;
+  bool _sent = false;
+  bool _busy = false;
+  bool _hidden = true;
+  String? _error;
+  String? _devCode;
+
+  /// How many codes were sent: restarts the 30-second wait.
+  int _sends = 0;
+
+  /// Send a new code to the same number.
+  Future<void> _resend() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await _apiPost('/api/auth/otp/request', {
+        'phone': _phone.text.trim(),
+        if (_askName) 'fullName': _name.text.trim(),
+      });
+      if (!mounted) return;
+      HapticFeedback.mediumImpact();
+      setState(() {
+        _busy = false;
+        _sends++;
+        _code.clear();
+        _devCode = r['devCode']?.toString();
+      });
+      _toast(context, 'New code sent');
+    } on _ApiError catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_phone, _name, _code, _who, _password]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  bool get _ready {
+    if (_busy) return false;
+    if (_usePassword) {
+      return _who.text.trim().length >= 3 && _password.text.isNotEmpty;
+    }
+    if (_sent) return _code.text.trim().length == 6;
+    return _phone.text.replaceAll(RegExp(r'[^0-9]'), '').length >= 9 &&
+        (!_askName || _name.text.trim().length >= 2);
+  }
+
+  /// A shop whose plugin is older than this app has only the staff door.
+  Future<Map<String, dynamic>> _passwordSignIn() async {
+    final body = {
+      'identifier': _who.text.trim(),
+      'password': _password.text,
+    };
+    try {
+      return await _apiPost('/api/auth/login', body);
+    } on _ApiError catch (e) {
+      if (e.code != 'rest_no_route') rethrow;
+      return _apiPost('/api/auth/staff/login', body);
+    }
+  }
+
+  Future<void> _submit() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final navigator = Navigator.of(context);
+    try {
+      if (!_usePassword && !_sent) {
+        final r = await _apiPost('/api/auth/otp/request', {
+          'phone': _phone.text.trim(),
+          if (_askName) 'fullName': _name.text.trim(),
+        });
+        if (!mounted) return;
+        setState(() {
+          _sent = true;
+          _busy = false;
+          _sends++;
+          // Only ever sent back by a shop still in test mode.
+          _devCode = r['devCode']?.toString();
+        });
+        return;
+      }
+
+      final r = _usePassword
+          ? await _passwordSignIn()
+          : await _apiPost('/api/auth/otp/verify', {
+              'phone': _phone.text.trim(),
+              'code': _code.text.trim(),
+              if (_askName) 'fullName': _name.text.trim(),
+            });
+      final token = r['token'] as String;
+      final user = (r['user'] as Map).cast<String, dynamic>();
+      await _Session().save(token, user);
+
+      // The sign-in gives a company's id but not its name, which the
+      // header shows. Cosmetic: a failure here leaves the sign-in alone.
+      if (user['companyId'] != null) {
+        try {
+          final me = await _apiGet('/api/auth/me');
+          final full = (me['user'] as Map).cast<String, dynamic>();
+          final company = full['company'] as Map<String, dynamic>?;
+          if (company != null) full['companyName'] = company['company_name'];
+          await _Session().save(token, full);
+        } on _ApiError {
+          // Keep the session we already have.
+        }
+      }
+      HapticFeedback.mediumImpact();
+      navigator.pop(true);
+    } on _ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        // A number the shop has not met: ask for a name, then carry on.
+        if (e.code == 'ah_unknown_phone' && !_askName) {
+          _askName = true;
+        } else {
+          _error = e.message;
+        }
+      });
+    }
+  }
+
+  Widget _tab(String label, IconData icon, bool password) {
+    final on = _usePassword == password;
+    return Expanded(
+      child: _Pressable(
+        scale: 0.97,
+        onTap: _busy
+            ? null
+            : () => setState(() {
+                  _usePassword = password;
+                  _error = null;
+                }),
+        child: Container(
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? _white : _white.withOpacity(0),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 17, color: on ? _brand : _mid),
+              const SizedBox(width: 7),
+              Text(label,
+                  style: _txt(13.5,
+                      weight: on ? FontWeight.w700 : FontWeight.w500,
+                      color: on ? _ink : _mid)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final again = (_) => setState(() {});
+    final help = _usePassword
+        ? 'Phone and password.'
+        : _sent
+            ? 'We sent a 6-digit code to ${_phone.text.trim()}. It expires in '
+                '5 minutes.'
+            : _askName
+                ? 'That number is new here. Add your name and we will text a '
+                    'code to create your account.'
+                : 'Enter your phone number and we will text you a code.';
+
+    return _Sheet(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Sign in', style: _title(22, weight: FontWeight.w800)),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: _bg,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(children: [
+                _tab('SMS code', Icons.sms_outlined, false),
+                _tab('Password', Icons.lock_outline_rounded, true),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            Text(help, style: _txt(13, color: _mid, height: 1.45)),
+            const SizedBox(height: 14),
+            if (_usePassword) ...[
+              _Field(
+                key: const ValueKey('who'),
+                controller: _who,
+                hint: 'Email or phone number',
+                keyboardType: TextInputType.emailAddress,
+                onChanged: again,
+              ),
+              const SizedBox(height: 10),
+              _Field(
+                key: const ValueKey('password'),
+                controller: _password,
+                hint: 'Password',
+                obscure: _hidden,
+                onChanged: again,
+              ),
+              TextButton(
+                onPressed: () => setState(() => _hidden = !_hidden),
+                child: Text(_hidden ? 'Show password' : 'Hide password',
+                    style: _txt(12.5,
+                        weight: FontWeight.w600, color: _brandDark)),
+              ),
+            ] else if (_sent) ...[
+              _Field(
+                key: const ValueKey('code'),
+                controller: _code,
+                hint: '6-digit code',
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                autofocus: true,
+                onChanged: again,
+              ),
+              if (_devCode != null) ...[
+                const SizedBox(height: 8),
+                Text('Test mode: your code is $_devCode',
+                    style: _txt(12.5, color: _brandDark)),
+              ],
+            ] else ...[
+              _Field(
+                key: const ValueKey('phone'),
+                controller: _phone,
+                hint: '0772 123 456',
+                keyboardType: TextInputType.phone,
+                onChanged: (_) => setState(() => _askName = false),
+              ),
+              if (_askName) ...[
+                const SizedBox(height: 10),
+                _Field(
+                  key: const ValueKey('name'),
+                  controller: _name,
+                  hint: 'Your name',
+                  capitalisation: TextCapitalization.words,
+                  autofocus: true,
+                  onChanged: again,
+                ),
+              ],
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, style: _txt(12.5, color: _ember, height: 1.4)),
+            ],
+            const SizedBox(height: 18),
+            _Pressable(
+              scale: 0.98,
+              onTap: _ready ? _submit : null,
+              child: Opacity(
+                opacity: _ready || _busy ? 1 : 0.45,
+                child: Container(
+                  height: 52,
+                  width: double.infinity,
+                  alignment: Alignment.center,
+                  decoration: _liquid(tint: _lime, radius: 26),
+                  child: _busy
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: _onLime),
+                        )
+                      : Text(
+                          _usePassword
+                              ? 'Sign in'
+                              : _sent
+                                  ? 'Sign in'
+                                  : 'Text me a code',
+                          style: _txt(15,
+                              weight: FontWeight.w600, color: _onLime)),
+                ),
+              ),
+            ),
+            if (_sent && !_usePassword) ...[
+              const SizedBox(height: 6),
+              // Wait 30 seconds, then a new code can be sent.
+              TweenAnimationBuilder<double>(
+                key: ValueKey(_sends),
+                tween: Tween(begin: 30, end: 0),
+                duration: const Duration(seconds: 30),
+                builder: (_, left, __) {
+                  final wait = left.ceil();
+                  final can = wait <= 0 && !_busy;
+                  return _Pressable(
+                    scale: 0.97,
+                    onTap: can ? _resend : null,
+                    child: Container(
+                      height: 48,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: can ? _brandPale : _tile,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: can ? _brand : _tile, width: 1.5),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.refresh_rounded, size: 20, color: can ? _brand : _light),
+                        const SizedBox(width: 6),
+                        Text(wait > 0 ? 'Send a new code in ${wait}s' : 'Send a new code',
+                            style: _txt(15, weight: FontWeight.w800, color: can ? _brandDark : _light)),
+                      ]),
+                    ),
+                  );
+                },
+              ),
+            ],
+            if (_sent && !_usePassword)
+              Center(
+                child: TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                            _sent = false;
+                            _askName = false;
+                            _code.clear();
+                            _devCode = null;
+                            _error = null;
+                          }),
+                  child: Text('Use a different number',
+                      style: _txt(13.5,
+                          weight: FontWeight.w600, color: _brandDark)),
+                ),
+              ),
+            SizedBox(height: mq.padding.bottom + 4),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SHEET — ONE PRODUCT, WITH THE QUANTITY STEPPER
+// ═══════════════════════════════════════════════════════════════
+
+class _ProductSheet extends StatefulWidget {
+  const _ProductSheet({required this.product});
+
+  final Map<String, dynamic> product;
+
+  @override
+  State<_ProductSheet> createState() => _ProductSheetState();
+}
+
+class _ProductSheetState extends State<_ProductSheet> {
+  int _qty = 1;
+
+  bool get _priced => _price > 0;
+  int get _shelf => _priced
+      ? (widget.product['stock_available'] as num?)?.toInt() ?? 0
+      : 0;
+
+  /// How many more can go in the cart.
+  int get _stock {
+    final room = _shelf - _CartStore().quantityOf((widget.product['id'] as num).toInt());
+    return room < 0 ? 0 : room;
+  }
+  int get _price => ((widget.product['price'] as num?) ?? 0).toInt();
+
+  String _n(num v) => v == v.roundToDouble() ? '${v.toInt()}' : '$v';
+
+  /// What a builder asks before buying: size, thickness, weight.
+  List<(String, String)> get _details {
+    final p = widget.product;
+    final s = (p['size'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final w = s['width_ft'] as num?, l = s['length_ft'] as num?;
+    return [
+      if (w != null && l != null) ('Size', '${_n(w)} ft x ${_n(l)} ft'),
+      if (s['thickness_mm'] != null)
+        ('Thickness', '${_n(s['thickness_mm'] as num)} mm'),
+      if (s['weight_kg'] != null)
+        ('Weight of one', '${_n(s['weight_kg'] as num)} kg'),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.product;
+    final mq = MediaQuery.of(context);
+    final colour = _categoryColour(p['category_name'] as String?);
+    final low = _shelf > 0 && _shelf <= 5;
+
+    return _Sheet(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // The photo, big: the whole item shows. Tap to see it full screen.
+            _Pressable(
+              scale: 0.99,
+              onTap: '${p['picture'] ?? ''}'.isEmpty
+                  ? null
+                  : () => showDialog<void>(
+                        context: context,
+                        barrierColor: Colors.black,
+                        builder: (c) => GestureDetector(
+                          onTap: () => Navigator.of(c).pop(),
+                          child: InteractiveViewer(
+                            maxScale: 5,
+                            child: Center(
+                              child: CachedNetworkImage(
+                                  imageUrl: '${p['picture']}',
+                                  fit: BoxFit.contain),
+                            ),
+                          ),
+                        ),
+                      ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  height: '${p['picture'] ?? ''}'.isEmpty
+                      ? 140
+                      : (MediaQuery.sizeOf(context).width - 40)
+                          .clamp(240.0, 380.0)
+                          .toDouble(),
+                  width: double.infinity,
+                  color: _white,
+                  child: _ProductPicture(
+                      product: {...p, 'picture_small': p['picture']},
+                      colour: colour,
+                      large: true),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(p['name'] as String? ?? '', style: _title(22, weight: FontWeight.w900)),
+            const SizedBox(height: 6),
+            if (!_priced)
+              const _Chip('Ask for the price', bg: _bluePale, fg: _blue)
+            else if (_shelf <= 0)
+              const _Chip('Out of stock', bg: _emberPale, fg: _ember)
+            else
+              _Chip(
+                low
+                    ? 'Only $_shelf left'
+                    : '$_shelf ${p['unit'] ?? 'unit'} in stock',
+                bg: low ? _amberPale : _greenPale,
+                fg: low ? _amber : _green,
+              ),
+            const SizedBox(height: 12),
+            if (_priced) ...[
+              Text(_ugx(_price), style: _title(24, weight: FontWeight.w800)),
+              Text('per ${p['unit'] ?? 'unit'}', style: _txt(12.5, color: _mid)),
+            ] else
+              Text('No price yet. Call the shop.',
+                  style: _txt(14, color: _inkSoft, height: 1.45)),
+            const SizedBox(height: 12),
+            // The details, one per line.
+            if (_details.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: _tile,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(children: [
+                for (final (k, v) in _details)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(children: [
+                      Text(k, style: _txt(12.5, color: _mid)),
+                      const Spacer(),
+                      Text(v,
+                          style: _txt(12.5,
+                              weight: FontWeight.w600, color: _ink)),
+                    ]),
+                  ),
+              ]),
+            ),
+            if ((p['description'] as String?)?.isNotEmpty == true) ...[
+              const SizedBox(height: 12),
+              Text(p['description'] as String,
+                  style: _txt(13.5, color: _inkSoft, height: 1.5)),
+            ],
+            if (_stock > 0) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Text('How many',
+                    style: _txt(14.5, weight: FontWeight.w600, color: _ink)),
+                const Spacer(),
+                _stepButton(Icons.remove_rounded,
+                    onTap: _qty > 1 ? () => setState(() => _qty--) : null),
+                SizedBox(
+                  width: 62,
+                  child: Text('$_qty',
+                      textAlign: TextAlign.center,
+                      style: _title(24, weight: FontWeight.w800)),
+                ),
+                // Capped at what is actually on the shelf: the API
+                // refuses an over-stock order anyway, and finding that
+                // out at Accounts's desk is too late.
+                _stepButton(Icons.add_rounded,
+                    onTap: _qty < _stock ? () => setState(() => _qty++) : null),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: _tile,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Text('Total', style: _txt(13.5, color: _inkSoft)),
+                  const Spacer(),
+                  Text(_ugx(_price * _qty),
+                      style: _title(17, weight: FontWeight.w800)),
+                ],
+              ),
+            ),
+            ],
+            const SizedBox(height: 18),
+
+            // "Order now" is the primary action, not "Buy": no money
+            // changes hands in the app. The order goes to Accounts's
+            // queue and is paid for at the counter, so anything that
+            // sounds like a purchase would promise the wrong thing.
+            _Pressable(
+              scale: 0.98,
+              onTap: _stock <= 0 ? null : () => _order(straightToCart: true),
+              child: Container(
+                height: 52,
+                width: double.infinity,
+                alignment: Alignment.center,
+                decoration: _stock <= 0
+                    ? BoxDecoration(
+                        color: _tile,
+                        borderRadius: BorderRadius.circular(26),
+                      )
+                    : _liquid(tint: _lime, radius: 26),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.arrow_forward_rounded,
+                        size: 18, color: _stock <= 0 ? _light : _onLime),
+                    const SizedBox(width: 8),
+                    Text(
+                      !_priced
+                          ? 'No price yet'
+                          : _shelf <= 0
+                              ? 'Out of stock'
+                              : _stock <= 0
+                                  ? 'All in your cart'
+                                  : 'Order now',
+                      style: _txt(15,
+                          weight: FontWeight.w600,
+                          color: _stock <= 0 ? _light : _onLime),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_stock > 0) ...[
+              const SizedBox(height: 9),
+              // For the builder's run: keep adding, order the lot at the
+              // end. Secondary, because ordering one thing is the
+              // commoner errand.
+              _Pressable(
+                scale: 0.98,
+                onTap: () => _order(straightToCart: false),
+                child: Container(
+                  height: 48,
+                  width: double.infinity,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: _tile,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Text(
+                      _CartStore().quantityOf(widget.product['id'] as int) > 0
+                          ? 'Add (${_CartStore().quantityOf(widget.product['id'] as int)} in cart)'
+                          : 'Add',
+                      style: _txt(14.5,
+                          weight: FontWeight.w600, color: _inkSoft)),
+                ),
+              ),
+            ],
+            SizedBox(height: mq.padding.bottom + 4),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Put the line in the order and either go and confirm it, or stay on
+  /// the shop for the next item.
+  Future<void> _order({required bool straightToCart}) async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (_qty > _stock) _qty = _stock;
+    if (_qty <= 0) return;
+    await _CartStore().add(widget.product, _qty);
+    if (!mounted) return;
+    HapticFeedback.mediumImpact();
+    navigator.pop();
+
+    if (straightToCart) {
+      navigator.pushReplacement(PageRouteBuilder(
+        pageBuilder: (_, __, ___) => const AlHadeedCart(),
+        transitionDuration: Duration.zero,
+      ));
+      return;
+    }
+
+    messenger.showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        elevation: 0,
+        backgroundColor: _ink,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        content: Text('$_qty added to your order.',
+            style: _txt(13.5, color: _white)),
+      ),
+    );
+  }
+
+  Widget _stepButton(IconData icon, {VoidCallback? onTap}) => _Pressable(
+        scale: 0.86,
+        onTap: onTap,
+        child: Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            color: onTap == null ? _tile : icon == Icons.add_rounded ? _lime : _white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: onTap == null ? _tile : const Color(0xFFDCE3DE), width: 1.2),
+          ),
+          child: Icon(icon, size: 28, color: onTap == null ? _light : icon == Icons.add_rounded ? _onLime : _ink),
+        ),
+      );
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SHEET — WHO AM I (and sign out)
+// ═══════════════════════════════════════════════════════════════
+
+/// The web pages Google Play asks every app to link to.
+const String _panelBase = 'https://kycacug.online';
+
+/// Who is signed in, in full: contact, account, and what they have
+/// bought from the shop.
+class _ProfileSheet extends StatefulWidget {
+  const _ProfileSheet();
+
+  @override
+  State<_ProfileSheet> createState() => _ProfileSheetState();
+}
+
+class _ProfileSheetState extends State<_ProfileSheet> {
+  Map<String, dynamic>? _me;
+  List<Map<String, dynamic>>? _orders;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final me = await _apiGet('/api/auth/me');
+      final o = await _apiGet('/api/orders/mine');
+      if (!mounted) return;
+      setState(() {
+        _me = (me['user'] as Map?)?.cast<String, dynamic>();
+        _orders = ((o['orders'] as List?) ?? const [])
+            .map((x) => (x as Map).cast<String, dynamic>())
+            .toList();
+      });
+    } on _ApiError {
+      if (mounted) setState(() => _orders = const []);
+    }
+  }
+
+  String _day(String? iso) {
+    if (iso == null || iso.length < 10) return '';
+    const m = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final mo = int.tryParse(iso.substring(5, 7)) ?? 1;
+    return '${int.tryParse(iso.substring(8, 10)) ?? ''} ${m[mo - 1]} ${iso.substring(0, 4)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _Session();
+    final mq = MediaQuery.of(context);
+    final me = _me ?? s.user ?? const {};
+    final name = '${me['fullName'] ?? s.fullName}';
+    final orders = _orders;
+    final live = (orders ?? const [])
+        .where((o) => !const ['cancelled', 'rejected', 'refunded']
+            .contains('${o['status']}'))
+        .toList();
+    final spent = live.fold<int>(
+        0, (n, o) => n + ((o['total'] as num?)?.toInt() ?? 0));
+    final open = live.where((o) => '${o['status']}' != 'released').length;
+    final last = (orders != null && orders.isNotEmpty) ? orders.first : null;
+
+    Widget stat(String label, String value) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            decoration: BoxDecoration(
+              color: _tile,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: _txt(11, color: _mid)),
+                const SizedBox(height: 2),
+                Text(value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _title(14.5, weight: FontWeight.w800)),
+              ],
+            ),
+          ),
+        );
+
+    return _Sheet(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Who it is.
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: _brandPale,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _lime.withOpacity(0.6)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                        color: _lime, shape: BoxShape.circle),
+                    child: Text(
+                      name.trim().isEmpty
+                          ? '?'
+                          : name
+                              .trim()
+                              .split(RegExp(r'\s+'))
+                              .take(2)
+                              .map((w) => w.characters.first.toUpperCase())
+                              .join(),
+                      style: _title(18, weight: FontWeight.w800, color: _onLime),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name, style: _title(17)),
+                        const SizedBox(height: 2),
+                        Text(
+                            switch (s.accountType) {
+                              'company_owner' => 'Company owner',
+                              'company_staff' => 'Company buyer',
+                              _ => 'Customer',
+                            },
+                            style: _txt(12.5,
+                                weight: FontWeight.w600, color: _brandDark)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // What they have bought.
+            if (orders == null)
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: Center(
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: _brand)),
+              )
+            else
+              Row(children: [
+                stat('Orders', '${orders.length}'),
+                const SizedBox(width: 8),
+                stat('Spent', _shortUgx(spent)),
+                const SizedBox(width: 8),
+                stat('Open now', '$open'),
+              ]),
+            if (last != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                  'Last order ${last['order_no'] ?? ''} on ${_day('${last['created_at']}')} · '
+                  '${_statusLabel('${last['status']}')}',
+                  style: _txt(12, color: _mid)),
+            ],
+            const SizedBox(height: 14),
+
+            // The details, one per line.
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              decoration: BoxDecoration(
+                color: _white,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(children: [
+                _row(Icons.phone_iphone_rounded, 'Phone',
+                    '${me['phone'] ?? s.phone}'),
+                if ((me['email'] as String?)?.isNotEmpty == true &&
+                    !'${me['email']}'.endsWith('.invalid'))
+                  _row(Icons.mail_outline_rounded, 'Email', '${me['email']}'),
+                if (s.isCompany)
+                  _row(Icons.business_rounded, 'Company', s.companyName),
+                if (s.staffRole != null)
+                  _row(Icons.badge_outlined, 'Role at the company', s.staffRole!),
+                if (s.spendingLimit != null)
+                  _row(Icons.account_balance_wallet_outlined,
+                      'Limit per order', _ugx(s.spendingLimit!)),
+                if ((me['memberSince'] as String?)?.isNotEmpty == true)
+                  _row(Icons.event_available_rounded, 'With us since',
+                      _day('${me['memberSince']}')),
+              ]),
+            ),
+            const SizedBox(height: 10),
+            // What Google Play asks every app to offer.
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: _white,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(children: [
+                _link(Icons.privacy_tip_outlined, 'Privacy policy',
+                    '$_panelBase/privacy'),
+                const Divider(height: 1, color: _hairline),
+                _link(Icons.person_remove_outlined, 'Delete my account',
+                    '$_panelBase/delete-account'),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            _Pressable(
+              scale: 0.98,
+              onTap: () {
+                final navigator = Navigator.of(context);
+                navigator.pop();
+                navigator.pushReplacement(PageRouteBuilder(
+                  pageBuilder: (_, __, ___) => const AlHadeedOrders(),
+                  transitionDuration: Duration.zero,
+                ));
+              },
+              child: Container(
+                height: 48,
+                alignment: Alignment.center,
+                decoration: _liquid(tint: _lime, radius: 24),
+                child: Text('See my orders',
+                    style: _txt(14.5, weight: FontWeight.w600, color: _onLime)),
+              ),
+            ),
+            const SizedBox(height: 8),
+            _Pressable(
+              scale: 0.98,
+              onTap: () async {
+                final navigator = Navigator.of(context);
+                await _Session().signOut();
+                await _CartStore().clear();
+                navigator.pop();
+              },
+              child: Container(
+                height: 46,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _emberPale,
+                  borderRadius: BorderRadius.circular(23),
+                ),
+                child: Text('Sign out',
+                    style: _txt(14.5, weight: FontWeight.w600, color: _ember)),
+              ),
+            ),
+            SizedBox(height: mq.padding.bottom + 4),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _link(IconData icon, String label, String url) => _Pressable(
+        scale: 0.98,
+        onTap: () => launchURL(url),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          child: Row(children: [
+            Icon(icon, size: 18, color: _brand),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(label,
+                    style: _txt(13.5, weight: FontWeight.w600, color: _ink))),
+            const Icon(Icons.open_in_new_rounded, size: 16, color: _light),
+          ]),
+        ),
+      );
+
+  Widget _row(IconData icon, String k, String v) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        child: Row(
+          children: [
+            Icon(icon, size: 17, color: _mid),
+            const SizedBox(width: 10),
+            Text(k, style: _txt(13, color: _mid)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(v.isEmpty ? '-' : v,
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _txt(13, weight: FontWeight.w600, color: _ink)),
+            ),
+          ],
+        ),
+      );
+}
+
+/// "Powered by Pearlsoft Solutions" under the last product. Tap: WhatsApp.
+class _PoweredBy extends StatelessWidget {
+  const _PoweredBy();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+        child: Center(
+          child: _Pressable(
+            scale: 0.96,
+            onTap: () => launchURL('https://wa.me/256704892253'),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: _white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFE6ECE8)),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('Powered by ', style: _txt(11.5, color: _light)),
+                Text('Pearlsoft Solutions',
+                    style: _txt(11.5, weight: FontWeight.w700, color: _ink)),
+                const SizedBox(width: 6),
+                const Icon(Icons.chat_rounded, size: 14, color: Color(0xFF25D366)),
+              ]),
+            ),
+          ),
+        ),
+      );
+}

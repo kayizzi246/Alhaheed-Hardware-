@@ -1,0 +1,358 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =====================================================================
+   Al Hadeed Hardware — the staff panel
+   ---------------------------------------------------------------------
+   Everything that is not a utility class lives here, and there is
+   deliberately very little of it: the tokens the theme switches
+   between, a handful of base rules, and nothing else. How a button
+   looks belongs next to the button.
+
+   The dark palette is re-pitched rather than inverted. A flipped light
+   theme always looks like a mistake — the greys go muddy and the brand
+   colour turns to neon.
+   ===================================================================== */
+
+@layer base {
+  :root {
+    /* ── Brand ─────────────────────────────────────────────────────── */
+    color-scheme: light;
+    --lime:        146 208 80;
+    --navy:        10 10 10;   /* the rail: black */
+    --navy-deep:   4 4 4;
+    --navy-soft:   28 28 28;
+    /* #1F5EFF, a strong blue, carries white text; a deeper shade is
+       used for blue words and marks on white. (The shop green, #92D050,
+       stays in the phone app.) */
+    --brand:       63 122 18;   /* green words and marks on white */
+    --brand-dark:  47 94 12;
+    --brand-soft:  240 248 230;
+    --fill:        146 208 80;  /* #92D050: the shop green, buttons and highlights */
+    --fill-dark:   120 184 58;
+    --on-fill:     16 33 8;     /* dark ink on the green */
+
+    /* The sign-in panel. A vivid blue in daylight; in the dark theme
+       a deeper one, because a bright slab beside a dark form is a
+       lamp pointed at the person reading it. */
+    --panel-from:  146 208 80;
+    --panel-to:    63 122 18;
+
+    /* ── Surfaces ──────────────────────────────────────────────────── */
+    /* Cool white: the page is a white sheet on the black rail, cards a
+       faint grey on it, buttons and menus plain white. */
+    --bg:          255 255 255;  /* the white sheet on the black */
+    --surface:     247 248 251;
+    --surface-2:   255 255 255;
+    --surface-sunk:238 240 245;
+    --border:      233 235 241;
+    --border-firm: 212 216 226;
+
+    /* ── Ink ───────────────────────────────────────────────────────── */
+    --text:        27 31 52;
+    --text-2:      62 67 90;
+    --muted:       100 106 128;
+    --faint:       108 114 136;
+
+    /* ── States ────────────────────────────────────────────────────── */
+    --green:       14 116 68;
+    --green-bg:    230 246 237;
+    --red:         192 43 43;   /* danger only now — the brand is blue */
+    --red-bg:      253 236 236;
+    --amber:       154 82 5;
+    --amber-bg:    254 243 224;
+    --blue:        29 78 216;
+    --blue-bg:     235 241 255;
+
+    /* ── Charts ────────────────────────────────────────────────────── */
+    /* Checked, not guessed: two warm hues an orange apart are the same
+       colour to a protan reader, so the third leaves the family. */
+    --cat-a: #3f7a12;
+    --cat-b: #e8862a;
+    --cat-c: #b5179e;
+
+    /* ── Form ──────────────────────────────────────────────────────── */
+    --radius:      12px;
+    --radius-sm:   9px;
+    --radius-lg:   16px;
+
+    /* Two shadows layered: a tight contact shadow and a wide ambient
+       one. A single shadow always reads as a sticker. */
+    --shadow-sm: none;
+    --shadow: none;
+    --shadow-lg: none;
+
+    --sidebar-w: 264px;
+  }
+
+  /* Dark, when the device asks and the person has not overridden. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      /* Near-black, cool, with one strong blue: the trading-desk look. */
+      --navy:        0 0 0;   /* the rail */
+      --navy-deep:   6 7 10;
+      --navy-soft:   24 27 35;
+      --brand:      146 208 80;  /* green words and marks on dark */
+      --brand-dark: 182 228 132;
+      --brand-soft: 26 40 18;
+      --fill:       146 208 80;  /* #92D050: buttons, the banner */
+      --fill-dark:  120 184 58;
+      --on-fill:    16 33 8;
+
+      --panel-from:  31 94 255;
+      --panel-to:    14 48 150;
+
+      --bg:          10 11 15;
+      --surface:     17 19 24;
+      --surface-2:   22 25 31;
+      --surface-sunk:13 15 19;
+      --border:      30 34 42;
+      --border-firm: 46 51 62;
+
+      --text:        236 239 245;
+      --text-2:      190 196 208;
+      --muted:       135 143 160;
+      --faint:       112 120 138;
+
+      --green:       52 211 120;
+      --green-bg:    14 42 30;
+      --red:         255 107 107;
+      --red-bg:      56 22 28;
+      --amber:       250 190 70;
+      --amber-bg:    50 38 14;
+      --blue:        112 160 255;
+      --blue-bg:     20 32 66;
+
+      --cat-a: #3b7bff;
+      --cat-b: #f0952f;
+      --cat-c: #e06bd0;
+
+      --shadow-sm:   none;
+      --shadow:      none;
+      --shadow-lg:   none;
+    }
+  }
+
+  /* And when they have. The toggle writes this attribute. */
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    /* Near-black, cool, with one strong blue: the trading-desk look. */
+    --navy:        0 0 0;   /* the rail */
+    --navy-deep:   6 7 10;
+    --navy-soft:   24 27 35;
+    --brand:      146 208 80;  /* green words and marks on dark */
+    --brand-dark: 182 228 132;
+    --brand-soft: 26 40 18;
+    --fill:       146 208 80;  /* #92D050: buttons, the banner */
+    --fill-dark:  120 184 58;
+    --on-fill:    16 33 8;
+
+    --panel-from:  146 208 80;
+    --panel-to:    63 122 18;
+
+    --bg:          10 11 15;
+    --surface:     17 19 24;
+    --surface-2:   22 25 31;
+    --surface-sunk:13 15 19;
+    --border:      30 34 42;
+    --border-firm: 46 51 62;
+
+    --text:        236 239 245;
+    --text-2:      190 196 208;
+    --muted:       135 143 160;
+    --faint:       112 120 138;
+
+    --green:       52 211 120;
+    --green-bg:    14 42 30;
+    --red:         255 107 107;
+    --red-bg:      56 22 28;
+    --amber:       250 190 70;
+    --amber-bg:    50 38 14;
+    --blue:        112 160 255;
+    --blue-bg:     20 32 66;
+
+    --cat-a: #3b7bff;
+    --cat-b: #f0952f;
+    --cat-c: #e06bd0;
+
+    --shadow-sm:   none;
+    --shadow:      none;
+    --shadow-lg:   none;
+
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-bg text-ink font-sans;
+    font-size: 12px;
+    line-height: 1.5;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  /* Manrope carries headings. The weight is set where the size is. */
+  /* Inter carries a real 900, so a heading is a genuine Black rather
+     than a synthesised one — which smears the outline and looks
+     blurry at this size.
+
+     Inter sets narrower than Poppins did, so the tracking is eased
+     back: tight tracking on an already-narrow face closes the
+     counters and words start running together. */
+  /* Every heading: Manrope at its heaviest (800 is the most it has). */
+  /* Every heading: Inter ExtraBold. */
+  h1, h2, h3, h4 {
+    @apply font-display;
+    font-weight: 700 !important;
+    letter-spacing: -0.015em;
+  }
+
+  /* The page title is the one thing on the screen that should be
+     unmistakably the heaviest. */
+  h1 {
+    letter-spacing: -0.02em;
+  }
+
+  /* One focus ring for the whole panel rather than one per component.
+     Mouse users never see it; keyboard users always do. */
+  ::selection { background: rgb(var(--brand) / 0.22); }
+
+  /* Thin, and in the theme: a white scrollbar down a dark screen is
+     the first thing the eye goes to. */
+  * { scrollbar-width: thin; scrollbar-color: rgb(var(--border-firm)) transparent; }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--brand));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* So a <select> is not a white slab at night. */
+  :root[data-theme="dark"] select,
+  :root[data-theme="dark"] input,
+  :root[data-theme="dark"] textarea { color-scheme: dark; }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) select,
+    :root:not([data-theme="light"]) input,
+    :root:not([data-theme="light"]) textarea { color-scheme: dark; }
+  }
+}
+
+@layer components {
+  /* A page's banner. Inside it the theme is re-pitched to sit on blue,
+     so buttons, chips and boxes put there need no changes of their own. */
+  .ah-hero {
+    --text: 16 33 8;
+    --text-2: 31 56 18;
+    --muted: 47 78 26;
+    --faint: 63 96 38;
+    --surface: 168 220 112;
+    --surface-2: 178 226 126;
+    --surface-sunk: 132 194 70;
+    --border: 120 178 62;
+    --border-firm: 96 150 46;
+    --fill: 16 33 8;
+    --fill-dark: 31 56 18;
+    --on-fill: 255 255 255;
+    --brand: 16 33 8;
+    --green: 16 80 30;
+    --green-bg: 255 255 255;
+    color: rgb(var(--text));
+  }
+  /* Words in the banner were written white for the blue; on the green
+     they read dark. */
+  .ah-hero .text-white { color: rgb(16 33 8); }
+  .ah-hero [class*="text-white/"] { color: rgb(16 33 8 / 0.72); }
+  .ah-hero [class*="ring-white/"] { --tw-ring-color: rgb(16 33 8 / 0.14); }
+  .ah-hero [class*="bg-white/10"] { background-color: rgb(255 255 255 / 0.32); }
+
+}
+
+@layer utilities {
+  /* Figures in a column must share a width or the column cannot be read
+     down it. Used on every amount, count and order number. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+    /* An order number, an amount or a time is one thing. Broken across
+       two lines — "AH-" above "87" — it reads as two. */
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── No zooming into forms on a phone ──────────────────────────────
+   Safari on iOS zooms the page in when it focuses a field whose text
+   is smaller than 16px, and does not zoom back out afterwards. The
+   shared field styles already set 16px on small screens; this is the
+   safety net for any control that does not use them — a date picker,
+   a search box, something added later.
+
+   The fix is the font size, deliberately, and not `maximum-scale=1`
+   on the viewport: that stops the zoom by taking pinch-to-zoom away
+   from everybody, which a shopkeeper reading a long order on a small
+   phone needs more than we need tidy forms.
+
+   !important because it has to beat a utility class, which is the one
+   place that is the right tool. */
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* ── Paper ─────────────────────────────────────────────────────────
+   A printout is the work without the panel around it, and a receipt is
+   only the receipt.
+
+   Printing is also how a screen becomes a PDF, so it is the manager's
+   alone, the same as exporting. The one thing other desks print is a
+   customer's receipt. Nothing can stop a photograph of a screen; this
+   stops the easy way. */
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff !important; }
+  aside, header.sticky { display: none !important; }
+  main { max-width: none !important; padding: 0 !important; }
+
+  body:has(#printable-receipt) * { visibility: hidden; }
+  body:has(#printable-receipt) #printable-receipt,
+  body:has(#printable-receipt) #printable-receipt * { visibility: visible; }
+  #printable-receipt { position: fixed; inset: 0 auto auto 0; width: 80mm; }
+
+  [data-may-export='no'] main { display: none !important; }
+  [data-may-export='no']::after {
+    content: 'Only the manager can print or save this screen.';
+    display: block;
+    padding: 20mm 0;
+    text-align: center;
+  }
+  body:has(#printable-receipt) [data-may-export='no']::after { content: none; }
+}
+
+@keyframes guideIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { [class*="guideIn"] { animation: none !important; } }
+
+/* Browser autofill paints fields pale blue; keep them the page's own colour. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: rgb(var(--text));
+  -webkit-box-shadow: 0 0 0 1000px rgb(var(--surface)) inset;
+  caret-color: rgb(var(--text));
+  transition: background-color 9999s ease-out 0s;
+}

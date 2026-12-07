@@ -1,0 +1,299 @@
+<?php
+/**
+ * Backup, restore and "start fresh", for the manager only.
+ *
+ *   Backup       One file with everything in the shop's database:
+ *                products, customers, staff, orders, receipts, loans,
+ *                the cash book, stock, settings. Downloaded to keep.
+ *   Restore      Puts a backup file back exactly as it was. Before it
+ *                does, the shop as it is now is saved on the server, so
+ *                a wrong file can be undone.
+ *   Start fresh  Deletes the test sales: orders, receipts, payments, the
+ *                cash book, loans, returns, discounts, expenses,
+ *                payslips, supplier bills, History. Keeps products (with
+ *                the stock on the shelf now), customers, staff, workers,
+ *                suppliers and settings. A backup is made first.
+ *
+ * The backup is plain SQL, one statement per line, gzipped: the same
+ * shape a hosting company's own backup tool would read.
+ *
+ * @package AlHadeed
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+class AH_Data {
+
+	const MAX_KEEP = 10;
+
+	public static function routes() {
+		$manager = AH_Rest::desk( array( 'manager' ) );
+		foreach ( array(
+			array( '/manager/backup', WP_REST_Server::CREATABLE, 'backup' ),
+			array( '/manager/backup/list', WP_REST_Server::READABLE, 'saved' ),
+			array( '/manager/backup/file', WP_REST_Server::READABLE, 'download' ),
+			array( '/manager/backup/restore', WP_REST_Server::CREATABLE, 'restore' ),
+			array( '/manager/start-fresh', WP_REST_Server::CREATABLE, 'start_fresh' ),
+		) as $r ) {
+			register_rest_route( AH_Rest::NS, $r[0], array(
+				'methods'             => $r[1],
+				'permission_callback' => $manager,
+				'callback'            => array( __CLASS__, $r[2] ),
+			) );
+		}
+	}
+
+	private static function err( $code, $msg, $status = 400 ) {
+		return new WP_Error( $code, $msg, array( 'status' => $status ) );
+	}
+
+	/** The private folder backups live in: the web server is told to keep out. */
+	private static function dir() {
+		$up  = wp_upload_dir( null, false );
+		$dir = trailingslashit( $up['basedir'] ) . 'ah-backups';
+		if ( ! is_dir( $dir ) ) {
+			wp_mkdir_p( $dir );
+		}
+		if ( ! file_exists( $dir . '/.htaccess' ) ) {
+			file_put_contents( $dir . '/.htaccess', "Require all denied\nDeny from all\n" );
+		}
+		if ( ! file_exists( $dir . '/index.php' ) ) {
+			file_put_contents( $dir . '/index.php', "<?php // Silence.\n" );
+		}
+		return $dir;
+	}
+
+	// -----------------------------------------------------------------
+	// Backup
+	// -----------------------------------------------------------------
+
+	/** Writes a backup file. Returns its name. */
+	public static function make( $why = 'backup' ) {
+		global $wpdb;
+		@set_time_limit( 300 ); // phpcs:ignore
+		$name = sprintf( 'al-hadeed-%s-%s-%s.sql.gz', sanitize_key( $why ), current_time( 'Ymd-His' ), strtolower( wp_generate_password( 6, false ) ) );
+		$path = self::dir() . '/' . $name;
+		$gz   = gzopen( $path, 'wb6' );
+		if ( ! $gz ) {
+			return self::err( 'ah_backup_write', 'The backup could not be written on the server.', 500 );
+		}
+		gzwrite( $gz, "-- Al Hadeed backup, " . current_time( 'mysql' ) . "\n" );
+		gzwrite( $gz, "SET FOREIGN_KEY_CHECKS=0;\n" );
+		$like   = $wpdb->esc_like( $wpdb->prefix ) . '%';
+		$tables = $wpdb->get_col( $wpdb->prepare( 'SHOW TABLES LIKE %s', $like ) );
+		foreach ( $tables as $t ) {
+			$create = $wpdb->get_row( "SHOW CREATE TABLE `{$t}`", ARRAY_N );
+			if ( ! $create ) {
+				continue;
+			}
+			gzwrite( $gz, "DROP TABLE IF EXISTS `{$t}`;\n" );
+			gzwrite( $gz, str_replace( array( "\r", "\n" ), ' ', $create[1] ) . ";\n" );
+			$offset = 0;
+			do {
+				$rows = $wpdb->get_results( "SELECT * FROM `{$t}` LIMIT {$offset}, 500", ARRAY_A );
+				if ( $rows ) {
+					$vals = array();
+					foreach ( $rows as $row ) {
+						$cells = array();
+						foreach ( $row as $v ) {
+							$cells[] = null === $v ? 'NULL' : "'" . str_replace( array( "\r", "\n" ), array( '\\r', '\\n' ), esc_sql( $v ) ) . "'";
+						}
+						$vals[] = '(' . implode( ',', $cells ) . ')';
+					}
+					gzwrite( $gz, "INSERT INTO `{$t}` VALUES " . implode( ',', $vals ) . ";\n" );
+				}
+				$offset += 500;
+			} while ( $rows && count( $rows ) === 500 );
+		}
+		gzwrite( $gz, "SET FOREIGN_KEY_CHECKS=1;\n" );
+		gzclose( $gz );
+
+		// Only the newest few stay on the server.
+		$all = glob( self::dir() . '/al-hadeed-*.sql.gz' ) ?: array();
+		usort( $all, function ( $a, $b ) { return filemtime( $b ) - filemtime( $a ); } );
+		foreach ( array_slice( $all, self::MAX_KEEP ) as $old ) {
+			@unlink( $old ); // phpcs:ignore
+		}
+		return $name;
+	}
+
+	public static function backup( $req ) {
+		$name = self::make( 'backup' );
+		if ( is_wp_error( $name ) ) {
+			return $name;
+		}
+		$me = AH_Auth::current();
+		AH_Flow::log_event( 0, 'manager', 'backup_made', null, null, $me ? $me->ID : null, 'Backup made: ' . $name );
+		return array( 'file' => $name, 'size' => filesize( self::dir() . '/' . $name ) );
+	}
+
+	/** The backups kept on the server, newest first. */
+	public static function saved( $req ) {
+		$out = array();
+		foreach ( glob( self::dir() . '/al-hadeed-*.sql.gz' ) ?: array() as $p ) {
+			$out[] = array( 'file' => basename( $p ), 'size' => filesize( $p ), 'at' => wp_date( 'Y-m-d H:i', filemtime( $p ) ) );
+		}
+		usort( $out, function ( $a, $b ) { return strcmp( $b['at'], $a['at'] ); } );
+		return array( 'backups' => $out );
+	}
+
+	public static function download( $req ) {
+		$name = basename( (string) $req->get_param( 'file' ) );
+		$path = self::dir() . '/' . $name;
+		if ( ! preg_match( '/^al-hadeed-[A-Za-z0-9-]+\.sql\.gz$/', $name ) || ! file_exists( $path ) ) {
+			return self::err( 'ah_not_found', 'That backup is not on the server.', 404 );
+		}
+		nocache_headers();
+		header( 'Content-Type: application/gzip' );
+		header( 'Content-Disposition: attachment; filename="' . $name . '"' );
+		header( 'Content-Length: ' . filesize( $path ) );
+		readfile( $path ); // phpcs:ignore
+		exit;
+	}
+
+	// -----------------------------------------------------------------
+	// Restore
+	// -----------------------------------------------------------------
+
+	public static function restore( $req ) {
+		global $wpdb;
+		if ( 'RESTORE' !== strtoupper( trim( (string) $req->get_param( 'confirm' ) ) ) ) {
+			return self::err( 'ah_confirm', 'Type RESTORE to confirm.' );
+		}
+		$files = $req->get_file_params();
+		$from  = '';
+		if ( ! empty( $files['file']['tmp_name'] ) && UPLOAD_ERR_OK === (int) $files['file']['error'] ) {
+			$from = $files['file']['tmp_name'];
+		} elseif ( $req->get_param( 'saved' ) ) {
+			$name = basename( (string) $req->get_param( 'saved' ) );
+			if ( preg_match( '/^al-hadeed-[A-Za-z0-9-]+\.sql\.gz$/', $name ) && file_exists( self::dir() . '/' . $name ) ) {
+				$from = self::dir() . '/' . $name;
+			}
+		}
+		if ( ! $from ) {
+			return self::err( 'ah_no_file', 'Choose a backup file.' );
+		}
+		$gz = gzopen( $from, 'rb' );
+		if ( ! $gz ) {
+			return self::err( 'ah_bad_file', 'That file could not be opened.' );
+		}
+		$first = (string) gzgets( $gz, 200 );
+		if ( 0 !== strpos( $first, '-- Al Hadeed backup' ) ) {
+			gzclose( $gz );
+			return self::err( 'ah_bad_file', 'That is not an Al Hadeed backup file.' );
+		}
+		gzrewind( $gz );
+
+		// The shop as it is now, kept in case this was the wrong file.
+		$safety = self::make( 'before-restore' );
+		if ( is_wp_error( $safety ) ) {
+			gzclose( $gz );
+			return $safety;
+		}
+
+		@set_time_limit( 600 ); // phpcs:ignore
+		$done = 0;
+		$bad  = 0;
+		$stmt = '';
+		while ( ! gzeof( $gz ) ) {
+			$line = gzgets( $gz );
+			if ( false === $line ) {
+				break;
+			}
+			if ( '' === $stmt && 0 === strpos( $line, '--' ) ) {
+				continue;
+			}
+			$stmt .= $line;
+			if ( ";\n" === substr( $stmt, -2 ) || ';' === substr( rtrim( $stmt ), -1 ) && gzeof( $gz ) ) {
+				if ( false === $wpdb->query( rtrim( $stmt ) ) ) {
+					++$bad;
+				} else {
+					++$done;
+				}
+				$stmt = '';
+			}
+		}
+		gzclose( $gz );
+		wp_cache_flush();
+		AH_Flow::log_event( 0, 'manager', 'backup_restored', null, null, null, sprintf( 'Backup restored (%d steps%s). The shop before it is kept as %s', $done, $bad ? ", $bad failed" : '', $safety ) );
+		return array( 'ok' => 0 === $bad, 'steps' => $done, 'failed' => $bad, 'savedBefore' => $safety );
+	}
+
+	// -----------------------------------------------------------------
+	// Start fresh
+	// -----------------------------------------------------------------
+
+	/** The tables emptied: test sales and everything that hangs off them. */
+	const SALES_TABLES = array(
+		'payments', 'cash_book', 'events', 'overrides', 'till_closes',
+		'credit_entries', 'approvals', 'pay_notices', 'discounts', 'returns',
+		'expenses', 'payslips', 'supplier_bills', 'bill_payments',
+		'purchase_orders', 'po_lines', 'supplier_mail', 'stock_counts',
+		'stock_count_lines', 'journal', 'journal_lines', 'otp',
+	);
+
+	public static function start_fresh( $req ) {
+		global $wpdb;
+		if ( 'DELETE' !== strtoupper( trim( (string) $req->get_param( 'confirm' ) ) ) ) {
+			return self::err( 'ah_confirm', 'Type DELETE to confirm.' );
+		}
+		@set_time_limit( 600 ); // phpcs:ignore
+
+		// 1. A backup first, always.
+		$saved = self::make( 'before-start-fresh' );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+
+		// 2. The stock on the shelf now, so it stays after the stock book goes.
+		$shelf = array();
+		$ids   = $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status IN ('publish','private','draft')" );
+		foreach ( $ids as $pid ) {
+			$shelf[ (int) $pid ] = max( 0, (float) AH_Ledger::book( (int) $pid ) );
+		}
+
+		// 3. Every order, refund included.
+		$orders = wc_get_orders( array( 'limit' => -1, 'return' => 'ids', 'type' => array( 'shop_order', 'shop_order_refund' ), 'status' => array_keys( wc_get_order_statuses() ) ) );
+		foreach ( (array) $orders as $oid ) {
+			$o = wc_get_order( $oid );
+			if ( $o ) {
+				$o->update_meta_data( '_order_stock_reduced', 'no' );
+				$o->delete( true );
+			}
+		}
+
+		// 4. The test money and its paperwork.
+		foreach ( self::SALES_TABLES as $t ) {
+			$name = AH_Install::table( $t );
+			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $name ) ) ) {
+				$wpdb->query( "TRUNCATE TABLE `{$name}`" );
+			}
+		}
+		// Loans: the accounts and limits stay; nothing is owed. Workers'
+		// advances were expenses, so none are owed now either.
+
+		// 5. The stock book starts again from what is on the shelf.
+		$wpdb->query( 'TRUNCATE TABLE `' . AH_Install::table( 'stock_moves' ) . '`' );
+		foreach ( $shelf as $pid => $qty ) {
+			$product = wc_get_product( $pid );
+			if ( ! $product ) {
+				continue;
+			}
+			if ( $qty > 0 ) {
+				AH_Stock::record( $pid, 'opening', $qty, 0, $qty, array(
+					'unit_cost' => AH_Stock::cost_of( $pid ),
+					'note'      => 'Stock on the shelf when the shop started fresh',
+				) );
+			}
+			AH_Stock::sync_shelf( $product );
+		}
+		if ( class_exists( 'AH_Books' ) ) {
+			AH_Books::sync();
+		}
+		delete_option( 'ah_sms_last' );
+
+		$me = AH_Auth::current();
+		AH_Flow::log_event( 0, 'manager', 'started_fresh', null, null, $me ? $me->ID : null, sprintf( 'Test sales deleted: %d orders. Backup kept as %s', count( (array) $orders ), $saved ) );
+		return array( 'ok' => true, 'orders' => count( (array) $orders ), 'backup' => $saved );
+	}
+}

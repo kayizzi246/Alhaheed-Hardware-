@@ -1,0 +1,14 @@
+# Only the panel goes into the image. Business data never does.
+**/node_modules
+**/.next
+.git
+private
+wordpress
+flutterflow
+mobile
+docs
+**/*.csv
+**/*.xlsx
+**/.env
+**/.env.*
+!**/.env.local.example
