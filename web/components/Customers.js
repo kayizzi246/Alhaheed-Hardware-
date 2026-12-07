@@ -287,7 +287,7 @@ export default function Customers({ canAdd = false, from = '/api/customers', can
           onClose={() => {
             // Closed without paying: the sale is kept and waits in the
             // payment queue, never silently thrown away.
-            afterSale(paying.customer, `Sale ${paying.order.order_no} for ${paying.customer.fullName} is saved. It is waiting in the payment queue.`);
+            afterSale(paying.customer, `Sale ${paying.order.order_no} for ${paying.customer.fullName} is saved. It is waiting in the order queue.`);
             setPaying(null);
           }}
           onDone={(receiptNo) => {

@@ -47,7 +47,7 @@ export default function CashierQueue() {
   const { at, failing } = usePoll(load, 10000);
 
   // Never "queue is clear" because the queue could not be fetched.
-  if (!data) return error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading the payment queue…</Loading>;
+  if (!data) return error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading the order queue…</Loading>;
 
   const user = getUser();
   const s = data.summary || {};
@@ -56,7 +56,7 @@ export default function CashierQueue() {
   return (
     <>
       <PageHead
-        title="Payment queue"
+        title="Order queue"
         sub={`${user?.fullName ?? ''} · ${new Date().toLocaleDateString('en-GB', {
           weekday: 'long', day: 'numeric', month: 'long',
         })}`}

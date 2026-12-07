@@ -155,13 +155,13 @@ export default function CounterSale() {
         <div className="px-4 py-4 text-center">
           <p className="mx-auto max-w-sm text-[12.5px] leading-relaxed text-ink-2">
             {done.waiting
-              ? 'The sale is saved in the payment queue. Take the money from there when they are ready.'
+              ? 'The sale is saved in the order queue. Take the money from there when they are ready.'
               : <>Receipt <strong className="tnum text-ink">{done.receiptNo}</strong>. The payment is with Accounts.</>}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Button size="lg" onClick={() => { setDone(null); reset(); }}>Next sale</Button>
             <Link href={done.waiting ? '/cashier' : '/cashier/receipts'} className="inline-flex h-11 items-center rounded-sm border border-line px-4 text-[12.5px] font-semibold text-ink hover:bg-surface-2">
-              {done.waiting ? 'Payment queue' : 'Receipts'}
+              {done.waiting ? 'Order queue' : 'Receipts'}
             </Link>
           </div>
         </div>
@@ -209,7 +209,7 @@ export default function CounterSale() {
           <h1 className="text-[16px] font-extrabold text-ink">Till · New sale</h1>
           <p className="text-[12px] text-ink-muted">Tap items to ring them up. Type or scan a code and press Enter.</p>
         </div>
-        <Link href="/cashier" className="text-[12px] font-semibold text-brand-dark hover:underline">Payment queue →</Link>
+        <Link href="/cashier" className="text-[12px] font-semibold text-brand-dark hover:underline">Order queue →</Link>
       </div>
 
       {blocked && (
