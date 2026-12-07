@@ -1826,7 +1826,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   'store': ('Store', [
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
     (Icons.check_circle_rounded, 'Received', 'Tap Received to say you have the order.'),
-    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
+    (Icons.photo_camera_rounded, 'Photo, then Issued', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales.'),

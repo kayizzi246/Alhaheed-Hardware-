@@ -1833,7 +1833,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   'store': ('Store', [
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
     (Icons.check_circle_rounded, 'Received', 'Tap Received to say you have the order.'),
-    (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
+    (Icons.photo_camera_rounded, 'Photo, then Issued', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales.'),
@@ -2380,14 +2380,14 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
             _FindOrderTab(onExpired: out)
           ),
           (
-            'To release',
+            'To issue',
             Icons.inventory_2_outlined,
             Icons.inventory_2_rounded,
             orders('To release', '/api/store/queue', 'Nothing to release',
                 action: 'release')
           ),
           (
-            'Released',
+            'Issued',
             Icons.task_alt_outlined,
             Icons.task_alt_rounded,
             orders('Released', '/api/orders/queue/done', 'Nothing released yet')
@@ -3332,7 +3332,7 @@ class _OrderSheetState extends State<_OrderSheet> {
           ),
           const SizedBox(height: 12),
           _BigButton(
-            all ? 'Release the goods' : 'Tick every item first',
+            all ? 'Issue the goods' : 'Tick every item first',
             all
                 ? () => _send('/api/store/orders/$_id/release',
                     {'collectedBy': _text.text.trim()})
@@ -7249,7 +7249,7 @@ class _DeliveryState extends State<_Delivery> {
       ),
     );
     if (done == true) {
-      await widget.onDone('Released. The manager has been told.');
+      await widget.onDone('Issued. The manager has been told.');
     }
   }
 
@@ -7363,7 +7363,7 @@ class _DeliveryState extends State<_Delivery> {
             ],
             _BigButton('Received', _markReceived, busy: _busy, tint: _green),
             const SizedBox(height: 6),
-            Text('Tap Received when you have this order. Then you can release it.',
+            Text('Tap Received when you have this order. Then you can issue it.',
                 textAlign: TextAlign.center, style: _txt(12, color: _mid)),
           ],
           if (can && _received) ...[
@@ -7381,7 +7381,7 @@ class _DeliveryState extends State<_Delivery> {
             _BigButton(
               _going == 0
                   ? 'Choose what goes now'
-                  : 'Release ${_qtyText(_going)}',
+                  : 'Issue ${_qtyText(_going)}',
               _going == 0 ? null : _confirm,
               busy: _busy,
               tint: _green,
@@ -7487,7 +7487,7 @@ class _ReleaseSheetState extends State<_ReleaseSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Release ${widget.orderNo}', style: _title(22)),
+              Text('Issue ${widget.orderNo}', style: _title(22)),
               const SizedBox(height: 4),
               Text(widget.going, style: _txt(13.5, color: _mid, height: 1.4)),
               const SizedBox(height: 16),
@@ -7514,7 +7514,7 @@ class _ReleaseSheetState extends State<_ReleaseSheet> {
                             Text('Take photo',
                                 style: _txt(16,
                                     weight: FontWeight.w800, color: _brandDark)),
-                            Text('Needed before you release',
+                            Text('Needed before you issue',
                                 style: _txt(12.5, color: _mid)),
                           ],
                         )
@@ -7563,7 +7563,7 @@ class _ReleaseSheetState extends State<_ReleaseSheet> {
               ],
               const SizedBox(height: 16),
               _BigButton(
-                _photo == null ? 'Take the photo first' : 'Released',
+                _photo == null ? 'Take the photo first' : 'Issued',
                 _photo == null ? null : _release,
                 busy: _busy,
                 tint: _green,
