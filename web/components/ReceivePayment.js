@@ -24,7 +24,7 @@ const METHODS = [
 ];
 
 export default function ReceivePayment({ order, onClose, onDone, initialMethod }) {
-  // A till key pressed (Cash, Mobile Money, Card, On loan) opens it ready.
+  // A till key pressed (Cash, Mobile Money, Card, On credit) opens it ready.
   const [method, setMethod] = useState(initialMethod && initialMethod !== 'credit' ? initialMethod : 'cash');
   // The customer's credit account, if they have one: then "On credit"
   // is a way to pay, within the limit.
@@ -314,7 +314,7 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
             label="Payment method"
             value={method}
             onChange={setMethod}
-            options={credit ? [...METHODS, { value: 'credit', label: 'On loan' }] : METHODS}
+            options={credit ? [...METHODS, { value: 'credit', label: 'On credit' }] : METHODS}
           />
         </Field>
 

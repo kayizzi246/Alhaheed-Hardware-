@@ -10,7 +10,7 @@ import {
 } from '@/components/ui';
 
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const METHOD = { cash: 'Cash', mobile_money: 'Mobile Money', card: 'Card', credit: 'On loan' };
+const METHOD = { cash: 'Cash', mobile_money: 'Mobile Money', card: 'Card', credit: 'On credit' };
 
 /**
  * The day's approved orders with their ECN numbers from Venus. The

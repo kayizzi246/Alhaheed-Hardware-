@@ -98,7 +98,7 @@ const G = {
     title: 'Orders',
     steps: [
       ['people', 'Customers waiting', 'Each line is an order waiting to be paid.'],
-      ['cash', 'Take the money', 'Click the order, choose Cash, MoMo, card or On loan, then confirm.'],
+      ['cash', 'Take the money', 'Click the order, choose Cash, MoMo, card or On credit, then confirm.'],
       ['receipt', 'ECN from Venus', 'Type the ECN number from Venus last. Without it the order cannot be approved.'],
       ['box', 'Then the store', 'When you approve, the order goes straight to the store.', ['Paid', 'Store', 'Done']],
       ['tag', 'Discount waiting', 'If it says wait for manager, the manager must answer first.'],

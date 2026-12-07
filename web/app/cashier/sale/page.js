@@ -243,7 +243,7 @@ export default function CounterSale() {
             { key: 'cash', primary: true, icon: ICON.cash, label: `Cash · ${money(total)}`, onClick: () => ring('cash'), disabled: !ready },
             { key: 'momo', icon: ICON.momo, label: 'Mobile Money', onClick: () => ring('mobile_money'), disabled: !ready },
             { key: 'card', icon: ICON.card, label: 'Card', onClick: () => ring('card'), disabled: !ready },
-            { key: 'loan', icon: ICON.loan, label: known ? 'On loan' : 'On loan (needs customer)', onClick: () => ring('credit'), disabled: !ready || !known },
+            { key: 'loan', icon: ICON.loan, label: known ? 'On credit' : 'On credit (needs customer)', onClick: () => ring('credit'), disabled: !ready || !known },
           ]}
         />
       </div>
