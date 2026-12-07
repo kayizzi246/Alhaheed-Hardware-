@@ -26,11 +26,11 @@ const G = {
     ],
   },
   '/manager/ecn': {
-    title: 'Daily ECN report',
+    title: 'Daily invoice report',
     steps: [
-      ['receipt', 'One ECN per order', 'Accounts types the ECN from Venus for each order.'],
+      ['receipt', 'One invoice per order', 'Accounts types the invoice number for each order.'],
       ['calendar', 'Pick a day', 'Choose the date. You see every order approved that day.'],
-      ['check', 'Check with Venus', 'Each ECN and the total should match Venus. Print it if you want.'],
+      ['check', 'Check with Venus', 'Each invoice number and the total should match Venus. Print it if you want.'],
     ],
   },
   '/manager/credit': {
@@ -99,7 +99,7 @@ const G = {
     steps: [
       ['people', 'Customers waiting', 'Each line is an order waiting to be paid.'],
       ['cash', 'Take the money', 'Click the order, choose Cash, MoMo, card or On credit, then confirm.'],
-      ['receipt', 'ECN from Venus', 'Type the ECN number from Venus last. Without it the order cannot be approved.'],
+      ['receipt', 'Invoice number', 'Type the invoice number last. Without it the order cannot be approved.'],
       ['box', 'Then the store', 'When you approve, the order goes straight to the store.', ['Paid', 'Store', 'Done']],
       ['tag', 'Discount waiting', 'If it says wait for manager, the manager must answer first.'],
     ],

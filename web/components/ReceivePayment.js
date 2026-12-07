@@ -490,11 +490,11 @@ export default function ReceivePayment({ order, onClose, onDone, initialMethod }
           </>
         )}
         </>)}
-        <Field label="ECN number from Venus" hint={ecnOk ? 'It is saved with this order.' : 'Needed. You cannot finish the order without it.'}>
+        <Field label="Invoice number" hint={ecnOk ? 'It is saved with this order.' : 'Needed. You cannot finish the order without it.'}>
           <Input
             value={ecn}
             onChange={(e) => setEcn(e.target.value.toUpperCase())}
-            placeholder="Type the ECN from Venus"
+            placeholder="Type the invoice number"
             autoComplete="off"
             className={cn('h-12 text-[15px] font-bold tracking-wide', !ecnOk && 'border-warn')}
           />

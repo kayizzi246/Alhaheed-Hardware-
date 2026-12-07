@@ -177,7 +177,7 @@ export default function ManagerOrderDetail() {
                   {order.payment.transaction_ref && (
                     <Row k="Code in the SMS"><span className="tnum">{order.payment.transaction_ref}</span></Row>
                   )}
-                  {order.ecn && <Row k="ECN from Venus"><span className="tnum font-bold text-ink">{order.ecn}</span></Row>}
+                  {order.ecn && <Row k="Invoice number"><span className="tnum font-bold text-ink">{order.ecn}</span></Row>}
                   <Row k="Paid"><span className="tnum font-semibold text-ink">{money(order.payment.amount_paid)}</span></Row>
                   <Row k="Taken by">{order.payment.cashier_name}</Row>
                   <Row k="Checked">

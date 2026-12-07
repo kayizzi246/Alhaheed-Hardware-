@@ -49,7 +49,7 @@ export const NAV = {
     { href: '/manager/books', label: 'Debts and books', icon: 'scales', more: true },
     { href: '/manager/margins', label: 'Profit and zakat', icon: 'chart', more: true },
     { href: '/manager/monthly', label: 'Month report', icon: 'receipt', more: true },
-    { href: '/manager/ecn', label: 'ECN report', icon: 'receipt', more: true },
+    { href: '/manager/ecn', label: 'Invoice report', icon: 'receipt', more: true },
     { href: '/manager/exceptions', label: 'Staff checks', icon: 'scales', more: true },
     { href: '/manager/audit', label: 'History', icon: 'clock', more: true },
     { href: '/manager/backup', label: 'Backup', icon: 'receipt', more: true },

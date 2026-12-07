@@ -39,7 +39,7 @@ export default function EcnReport() {
 
   return (
     <>
-      <PageHead title="Daily ECN report" sub="Every order approved on this day, with its ECN number from Venus.">
+      <PageHead title="Daily invoice report" sub="Every order approved on this day, with its invoice number.">
         <Input type="date" value={day} max={today()} onChange={(e) => setDay(e.target.value)} className="w-[170px]" />
         <Button variant="outline" size="sm" onClick={() => window.print()}>Print</Button>
       </PageHead>
@@ -54,7 +54,7 @@ export default function EcnReport() {
             <Stat label="Cash" value={money(by.cash || 0)} icon={Icon.cash()} />
             <Stat label="Mobile Money and card" value={money((by.mobile_money || 0) + (by.card || 0))} icon={Icon.receipt()} />
             <Stat
-              label="Without an ECN"
+              label="No invoice number"
               value={String(data.withoutEcn)}
               note={data.withoutEcn ? 'from before the rule' : 'every order has one'}
               tone={data.withoutEcn ? 'warn' : 'ok'}
@@ -64,7 +64,7 @@ export default function EcnReport() {
 
           <Card>
             <CardHead>
-              <CardTitle>Orders and ECN numbers</CardTitle>
+              <CardTitle>Orders and invoice numbers</CardTitle>
               <span className="text-[12.5px] text-ink-muted">{by.credit ? `${money(by.credit)} of it on loans` : ''}</span>
             </CardHead>
             {!rows.length ? (
@@ -74,7 +74,7 @@ export default function EcnReport() {
                 <Table>
                   <thead>
                     <tr>
-                      <Th>Time</Th><Th>Order</Th><Th>Customer</Th><Th>ECN from Venus</Th><Th>Paid by</Th><Th>Approved by</Th><Th num>Amount</Th>
+                      <Th>Time</Th><Th>Order</Th><Th>Customer</Th><Th>Invoice number</Th><Th>Paid by</Th><Th>Approved by</Th><Th num>Amount</Th>
                     </tr>
                   </thead>
                   <tbody>
@@ -86,7 +86,7 @@ export default function EcnReport() {
                         <Td>
                           {r.ecn
                             ? <b className="tnum tracking-wide text-ink">{r.ecn}</b>
-                            : <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[12px] font-bold text-warn">No ECN</span>}
+                            : <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[12px] font-bold text-warn">No invoice</span>}
                         </Td>
                         <Td>{METHOD[r.method] || r.method}{r.sentBack ? ' · sent back' : ''}</Td>
                         <Td>{r.by}</Td>
