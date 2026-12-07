@@ -2413,8 +2413,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   final _name = TextEditingController();
   final _location = TextEditingController();
 
-  /// 'shop_delivery' | 'own_transport'. Two choices only.
-  String _delivery = 'shop_delivery';
+  /// The customer collects. The shop does not deliver from the app.
+  String _delivery = 'own_transport';
 
   /// Their own delivery man: saved ones, the one chosen, or a new one.
   List<Map<String, dynamic>> _drivers = [];
@@ -2897,9 +2897,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Your driver', style: _title(18)),
-            const SizedBox(height: 2),
-            Text('The store checks his name and plate.',
+            Text('The store checks the name and plate.',
                 style: _txt(13.5, color: _mid, height: 1.4)),
             const SizedBox(height: 14),
             for (var i = 0; i < _drivers.length; i++)
@@ -3092,20 +3090,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                   ],
                 ]),
 
-                _section(3, 'Delivery', [
-                  _deliveryOption(
-                    value: 'shop_delivery',
-                    icon: Icons.local_shipping_outlined,
-                    title: 'We bring it',
-                    line: 'Free. Our truck brings it.',
-                  ),
-                  _deliveryOption(
-                    value: 'own_transport',
-                    icon: Icons.two_wheeler_outlined,
-                    title: 'I pick it up',
-                    line: 'My driver comes to the shop.',
-                  ),
-                  if (_delivery == 'own_transport') _driverBox(),
+                _section(3, 'Picking person details', [
+                  _driverBox(),
                 ]),
 
                 // No choice to make: everything goes on the customer's
@@ -3221,62 +3207,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
           ),
         ),
       );
-
-  Widget _deliveryOption({
-    required String value,
-    required IconData icon,
-    required String title,
-    required String line,
-  }) {
-    final on = _delivery == value;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: _Pressable(
-        scale: 0.99,
-        onTap: () => setState(() => _delivery = value),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: on ? _brandPale : _white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: on ? _brand : _hairline),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, size: 21, color: on ? _brandDark : _mid),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: _txt(15.5,
-                            weight: FontWeight.w800,
-                            color: on ? _brandDark : _ink)),
-                    const SizedBox(height: 2),
-                    Text(line, style: _txt(13, color: _mid, height: 1.35)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: on ? _brand : _white,
-                  border: Border.all(color: on ? _brand : _hairline, width: 2),
-                ),
-                child: on
-                    ? const Icon(Icons.check_rounded, size: 12, color: _white)
-                    : null,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   /// What the customer owes against the limit, at a glance.
   Widget _creditMini() {
