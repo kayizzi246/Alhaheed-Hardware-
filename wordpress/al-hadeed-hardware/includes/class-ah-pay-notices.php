@@ -29,7 +29,7 @@ class AH_PayNotices {
 
 	public static function routes() {
 		$ns      = AH_Rest::NS;
-		$takers  = AH_Rest::desk( array( 'cashier', 'manager' ) );
+		$takers  = AH_Rest::desk( array( 'cashier', 'accounts', 'manager' ) );
 		$desks   = AH_Rest::desk( array( 'cashier', 'accounts', 'manager' ) );
 		register_rest_route( $ns, '/me/credit/notice', array( 'methods' => WP_REST_Server::CREATABLE, 'permission_callback' => array( 'AH_Rest', 'signed_in' ), 'callback' => array( __CLASS__, 'tell' ) ) );
 		register_rest_route( $ns, '/credit/notices', array( 'methods' => WP_REST_Server::READABLE, 'permission_callback' => $desks, 'callback' => array( __CLASS__, 'index' ) ) );
@@ -64,6 +64,8 @@ class AH_PayNotices {
 		$u = get_user_by( 'id', (int) $r['customer_id'] );
 		return array(
 			'id'          => (int) $r['id'],
+			// The payment's own number, for the customer and Accounts to quote.
+			'number'      => self::number( $r['id'] ),
 			'customerId'  => (int) $r['customer_id'],
 			'customer'    => $u ? $u->display_name : '#' . $r['customer_id'],
 			'phone'       => $u ? ( get_user_meta( $u->ID, 'ah_phone', true ) ?: get_user_meta( $u->ID, 'billing_phone', true ) ) : '',
@@ -83,6 +85,11 @@ class AH_PayNotices {
 			'reason'      => (string) $r['reason'],
 			'receipt'     => (string) $r['receipt_no'],
 		);
+	}
+
+	/** PD-00012: every payment told in the app has one. */
+	public static function number( $id ) {
+		return 'PD-' . str_pad( (string) (int) $id, 5, '0', STR_PAD_LEFT );
 	}
 
 	/** The customer's own notices, newest first. */
@@ -148,9 +155,10 @@ class AH_PayNotices {
 		$what = 'someone' === $how
 			? sprintf( '%s is sending %s%s with UGX %s for the loan', $me->display_name, $payer, '' !== $plate ? ' (car ' . $plate . ')' : '', number_format( $amount ) )
 			: sprintf( '%s says they paid UGX %s by %s · %s', $me->display_name, number_format( $amount ), 'bank' === $how ? 'bank' : 'mobile money', $ref );
+		$what = self::number( $id ) . ' · ' . $what;
 		AH_Flow::log_event( 0, 'customer', 'loan_payment_told', null, null, $me->ID, $what );
 		if ( class_exists( 'AH_Push' ) ) {
-			AH_Push::send( array_merge( AH_Push::desk( 'cashier' ), AH_Push::desk( 'manager' ) ), 'Loan payment to check', $what, array( 'kind' => 'pay_notice', 'id' => $id ) );
+			AH_Push::send( array_values( array_unique( array_merge( AH_Push::desk( 'cashier' ), AH_Push::desk( 'accounts' ), AH_Push::desk( 'manager' ) ) ) ), 'Payment to check', $what, array( 'kind' => 'pay_notice', 'id' => $id ) );
 		}
 		return array( 'notice' => self::shape( $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::t() . ' WHERE id = %d', $id ), ARRAY_A ) ) );
 	}
@@ -186,6 +194,10 @@ class AH_PayNotices {
 		$amount = (int) $req->get_param( 'amount' ) ?: (int) $r['amount'];
 		$method = array( 'mtn' => 'mobile_money', 'airtel' => 'mobile_money', 'bank' => 'bank', 'someone' => 'cash' )[ $r['how'] ] ?? 'cash';
 		$ref    = trim( sanitize_text_field( (string) $req->get_param( 'ref' ) ) ) ?: (string) $r['ref'];
+		// Cash has no SMS code: its PD number is the reference on the receipt.
+		if ( '' === $ref ) {
+			$ref = self::number( $r['id'] );
+		}
 		$note   = 'someone' === $r['how'] ? 'Brought by ' . $r['payer_name'] . ( ! empty( $r['payer_plate'] ) ? ' (car ' . $r['payer_plate'] . ')' : '' ) : 'Told in the app';
 		$receipt = AH_Credit::take( (int) $r['customer_id'], $amount, $method, $ref, $note, true, 0, (int) $me->ID );
 		if ( is_wp_error( $receipt ) ) {

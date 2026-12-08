@@ -338,6 +338,15 @@ class AH_Rest {
 				'callback'            => array( __CLASS__, 'take_payment' ),
 			)
 		);
+		// Not enough stock: Accounts changes how many before taking money.
+		register_rest_route(
+			$ns, '/cashier/orders/(?P<id>\d+)/quantities',
+			array(
+				'methods'             => $post,
+				'permission_callback' => self::desk( array( 'cashier', 'accounts', 'manager' ) ),
+				'callback'            => array( __CLASS__, 'change_quantities' ),
+			)
+		);
 
 		// ── Accounts ──────────────────────────────────────────────────
 		register_rest_route(
@@ -1102,7 +1111,7 @@ class AH_Rest {
 		// Asked for a discount: the manager is told and decides.
 		$want = (array) $req->get_param( 'discount' );
 		if ( ! empty( $want['amount'] ) ) {
-			$asked = AH_Discounts::ask( $order, (int) $want['amount'], (string) ( $want['note'] ?? '' ), $user );
+			$asked = AH_Discounts::ask( $order, (int) $want['amount'], (string) ( $want['note'] ?? '' ), $user, (int) ( $want['productId'] ?? 0 ) );
 			if ( is_wp_error( $asked ) ) {
 				self::refuse_order( $order );
 				return $asked;
@@ -1542,6 +1551,80 @@ class AH_Rest {
 	// -----------------------------------------------------------------
 	// Desk handlers
 	// -----------------------------------------------------------------
+
+	/**
+	 * Not enough on the shelf: Accounts changes how many of an item the
+	 * order takes, before the money is taken. Only while the order is not
+	 * paid. 0 takes the item off the order. The price per item stays.
+	 * Body: { lines: [ { id: <order item id>, quantity: <new> } ] }
+	 */
+	public static function change_quantities( $req ) {
+		$user  = AH_Auth::current();
+		$order = wc_get_order( (int) $req['id'] );
+		if ( ! $order ) {
+			return self::err( 'ah_not_found', 'Order not found', 404 );
+		}
+		if ( ! in_array( AH_Statuses::to_api( $order->get_status() ), array( 'pending_payment', 'rejected' ), true ) ) {
+			return self::err( 'ah_paid', 'This order is already paid. Only an unpaid order can change.', 409 );
+		}
+		$items = $order->get_items();
+		$said  = array();
+		foreach ( (array) $req->get_param( 'lines' ) as $l ) {
+			$id = (int) ( $l['id'] ?? 0 );
+			if ( isset( $items[ $id ] ) ) {
+				$said[ $id ] = max( 0, round( (float) ( $l['quantity'] ?? 0 ), 2 ) );
+			}
+		}
+		if ( ! $said ) {
+			return self::err( 'ah_nothing', 'Nothing to change.' );
+		}
+		$left = 0;
+		foreach ( $items as $id => $it ) {
+			$left += isset( $said[ $id ] ) ? ( $said[ $id ] > 0 ? 1 : 0 ) : 1;
+		}
+		if ( 0 === $left ) {
+			return self::err( 'ah_empty', 'At least one item must stay. To stop the whole order, cancel it.' );
+		}
+
+		$changes = array();
+		foreach ( $said as $id => $qty ) {
+			$it  = $items[ $id ];
+			$was = (float) $it->get_quantity();
+			if ( abs( $qty - $was ) < 0.001 ) {
+				continue;
+			}
+			$each = $was > 0 ? (float) $it->get_total() / $was : 0;
+			if ( $qty <= 0 ) {
+				$order->remove_item( $id );
+				$changes[] = sprintf( '%s taken off (was %s)', $it->get_name(), AH_Stock::qty_text( $was ) );
+				continue;
+			}
+			$it->set_quantity( $qty );
+			$it->set_subtotal( round( $each * $qty ) );
+			$it->set_total( round( $each * $qty ) );
+			$it->save();
+			$changes[] = sprintf( '%s %s → %s', $it->get_name(), AH_Stock::qty_text( $was ), AH_Stock::qty_text( $qty ) );
+		}
+		if ( ! $changes ) {
+			return self::err( 'ah_nothing', 'Nothing changed.' );
+		}
+		$order->calculate_totals( false );
+		$note = 'Changed by ' . $user->display_name . ' (not enough stock): ' . implode( '; ', $changes );
+		$order->add_order_note( $note );
+		$order->save();
+		AH_Flow::log_event( $order->get_id(), 'cashier', 'quantity_changed', null, null, $user->ID, implode( '; ', $changes ) );
+
+		// The customer hears what changed and the new price.
+		$text  = sprintf( '%s: order %s changed, not enough stock. %s. You now pay UGX %s.', AH_Sms::shop_name(), AH_Shape::order_no( $order ), implode( '; ', $changes ), number_format( AH_Shape::money( $order->get_total() ) ) );
+		$phone = $order->get_billing_phone();
+		if ( $phone ) {
+			AH_Sms::send( $phone, $text );
+		}
+		if ( class_exists( 'AH_Push' ) && $order->get_customer_id() ) {
+			AH_Push::send( array( (int) $order->get_customer_id() ), 'Order changed', $text, array( 'kind' => 'order', 'orderId' => $order->get_id() ) );
+		}
+		return array( 'order' => AH_Shape::order( $order, true ), 'changes' => $changes );
+	}
 
 	public static function take_payment( $req ) {
 		$user = AH_Auth::current();

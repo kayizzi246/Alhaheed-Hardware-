@@ -365,6 +365,21 @@ class _SkeletonState extends State<_Skeleton>
 
 /// A text field styled to match the tiles, with no Material underline
 /// or outline fighting the flat look.
+/// Money as it is typed: 1500000 shows as 1,500,000. Digits only.
+class _MoneyFormatter extends TextInputFormatter {
+  /// 1500000 → "1,500,000".
+  static String show(int n) =>
+      '$n'.replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},');
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp('[^0-9]'), '');
+    if (digits.isEmpty) return const TextEditingValue();
+    final s = show(int.tryParse(digits.length > 15 ? digits.substring(0, 15) : digits) ?? 0);
+    return TextEditingValue(text: s, selection: TextSelection.collapsed(offset: s.length));
+  }
+}
+
 class _Field extends StatelessWidget {
   const _Field({
     super.key,
@@ -378,6 +393,7 @@ class _Field extends StatelessWidget {
     this.autofocus = false,
     this.onChanged,
     this.capitalisation = TextCapitalization.none,
+    this.inputFormatters,
   });
 
   final TextEditingController controller;
@@ -390,10 +406,12 @@ class _Field extends StatelessWidget {
   final bool autofocus;
   final ValueChanged<String>? onChanged;
   final TextCapitalization capitalisation;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) => TextFormField(
         controller: controller,
+        inputFormatters: inputFormatters,
         validator: validator,
         obscureText: obscure,
         autocorrect: !obscure,
@@ -1309,12 +1327,14 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
   bool _sending = false;
   bool _sent = false;
   String? _error;
+  // The number the shop gave this payment (PD-00012).
+  String _number = '';
 
   @override
   void initState() {
     super.initState();
     final first = widget.suggest ?? _LoanStore().payFirst;
-    if (first > 0) _amount.text = '$first';
+    if (first > 0) _amount.text = _MoneyFormatter.show(first);
     final mobile = (_LoanStore().payTo['mobile'] as List?) ?? const [];
     if (mobile.isNotEmpty) {
       _network = ((mobile.first as Map)['key'] ?? 'mtn').toString();
@@ -1345,7 +1365,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
       _error = null;
     });
     try {
-      await _apiPost('/api/me/credit/notice', {
+      final sent = await _apiPost('/api/me/credit/notice', {
         'amount': _money,
         'how': _way == 'mobile' ? _network : _way,
         if (_way != 'someone') 'ref': _ref.text.trim(),
@@ -1359,6 +1379,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
       setState(() {
         _sending = false;
         _sent = true;
+        _number = '${(sent['notice'] as Map?)?['number'] ?? ''}';
       });
       _LoanStore().load(force: true);
     } on _ApiError catch (e) {
@@ -1529,7 +1550,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${_ugx(amount)} · ${n['howLabel'] ?? ''}',
+                Text('${'${n['number'] ?? ''}'.isNotEmpty ? '${n['number']} · ' : ''}${_ugx(amount)} · ${n['howLabel'] ?? ''}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: _txt(13, weight: FontWeight.w700, color: _ink)),
@@ -1679,8 +1700,9 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
         const SizedBox(height: 6),
         _Field(
           controller: _amount,
-          hint: 'Example: 50000',
+          hint: 'Example: 50,000',
           keyboardType: TextInputType.number,
+          inputFormatters: [_MoneyFormatter()],
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 8),
@@ -1764,6 +1786,14 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
               begin: const Offset(0.8, 0.8), duration: 320.ms, curve: _ease),
           const SizedBox(height: 14),
           Text('Sent', style: _title(22, weight: FontWeight.w900)),
+          if (_number.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(12)),
+              child: Text('Number $_number', style: _txt(15, weight: FontWeight.w800, color: _ink)),
+            ),
+          ],
           const SizedBox(height: 6),
           Text(
               _way == 'someone'
@@ -1826,7 +1856,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'store': ('Store', [
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
-    (Icons.check_circle_rounded, 'Received', 'Tap Received to say you have the order.'),
+    (Icons.check_circle_rounded, 'View the order', 'Tap View the order to see what to give.'),
     (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
@@ -2440,7 +2470,14 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     if (_delivery != 'own_transport') return true;
     final c = _collector;
     return '${c['name']}'.trim().length >= 2 &&
-        '${c['phone']}'.replaceAll(RegExp(r'[^0-9]'), '').length >= 9;
+        '${c['phone']}'.replaceAll(RegExp(r'[^0-9]'), '').length >= 9 &&
+        _plateOk;
+  }
+
+  /// A boda, car or truck must have its plate number. Only Other may leave it out.
+  bool get _plateOk {
+    final c = _collector;
+    return '${c['vehicle']}' == 'Other' || '${c['plate'] ?? ''}'.trim().length >= 3;
   }
 
   /// The customer's credit account, when the shop gives them one.
@@ -2450,6 +2487,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   int _pct = 0;
   // Asking the manager for a discount on this order.
   bool _askDiscount = false;
+  // The item the discount is on (its productId), or 0 for the whole order.
+  int _discItem = 0;
   final _discAmount = TextEditingController();
   final _discNote = TextEditingController();
 
@@ -2615,7 +2654,11 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         'fullName': _name.text.trim(),
         if (_onCredit) 'onCredit': true,
         if (_askDiscount && _discWanted > 0)
-          'discount': {'amount': _discWanted, 'note': _discNote.text.trim()},
+          'discount': {
+            'amount': _discWanted,
+            'note': _discNote.text.trim(),
+            if (_discLine != null) 'productId': _discItem,
+          },
         if (_delivery == 'own_transport') 'collector': _collector,
       });
       if (_delivery == 'own_transport') await _Drivers.remember(_collector);
@@ -3008,7 +3051,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 _vehicleChip('Other', Icons.commute_rounded),
               ]),
               const SizedBox(height: 12),
-              _ask(Icons.pin_rounded, 'Plate number (if any)'),
+              _ask(Icons.pin_rounded, _dVehicle == 'Other' ? 'Plate number (if any)' : 'Plate number'),
               _Field(
                 controller: _dPlate,
                 hint: 'UFA 123B',
@@ -3526,9 +3569,23 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   int get _discWanted =>
       int.tryParse(_discAmount.text.replaceAll(RegExp('[^0-9]'), '')) ?? 0;
 
+  /// The line the discount is on, while it is still in the cart.
+  Map<String, dynamic>? get _discLine {
+    for (final l in _CartStore().lines) {
+      if (l['productId'] == _discItem) return l;
+    }
+    return null;
+  }
+
+  /// What the discount must stay under: that item's cost, or the order.
+  int get _discBase {
+    final l = _discLine;
+    return l == null ? _CartStore().subtotal : (l['price'] as int) * (l['quantity'] as int);
+  }
+
   bool get _discountOk =>
       !_askDiscount ||
-      (_discWanted >= 500 && _discWanted < _CartStore().subtotal);
+      (_discWanted >= 500 && _discWanted < _discBase);
 
   /// "Ask for a discount": the customer types how much off they would
   /// like. The manager answers; the customer gets a message either way.
@@ -3590,11 +3647,20 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          _ask(Icons.inventory_2_rounded, 'On which item?'),
+                          const SizedBox(height: 4),
+                          Wrap(spacing: 6, runSpacing: 6, children: [
+                            _discPick(0, 'Whole order'),
+                            for (final l in _CartStore().lines)
+                              _discPick(l['productId'] as int, '${l['name']}'),
+                          ]),
+                          const SizedBox(height: 12),
                           _ask(Icons.local_offer_rounded, 'How much off? (UGX)'),
                           _Field(
                             controller: _discAmount,
-                            hint: 'e.g. 50000',
+                            hint: 'e.g. 50,000',
                             keyboardType: TextInputType.number,
+                            inputFormatters: [_MoneyFormatter()],
                             onChanged: (_) => setState(() {}),
                           ),
                           const SizedBox(height: 8),
@@ -3606,13 +3672,13 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                              _discWanted >= _CartStore().subtotal && _discWanted > 0
-                                  ? 'The discount must be less than ${_ugx(_CartStore().subtotal)}.'
+                              _discWanted >= _discBase && _discWanted > 0
+                                  ? 'The discount must be less than ${_ugx(_discBase)}.'
                                   : _discWanted >= 500
                                       ? 'If yes, you pay ${_ugx(_CartStore().subtotal - _discWanted)}. You get a message.'
-                                      : 'Your order waits until the manager answers.',
+                                      : 'Your order goes on. If the manager says yes, the discount comes off.',
                               style: _txt(12,
-                                  color: _discWanted >= _CartStore().subtotal && _discWanted > 0
+                                  color: _discWanted >= _discBase && _discWanted > 0
                                       ? _ember
                                       : _mid,
                                   height: 1.4)),
@@ -3623,6 +3689,19 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
           ],
         ),
       );
+
+  /// One choice in "On which item?".
+  Widget _discPick(int id, String label) {
+    final on = id == 0 ? _discLine == null : _discItem == id;
+    return _Pressable(
+      scale: 0.95,
+      onTap: () => setState(() => _discItem = id),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 260),
+        child: _Chip(label, bg: on ? _onLime : _tile, fg: on ? _white : _ink),
+      ),
+    );
+  }
 
   Future<void> _reloadCredit() async {
     try {
@@ -3752,6 +3831,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     if (_needsLocation && _location.text.trim().isEmpty) {
       return 'Say where to deliver';
     }
+    if (_delivery == 'own_transport' && !_plateOk) return 'Add the plate number';
     if (!_collectorOk) return 'Add who picks it up';
     return '${_CartStore().count} items';
   }
@@ -3949,8 +4029,9 @@ class _OrderPlacedSheet extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'You asked for ${_ugx(((order['discount'] as Map)['asked'] as num).toInt())} off. '
-                        'The manager will answer. You get a message.',
+                        'You asked for ${_ugx(((order['discount'] as Map)['asked'] as num).toInt())} off'
+                        '${'${(order['discount'] as Map)['item'] ?? ''}'.isNotEmpty ? ' ${(order['discount'] as Map)['item']}' : ''}. '
+                        'Your order goes on. If the manager says yes, it comes off. You get a message.',
                         style: _txt(12.5, color: _amber, height: 1.45),
                       ),
                     ),

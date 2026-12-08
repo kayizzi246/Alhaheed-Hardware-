@@ -132,12 +132,30 @@ class AH_Discounts {
 	 * Called when the order is placed with a discount asked. Returns the
 	 * request, or a WP_Error (then the order is not placed).
 	 */
-	public static function ask( $order, $amount, $note, $user ) {
+	public static function ask( $order, $amount, $note, $user, $product_id = 0 ) {
 		global $wpdb;
 		$amount = (int) $amount;
 		$total  = AH_Shape::money( $order->get_total() );
+		// On one item, or (product 0) on the whole order.
+		$item_name = '';
+		$item_cost = 0;
+		if ( $product_id ) {
+			foreach ( $order->get_items() as $it ) {
+				if ( (int) $it->get_product_id() === (int) $product_id || (int) $it->get_variation_id() === (int) $product_id ) {
+					$item_name = $it->get_name();
+					$item_cost = AH_Shape::money( $it->get_total() );
+					break;
+				}
+			}
+			if ( '' === $item_name ) {
+				return self::err( 'ah_discount_item', 'That item is not in this order.' );
+			}
+		}
 		if ( $amount < 500 ) {
 			return self::err( 'ah_discount_small', 'Type how much discount you want' );
+		}
+		if ( $item_name && $amount >= $item_cost ) {
+			return self::err( 'ah_discount_big', sprintf( 'The discount must be less than %s, UGX %s.', $item_name, number_format( $item_cost ) ) );
 		}
 		if ( $amount >= $total ) {
 			return self::err( 'ah_discount_big', sprintf( 'The discount must be less than the order, UGX %s.', number_format( $total ) ) );
@@ -149,30 +167,48 @@ class AH_Discounts {
 			'customer_id' => (int) $user->ID,
 			'asked'       => $amount,
 			'total'       => $total,
+			'item_id'     => (int) $product_id,
+			'item_name'   => mb_substr( $item_name, 0, 191 ),
 			'note'        => $note,
 			'status'      => 'pending',
 			'created_at'  => $now,
 		) );
 		$id = (int) $wpdb->insert_id;
-		$order->update_meta_data( '_ah_discount', array( 'id' => $id, 'status' => 'pending', 'asked' => $amount, 'given' => 0, 'note' => $note, 'reply' => '' ) );
-		$order->add_order_note( sprintf( 'Customer asks for a discount of UGX %s%s', number_format( $amount ), $note ? ': ' . $note : '' ) );
+		$order->update_meta_data( '_ah_discount', array( 'id' => $id, 'status' => 'pending', 'asked' => $amount, 'given' => 0, 'note' => $note, 'reply' => '', 'item' => $item_name ) );
+		$order->add_order_note( sprintf( 'Customer asks for a discount of UGX %s%s%s', number_format( $amount ), $item_name ? ' on ' . $item_name : '', $note ? ': ' . $note : '' ) );
 		$order->save();
 
 		$items = (int) $order->get_item_count();
-		$body  = sprintf(
-			'%s bought %d %s (UGX %s) and asks for UGX %s off. Order %s.',
-			$user->display_name,
-			$items,
-			1 === $items ? 'item' : 'items',
-			number_format( $total ),
-			number_format( $amount ),
-			AH_Shape::order_no( $order )
-		);
+		$body  = $item_name
+			? sprintf(
+				'%s asks for UGX %s off %s (UGX %s). Order %s, UGX %s.',
+				$user->display_name,
+				number_format( $amount ),
+				$item_name,
+				number_format( $item_cost ),
+				AH_Shape::order_no( $order ),
+				number_format( $total )
+			)
+			: sprintf(
+				'%s bought %d %s (UGX %s) and asks for UGX %s off. Order %s.',
+				$user->display_name,
+				$items,
+				1 === $items ? 'item' : 'items',
+				number_format( $total ),
+				number_format( $amount ),
+				AH_Shape::order_no( $order )
+			);
 		AH_Flow::log_event( $order->get_id(), 'customer', 'discount_asked', null, null, $user->ID, sprintf( 'UGX %s%s', number_format( $amount ), $note ? ' · ' . $note : '' ) );
 		if ( class_exists( 'AH_Push' ) ) {
 			AH_Push::send( AH_Push::desk( 'manager' ), 'Discount asked', $body, array( 'kind' => 'discount', 'id' => $id, 'orderId' => $order->get_id() ) );
 		}
 		return array( 'id' => $id );
+	}
+
+	/** "Discount on MS Plate 4ft x 8ft x 2mm", or "Discount" on the whole order. */
+	private static function label( $r ) {
+		$item = (string) ( $r['item_name'] ?? '' );
+		return '' !== $item ? 'Discount on ' . $item : 'Discount';
 	}
 
 	private static function row( $id ) {
@@ -199,6 +235,8 @@ class AH_Discounts {
 			'items'       => $items,
 			'total'       => (int) $r['total'],
 			'asked'       => (int) $r['asked'],
+			// Asked on one item: its name. Empty: the whole order.
+			'item'        => (string) ( $r['item_name'] ?? '' ),
 			'given'       => (int) $r['given'],
 			'note'        => (string) $r['note'],
 			'reply'       => (string) $r['reply'],
@@ -253,8 +291,16 @@ class AH_Discounts {
 			return $open;
 		}
 		list( $r, $order ) = $open;
-		if ( ! in_array( AH_Statuses::to_api( $order->get_status() ), array( 'pending_payment', 'rejected' ), true ) ) {
-			return self::err( 'ah_too_late', 'Too late: this order is already paid or closed.', 409 );
+		$status = AH_Statuses::to_api( $order->get_status() );
+		if ( in_array( $status, array( 'cancelled', 'refunded' ), true ) ) {
+			return self::err( 'ah_closed', 'This order is cancelled.', 409 );
+		}
+		// The order went through while the manager was deciding: the
+		// discount comes off the customer's credit instead of the bill.
+		$unpaid = in_array( $status, array( 'pending_payment', 'rejected' ), true );
+		$cid    = (int) $r['customer_id'] ?: (int) $order->get_customer_id();
+		if ( ! $unpaid && ! $cid ) {
+			return self::err( 'ah_no_customer', 'This order is paid and has no customer account to take the discount off.', 409 );
 		}
 		$me    = AH_Auth::current();
 		$total = AH_Shape::money( $order->get_total() );
@@ -264,15 +310,21 @@ class AH_Discounts {
 			return self::err( 'ah_discount_amount', sprintf( 'The discount must be between 1 and UGX %s.', number_format( $total - 1 ) ) );
 		}
 		$reply = sanitize_text_field( (string) $req->get_param( 'note' ) );
+		$what  = self::label( $r );
 
-		$fee = new WC_Order_Item_Fee();
-		$fee->set_name( 'Discount' );
-		$fee->set_tax_status( 'none' );
-		$fee->set_amount( -$give );
-		$fee->set_total( -$give );
-		$order->add_item( $fee );
-		$order->calculate_totals( false );
-		$order->update_meta_data( '_ah_discount', array( 'id' => (int) $r['id'], 'status' => 'approved', 'asked' => (int) $r['asked'], 'given' => $give, 'note' => (string) $r['note'], 'reply' => $reply ) );
+		if ( $unpaid ) {
+			$fee = new WC_Order_Item_Fee();
+			$fee->set_name( $what );
+			$fee->set_tax_status( 'none' );
+			$fee->set_amount( -$give );
+			$fee->set_total( -$give );
+			$order->add_item( $fee );
+			$order->calculate_totals( false );
+		} else {
+			AH_Credit::ensure_account( $cid );
+			AH_Credit::refund( $cid, $give, $order->get_id(), $what . ' · ' . AH_Shape::order_no( $order ), 'discount' );
+		}
+		$order->update_meta_data( '_ah_discount', array( 'id' => (int) $r['id'], 'status' => 'approved', 'asked' => (int) $r['asked'], 'given' => $give, 'note' => (string) $r['note'], 'reply' => $reply, 'item' => (string) ( $r['item_name'] ?? '' ) ) );
 		$order->add_order_note( sprintf( 'Discount of UGX %s given by %s', number_format( $give ), $me->display_name ) );
 		$order->save();
 
@@ -285,10 +337,13 @@ class AH_Discounts {
 			'decided_at'   => current_time( 'mysql' ),
 		), array( 'id' => (int) $r['id'] ) );
 
-		$now = AH_Shape::money( $order->get_total() );
-		AH_Flow::log_event( $order->get_id(), 'manager', 'discount_approved', null, null, $me->ID, sprintf( 'UGX %s off · now UGX %s', number_format( $give ), number_format( $now ) ) );
-		self::tell( $order, (int) $r['customer_id'], 'Discount given',
-			sprintf( '%s: good news. You get UGX %s off order %s. You now pay UGX %s.%s', AH_Sms::shop_name(), number_format( $give ), AH_Shape::order_no( $order ), number_format( $now ), $reply ? ' ' . $reply : '' ) );
+		$now  = AH_Shape::money( $order->get_total() );
+		$item = (string) ( $r['item_name'] ?? '' );
+		$on   = '' !== $item ? $item . ' in order ' : 'order ';
+		AH_Flow::log_event( $order->get_id(), 'manager', 'discount_approved', null, null, $me->ID, $unpaid ? sprintf( 'UGX %s off · now UGX %s', number_format( $give ), number_format( $now ) ) : sprintf( 'UGX %s off, taken off the credit', number_format( $give ) ) );
+		self::tell( $order, (int) $r['customer_id'], 'Discount given', $unpaid
+			? sprintf( '%s: good news. You get UGX %s off %s%s. You now pay UGX %s.%s', AH_Sms::shop_name(), number_format( $give ), $on, AH_Shape::order_no( $order ), number_format( $now ), $reply ? ' ' . $reply : '' )
+			: sprintf( '%s: good news. You get UGX %s off %s%s. It is taken off your credit.%s', AH_Sms::shop_name(), number_format( $give ), $on, AH_Shape::order_no( $order ), $reply ? ' ' . $reply : '' ) );
 		return array( 'discount' => self::shape( self::row( (int) $r['id'] ) ) );
 	}
 

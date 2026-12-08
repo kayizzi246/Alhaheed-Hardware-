@@ -150,11 +150,9 @@ class AH_Flow {
 			return new WP_Error( 'ah_no_stock', $short, array( 'status' => 409 ) );
 		}
 
-		// The customer asked for a discount and the manager has not
-		// answered: taking the full price now would be wrong either way.
-		if ( class_exists( 'AH_Discounts' ) && AH_Discounts::waiting( $order ) ) {
-			return new WP_Error( 'ah_discount_waiting', 'The customer asked for a discount. Wait for the manager to answer.', array( 'status' => 409 ) );
-		}
+		// A discount the customer asked for does not hold the order up: it
+		// goes through at its price. If the manager says yes later, the
+		// discount comes off the customer's credit (AH_Discounts::approve).
 
 		$method = isset( $args['method'] ) ? $args['method'] : '';
 		if ( ! in_array( $method, array( 'cash', 'mobile_money', 'bank', 'card', 'credit' ), true ) ) {

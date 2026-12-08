@@ -372,6 +372,21 @@ class _SkeletonState extends State<_Skeleton>
 
 /// A text field styled to match the tiles, with no Material underline
 /// or outline fighting the flat look.
+/// Money as it is typed: 1500000 shows as 1,500,000. Digits only.
+class _MoneyFormatter extends TextInputFormatter {
+  /// 1500000 → "1,500,000".
+  static String show(int n) =>
+      '$n'.replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},');
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp('[^0-9]'), '');
+    if (digits.isEmpty) return const TextEditingValue();
+    final s = show(int.tryParse(digits.length > 15 ? digits.substring(0, 15) : digits) ?? 0);
+    return TextEditingValue(text: s, selection: TextSelection.collapsed(offset: s.length));
+  }
+}
+
 class _Field extends StatelessWidget {
   const _Field({
     super.key,
@@ -385,6 +400,7 @@ class _Field extends StatelessWidget {
     this.autofocus = false,
     this.onChanged,
     this.capitalisation = TextCapitalization.none,
+    this.inputFormatters,
   });
 
   final TextEditingController controller;
@@ -397,10 +413,12 @@ class _Field extends StatelessWidget {
   final bool autofocus;
   final ValueChanged<String>? onChanged;
   final TextCapitalization capitalisation;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) => TextFormField(
         controller: controller,
+        inputFormatters: inputFormatters,
         validator: validator,
         obscureText: obscure,
         autocorrect: !obscure,
@@ -1316,12 +1334,14 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
   bool _sending = false;
   bool _sent = false;
   String? _error;
+  // The number the shop gave this payment (PD-00012).
+  String _number = '';
 
   @override
   void initState() {
     super.initState();
     final first = widget.suggest ?? _LoanStore().payFirst;
-    if (first > 0) _amount.text = '$first';
+    if (first > 0) _amount.text = _MoneyFormatter.show(first);
     final mobile = (_LoanStore().payTo['mobile'] as List?) ?? const [];
     if (mobile.isNotEmpty) {
       _network = ((mobile.first as Map)['key'] ?? 'mtn').toString();
@@ -1352,7 +1372,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
       _error = null;
     });
     try {
-      await _apiPost('/api/me/credit/notice', {
+      final sent = await _apiPost('/api/me/credit/notice', {
         'amount': _money,
         'how': _way == 'mobile' ? _network : _way,
         if (_way != 'someone') 'ref': _ref.text.trim(),
@@ -1366,6 +1386,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
       setState(() {
         _sending = false;
         _sent = true;
+        _number = '${(sent['notice'] as Map?)?['number'] ?? ''}';
       });
       _LoanStore().load(force: true);
     } on _ApiError catch (e) {
@@ -1536,7 +1557,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${_ugx(amount)} · ${n['howLabel'] ?? ''}',
+                Text('${'${n['number'] ?? ''}'.isNotEmpty ? '${n['number']} · ' : ''}${_ugx(amount)} · ${n['howLabel'] ?? ''}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: _txt(13, weight: FontWeight.w700, color: _ink)),
@@ -1686,8 +1707,9 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
         const SizedBox(height: 6),
         _Field(
           controller: _amount,
-          hint: 'Example: 50000',
+          hint: 'Example: 50,000',
           keyboardType: TextInputType.number,
+          inputFormatters: [_MoneyFormatter()],
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 8),
@@ -1771,6 +1793,14 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
               begin: const Offset(0.8, 0.8), duration: 320.ms, curve: _ease),
           const SizedBox(height: 14),
           Text('Sent', style: _title(22, weight: FontWeight.w900)),
+          if (_number.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(12)),
+              child: Text('Number $_number', style: _txt(15, weight: FontWeight.w800, color: _ink)),
+            ),
+          ],
           const SizedBox(height: 6),
           Text(
               _way == 'someone'
@@ -1833,7 +1863,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'store': ('Store', [
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
-    (Icons.check_circle_rounded, 'Received', 'Tap Received to say you have the order.'),
+    (Icons.check_circle_rounded, 'View the order', 'Tap View the order to see what to give.'),
     (Icons.photo_camera_rounded, 'Photo, then Issued', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
@@ -2414,7 +2444,8 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
               listKey: 'orders',
               empty: 'Nobody is waiting',
               onExpired: out,
-              banner: const _ReturnsBox(),
+              // Payments customers sent, to check, then returns waiting.
+              banner: const Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_PayChecks(), _ReturnsBox()]),
               row: (o, reload) => _OrderCard(o, action: 'pay', done: reload),
             )
           ),
@@ -3202,10 +3233,10 @@ class _OrderCard extends StatelessWidget {
                     ].join(' · '),
                     style: _txt(12, color: _mid)),
               ),
-              // Asked for a discount: the manager answers before payment.
+              // Asked for a discount: the order still goes on; the manager answers.
               if (order['discount'] is Map) ...[
                 switch ((order['discount'] as Map)['status']) {
-                  'pending' => const _Chip('Discount: wait for manager', bg: _amberPale, fg: _amber),
+                  'pending' => const _Chip('Discount asked', bg: _amberPale, fg: _amber),
                   'approved' => _Chip('${_shortUgx(_int((order['discount'] as Map)['given']))} off', bg: _greenPale, fg: _green),
                   _ => const _Chip('No discount', bg: _tile, fg: _mid),
                 },
@@ -3379,6 +3410,134 @@ class _OrderSheetState extends State<_OrderSheet> {
           .map((x) => (x as Map).cast<String, dynamic>())
           .toList();
 
+  /// "Not enough stock? Change quantity": stands out when paying failed
+  /// because the shelf is short.
+  Widget _changeQtyButton() {
+    if (_full == null || _items.isEmpty) return const SizedBox.shrink();
+    final short = (_error ?? '').startsWith('Not enough');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: _Pressable(
+        scale: 0.98,
+        onTap: _busy ? null : _changeQty,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: short ? _amberPale : _tile,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: short ? _amber : _hairline),
+          ),
+          child: Row(children: [
+            Icon(Icons.edit_note_rounded, size: 22, color: short ? _amber : _inkSoft),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text('Not enough stock? Change quantity',
+                  style: _txt(14, weight: FontWeight.w800, color: short ? _amber : _ink)),
+            ),
+            Icon(Icons.chevron_right_rounded, size: 22, color: short ? _amber : _light),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// Accounts gives less of an item (or 0 to take it off) before taking
+  /// the money. The customer gets an SMS with the new price.
+  Future<void> _changeQty() async {
+    final was = {for (final i in _items) _int(i['id']): _num(i['quantity'])};
+    final now = Map<int, double>.of(was);
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => _Sheet(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Change quantity', style: _title(20)),
+                const SizedBox(height: 4),
+                Text('Not enough on the shelf? Give less. 0 takes the item off. The customer gets an SMS.',
+                    style: _txt(13, color: _mid, height: 1.4)),
+                const SizedBox(height: 12),
+                for (final i in _items)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${i['product_name']}',
+                              style: _txt(14, weight: FontWeight.w700, color: _ink)),
+                          Text('Ordered ${_qtyText(was[_int(i['id'])] ?? 0)} ${i['unit'] ?? ''}',
+                              style: _txt(12, color: _mid)),
+                        ]),
+                      ),
+                      _Pressable(
+                        scale: 0.85,
+                        onTap: () => set(() {
+                          final id = _int(i['id']);
+                          now[id] = ((now[id] ?? 0) - _step(i)).clamp(0.0, was[id] ?? 0);
+                        }),
+                        child: const Icon(Icons.remove_circle_outline_rounded, size: 28, color: _mid),
+                      ),
+                      SizedBox(
+                        width: 48,
+                        child: Text(_qtyText(now[_int(i['id'])] ?? 0),
+                            textAlign: TextAlign.center,
+                            style: _title(17, weight: FontWeight.w800)),
+                      ),
+                      _Pressable(
+                        scale: 0.85,
+                        onTap: () => set(() {
+                          final id = _int(i['id']);
+                          now[id] = ((now[id] ?? 0) + _step(i)).clamp(0.0, was[id] ?? 0);
+                        }),
+                        child: const Icon(Icons.add_circle_outline_rounded, size: 28, color: _brand),
+                      ),
+                    ]),
+                  ),
+                const SizedBox(height: 12),
+                _BigButton(
+                  'Save',
+                  now.entries.any((e) => (e.value - (was[e.key] ?? 0)).abs() > 0.001) &&
+                          now.values.any((v) => v > 0)
+                      ? () => Navigator.of(c).pop(true)
+                      : null,
+                  tint: _green,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _apiPost('/api/cashier/orders/$_id/quantities', {
+        'lines': [
+          for (final e in now.entries)
+            if ((e.value - (was[e.key] ?? 0)).abs() > 0.001) {'id': e.key, 'quantity': e.value},
+        ],
+      });
+      HapticFeedback.mediumImpact();
+      if (mounted) _toast(context, 'Changed. The customer got an SMS.');
+    } on _ApiError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    await _load();
+  }
+
   List<Widget> _actions() {
     final again = (_) => setState(() {});
     switch (widget.action) {
@@ -3404,11 +3563,12 @@ class _OrderSheetState extends State<_OrderSheet> {
           ),
         ];
       case 'pay':
-        if (_how == 'credit' && _loan != null) return _loanPay();
+        if (_how == 'credit' && _loan != null) return [_changeQtyButton(), ..._loanPay()];
         final needsRef = _how != 'cash';
         final ok = _full != null &&
             (!needsRef || _text.text.trim().length >= 4);
         return [
+          _changeQtyButton(),
           Row(children: [
             for (final m in [
               'cash',
@@ -7372,60 +7532,98 @@ class _DeliveryState extends State<_Delivery> {
                     weight: FontWeight.w600, color: can ? _green : _ember)),
           ),
           const SizedBox(height: 12),
-          for (final i in _items)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${i['product_name']}',
-                          style: _txt(14, weight: FontWeight.w700, color: _ink)),
-                      Text(
-                          'Sold ${_qtyText(_num(i['quantity']))} · gone ${_qtyText(_num(i['qty_released']))} · '
-                          'to deliver ${_qtyText(_num(i['qty_to_deliver']))} ${i['unit'] ?? ''}',
-                          style: _txt(12, color: _mid)),
-                    ],
-                  ),
-                ),
-                if (can && _received && _num(i['qty_to_deliver']) > 0) ...[
-                  _Pressable(
-                    scale: 0.85,
-                    onTap: () => setState(() {
-                      final id = _int(i['id']);
-                      _now[id] = ((_now[id] ?? 0) - _step(i)).clamp(0.0, _num(i['qty_to_deliver']));
-                    }),
-                    child: const Icon(Icons.remove_circle_outline_rounded,
-                        size: 26, color: _mid),
-                  ),
-                  SizedBox(
-                    width: 40,
-                    child: Text(_qtyText(_now[_int(i['id'])] ?? 0),
-                        textAlign: TextAlign.center,
-                        style: _title(16, weight: FontWeight.w800)),
-                  ),
-                  _Pressable(
-                    scale: 0.85,
-                    onTap: () => setState(() {
-                      final id = _int(i['id']);
-                      _now[id] = ((_now[id] ?? 0) + _step(i)).clamp(0.0, _num(i['qty_to_deliver']));
-                    }),
-                    child: const Icon(Icons.add_circle_outline_rounded,
-                        size: 26, color: _brand),
-                  ),
-                ],
-              ]),
+          // The order as a table: each item and how many.
+          Container(
+            decoration: BoxDecoration(
+              color: _white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _hairline),
             ),
+            child: Column(children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                decoration: const BoxDecoration(
+                  color: _tile,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+                ),
+                child: Row(children: [
+                  Expanded(child: Text('ITEM', style: _txt(12, weight: FontWeight.w800, color: _mid))),
+                  SizedBox(
+                    width: 84,
+                    child: Text('QTY', textAlign: TextAlign.right, style: _txt(12, weight: FontWeight.w800, color: _mid)),
+                  ),
+                ]),
+              ),
+              for (final (n, i) in _items.indexed)
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  decoration: BoxDecoration(
+                    border: n == 0 ? null : const Border(top: BorderSide(color: _hairline)),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(
+                        child: Text('${i['product_name']}',
+                            style: _txt(14, weight: FontWeight.w700, color: _ink)),
+                      ),
+                      SizedBox(
+                        width: 84,
+                        child: Text('${_qtyText(_num(i['quantity']))} ${i['unit'] ?? ''}'.trim(),
+                            textAlign: TextAlign.right,
+                            style: _txt(15, weight: FontWeight.w900, color: _ink)),
+                      ),
+                    ]),
+                    // Part given already: what is left to give.
+                    if (_num(i['qty_released']) > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                            'Given ${_qtyText(_num(i['qty_released']))} · Left ${_qtyText(_num(i['qty_to_deliver']))}',
+                            style: _txt(12, color: _mid)),
+                      ),
+                    if (can && _received && _num(i['qty_to_deliver']) > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Row(children: [
+                          Text('Give now', style: _txt(12.5, weight: FontWeight.w700, color: _inkSoft)),
+                          const Spacer(),
+                          _Pressable(
+                            scale: 0.85,
+                            onTap: () => setState(() {
+                              final id = _int(i['id']);
+                              _now[id] = ((_now[id] ?? 0) - _step(i)).clamp(0.0, _num(i['qty_to_deliver']));
+                            }),
+                            child: const Icon(Icons.remove_circle_outline_rounded, size: 26, color: _mid),
+                          ),
+                          SizedBox(
+                            width: 44,
+                            child: Text(_qtyText(_now[_int(i['id'])] ?? 0),
+                                textAlign: TextAlign.center,
+                                style: _title(16, weight: FontWeight.w800)),
+                          ),
+                          _Pressable(
+                            scale: 0.85,
+                            onTap: () => setState(() {
+                              final id = _int(i['id']);
+                              _now[id] = ((_now[id] ?? 0) + _step(i)).clamp(0.0, _num(i['qty_to_deliver']));
+                            }),
+                            child: const Icon(Icons.add_circle_outline_rounded, size: 26, color: _brand),
+                          ),
+                        ]),
+                      ),
+                  ]),
+                ),
+            ]),
+          ),
           if (can && !_received) ...[
             const SizedBox(height: 8),
             if (_error != null) ...[
               Text(_error!, style: _txt(13, color: _ember, height: 1.4)),
               const SizedBox(height: 8),
             ],
-            _BigButton('Received', _markReceived, busy: _busy, tint: _green),
+            _BigButton('View the order', _markReceived, busy: _busy, tint: _green),
             const SizedBox(height: 6),
-            Text('Tap Received when you have this order. Then you can issue it.',
+            Text('Tap View the order. Then choose what to give and tap Issue.',
                 textAlign: TextAlign.center, style: _txt(12, color: _mid)),
           ],
           if (can && _received) ...[
@@ -7443,7 +7641,7 @@ class _DeliveryState extends State<_Delivery> {
             _BigButton(
               _going == 0
                   ? 'Choose what goes now'
-                  : 'Issue ${_qtyText(_going)}',
+                  : 'Issue',
               _going == 0 ? null : _confirm,
               busy: _busy,
               tint: _green,
@@ -8274,7 +8472,8 @@ class _LoansListState extends State<_LoansList> {
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
         children: [
           ...widget.top,
-          _PayChecks(key: ValueKey(_tick), onDone: _load),
+          _PayChecks(key: ValueKey(_tick), onDone: _load, tabs: true),
+          const SizedBox(height: 12),
           if (s != null && widget.summary) ...[
             Row(children: [
               Expanded(
@@ -8427,15 +8626,21 @@ class _LoansListState extends State<_LoansList> {
   }
 }
 
-/// "Payments to check": a customer says they sent money for their loan
-/// (Mobile Money, bank, or someone bringing cash). The cashier looks for
-/// it, then taps Received (it comes off the loan, with a receipt) or
+/// "Payments": a customer says they sent money for their credit (Mobile
+/// Money, bank, or someone bringing cash). Each has its own number
+/// (PD-00012). Accounts looks for the money, types how much really came,
+/// and taps Received (it comes off the credit, with a receipt), or taps
 /// Not found (the customer gets an SMS saying why).
+///
+/// With [tabs], two lists: Not approved (still to check) and Approved.
 class _PayChecks extends StatefulWidget {
-  const _PayChecks({super.key, this.onDone});
+  const _PayChecks({super.key, this.onDone, this.tabs = false});
 
   /// Called after one is dealt with, so the list around it can refresh.
   final VoidCallback? onDone;
+
+  /// Show the Not approved / Approved choice (the Payments tab).
+  final bool tabs;
 
   @override
   State<_PayChecks> createState() => _PayChecksState();
@@ -8443,6 +8648,9 @@ class _PayChecks extends StatefulWidget {
 
 class _PayChecksState extends State<_PayChecks> {
   List<Map<String, dynamic>> _list = const [];
+  String _show = 'pending'; // pending | confirmed
+  int _waiting = 0;
+  bool _loaded = false;
   int? _busy;
 
   @override
@@ -8453,46 +8661,89 @@ class _PayChecksState extends State<_PayChecks> {
 
   Future<void> _load() async {
     try {
-      final r = await _apiGet('/api/credit/notices');
+      final r = await _apiGet('/api/credit/notices?status=$_show');
       if (!mounted) return;
-      setState(() => _list = [
-            for (final n in (r['notices'] as List? ?? const []))
-              (n as Map).cast<String, dynamic>(),
-          ]);
-    } on _ApiError {
-      // Not this desk's to see, or offline: show nothing.
+      setState(() {
+        _loaded = true;
+        _waiting = _bn(r['pending']);
+        _list = [
+          for (final n in (r['notices'] as List? ?? const [])) (n as Map).cast<String, dynamic>(),
+        ];
+      });
+    } on _ApiError catch (e) {
+      if (!mounted) return;
+      setState(() => _loaded = true);
+      if (widget.tabs) _toast(context, e.message, bad: true);
     }
   }
 
+  void _pick(String s) {
+    if (s == _show) return;
+    setState(() {
+      _show = s;
+      _list = const [];
+      _loaded = false;
+    });
+    _load();
+  }
+
   Future<void> _received(Map<String, dynamic> n) async {
+    final amount = TextEditingController(text: _MoneyFormatter.show(_bn(n['amount'])));
+    int typed() => int.tryParse(amount.text.replaceAll(RegExp('[^0-9]'), '')) ?? 0;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        elevation: 0,
-        backgroundColor: _white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Did the money come?', style: _title(18, weight: FontWeight.w800)),
-        content: Text(
-            n['how'] == 'someone'
-                ? '${n['payer']} gave you ${_ugx(_bn(n['amount']))} in cash?'
-                : 'Check your ${n['how'] == 'bank' ? 'bank' : 'phone'}: ${_ugx(_bn(n['amount']))}, code ${n['ref']}.',
-            style: _txt(14, color: _inkSoft, height: 1.45)),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: Text('Not yet', style: _txt(14, weight: FontWeight.w700, color: _mid))),
-          TextButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: Text('Yes, it came', style: _txt(14, weight: FontWeight.w800, color: _green))),
-        ],
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          elevation: 0,
+          backgroundColor: _white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Did the money come?', style: _title(18, weight: FontWeight.w800)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                  n['how'] == 'someone'
+                      ? '${n['number']} · ${n['payer']} brings cash. The customer said ${_ugx(_bn(n['amount']))}.'
+                      : '${n['number']} · Check your ${n['how'] == 'bank' ? 'bank' : 'phone'}. Code ${n['ref']}. The customer said ${_ugx(_bn(n['amount']))}.',
+                  style: _txt(14, color: _inkSoft, height: 1.45)),
+              const SizedBox(height: 14),
+              Text('Money received (UGX)', style: _txt(13, weight: FontWeight.w700, color: _ink)),
+              const SizedBox(height: 6),
+              _Field(
+                controller: amount,
+                hint: 'Type the amount that came',
+                keyboardType: TextInputType.number,
+                inputFormatters: [_MoneyFormatter()],
+                onChanged: (_) => set(() {}),
+              ),
+              if (typed() > 0 && typed() != _bn(n['amount']))
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('Not the same as the customer said.',
+                      style: _txt(12.5, weight: FontWeight.w700, color: _ember)),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: Text('Not yet', style: _txt(14, weight: FontWeight.w700, color: _mid))),
+            TextButton(
+                onPressed: typed() < 1 ? null : () => Navigator.pop(c, true),
+                child: Text('Yes, it came', style: _txt(14, weight: FontWeight.w800, color: _green))),
+          ],
+        ),
       ),
     );
+    final got = typed();
+    amount.dispose();
     if (ok != true) return;
     setState(() => _busy = _bn(n['id']));
     try {
-      final r = await _apiPost('/api/credit/notices/${n['id']}/confirm', {});
+      final r = await _apiPost('/api/credit/notices/${n['id']}/confirm', {'amount': got});
       HapticFeedback.mediumImpact();
-      if (mounted) _toast(context, 'Taken off the credit. Receipt ${r['receiptNo']}.');
+      if (mounted) _toast(context, '${_ugx(got)} taken off the credit. Receipt ${r['receiptNo']}.');
     } on _ApiError catch (e) {
       if (mounted) _toast(context, e.message, bad: true);
     }
@@ -8508,7 +8759,7 @@ class _PayChecksState extends State<_PayChecks> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
-        elevation: 0,
+          elevation: 0,
           backgroundColor: _white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text('Not found', style: _title(18, weight: FontWeight.w800)),
@@ -8556,21 +8807,66 @@ class _PayChecksState extends State<_PayChecks> {
     widget.onDone?.call();
   }
 
+  Widget _choice(String key, String label, int? count) {
+    final on = _show == key;
+    return Expanded(
+      child: _Pressable(
+        scale: 0.97,
+        onTap: () => _pick(key),
+        child: AnimatedContainer(
+          duration: 180.ms,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? _onLime : _white,
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Text(count != null && count > 0 ? '$label ($count)' : label,
+              style: _txt(14, weight: FontWeight.w800, color: on ? _white : _ink)),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (_list.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _bHead('PAYMENTS TO CHECK', trailing: '${_list.length} waiting'),
-        for (final (i, n) in _list.indexed) _rise(_card(n), i),
+    if (!widget.tabs) {
+      if (_list.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _bHead('PAYMENTS TO CHECK', trailing: '${_list.length} waiting'),
+          for (final (i, n) in _list.indexed) _rise(_card(n), i),
+        ]),
+      );
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        _choice('pending', 'Not approved', _waiting),
+        const SizedBox(width: 8),
+        _choice('confirmed', 'Approved', null),
       ]),
-    );
+      const SizedBox(height: 12),
+      if (!_loaded)
+        const Padding(
+          padding: EdgeInsets.all(30),
+          child: Center(child: CircularProgressIndicator(color: _brand)),
+        )
+      else if (_list.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 40),
+          child: Text(_show == 'pending' ? 'No payments to check' : 'No approved payments yet',
+              textAlign: TextAlign.center, style: _txt(14, color: _mid)),
+        )
+      else
+        for (final (i, n) in _list.indexed) _rise(_card(n), i),
+    ]);
   }
 
   Widget _card(Map<String, dynamic> n) {
     final someone = n['how'] == 'someone';
     final busy = _busy == _bn(n['id']);
+    final done = n['status'] == 'confirmed';
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
@@ -8605,7 +8901,7 @@ class _PayChecksState extends State<_PayChecks> {
                   style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
               Text(
                   someone
-                      ? 'Sending ${n['payer']}${'${n['payerPhone'] ?? ''}'.isNotEmpty ? ' · ${n['payerPhone']}' : ''}${'${n['payerPlate'] ?? ''}'.isNotEmpty ? ' · Car ${n['payerPlate']}' : ''}'
+                      ? 'Cash · ${n['payer']}${'${n['payerPhone'] ?? ''}'.isNotEmpty ? ' · ${n['payerPhone']}' : ''}${'${n['payerPlate'] ?? ''}'.isNotEmpty ? ' · Car ${n['payerPlate']}' : ''}'
                       : '${n['howLabel']} · ${n['ref']}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -8614,23 +8910,37 @@ class _PayChecksState extends State<_PayChecks> {
           ),
           Text(_ugx(_bn(n['amount'])), style: _txt(14, weight: FontWeight.w800, color: _ink)),
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Row(children: [
-          Expanded(
-            child: _Pressable(
-              scale: 0.98,
-              onTap: busy ? null : () => _notFound(n),
-              child: Container(
-                height: 46,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: _emberPale, borderRadius: BorderRadius.circular(23)),
-                child: Text('Not found', style: _txt(14.5, weight: FontWeight.w700, color: _ember)),
+          _Chip('No. ${n['number'] ?? n['id']}', bg: _tile, fg: _ink),
+          const Spacer(),
+          if (done)
+            Text(
+                [
+                  if ('${n['receipt'] ?? ''}'.isNotEmpty) 'Receipt ${n['receipt']}',
+                  if ('${n['decidedBy'] ?? ''}'.isNotEmpty) 'by ${n['decidedBy']}',
+                ].join(' · '),
+                style: _txt(11.5, weight: FontWeight.w700, color: _green)),
+        ]),
+        if (!done) ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+              child: _Pressable(
+                scale: 0.98,
+                onTap: busy ? null : () => _notFound(n),
+                child: Container(
+                  height: 46,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: _emberPale, borderRadius: BorderRadius.circular(23)),
+                  child: Text('Not found', style: _txt(14.5, weight: FontWeight.w700, color: _ember)),
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(child: _bButton('Received', busy ? null : () => _received(n), busy: busy)),
-        ]),
+            const SizedBox(width: 8),
+            Expanded(child: _bButton('Received', busy ? null : () => _received(n), busy: busy)),
+          ]),
+        ],
       ]),
     );
   }
@@ -9083,7 +9393,7 @@ class _LoanSheetState extends State<_LoanSheet> {
           ]),
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(paid ? 'Credit ${_ugx(_bn(l['credit']))}' : 'Debit ${_ugx(_bn(l['debit']))}',
+          Text(paid ? 'Debit ${_ugx(_bn(l['credit']))}' : 'Credit ${_ugx(_bn(l['debit']))}',
               style: _txt(12.5, weight: FontWeight.w800, color: paid ? _green : _ink)),
           Text('Balance ${_shortUgx(_bn(l['balance']))}', style: _txt(10, color: _light)),
         ]),

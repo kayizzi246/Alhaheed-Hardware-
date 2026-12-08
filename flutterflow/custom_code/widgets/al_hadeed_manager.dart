@@ -365,6 +365,21 @@ class _SkeletonState extends State<_Skeleton>
 
 /// A text field styled to match the tiles, with no Material underline
 /// or outline fighting the flat look.
+/// Money as it is typed: 1500000 shows as 1,500,000. Digits only.
+class _MoneyFormatter extends TextInputFormatter {
+  /// 1500000 → "1,500,000".
+  static String show(int n) =>
+      '$n'.replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},');
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp('[^0-9]'), '');
+    if (digits.isEmpty) return const TextEditingValue();
+    final s = show(int.tryParse(digits.length > 15 ? digits.substring(0, 15) : digits) ?? 0);
+    return TextEditingValue(text: s, selection: TextSelection.collapsed(offset: s.length));
+  }
+}
+
 class _Field extends StatelessWidget {
   const _Field({
     super.key,
@@ -378,6 +393,7 @@ class _Field extends StatelessWidget {
     this.autofocus = false,
     this.onChanged,
     this.capitalisation = TextCapitalization.none,
+    this.inputFormatters,
   });
 
   final TextEditingController controller;
@@ -390,10 +406,12 @@ class _Field extends StatelessWidget {
   final bool autofocus;
   final ValueChanged<String>? onChanged;
   final TextCapitalization capitalisation;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) => TextFormField(
         controller: controller,
+        inputFormatters: inputFormatters,
         validator: validator,
         obscureText: obscure,
         autocorrect: !obscure,
@@ -1309,12 +1327,14 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
   bool _sending = false;
   bool _sent = false;
   String? _error;
+  // The number the shop gave this payment (PD-00012).
+  String _number = '';
 
   @override
   void initState() {
     super.initState();
     final first = widget.suggest ?? _LoanStore().payFirst;
-    if (first > 0) _amount.text = '$first';
+    if (first > 0) _amount.text = _MoneyFormatter.show(first);
     final mobile = (_LoanStore().payTo['mobile'] as List?) ?? const [];
     if (mobile.isNotEmpty) {
       _network = ((mobile.first as Map)['key'] ?? 'mtn').toString();
@@ -1345,7 +1365,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
       _error = null;
     });
     try {
-      await _apiPost('/api/me/credit/notice', {
+      final sent = await _apiPost('/api/me/credit/notice', {
         'amount': _money,
         'how': _way == 'mobile' ? _network : _way,
         if (_way != 'someone') 'ref': _ref.text.trim(),
@@ -1359,6 +1379,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
       setState(() {
         _sending = false;
         _sent = true;
+        _number = '${(sent['notice'] as Map?)?['number'] ?? ''}';
       });
       _LoanStore().load(force: true);
     } on _ApiError catch (e) {
@@ -1529,7 +1550,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${_ugx(amount)} · ${n['howLabel'] ?? ''}',
+                Text('${'${n['number'] ?? ''}'.isNotEmpty ? '${n['number']} · ' : ''}${_ugx(amount)} · ${n['howLabel'] ?? ''}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: _txt(13, weight: FontWeight.w700, color: _ink)),
@@ -1679,8 +1700,9 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
         const SizedBox(height: 6),
         _Field(
           controller: _amount,
-          hint: 'Example: 50000',
+          hint: 'Example: 50,000',
           keyboardType: TextInputType.number,
+          inputFormatters: [_MoneyFormatter()],
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 8),
@@ -1764,6 +1786,14 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
               begin: const Offset(0.8, 0.8), duration: 320.ms, curve: _ease),
           const SizedBox(height: 14),
           Text('Sent', style: _title(22, weight: FontWeight.w900)),
+          if (_number.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(12)),
+              child: Text('Number $_number', style: _txt(15, weight: FontWeight.w800, color: _ink)),
+            ),
+          ],
           const SizedBox(height: 6),
           Text(
               _way == 'someone'
@@ -1826,7 +1856,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   ]),
   'store': ('Store', [
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
-    (Icons.check_circle_rounded, 'Received', 'Tap Received to say you have the order.'),
+    (Icons.check_circle_rounded, 'View the order', 'Tap View the order to see what to give.'),
     (Icons.photo_camera_rounded, 'Photo, then Issued', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
@@ -4652,7 +4682,7 @@ class _LoanSheetState extends State<_LoanSheet> {
           ]),
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(paid ? 'Credit ${_ugx(_bn(l['credit']))}' : 'Debit ${_ugx(_bn(l['debit']))}',
+          Text(paid ? 'Debit ${_ugx(_bn(l['credit']))}' : 'Credit ${_ugx(_bn(l['debit']))}',
               style: _txt(12.5, weight: FontWeight.w800, color: paid ? _green : _ink)),
           Text('Balance ${_shortUgx(_bn(l['balance']))}', style: _txt(10, color: _light)),
         ]),
@@ -5583,7 +5613,8 @@ class _DiscountsCardState extends State<_DiscountsCard> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('${d['customer']} · ${d['orderNo']} · ${_ugx(total)}',
+                Text('${d['customer']} · ${d['orderNo']} · ${_ugx(total)}'
+                    '${'${d['item'] ?? ''}'.isNotEmpty ? ' · On: ${d['item']}' : ''}',
                     style: _txt(13, color: _mid)),
                 const SizedBox(height: 10),
                 if (yes) ...[
@@ -5685,6 +5716,16 @@ class _DiscountsCardState extends State<_DiscountsCard> {
             Text('-${_ugx(asked)}', style: _txt(14.5, weight: FontWeight.w900, color: _amber)),
           ]),
         ]),
+        // Asked on one item: say which, plainly.
+        if ('${d['item'] ?? ''}'.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            decoration: BoxDecoration(color: _amberPale, borderRadius: BorderRadius.circular(12)),
+            child: Text('Discount on: ${d['item']}',
+                style: _txt(13, weight: FontWeight.w800, color: _amber)),
+          ),
+        ],
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),

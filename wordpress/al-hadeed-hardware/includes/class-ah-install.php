@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 class AH_Install {
 
 	/** Bumped when the tables change, so an upgrade re-runs dbDelta. */
-	const DB_VERSION = '1.18.0';
+	const DB_VERSION = '1.19.0';
 
 	public static function activate() {
 		self::tables();
@@ -544,6 +544,8 @@ class AH_Install {
 			asked        BIGINT          NOT NULL DEFAULT 0,
 			given        BIGINT          NOT NULL DEFAULT 0,
 			total        BIGINT          NOT NULL DEFAULT 0,
+			item_id      BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			item_name    VARCHAR(191)    NOT NULL DEFAULT '',
 			note         TEXT            NULL,
 			reply        TEXT            NULL,
 			status       VARCHAR(12)     NOT NULL DEFAULT 'pending',
