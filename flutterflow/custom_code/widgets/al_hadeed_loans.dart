@@ -2599,18 +2599,6 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
         kind: 'Debit',
       ), i++));
     }
-    if (rows.isEmpty) {
-      rows.add(Padding(
-        padding: const EdgeInsets.symmetric(vertical: 36),
-        child: Column(children: [
-          const Icon(Icons.check_circle_rounded, size: 40, color: _green),
-          const SizedBox(height: 8),
-          Text('All paid', style: _title(18)),
-          const SizedBox(height: 4),
-          Text('You owe the shop nothing.', style: _txt(13, color: _mid)),
-        ]),
-      ));
-    }
     return rows;
   }
 
