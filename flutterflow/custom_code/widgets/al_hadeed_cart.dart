@@ -3436,36 +3436,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
               Text(_ugx(subtotal), style: _title(20, weight: FontWeight.w800)),
             ],
           ),
-          if (_onCredit && _credit != null && _payFirst <= 0) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: _tile,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(children: [
-                _totalRow('Not paid now', _ugx(_owedAll)),
-                const SizedBox(height: 7),
-                _totalRow('This order', '+${_ugx(subtotal)}'),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 9),
-                  child: Divider(height: 1, thickness: 1, color: _hairline),
-                ),
-                Row(children: [
-                  Text('Not paid after this', style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
-                  const Spacer(),
-                  Text(_ugx(_owedAll + subtotal),
-                      style: _txt(14.5, weight: FontWeight.w800, color: _ink)),
-                ]),
-                const SizedBox(height: 3),
-                Row(children: [
-                  Text('Your limit', style: _txt(12, color: _mid)),
-                  const Spacer(),
-                  Text(_ugx(_n(_credit!['limit'])), style: _txt(12, color: _mid)),
-                ]),
-              ]),
-            ),
           ],
         ],
       ),
