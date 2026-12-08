@@ -13,6 +13,7 @@ import { ThemeChoice } from '@/components/Theme';
 import { cn } from '@/lib/cn';
 import { ConfirmHost } from '@/components/Confirm';
 import { Button, IconButton, Spinner } from '@/components/ui';
+import { play, soundOn, setSound } from '@/lib/sound';
 
 /**
  * The chrome every desk sits in: a light rail on the left, a bar across
@@ -40,9 +41,14 @@ export default function Shell({ allow, children }) {
   const [menuOpen, setMenuOpen] = useState(false); // the phone rail
   const [accountOpen, setAccountOpen] = useState(false);
 
+  // The last count heard, so only a rise chimes, never the first load.
+  const heard = useRef(null);
   const loadUnread = useCallback(async () => {
     try {
       const r = await api('/api/notifications');
+      const n = Number(r.unread) || 0;
+      if (heard.current !== null && n > heard.current) play('alert');
+      heard.current = n;
       setUnread(r.unread);
     } catch { /* a failed badge must never block the page */ }
   }, []);
@@ -199,7 +205,7 @@ export default function Shell({ allow, children }) {
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <GuideButton />
-          <Alerts unread={unread} home={HOME[user.role]} onSeen={() => setUnread(0)} />
+          <Alerts unread={unread} home={HOME[user.role]} onSeen={() => { heard.current = 0; setUnread(0); }} />
 
           <div className="relative" onClick={(e) => e.stopPropagation()}>
             <button
@@ -255,6 +261,7 @@ export default function Shell({ allow, children }) {
                 </div>
 
                 <ThemeChoice />
+                <SoundChoice />
 
                 <button
                   type="button"
@@ -665,5 +672,39 @@ function NavLink({ item, on, big }) {
       <span className={cn('shrink-0', on ? 'text-[#3f7a12] lg:text-brand' : 'text-white/55')}>{Icon[item.icon]?.()}</span>
       {item.label}
     </Link>
+  );
+}
+
+/** Sounds on or off, kept on this computer. Turning them on plays one. */
+function SoundChoice() {
+  const [on, setOn] = useState(true);
+  useEffect(() => { setOn(soundOn()); }, []);
+  const flip = () => {
+    const next = !on;
+    setSound(next);
+    setOn(next);
+    if (next) play('done');
+  };
+  return (
+    <button
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked={on}
+      onClick={flip}
+      className="flex w-full items-center justify-between gap-2.5 border-b border-line px-4 py-3 text-left text-[13px] font-medium text-ink transition-colors hover:bg-surface"
+    >
+      <span>Sounds</span>
+      <span
+        aria-hidden="true"
+        className={cn('relative h-5 w-9 rounded-full transition-colors duration-200', on ? 'bg-fill' : 'bg-line-firm')}
+      >
+        <span
+          className={cn(
+            'absolute top-0.5 size-4 rounded-full bg-white transition-transform duration-200 ease-out',
+            on ? 'translate-x-[18px]' : 'translate-x-0.5'
+          )}
+        />
+      </span>
+    </button>
   );
 }

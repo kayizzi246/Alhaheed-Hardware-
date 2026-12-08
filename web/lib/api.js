@@ -1,4 +1,5 @@
 'use client';
+import { play } from '@/lib/sound';
 
 const BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -211,6 +212,9 @@ export async function api(path, { method = 'GET', body, raw, timeout } = {}) {
   if (raw) return res;
 
   const data = await read_(res);
+  // Deleting is heard: a sweep when it went, two low notes when it did not.
+  const deleting = method === 'DELETE' || /\/delete(\/|\?|$)/.test(path);
+  if (deleting) play(res.ok ? 'deleted' : 'error');
   if (!res.ok) fail(res, data);
   if (data === null) {
     throw new ApiError(

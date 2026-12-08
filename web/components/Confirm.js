@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Button } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import { play } from '@/lib/sound';
 
 /**
  * "Are you sure?", in the panel's own clothes instead of the browser's
@@ -45,7 +46,7 @@ export function ConfirmHost() {
   const cancelRef = useRef(null);
 
   useEffect(() => {
-    open = (a) => setAsk(a);
+    open = (a) => { if (a.tone === 'danger') play('warn'); setAsk(a); };
     return () => { open = null; };
   }, []);
 
