@@ -2405,6 +2405,16 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
 
   int _n(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
+  /// Every credit has a number: from the shop, or made the same way
+  /// (CR- and the order number) when an older website sends none.
+  String _cref(Map<String, dynamic> m) {
+    final r = '${m['creditRef'] ?? ''}';
+    if (r.isNotEmpty) return r;
+    final no = '${m['orderNo'] ?? ''}'.replaceFirst(RegExp(r'^[A-Za-z]+-'), '');
+    if (no.isNotEmpty && no != 'null') return 'CR-$no';
+    return 'CR-E${m['id'] ?? m['orderId'] ?? ''}';
+  }
+
   List<Map<String, dynamic>> _list(String key) => [
         for (final x in (_LoanStore().data?[key] as List? ?? const []))
           (x as Map).cast<String, dynamic>(),
@@ -2550,7 +2560,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
         icon: refused ? Icons.cancel_rounded : Icons.hourglass_top_rounded,
         tone: refused ? _ember : _blue,
         pale: refused ? _emberPale : _bluePale,
-        title: 'Credit ${w['creditRef'] ?? ''}',
+        title: 'Credit ${_cref(w)}',
         line: refused
             ? 'Refused${note.isNotEmpty ? ': $note' : ''}'
             : 'Asked ${_loanDay(w['date'])} · Waiting',
@@ -2591,7 +2601,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
         icon: late ? Icons.error_outline_rounded : Icons.verified_rounded,
         tone: late ? _ember : _green,
         pale: late ? _emberPale : _greenPale,
-        title: 'Credit ${b['creditRef'] ?? ''}',
+        title: 'Credit ${_cref(b)}',
         line: '${late ? 'Late. Was due' : 'Pay by'} ${_loanDay(b['due'])}',
         amount: left,
         sub: left < all ? 'of ${_ugx(all)}' : null,
@@ -2659,7 +2669,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
           tone: _green,
           pale: _greenPale,
           title:
-              'Credit ${'${s['creditRef'] ?? ''}'.isNotEmpty ? s['creditRef'] : 'CR-E${s['id'] ?? ''}'}',
+              'Credit ${_cref(s)}',
           line: 'Taken ${_loanDay(s['date'])} · Paid off',
           amount: _n(s['debit']),
           chip: 'Paid',
