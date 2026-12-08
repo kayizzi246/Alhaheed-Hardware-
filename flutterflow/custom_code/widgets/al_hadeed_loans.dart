@@ -1148,7 +1148,9 @@ class _LoanStripState extends State<_LoanStrip> {
               ? 'Payment being checked'
               : full
                   ? 'Pay ${_ugx(store.payFirst)} (late)'
-                  : owed <= 0
+                  : owed < 0
+                      ? 'Paid ${_ugx(-owed)} extra'
+                      : owed == 0
                       ? 'All paid'
                       : 'You can still take ${_ugx(_n(a['available']))}';
           return Padding(
@@ -1174,7 +1176,7 @@ class _LoanStripState extends State<_LoanStrip> {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: Text(_ugx(owed < 0 ? 0 : owed),
+                          child: Text(_ugx(owed),
                               style: _title(19,
                                   weight: FontWeight.w900, color: _onLime)),
                         ),
@@ -1433,7 +1435,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
             'Make a payment',
             s.payFirst > 0
                 ? 'Not paid: ${_ugx(owed)}. Pay ${_ugx(s.payFirst)} or more to order on credit again.'
-                : 'Not paid: ${_ugx(owed < 0 ? 0 : owed)}. How will you pay?'),
+                : '${owed < 0 ? 'Paid extra: ${_ugx(-owed)}' : 'Not paid: ${_ugx(owed)}'}. How will you pay?'),
         const SizedBox(height: 16),
         _wayTile(0, 'mobile', Icons.phone_iphone_rounded, 'Mobile Money',
             'MTN or Airtel', const Color(0xFFFFC400), const Color(0xFFFFF7D6)),
