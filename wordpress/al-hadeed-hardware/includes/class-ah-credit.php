@@ -91,6 +91,20 @@ class AH_Credit {
 	}
 
 	/**
+	 * The credit's reference number, the one the customer sees: CR and
+	 * the order's number (AH-333 → CR-333), so it is the same from the
+	 * day it is asked for to the day it is paid. A credit with no order
+	 * (an old one from the notebook, a correction) gets CR-E and its line.
+	 */
+	public static function ref( $order_id, $entry_id = 0 ) {
+		$o = $order_id ? wc_get_order( (int) $order_id ) : null;
+		if ( $o ) {
+			return 'CR-' . preg_replace( '/^[A-Z]+-/i', '', AH_Shape::order_no( $o ) );
+		}
+		return $entry_id ? 'CR-E' . (int) $entry_id : '';
+	}
+
+	/**
 	 * What is still unpaid, bill by bill, after payments are taken off
 	 * the oldest bills first. Each: amount left, date, due date.
 	 */
@@ -130,6 +144,7 @@ class AH_Credit {
 					'date'    => $r['entry_date'],
 					'due'     => $r['due_on'] ?: $r['entry_date'],
 					'ref'     => $r['receipt_no'],
+					'creditRef' => self::ref( (int) $r['order_id'], (int) $r['id'] ),
 					'orderId' => (int) $r['order_id'],
 					'orderNo' => $r['order_id'] && ( $o = wc_get_order( (int) $r['order_id'] ) ) ? AH_Shape::order_no( $o ) : null,
 				);
@@ -353,6 +368,7 @@ class AH_Credit {
 				'credit'  => $a < 0 ? -$a : 0,
 				'balance' => $bal,
 				'ref'     => $r['receipt_no'] ?: $r['ref'],
+				'creditRef' => in_array( $r['kind'], array( 'payment', 'reversal' ), true ) ? '' : self::ref( (int) $r['order_id'], (int) $r['id'] ),
 				'orderNo' => $r['order_id'] ? ( ( $o = wc_get_order( (int) $r['order_id'] ) ) ? AH_Shape::order_no( $o ) : '#' . $r['order_id'] ) : null,
 				'method'  => $r['method'],
 				'note'    => $r['note'],
@@ -558,11 +574,16 @@ class AH_Credit {
 		) ) as $o ) {
 			if ( 'yes' === $o->get_meta( '_ah_wants_credit' ) && 'yes' !== $o->get_meta( '_ah_on_credit' ) ) {
 				$made  = $o->get_date_created();
+				$ask   = (array) $o->get_meta( '_ah_credit_approval' );
 				$out[] = array(
-					'orderId' => (int) $o->get_id(),
-					'orderNo' => AH_Shape::order_no( $o ),
-					'amount'  => AH_Shape::money( $o->get_total() ),
-					'date'    => $made ? $made->date( 'Y-m-d' ) : '',
+					'orderId'   => (int) $o->get_id(),
+					'orderNo'   => AH_Shape::order_no( $o ),
+					'creditRef' => self::ref( $o->get_id() ),
+					'amount'    => AH_Shape::money( $o->get_total() ),
+					'date'      => $made ? $made->date( 'Y-m-d' ) : '',
+					// Not approved yet: waiting, or the owner said no.
+					'approval'  => 'rejected' === ( $ask['status'] ?? '' ) ? 'refused' : 'waiting',
+					'note'      => 'rejected' === ( $ask['status'] ?? '' ) ? (string) ( $ask['note'] ?? '' ) : '',
 				);
 			}
 		}

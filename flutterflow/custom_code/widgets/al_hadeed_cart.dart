@@ -879,7 +879,7 @@ class _BottomBar extends StatelessWidget {
           Icons.shopping_cart_rounded, const AlHadeedCart()),
       ('orders', 'Orders', Icons.receipt_long_outlined,
           Icons.receipt_long_rounded, const AlHadeedOrders()),
-      ('loans', 'Loans', Icons.account_balance_wallet_outlined,
+      ('loans', 'Credit', Icons.account_balance_wallet_outlined,
           Icons.account_balance_wallet_rounded, const AlHadeedLoans()),
       (
         'company',
@@ -1430,7 +1430,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
         _head(
             'Make a payment',
             s.payFirst > 0
-                ? 'Not paid: ${_ugx(owed)}. Pay ${_ugx(s.payFirst)} or more to order on loan again.'
+                ? 'Not paid: ${_ugx(owed)}. Pay ${_ugx(s.payFirst)} or more to order on credit again.'
                 : 'Not paid: ${_ugx(owed < 0 ? 0 : owed)}. How will you pay?'),
         const SizedBox(height: 16),
         _wayTile(0, 'mobile', Icons.phone_iphone_rounded, 'Mobile Money',
@@ -1741,7 +1741,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
           ),
         ),
         const SizedBox(height: 8),
-        Text('The shop checks it, then takes it off your loan.',
+        Text('The shop checks it, then takes it off your credit.',
             textAlign: TextAlign.center,
             style: _txt(11.5, color: _light, height: 1.4)),
       ],
@@ -1766,8 +1766,8 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
           const SizedBox(height: 6),
           Text(
               _way == 'someone'
-                  ? 'When they pay at the shop, it comes off your loan.'
-                  : 'The shop will check it and take it off your loan.',
+                  ? 'When they pay at the shop, it comes off your credit.'
+                  : 'The shop will check it and take it off your credit.',
               textAlign: TextAlign.center,
               style: _txt(13.5, color: _mid, height: 1.45)),
           const SizedBox(height: 20),
@@ -1796,11 +1796,11 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   'shop': ('The shop', [
     (Icons.search_rounded, 'Find what you need', 'Type in the search box, or tap a group like Cement.'),
     (Icons.add_circle_rounded, 'Add to your order', 'Tap + on an item. It goes in your Cart.'),
-    (Icons.account_balance_wallet_rounded, 'Your loan', 'At the top you see what is not paid and your limit. Tap Make a payment to pay.'),
+    (Icons.account_balance_wallet_rounded, 'Your credit', 'At the top you see what is not paid and your limit. Tap Make a payment to pay.'),
   ]),
   'cart': ('Your order', [
     (Icons.shopping_cart_rounded, 'Check your items', 'Change how many with − and +.'),
-    (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Your order goes on your loan.'),
+    (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Your order goes on your credit.'),
     (Icons.local_offer_rounded, 'Want a discount?', 'Switch on Ask for a discount and type how much. The manager answers.'),
     (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an order number.'),
   ]),
@@ -1814,14 +1814,14 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.receipt_long_rounded, 'Statement', 'Download a statement of everything you took and paid.'),
   ]),
   'cashier': ('Accounts', [
-    (Icons.people_alt_rounded, 'Orders', 'Each card is an order. Tap it, take the money or put it on the loan.'),
+    (Icons.people_alt_rounded, 'Orders', 'Each card is an order. Tap it, take the money or put it on credit.'),
     (Icons.payments_rounded, 'Take the money', 'Tap the order, choose how they pay, then confirm.'),
-    (Icons.account_balance_wallet_rounded, 'Loans', 'In the Loans tab, check payments customers sent and take loan payments.'),
+    (Icons.account_balance_wallet_rounded, 'Credit', 'In the Credit tab, check payments customers sent and take credit payments.'),
   ]),
   'accounts': ('Accounts', [
-    (Icons.payments_rounded, 'Orders', 'Tap an order. Take cash, Mobile Money or card, or put it on the loan.'),
+    (Icons.payments_rounded, 'Orders', 'Tap an order. Take cash, Mobile Money or card, or put it on credit.'),
     (Icons.inventory_2_rounded, 'Then the store', 'Then the order goes to the store. The store gives out the goods.'),
-    (Icons.account_balance_wallet_rounded, 'Loans', 'In Loans, check payments customers sent and take loan payments.'),
+    (Icons.account_balance_wallet_rounded, 'Credit', 'In Credit, check payments customers sent and take credit payments.'),
   ]),
   'store': ('Store', [
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
@@ -1831,7 +1831,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   'manager': ('Your shop today', [
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales.'),
     (Icons.local_offer_rounded, 'Discount asked', 'A customer wants money off. Give it or refuse.'),
-    (Icons.phone_iphone_rounded, 'Payments to check', 'A customer says they paid their loan. Check, then tap Received.'),
+    (Icons.phone_iphone_rounded, 'Payments to check', 'A customer says they paid their credit. Check, then tap Received.'),
     (Icons.schedule_rounded, 'Waiting', 'Orders not finished yet. Tap Orders to see them.'),
   ]),
 };
@@ -2138,7 +2138,7 @@ class _UpdateScreen extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: _txt(15, weight: FontWeight.w700, color: _ink)),
                   const SizedBox(height: 10),
-                  Text('Your orders and loan are safe.',
+                  Text('Your orders and credit are safe.',
                       textAlign: TextAlign.center,
                       style: _txt(13, color: _mid)),
                 ],
@@ -2561,9 +2561,9 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   /// Why credit cannot be used at all (paying would not help), or null.
   String? get _creditProblem {
     final c = _credit;
-    if (c == null) return 'You have no loan with the shop.';
-    if (c['status'] == 'hold') return 'Your loan is stopped. Please see the shop.';
-    if (c['status'] == 'closed') return 'Your loan account is closed.';
+    if (c == null) return 'You have no credit with the shop.';
+    if (c['status'] == 'hold') return 'Your credit is stopped. Please see the shop.';
+    if (c['status'] == 'closed') return 'Your credit account is closed.';
     return null;
   }
 
@@ -2839,7 +2839,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Your loan: ${_ugx(owed)} of ${_ugx(limit)}',
+              Text('Your credit: ${_ugx(owed)} of ${_ugx(limit)}',
                   style: _txt(12.5, weight: FontWeight.w800, color: bad ? _ember : _brandDark)),
               Text(
                   over
@@ -3235,7 +3235,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
           Row(children: [
             const Icon(Icons.account_balance_wallet_rounded, size: 16, color: _glow),
             const SizedBox(width: 7),
-            Text('My loan', style: _txt(12.5, weight: FontWeight.w700, color: _white)),
+            Text('My credit', style: _txt(12.5, weight: FontWeight.w700, color: _white)),
             const Spacer(),
             Text(owed < 0 ? 'In advance ${_ugx(-owed)}' : 'Not paid ${_ugx(owed)}',
                 style: _txt(13, weight: FontWeight.w800, color: _white)),
@@ -3436,7 +3436,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
           ),
           Row(
             children: [
-              Text(_onCredit ? 'On your loan' : 'To pay at Accounts',
+              Text(_onCredit ? 'On your credit' : 'To pay at Accounts',
                   style: _title(15)),
               const Spacer(),
               Text(_ugx(subtotal), style: _title(20, weight: FontWeight.w800)),
@@ -3767,7 +3767,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   /// which field is still empty.
   String _whatIsMissing() {
     if (_overLimit) return 'Over your spending limit';
-    if (_onCredit && _creditProblem != null) return 'Loan cannot be used';
+    if (_onCredit && _creditProblem != null) return 'Credit cannot be used';
     if (_onCredit && _payFirst > 0) return 'Make a payment first';
     if (!_discountOk) return 'Type the discount you want';
     if (_Details().phone.trim().length < 9) return 'Add your phone number';
@@ -3994,7 +3994,7 @@ class _OrderPlacedSheet extends StatelessWidget {
                     children: [
                       Text(
                           order['wants_credit'] == true
-                              ? 'On your loan'
+                              ? 'On your credit'
                               : 'To pay at Accounts',
                           style: _txt(13.5, color: _inkSoft)),
                       const Spacer(),
@@ -4008,9 +4008,9 @@ class _OrderPlacedSheet extends StatelessWidget {
                   order['wants_credit'] == true
                       ? ((order['credit_pay_first'] as num? ?? 0) > 0
                           ? _step(1, 'Pay ${_ugx((order['credit_pay_first'] as num).toInt())} at Accounts first',
-                              'Then you are under your limit. The order goes on your loan.')
+                              'Then you are under your limit. The order goes on your credit.')
                           : _step(1, 'Show your order number at Accounts',
-                              'It goes on your loan. Nothing to pay now.'))
+                              'It goes on your credit. Nothing to pay now.'))
                       : _step(1, 'Pay at Accounts',
                           'Cash, Mobile Money or card. Say your order number.'),
                   _step(2, 'Accounts checks the payment',
