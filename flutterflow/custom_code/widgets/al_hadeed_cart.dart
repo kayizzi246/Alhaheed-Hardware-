@@ -3436,7 +3436,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
               Text(_ugx(subtotal), style: _title(20, weight: FontWeight.w800)),
             ],
           ),
-          ],
         ],
       ),
     );
