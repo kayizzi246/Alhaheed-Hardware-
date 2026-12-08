@@ -26,7 +26,7 @@ export default function QrCode({ value, size = 112, label }) {
         style={{ width: size, height: size }}
         dangerouslySetInnerHTML={{ __html: svg }}
       />
-      <figcaption className="tnum text-[11px] text-ink-muted">{value}</figcaption>
+      <figcaption className="tnum text-[12px] text-ink-muted">{value}</figcaption>
     </figure>
   );
 }

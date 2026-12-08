@@ -19,7 +19,7 @@ export default function ReleasePhoto({ orderId, n }) {
       .catch((e) => live && setError(e.message));
     return () => { live = false; if (url) URL.revokeObjectURL(url); };
   }, [orderId, n]);
-  if (error) return <p className="text-[12.5px] text-ink-muted">{error}</p>;
+  if (error) return <p className="text-[13.5px] text-ink-muted">{error}</p>;
   if (!src) return <div className="h-40 animate-pulse rounded-xl bg-surface-2" />;
   return (
     <a href={src} target="_blank" rel="noreferrer">

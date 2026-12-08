@@ -106,7 +106,7 @@ export default function ReconciliationPage() {
             </TableWrap>
 
             {data.difference !== 0 && (
-              <CardBody className="border-t border-line pt-4 text-[11.5px] leading-relaxed text-ink-muted">
+              <CardBody className="border-t border-line pt-4 text-[12.5px] leading-relaxed text-ink-muted">
                 A difference often means a line typed into the cash book by hand,
                 like money at the start of the day or an expense. Look at the cash book
                 for this day.

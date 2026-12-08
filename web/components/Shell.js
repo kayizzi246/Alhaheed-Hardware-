@@ -122,7 +122,7 @@ export default function Shell({ allow, children }) {
           needs to be found at a glance. */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-rail flex-col bg-navy max-lg:border-r max-lg:border-white/[.06]',
+          'ah-rail fixed inset-y-0 left-0 z-40 flex w-rail flex-col bg-navy max-lg:border-r max-lg:border-white/[.06]',
           'transition-transform duration-200 ease-out',
           'max-lg:shadow-lg',
           menuOpen ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full'
@@ -130,15 +130,15 @@ export default function Shell({ allow, children }) {
       >
         {/* Who is signed in, at the top of the rail. */}
         <div className="flex shrink-0 items-center gap-3 px-6 pb-5 pt-7">
-          <span className="grid size-[46px] shrink-0 place-items-center rounded-full bg-fill text-[14px] font-extrabold text-on-fill ring-[3px] ring-white/90 ring-offset-2 ring-offset-navy">
+          <span className="grid size-[46px] shrink-0 place-items-center rounded-full bg-fill text-[15px] font-extrabold text-on-fill ring-[3px] ring-white/90 ring-offset-2 ring-offset-navy">
             {initials(user.fullName)}
           </span>
           <span className="min-w-0 leading-tight">
-            <b className="block truncate font-display text-[15px] font-semibold capitalize text-white">{user.fullName}</b>
-            <span className="block truncate text-[11.5px] text-white/55">{user.phone || DESK_LABEL[user.role]}</span>
+            <b className="block truncate font-display text-[16px] font-semibold capitalize text-white">{user.fullName}</b>
+            <span className="block truncate text-[12.5px] text-white/55">{user.phone || DESK_LABEL[user.role]}</span>
           </span>
         </div>
-        <p className="px-6 pt-1 text-[10.5px] font-semibold uppercase tracking-[.1em] text-white/45">Main menu</p>
+        <p className="px-6 pt-1 text-[11.5px] font-semibold uppercase tracking-[.1em] text-white/45">Main menu</p>
 
         <nav className="flex-1 overflow-y-auto overflow-x-hidden pb-6 pl-4 pr-4 pt-5 lg:pr-0">
           {items.filter((i) => i.href && !i.more).map((item) => (
@@ -150,7 +150,7 @@ export default function Shell({ allow, children }) {
                 type="button"
                 onClick={() => setMoreOpen((m) => !m)}
                 aria-expanded={moreOpen || !!current?.more}
-                className="mt-3 flex w-full items-center gap-3.5 rounded-full px-4 py-2.5 font-display text-[12px] font-medium text-white/60 transition-colors duration-150 hover:bg-white/[.07] hover:text-white [&_svg]:size-[16px]"
+                className="mt-3 flex w-full items-center gap-3.5 rounded-full px-4 py-2.5 font-display text-[13px] font-medium text-white/60 transition-colors duration-150 hover:bg-white/[.07] hover:text-white [&_svg]:size-[16px]"
               >
                 <span className={cn('transition-transform duration-200', moreOpen || current?.more ? 'rotate-90' : '')}>
                   <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 5l5 5-5 5" /></svg>
@@ -166,12 +166,12 @@ export default function Shell({ allow, children }) {
         </nav>
 
         <div className="mx-4 flex items-center justify-between gap-2 border-t border-white/[.08] px-2 py-4">
-          <span className="font-display text-[13px] font-bold tracking-[-0.02em] text-white">
+          <span className="font-display text-[14px] font-bold tracking-[-0.02em] text-white">
             Al Hadeed<span className="text-lime">.</span>
           </span>
           <span
             title="These screens re-check the shop on their own"
-            className={cn('inline-flex items-center gap-2 text-[11.5px]', failing ? 'text-bad' : 'text-white/65')}
+            className={cn('inline-flex items-center gap-2 text-[12.5px]', failing ? 'text-bad' : 'text-white/65')}
           >
             <i className={cn('size-1.5 rounded-full', failing ? 'bg-bad' : 'bg-ok')} />
             {freshness(at, failing)}
@@ -181,17 +181,17 @@ export default function Shell({ allow, children }) {
 
       {/* ── The page: a white sheet with round corners on the black. ── */}
       <div ref={sheet} className="min-h-dvh bg-bg lg:-ml-[2px] lg:mr-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-[32px] print:m-0 print:h-auto print:overflow-visible print:rounded-none">
-      <header className="sticky top-0 z-30 flex h-[64px] items-center gap-2 bg-bg/90 px-3 sm:h-[76px] sm:gap-3 sm:px-4 backdrop-blur-xl backdrop-saturate-150 lg:rounded-t-[32px] lg:px-9">
+      <header data-scrolled="no" className="group/top sticky top-0 z-30 flex h-[64px] items-center gap-2 border-b border-transparent bg-bg/90 px-3 transition-[border-color] duration-200 data-[scrolled=yes]:border-line sm:h-[76px] sm:gap-3 sm:px-4 backdrop-blur-xl backdrop-saturate-150 lg:rounded-t-[32px] lg:px-9">
         <IconButton className="shrink-0 lg:hidden" onClick={() => setMenuOpen((m) => !m)} aria-label="Menu" aria-expanded={menuOpen}>
           {Icon.menu()}
         </IconButton>
 
         <div className="flex min-w-0 flex-1 items-baseline gap-x-5">
-          <h1 className="min-w-0 truncate font-display text-[16px] leading-tight tracking-[-0.025em] text-ink sm:text-[22px]">
+          <h1 className="min-w-0 truncate font-display text-[17px] leading-tight tracking-[-0.025em] text-ink sm:text-[22px]">
             {home ? <><span className="sm:hidden">Hi</span><span className="max-sm:hidden">{hello}</span>, <i className="capitalize">{first}</i> <span aria-hidden="true">👋</span></> : title}
           </h1>
           {home && (
-            <Link href="/notifications" className="hidden shrink-0 text-[12px] text-ink-muted hover:text-ink md:inline">
+            <Link href="/notifications" className="hidden shrink-0 text-[13px] text-ink-muted hover:text-ink md:inline">
               {unread ? <>You have <b className="font-semibold text-brand">{unread} new {unread === 1 ? 'alert' : 'alerts'}</b></> : 'No new alerts'}
             </Link>
           )}
@@ -213,13 +213,13 @@ export default function Shell({ allow, children }) {
               )}
             >
               {/* Green ring, dark letters, and a dot that says "signed in". */}
-              <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-fill text-[11.5px] font-extrabold tracking-[-0.01em] text-on-fill">
+              <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-fill text-[12.5px] font-extrabold tracking-[-0.01em] text-on-fill">
                 {initials(user.fullName)}
                 <span className="absolute bottom-0 right-0 size-[11px] rounded-full border-2 border-surface-2 bg-[#22c55e]" />
               </span>
               <span className="hidden min-w-0 flex-col text-left leading-[1.2] sm:flex">
-                <b className="max-w-[160px] truncate text-[12.5px] font-semibold capitalize text-ink">{user.fullName}</b>
-                <em className="flex items-center gap-1 text-[10.5px] font-medium not-italic text-ink-muted">
+                <b className="max-w-[160px] truncate text-[13.5px] font-semibold capitalize text-ink">{user.fullName}</b>
+                <em className="flex items-center gap-1 text-[11.5px] font-medium not-italic text-ink-muted">
                   <span className="size-[5px] rounded-full bg-fill" />
                   {DESK_LABEL[user.role]}
                 </em>
@@ -242,13 +242,13 @@ export default function Shell({ allow, children }) {
                 className="absolute right-0 top-[calc(100%+8px)] z-30 w-60 origin-top-right animate-pop-in overflow-hidden rounded-[18px] border border-line bg-surface-2 shadow-lg"
               >
                 <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-fill text-[12px] font-extrabold text-on-fill">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-fill text-[13px] font-extrabold text-on-fill">
                     {initials(user.fullName)}
                   </span>
                   <span className="min-w-0">
-                    <b className="block truncate text-[12.5px] font-semibold capitalize text-ink">{user.fullName}</b>
-                    <span className="block truncate text-[11px] text-ink-muted">{user.phone || user.email}</span>
-                    <span className="mt-1 inline-block rounded-full bg-fill/20 px-2 py-px text-[10px] font-semibold text-brand-dark">
+                    <b className="block truncate text-[13.5px] font-semibold capitalize text-ink">{user.fullName}</b>
+                    <span className="block truncate text-[12px] text-ink-muted">{user.phone || user.email}</span>
+                    <span className="mt-1 inline-block rounded-full bg-fill/20 px-2 py-px text-[11px] font-semibold text-brand-dark">
                       {DESK_LABEL[user.role]}
                     </span>
                   </span>
@@ -260,7 +260,7 @@ export default function Shell({ allow, children }) {
                   type="button"
                   role="menuitem"
                   onClick={signOut}
-                  className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-[12px] font-medium text-bad transition-colors hover:bg-surface-2"
+                  className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-[13px] font-medium text-bad transition-colors hover:bg-surface-2"
                 >
                   {Icon.logout()} Sign out
                 </button>
@@ -268,10 +268,12 @@ export default function Shell({ allow, children }) {
             )}
           </div>
         </div>
+        <ScrollProgress sheet={sheet} />
       </header>
 
       <Offline />
       <main className="mx-auto max-w-[1600px] px-4 pb-12 pt-3 lg:px-9">{children}</main>
+      <BackToTop sheet={sheet} />
       </div>
 
       {/* The veil only exists on a phone, where the rail slides over. */}
@@ -282,6 +284,91 @@ export default function Shell({ allow, children }) {
         />
       )}
     </div>
+  );
+}
+
+/**
+ * What scrolls: on a big screen the white sheet scrolls inside the black
+ * frame; on a phone it is the window. Whichever has moved is the one.
+ */
+function scroller(sheet) {
+  const el = sheet.current;
+  if (el && el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflowY !== 'visible') return el;
+  return null;
+}
+
+/** Follows the scroll without re-rendering: one frame per change, at most. */
+function useScroll(sheet, onMove) {
+  useEffect(() => {
+    let frame = 0;
+    const run = () => {
+      frame = 0;
+      const el = scroller(sheet);
+      const top = el ? el.scrollTop : window.scrollY;
+      const room = el ? el.scrollHeight - el.clientHeight : document.documentElement.scrollHeight - window.innerHeight;
+      onMove(top, room);
+    };
+    const tick = () => { if (!frame) frame = requestAnimationFrame(run); };
+    const el = sheet.current;
+    el?.addEventListener('scroll', tick, { passive: true });
+    window.addEventListener('scroll', tick, { passive: true });
+    window.addEventListener('resize', tick);
+    run();
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      el?.removeEventListener('scroll', tick);
+      window.removeEventListener('scroll', tick);
+      window.removeEventListener('resize', tick);
+    };
+  }, [sheet, onMove]);
+}
+
+/** A thin green line under the top bar: how far down the page you are. */
+function ScrollProgress({ sheet }) {
+  const bar = useRef(null);
+  const move = useCallback((top, room) => {
+    const b = bar.current;
+    if (!b) return;
+    b.style.transform = `scaleX(${room > 0 ? Math.min(1, top / room) : 0})`;
+    b.style.opacity = top > 4 && room > 0 ? '1' : '0';
+    b.parentElement?.setAttribute('data-scrolled', top > 4 ? 'yes' : 'no');
+  }, []);
+  useScroll(sheet, move);
+  return (
+    <span
+      ref={bar}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 -bottom-px h-[2px] origin-left rounded-full bg-fill opacity-0 transition-opacity duration-200 print:hidden"
+      style={{ transform: 'scaleX(0)' }}
+    />
+  );
+}
+
+/** Back to the top, once the page is long enough to need it. */
+function BackToTop({ sheet }) {
+  const [show, setShow] = useState(false);
+  const move = useCallback((top) => setShow((s) => (s === top > 600 ? s : top > 600)), []);
+  useScroll(sheet, move);
+  const up = () => {
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    (scroller(sheet) || window).scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+  };
+  return (
+    <button
+      type="button"
+      onClick={up}
+      aria-label="Back to the top"
+      tabIndex={show ? 0 : -1}
+      className={cn(
+        'fixed bottom-5 right-5 z-30 grid size-11 place-items-center rounded-full bg-fill text-on-fill lg:bottom-7 lg:right-10 print:hidden',
+        'transition-[opacity,transform] duration-200 ease-out hover:-translate-y-0.5 active:scale-95',
+        show ? 'opacity-100' : 'pointer-events-none translate-y-3 opacity-0'
+      )}
+    >
+      <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" />
+      </svg>
+    </button>
   );
 }
 
@@ -344,14 +431,20 @@ function Alerts({ unread, home, onSeen }) {
         aria-haspopup="true"
         aria-label={unread ? `Alerts, ${unread} unread` : 'Alerts'}
       >
-        {Icon.bell()}
+        {/* Keyed on the count, so the bell rings once each time it rises. */}
+        <span key={unread} className={cn('grid place-items-center', unread > 0 && 'origin-top animate-bell')}>
+          {Icon.bell()}
+        </span>
         {unread > 0 && (
-          <b
-            aria-hidden="true"
-            className="tnum absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-surface-2 bg-fill px-1 text-[10px] font-bold text-on-fill"
-          >
-            {unread}
-          </b>
+          <>
+            <span aria-hidden="true" className="pointer-events-none absolute -right-1 -top-1 size-[18px] animate-ping rounded-full bg-fill/60 [animation-duration:1.8s]" />
+            <b
+              aria-hidden="true"
+              className="tnum absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-surface-2 bg-fill px-1 text-[11px] font-bold text-on-fill"
+            >
+              {unread}
+            </b>
+          </>
         )}
       </IconButton>
 
@@ -363,8 +456,8 @@ function Alerts({ unread, home, onSeen }) {
         >
           <div className="flex items-center justify-between border-b border-line bg-surface-2 py-3 pl-4 pr-2.5">
             <div>
-              <b className="font-display text-[12.5px] font-bold text-ink">Alerts</b>
-              <span className="ml-2 text-[11.5px] text-ink-faint">
+              <b className="font-display text-[13.5px] font-bold text-ink">Alerts</b>
+              <span className="ml-2 text-[12.5px] text-ink-faint">
                 {rows === null ? '' : rows.length === 0 ? 'nothing new' : `last ${Math.min(rows.length, SHOWN)}`}
               </span>
             </div>
@@ -384,8 +477,8 @@ function Alerts({ unread, home, onSeen }) {
 
             {failed && (
               <p className="px-4 py-8 text-center">
-                <b className="block text-[12.5px] font-semibold text-ink">Could not reach the shop.</b>
-                <span className="mt-1.5 block text-[11.5px] leading-relaxed text-ink-muted">
+                <b className="block text-[13.5px] font-semibold text-ink">Could not reach the shop.</b>
+                <span className="mt-1.5 block text-[12.5px] leading-relaxed text-ink-muted">
                   The alerts are still there. Try again in a moment.
                 </span>
               </p>
@@ -393,25 +486,25 @@ function Alerts({ unread, home, onSeen }) {
 
             {rows !== null && rows.length === 0 && (
               <p className="px-4 py-8 text-center">
-                <b className="block text-[12.5px] font-semibold text-ink">Nothing to catch up on.</b>
-                <span className="mt-1.5 block text-[11.5px] leading-relaxed text-ink-muted">
+                <b className="block text-[13.5px] font-semibold text-ink">Nothing to catch up on.</b>
+                <span className="mt-1.5 block text-[12.5px] leading-relaxed text-ink-muted">
                   When an order moves between desks, it shows up here.
                 </span>
               </p>
             )}
 
             {rows !== null && rows.length > 0 &&
-              groupByDay(rows.slice(0, SHOWN)).map(([day, items]) => (
+              groupByDay(rows.slice(0, SHOWN)).map(([day, items], g) => (
                 <section key={day}>
-                  <p className="sticky top-0 z-[1] border-y border-line bg-surface-2/90 px-4 py-1.5 font-display text-[10.5px] font-bold uppercase tracking-[.07em] text-ink-faint backdrop-blur">
+                  <p className="sticky top-0 z-[1] border-y border-line bg-surface-2/90 px-4 py-1.5 font-display text-[11.5px] font-bold uppercase tracking-[.07em] text-ink-faint backdrop-blur">
                     {day}
                   </p>
-                  {items.map((n) => {
+                  {items.map((n, i) => {
                     const body = (
                       <>
-                        <b className="block text-[12px] font-semibold leading-snug text-ink">{n.title}</b>
-                        {n.body && <span className="mt-0.5 block text-[11.5px] leading-relaxed text-ink-muted">{n.body}</span>}
-                        <em className="tnum mt-1 block text-[11.5px] not-italic text-ink-faint">
+                        <b className="block text-[13px] font-semibold leading-snug text-ink">{n.title}</b>
+                        {n.body && <span className="mt-0.5 block text-[12.5px] leading-relaxed text-ink-muted">{n.body}</span>}
+                        <em className="tnum mt-1 block text-[12.5px] not-italic text-ink-faint">
                           {n.order_no ? `${n.order_no} · ` : ''}
                           {time(n.created_at)}
                         </em>
@@ -422,7 +515,7 @@ function Alerts({ unread, home, onSeen }) {
                       !n.read && 'bg-brand-soft'
                     );
                     return (
-                      <div key={n.id} className="relative">
+                      <div key={n.id} className="relative animate-rise-in" style={{ animationDelay: `${Math.min(g * 3 + i, 8) * 30}ms` }}>
                         {/* A mark as well as a tint: colour alone is not
                             a difference everyone can see. */}
                         {!n.read && <span className="absolute left-4 top-[21px] size-1.5 rounded-full bg-brand" />}
@@ -536,7 +629,7 @@ function Offline() {
     <div
       role="status"
       className={cn(
-        'sticky top-14 z-20 px-4 py-2.5 text-center text-[11.5px] font-medium lg:px-8',
+        'sticky top-14 z-20 px-4 py-2.5 text-center text-[12.5px] font-medium lg:px-8',
         down ? 'bg-warn-bg text-warn' : 'bg-ok-bg text-ok'
       )}
     >
@@ -555,7 +648,7 @@ function NavLink({ item, on, big }) {
       aria-current={on ? 'page' : undefined}
       className={cn(
         'relative mb-1.5 flex items-center gap-3.5 rounded-full px-4 font-display transition-[background-color,color,transform] duration-150 ease-out active:scale-[.98]',
-        big ? 'py-[11px] text-[13px] [&_svg]:size-[17px]' : 'py-[8px] text-[12px] [&_svg]:size-[15px]',
+        big ? 'py-[11px] text-[14px] [&_svg]:size-[17px]' : 'py-[8px] text-[13px] [&_svg]:size-[15px]',
         on
           // On a big screen the open row runs into the page, joined by two
           // curved corners, as if the page reached out to it.

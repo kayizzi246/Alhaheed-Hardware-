@@ -168,7 +168,7 @@ function Tip({ text, children }) {
       <Tooltip.Portal>
         <Tooltip.Content
           sideOffset={6}
-          className="z-50 animate-pop-in rounded-lg bg-[#141412] px-2.5 py-1.5 text-[11.5px] font-medium text-white"
+          className="z-50 animate-pop-in rounded-lg bg-[#141412] px-2.5 py-1.5 text-[12.5px] font-medium text-white"
         >
           {text}
           <Tooltip.Arrow className="fill-[#141412]" />
@@ -201,13 +201,13 @@ function Tile({ i, href, tone, Icon, label, value, format, note }) {
           <span className={cn('grid size-9 shrink-0 place-items-center rounded-[12px] sm:size-10', solid)}>
             <Icon className="size-[19px]" strokeWidth={2.1} />
           </span>
-          <span className={cn('min-w-0 flex-1 text-[12px] font-semibold leading-tight sm:text-[12.5px]', words)}>{label}</span>
+          <span className={cn('min-w-0 flex-1 text-[13px] font-semibold leading-tight sm:text-[13.5px]', words)}>{label}</span>
           <ChevronRight className={cn('size-4 shrink-0 max-sm:hidden transition-transform duration-200 group-hover:translate-x-0.5', words)} strokeWidth={2.4} />
         </span>
         <b className="tnum mt-4 block font-display text-[clamp(19px,11cqi,26px)] font-bold leading-none tracking-[-0.035em] text-ink">
           <CountUp value={value} format={format} />
         </b>
-        <span className="mt-1.5 truncate text-[11.5px] text-ink-2">{note}</span>
+        <span className="mt-1.5 truncate text-[12.5px] text-ink-2">{note}</span>
       </Link>
     </motion.div>
   );
@@ -217,7 +217,7 @@ function Tile({ i, href, tone, Icon, label, value, format, note }) {
 function TopDebtors({ rows, loading }) {
   if (loading) return <Skeleton className="h-[190px] rounded-[18px]" />;
   if (!rows.length) {
-    return <div className="rounded-[18px] bg-surface px-5 py-10 text-center text-[13px] text-ink-muted">All customers have paid.</div>;
+    return <div className="rounded-[18px] bg-surface px-5 py-10 text-center text-[14px] text-ink-muted">All customers have paid.</div>;
   }
   const [top, ...rest] = rows;
   return (
@@ -225,18 +225,18 @@ function TopDebtors({ rows, loading }) {
       <Link href="/manager/credit" className="flex items-center gap-3.5">
         <Face name={top.name} big />
         <span className="min-w-0 flex-1">
-          <b className="block truncate text-[15px] font-semibold text-ink">{top.name}</b>
-          <span className="tnum block truncate text-[12px] text-ink-muted">{top.phone}</span>
+          <b className="block truncate text-[16px] font-semibold text-ink">{top.name}</b>
+          <span className="tnum block truncate text-[13px] text-ink-muted">{top.phone}</span>
         </span>
         <span className="shrink-0 text-right">
-          <span className="block text-[11.5px] text-ink-muted">Owes</span>
+          <span className="block text-[12.5px] text-ink-muted">Owes</span>
           <b className={cn('tnum block font-display text-[19px] font-bold tracking-[-0.03em]', top.overdue > 0 ? 'text-bad' : 'text-ink')}>{shortMoney(top.owed)}</b>
         </span>
       </Link>
       {rest.length > 0 && (
         <ul className="mt-4 space-y-2.5 border-t border-line pt-4">
           {rest.slice(0, 3).map((x) => (
-            <li key={x.customerId} className="flex items-center gap-3 text-[12.5px]">
+            <li key={x.customerId} className="flex items-center gap-3 text-[13.5px]">
               <Face name={x.name} />
               <span className="min-w-0 flex-1 truncate text-ink-2">{x.name}</span>
               <b className={cn('tnum shrink-0 font-semibold', x.overdue > 0 ? 'text-bad' : 'text-ink')}>{shortMoney(x.owed)}</b>
@@ -258,7 +258,7 @@ function Face({ name, big }) {
   return (
     <span
       style={{ backgroundColor: FACES[h % FACES.length] }}
-      className={cn('grid shrink-0 place-items-center rounded-full font-bold text-white', big ? 'size-[52px] text-[16px]' : 'size-8 text-[11px]')}
+      className={cn('grid shrink-0 place-items-center rounded-full font-bold text-white', big ? 'size-[52px] text-[17px]' : 'size-8 text-[12px]')}
     >
       {letters}
     </span>
@@ -278,8 +278,8 @@ function Small({ i, tone, Icon, value, title, note, href }) {
           <ChevronRight className="size-4 text-ink-faint transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={2.4} />
         </span>
         <b className="tnum mt-5 font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">{value}</b>
-        <span className="mt-1 text-[14px] font-medium text-ink">{title}</span>
-        <span className="mt-1 text-[11.5px] leading-snug text-ink-muted">{note}</span>
+        <span className="mt-1 text-[15px] font-medium text-ink">{title}</span>
+        <span className="mt-1 text-[12.5px] leading-snug text-ink-muted">{note}</span>
       </Link>
     </motion.div>
   );
@@ -318,7 +318,7 @@ function Ring({ status }) {
             />
           )}
         </svg>
-        <b className="tnum relative text-[9.5px] font-bold text-ink">{p ? `${p}%` : '–'}</b>
+        <b className="tnum relative text-[10.5px] font-bold text-ink">{p ? `${p}%` : '–'}</b>
       </span>
     </Tip>
   );
@@ -326,7 +326,7 @@ function Ring({ status }) {
 
 function PillLink({ href, children }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-2 pl-4 pr-3 text-[12.5px] font-semibold text-ink transition-colors hover:bg-fill hover:text-on-fill">
+    <Link href={href} className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-2 pl-4 pr-3 text-[13.5px] font-semibold text-ink transition-colors hover:bg-fill hover:text-on-fill">
       {children}
       <ChevronRight className="size-3.5" strokeWidth={2.4} />
     </Link>
@@ -349,9 +349,9 @@ function OrdersTable({ rows }) {
         ) : !rows.length ? (
           <None>No orders yet.</None>
         ) : (
-          <table className="w-full min-w-[720px] text-[12.5px]">
+          <table className="w-full min-w-[720px] text-[13.5px]">
             <thead>
-              <tr className="bg-surface text-left text-[12px] text-ink-2">
+              <tr className="bg-surface text-left text-[13px] text-ink-2">
                 <th className="py-3.5 pl-5 pr-3 font-semibold">Customer</th>
                 <th className="py-3.5 pr-3 font-semibold">Order</th>
                 <th className="py-3.5 pr-3 font-semibold">Date</th>
@@ -374,7 +374,7 @@ function OrdersTable({ rows }) {
                       <Face name={o.company_name || o.ordered_by_name} />
                       <span className="min-w-0">
                         <b className="block max-w-[200px] truncate font-semibold text-ink group-hover:text-brand">{o.company_name || o.ordered_by_name}</b>
-                        <span className="tnum block text-[11.5px] text-ink-muted">{o.ordered_by_phone}</span>
+                        <span className="tnum block text-[12.5px] text-ink-muted">{o.ordered_by_phone}</span>
                       </span>
                     </Link>
                   </td>
@@ -390,7 +390,7 @@ function OrdersTable({ rows }) {
         )}
       </div>
       {rows && rows.length > PAGE && (
-        <div className="mt-4 flex items-center justify-end gap-2 text-[12.5px]">
+        <div className="mt-4 flex items-center justify-end gap-2 text-[13.5px]">
           <span className="mr-2 text-ink-muted">{at * PAGE + 1}–{Math.min(rows.length, at * PAGE + PAGE)} of {rows.length}</span>
           <PageBtn label="Back" disabled={at === 0} onClick={() => setPage(at - 1)}><ChevronLeft className="size-4" /></PageBtn>
           {Array.from({ length: pages }, (_, n) => (
@@ -439,10 +439,10 @@ function CheckThese({ rows, remove, loading }) {
   return (
     <Card>
       <CardHead className="items-center px-5 pb-0 pt-5">
-        <CardTitle className="text-[14.5px]">Check these</CardTitle>
+        <CardTitle className="text-[15.5px]">Check these</CardTitle>
         <div className="flex items-center gap-2">
           {pick.length > 0 && (
-            <button type="button" onClick={() => remove(pick.map((t) => t.text))} className="rounded-full px-3 py-2 text-[12.5px] font-semibold text-ink-muted transition-colors hover:bg-bad-bg hover:text-bad">
+            <button type="button" onClick={() => remove(pick.map((t) => t.text))} className="rounded-full px-3 py-2 text-[13.5px] font-semibold text-ink-muted transition-colors hover:bg-bad-bg hover:text-bad">
               Remove all
             </button>
           )}
@@ -457,10 +457,10 @@ function CheckThese({ rows, remove, loading }) {
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={cn('relative flex items-center gap-2 px-3 pb-2.5 pt-1 text-[12.5px] transition-colors', tab === k ? 'font-semibold text-ink' : 'text-ink-muted hover:text-ink')}
+            className={cn('relative flex items-center gap-2 px-3 pb-2.5 pt-1 text-[13.5px] transition-colors', tab === k ? 'font-semibold text-ink' : 'text-ink-muted hover:text-ink')}
           >
             {label}
-            <span className={cn('tnum rounded-full px-1.5 py-px text-[10.5px] font-bold', k === 'bad' && n ? 'bg-bad-bg text-bad' : 'bg-brand-soft text-brand')}>{n}</span>
+            <span className={cn('tnum rounded-full px-1.5 py-px text-[11.5px] font-bold', k === 'bad' && n ? 'bg-bad-bg text-bad' : 'bg-brand-soft text-brand')}>{n}</span>
             {/* The line under the open tab slides to it. */}
             {tab === k && <motion.span layoutId="check-tab" className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-[#3f7a12] dark:bg-fill" />}
           </button>
@@ -468,7 +468,7 @@ function CheckThese({ rows, remove, loading }) {
       </div>
       <ul className="px-3 pb-4 pt-2">
         {loading && <li className="space-y-2 px-2 py-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8" />)}</li>}
-        {!loading && pick.length === 0 && <li className="px-2 py-8 text-center text-[13px] text-ink-muted">Nothing here. All good.</li>}
+        {!loading && pick.length === 0 && <li className="px-2 py-8 text-center text-[14px] text-ink-muted">Nothing here. All good.</li>}
         {pick.slice(0, 6).map((t) => {
           const Mark = t.level === 'bad' ? CircleAlert : Info;
           return (
@@ -479,10 +479,10 @@ function CheckThese({ rows, remove, loading }) {
               animate={{ opacity: 1, y: 0 }}
               className="flex items-center rounded-xl transition-colors hover:bg-surface-2"
             >
-              <Link href={t.link.startsWith('#') ? `/manager/stock${t.link}` : t.link} className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2 text-[12.5px] text-ink">
+              <Link href={t.link.startsWith('#') ? `/manager/stock${t.link}` : t.link} className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2 text-[13.5px] text-ink">
                 <Mark className={cn('size-[20px] shrink-0', t.level === 'bad' ? 'text-bad' : t.level === 'warn' ? 'text-[#c9921a]' : 'text-[#5b8def]')} strokeWidth={2.2} />
                 <span className="min-w-0 flex-1 truncate">{t.text}</span>
-                <span className={cn('hidden shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-semibold sm:inline', t.level === 'bad' ? 'bg-bad-bg text-bad' : t.level === 'warn' ? 'bg-warn-bg text-warn' : 'bg-info-bg text-info')}>
+                <span className={cn('hidden shrink-0 rounded-full px-2.5 py-1 text-[12.5px] font-semibold sm:inline', t.level === 'bad' ? 'bg-bad-bg text-bad' : t.level === 'warn' ? 'bg-warn-bg text-warn' : 'bg-info-bg text-info')}>
                   {t.level === 'bad' ? 'Fix now' : 'Check'}
                 </span>
               </Link>
@@ -557,7 +557,7 @@ function SalesCard({ week }) {
           <b className="tnum mt-1 block font-display text-[21px] font-bold leading-tight tracking-[-0.03em] text-ink">
             {points ? <CountUp value={sum} format={money} /> : '…'}
           </b>
-          <span className="text-[12px] text-ink-muted">Money taken in the last {range === 7 ? '7 days' : range === 365 ? 'year' : `${range} days`}</span>
+          <span className="text-[13px] text-ink-muted">Money taken in the last {range === 7 ? '7 days' : range === 365 ? 'year' : `${range} days`}</span>
         </div>
         <Segmented label="How long" value={range} onChange={setRange} options={RANGES} />
       </CardHead>
@@ -577,13 +577,13 @@ function SalesCard({ week }) {
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke="rgb(var(--border))" strokeDasharray="4 6" />
-                <XAxis dataKey="day" tickFormatter={fmtDay} tickLine={false} axisLine={false} minTickGap={24} tick={{ fontSize: 11, fill: 'rgb(var(--faint))' }} />
-                <YAxis width={48} domain={[0, (max) => niceMax(Math.max(100000, max))]} allowDecimals={false} tickFormatter={(v) => shortMoney(v).replace('UGX ', '')} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'rgb(var(--faint))' }} />
+                <XAxis dataKey="day" tickFormatter={fmtDay} tickLine={false} axisLine={false} minTickGap={24} tick={{ fontSize: 12, fill: 'rgb(var(--faint))' }} />
+                <YAxis width={48} domain={[0, (max) => niceMax(Math.max(100000, max))]} allowDecimals={false} tickFormatter={(v) => shortMoney(v).replace('UGX ', '')} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: 'rgb(var(--faint))' }} />
                 <ChartTip
                   cursor={{ stroke: 'rgb(var(--faint))', strokeOpacity: 0.14, strokeWidth: 34 }}
                   content={({ active, payload }) =>
                     active && payload?.length ? (
-                      <div className="rounded-lg bg-[#141412] px-2.5 py-1.5 text-[11.5px] text-white">
+                      <div className="rounded-lg bg-[#141412] px-2.5 py-1.5 text-[12.5px] text-white">
                         <span className="block text-white/60">
                           {new Date(payload[0].payload.day + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
                         </span>
@@ -611,14 +611,14 @@ function BarsCard({ title, link, rows, total, show, empty }) {
     <Card>
       <CardHead className="items-center px-5 pt-4">
         <CardTitle>{title}</CardTitle>
-        <Link href={link} className="inline-flex items-center gap-0.5 whitespace-nowrap text-[12px] font-semibold text-brand hover:underline">
+        <Link href={link} className="inline-flex items-center gap-0.5 whitespace-nowrap text-[13px] font-semibold text-brand hover:underline">
           Open <ChevronRight className="size-3.5" />
         </Link>
       </CardHead>
       <CardBody className="space-y-3 px-5 pb-5 pt-1">
-        {none ? <p className="py-3 text-[12px] text-ink-muted">{empty}</p> : rows.map((r) => (
+        {none ? <p className="py-3 text-[13px] text-ink-muted">{empty}</p> : rows.map((r) => (
           <div key={r.label}>
-            <span className="mb-1 flex items-baseline justify-between gap-3 text-[12px]">
+            <span className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
               <span className="min-w-0 truncate text-ink-2">{r.label}</span>
               <b className={cn('tnum shrink-0 font-semibold', r.bad ? 'text-bad' : 'text-ink')}>{show(r.value)}</b>
             </span>
@@ -638,7 +638,7 @@ function BarsCard({ title, link, rows, total, show, empty }) {
 }
 
 const None = ({ children }) => (
-  <p className="py-6 text-center text-[13px] text-ink-muted">{children}</p>
+  <p className="py-6 text-center text-[14px] text-ink-muted">{children}</p>
 );
 
 function ConsoleSkeleton() {

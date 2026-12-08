@@ -191,7 +191,7 @@
 
   body {
     @apply bg-bg text-ink font-sans;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.5;
     font-feature-settings: 'cv11', 'ss01';
   }
@@ -224,7 +224,34 @@
 
   /* Thin, and in the theme: a white scrollbar down a dark screen is
      the first thing the eye goes to. */
-  * { scrollbar-width: thin; scrollbar-color: rgb(var(--border-firm)) transparent; }
+  /* Firefox only: Chrome now obeys these too, and they would replace the
+     styled bar below with its plain one. */
+  @supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: rgb(var(--border-firm)) transparent; }
+  }
+
+  /* A slim pill on no track: it floats over the page, thickens under the
+     pointer, and on the black rail it is a soft grey, never a white bar. */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: rgb(var(--text) / 0.16) padding-box;
+    transition: background-color 150ms ease;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    border-width: 2px;
+    background-color: rgb(var(--text) / 0.32);
+  }
+  ::-webkit-scrollbar-thumb:active { background-color: rgb(var(--brand) / 0.7); }
+  ::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
+  /* The black menu draws no bar at all: a grey stripe down the black is
+     the first thing the eye lands on. It still scrolls by wheel or finger. */
+  .ah-rail, .ah-rail * { scrollbar-width: none; }
+  .ah-rail ::-webkit-scrollbar,
+  .ah-rail::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
   :focus-visible {
     outline: 2px solid rgb(var(--brand));

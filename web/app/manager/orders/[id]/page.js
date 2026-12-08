@@ -78,8 +78,8 @@ export default function ManagerOrderDetail() {
     <>
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="tnum text-[18px] leading-tight text-ink">Order {order.order_no}</h1>
-          <p className="mt-1 text-[12.5px] text-ink-muted">{dateTime(order.created_at)}</p>
+          <h1 className="tnum text-[19px] leading-tight text-ink">Order {order.order_no}</h1>
+          <p className="mt-1 text-[13.5px] text-ink-muted">{dateTime(order.created_at)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="ghost" size="sm"><Link href="/manager/orders">← All orders</Link></Button>
@@ -117,7 +117,7 @@ export default function ManagerOrderDetail() {
             <Field label="Note for the customer (if any)">
               <Input value={offNote} onChange={(e) => setOffNote(e.target.value)} placeholder="Thank you for buying with us" />
             </Field>
-            <p className="text-[12.5px] text-ink-muted">
+            <p className="text-[13.5px] text-ink-muted">
               {order.status === 'pending_payment'
                 ? 'Not paid yet: the order total comes down.'
                 : 'Already paid or on the loan: it is taken off the customer’s loan.'}
@@ -152,13 +152,13 @@ export default function ManagerOrderDetail() {
             <CardHead><CardTitle>Store</CardTitle></CardHead>
             <div className="space-y-4 p-4">
               {order.store_received && (
-                <p className="text-[13px] text-ink-2">Received at the store by <b className="text-ink">{order.store_received.by}</b> · {dateTime(order.store_received.at)}</p>
+                <p className="text-[14px] text-ink-2">Received at the store by <b className="text-ink">{order.store_received.by}</b> · {dateTime(order.store_received.at)}</p>
               )}
               {list(order.releases).map((r, n) => (
                 <div key={n} className="space-y-2 rounded-xl border border-line p-3">
-                  <p className="text-[13px] font-semibold text-ink">Released: {r.what}</p>
-                  <p className="text-[12.5px] text-ink-muted">{r.by} · {dateTime(r.at)}</p>
-                  {r.comment && <p className="rounded-lg bg-warn-bg px-3 py-2 text-[13px] font-semibold text-warn">“{r.comment}”</p>}
+                  <p className="text-[14px] font-semibold text-ink">Released: {r.what}</p>
+                  <p className="text-[13.5px] text-ink-muted">{r.by} · {dateTime(r.at)}</p>
+                  {r.comment && <p className="rounded-lg bg-warn-bg px-3 py-2 text-[14px] font-semibold text-warn">“{r.comment}”</p>}
                   {r.hasPhoto && <ReleasePhoto orderId={order.id} n={n} />}
                 </div>
               ))}
@@ -218,7 +218,7 @@ export default function ManagerOrderDetail() {
             <tfoot>
               <tr className="bg-surface-2">
                 <Td colSpan={3} className="font-bold text-ink">Total</Td>
-                <Td num className="font-display text-[12.5px] font-extrabold text-ink">{money(order.total)}</Td>
+                <Td num className="font-display text-[13.5px] font-extrabold text-ink">{money(order.total)}</Td>
               </tr>
             </tfoot>
           </Table>

@@ -124,12 +124,22 @@ export default {
         shimmer: {
           '50%': { opacity: '.55' },
         },
+        // A small swing, settling fast: a bell, not a siren.
+        bell: {
+          '0%, 100%': { transform: 'rotate(0)' },
+          '15%': { transform: 'rotate(14deg)' },
+          '30%': { transform: 'rotate(-12deg)' },
+          '45%': { transform: 'rotate(8deg)' },
+          '60%': { transform: 'rotate(-5deg)' },
+          '75%': { transform: 'rotate(2deg)' },
+        },
       },
       animation: {
         'pop-in': 'pop-in 160ms cubic-bezier(0.23, 1, 0.32, 1) both',
         'dialog-in': 'dialog-in 170ms cubic-bezier(0.23, 1, 0.32, 1) both',
         'rise-in': 'rise-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both',
         shimmer: 'shimmer 1.1s linear infinite',
+        bell: 'bell 700ms cubic-bezier(0.23, 1, 0.32, 1) 1',
       },
     },
   },

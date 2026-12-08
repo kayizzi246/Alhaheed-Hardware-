@@ -67,7 +67,7 @@ export function ThemeChoice() {
 
   return (
     <div className="border-b border-line px-3.5 py-3">
-      <span className="mb-2 block font-display text-[10.5px] font-bold uppercase tracking-[.07em] text-ink-faint">
+      <span className="mb-2 block font-display text-[11.5px] font-bold uppercase tracking-[.07em] text-ink-faint">
         Appearance
       </span>
       <div className="grid grid-cols-3 gap-1 rounded-sm bg-surface-sunk p-[3px]" role="radiogroup" aria-label="Appearance">
@@ -82,11 +82,11 @@ export function ThemeChoice() {
               onClick={() => pick(value)}
               className={[
                 'flex flex-col items-center gap-0.5 rounded-[7px] px-1 pb-1.5 pt-[7px]',
-                'text-[11px] font-semibold transition-[background-color,color,transform] duration-150 ease-out active:scale-[.97]',
+                'text-[12px] font-semibold transition-[background-color,color,transform] duration-150 ease-out active:scale-[.97]',
                 on ? 'bg-surface text-ink shadow-sm' : 'text-ink-muted hover:text-ink',
               ].join(' ')}
             >
-              <b className="text-[11.5px] font-normal leading-none" aria-hidden="true">{glyph}</b>
+              <b className="text-[12.5px] font-normal leading-none" aria-hidden="true">{glyph}</b>
               {label}
             </button>
           );
@@ -117,7 +117,7 @@ export function ThemeToggle() {
       aria-label={label}
       title={label}
       className={[
-        'grid size-9 place-items-center rounded-sm border border-line bg-surface text-[12.5px] text-ink-2',
+        'grid size-9 place-items-center rounded-sm border border-line bg-surface text-[13.5px] text-ink-2',
         'transition-[border-color,color,transform] duration-150 ease-out',
         'hover:border-line-firm hover:text-ink active:scale-95',
       ].join(' ')}
