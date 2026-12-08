@@ -525,6 +525,7 @@ String _ugx(int amount) =>
     'UGX ${amount.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}';
 
 String _shortUgx(int amount) {
+  if (amount < 0) return "- ${_shortUgx(-amount)}";
   if (amount >= 1000000) {
     final m = amount / 1000000;
     final t = m >= 100 || m == m.roundToDouble()
@@ -3912,7 +3913,7 @@ class _CreditCardState extends State<_CreditCard> {
               const SizedBox(height: 8),
               Text(owed < 0 ? 'Paid in advance' : 'Left to pay',
                   style: _txt(11.5, color: _onLime.withOpacity(0.75))),
-              Text(_ugx(owed.abs()),
+              Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed),
                   style: _title(25, weight: FontWeight.w800, color: _onLime)),
               const SizedBox(height: 10),
               ClipRRect(
@@ -4036,7 +4037,7 @@ class _CreditSheet extends StatelessWidget {
             const SizedBox(height: 12),
             Row(children: [
               fig(_ci(a['owed']) < 0 ? 'In advance' : 'Left to pay',
-                  _shortUgx(_ci(a['owed']).abs())),
+                  _ci(a['owed']) < 0 ? '- ${_shortUgx(-_ci(a['owed']))}' : _shortUgx(_ci(a['owed']))),
               const SizedBox(width: 6),
               fig('You can still take', _shortUgx(_ci(a['available'])),
                   colour: _green),
@@ -4515,7 +4516,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
               Text(owed < 0 ? 'Paid in advance' : 'Left to pay',
                   style: _txt(12, color: _white.withOpacity(0.65))),
               const SizedBox(height: 2),
-              Text(_ugx(owed.abs()),
+              Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed),
                   style: _title(28, weight: FontWeight.w800, color: _white)),
               const SizedBox(height: 14),
               // Used of the limit; the part past it shows red.

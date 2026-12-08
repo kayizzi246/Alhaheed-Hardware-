@@ -524,6 +524,7 @@ String _ugx(int amount) =>
     'UGX ${amount.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}';
 
 String _shortUgx(int amount) {
+  if (amount < 0) return "- ${_shortUgx(-amount)}";
   if (amount >= 1000000) {
     final m = amount / 1000000;
     final t = m >= 100 || m == m.roundToDouble()

@@ -531,6 +531,7 @@ String _ugx(int amount) =>
     'UGX ${amount.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}';
 
 String _shortUgx(int amount) {
+  if (amount < 0) return "- ${_shortUgx(-amount)}";
   if (amount >= 1000000) {
     final m = amount / 1000000;
     final t = m >= 100 || m == m.roundToDouble()
@@ -8157,7 +8158,7 @@ Widget _bLoanCard(Map<String, dynamic> a) {
       const SizedBox(height: 10),
       Text(owed < 0 ? 'Paid ahead' : 'Not paid',
           style: _txt(11.5, color: _white.withOpacity(0.6))),
-      Text(_ugx(owed.abs()), style: _title(27, weight: FontWeight.w800, color: _white)),
+      Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed), style: _title(27, weight: FontWeight.w800, color: _white)),
       const SizedBox(height: 12),
       ClipRRect(
         borderRadius: BorderRadius.circular(5),
@@ -8390,7 +8391,7 @@ class _LoansListState extends State<_LoansList> {
                       overflow: TextOverflow.ellipsis,
                       style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
                 ),
-                Text(owed < 0 ? '+${_shortUgx(-owed)}' : _ugx(owed),
+                Text(owed < 0 ? '- ${_shortUgx(-owed)}' : _ugx(owed),
                     style: _txt(13.5, weight: FontWeight.w800, color: owed < 0 ? _green : _ink)),
               ]),
               const SizedBox(height: 5),
