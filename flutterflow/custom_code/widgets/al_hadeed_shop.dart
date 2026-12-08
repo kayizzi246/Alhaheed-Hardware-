@@ -1303,7 +1303,7 @@ class _LoanStripState extends State<_LoanStrip> {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: Text(_ugx(owed),
+                          child: Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed),
                               style: _title(19,
                                   weight: FontWeight.w900, color: _onLime)),
                         ),
