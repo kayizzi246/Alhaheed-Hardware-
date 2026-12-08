@@ -1009,10 +1009,13 @@ class AH_Rest {
 		// route. Both are accepted rather than made to match, because
 		// an app already in somebody's hand cannot be changed today.
 		$how = (string) ( $req->get_param( 'fulfilment' ) ?: $req->get_param( 'delivery' ) );
-		if ( 'delivery' === $how ) {
-			$how = 'shop_delivery';
+		// The shop no longer delivers app orders: the customer's own person
+		// collects. An old app that still offers "We bring it" is told so,
+		// rather than the order going in as a delivery nobody will make.
+		if ( in_array( $how, array( 'delivery', 'shop_delivery' ), true ) ) {
+			return self::err( 'ah_no_delivery', 'We do not deliver now. Choose who picks it up. Please update the app.', 400 );
 		}
-		if ( ! in_array( $how, array( 'shop_delivery', 'pickup', 'own_transport' ), true ) ) {
+		if ( ! in_array( $how, array( 'pickup', 'own_transport' ), true ) ) {
 			$how = 'pickup';
 		}
 

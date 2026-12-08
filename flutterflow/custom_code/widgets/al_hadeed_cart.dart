@@ -2610,10 +2610,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     try {
       final r = await _apiPost('/api/orders', {
         'items': items,
-        'fulfilment':
-            _delivery == 'shop_delivery' ? 'delivery' : _delivery,
-        if (_delivery == 'shop_delivery')
-          'deliveryAddress': _location.text.trim(),
+        'fulfilment': 'own_transport',
         'phone': _Details().phone.trim(),
         'fullName': _name.text.trim(),
         if (_onCredit) 'onCredit': true,
@@ -3426,12 +3423,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         children: [
           _totalRow('Goods', _ugx(subtotal)),
           const SizedBox(height: 9),
-          _totalRow(
-            'Delivery',
-            _delivery == 'shop_delivery' ? 'Free' : 'Collected',
-            muted: _delivery != 'shop_delivery',
-            good: _delivery == 'shop_delivery',
-          ),
+          _totalRow('Picked up by', 'Your person', muted: true),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(height: 1, thickness: 1, color: _hairline),
