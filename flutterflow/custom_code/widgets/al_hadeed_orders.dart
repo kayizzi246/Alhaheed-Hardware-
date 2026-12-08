@@ -2906,7 +2906,7 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('#${o['order_no'] ?? ''}',
-                          style: _title(15, weight: FontWeight.w800)),
+                          style: _title(17, weight: FontWeight.w800)),
                       const SizedBox(height: 2),
                       Text(
                         [
@@ -2926,7 +2926,7 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(_ugx(total),
-                        style: _title(15,
+                        style: _title(16.5,
                             weight: FontWeight.w800,
                             color: gone ? _light : _ink)),
                     const SizedBox(height: 4),
@@ -2937,6 +2937,8 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
             ),
             if (!gone) ...[
               const SizedBox(height: 12),
+              _where(status),
+              const SizedBox(height: 10),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -3007,6 +3009,59 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
         ),
       ),
     );
+  }
+
+  /// Where the order is, in three pictures: Accounts, Store, Done. The
+  /// one it is at is green and bold; the ones passed have a tick.
+  Widget _where(String status) {
+    final at = switch (status) {
+      'released' => 3,
+      'paid' || 'payment_verified' || 'packed' => 1,
+      _ => 0,
+    };
+    Widget step(int n, IconData icon, String label) {
+      final done = n < at;
+      final now = n == at;
+      final tone = done || now ? _brandDark : _light;
+      return Expanded(
+        child: Column(children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: done ? _lime : now ? _brandPale : _tile,
+              shape: BoxShape.circle,
+              border: now ? Border.all(color: _lime, width: 2) : null,
+            ),
+            child: Icon(done ? Icons.check_rounded : icon,
+                size: 18, color: done ? _onLime : tone),
+          ),
+          const SizedBox(height: 4),
+          Text(label,
+              style: _txt(12,
+                  weight: now ? FontWeight.w800 : FontWeight.w600,
+                  color: tone)),
+        ]),
+      );
+    }
+
+    Widget line(int n) => Container(
+          width: 18,
+          height: 3,
+          margin: const EdgeInsets.only(bottom: 18),
+          decoration: BoxDecoration(
+            color: n < at ? _lime : _hairline,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        );
+
+    return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      step(0, Icons.payments_rounded, 'Accounts'),
+      line(0),
+      step(1, Icons.inventory_2_rounded, 'Store'),
+      line(1),
+      step(2, Icons.check_circle_rounded, 'Done'),
+    ]);
   }
 
   /// The discount the customer asked for, and the manager's answer.

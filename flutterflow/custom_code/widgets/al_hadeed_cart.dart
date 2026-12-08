@@ -2786,24 +2786,32 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
       );
 
   /// One numbered step of the page, in its own card.
-  Widget _section(int n, String title, List<Widget> children, {Widget? trailing}) =>
+  Widget _section(int n, String title, List<Widget> children,
+          {Widget? trailing, bool done = false}) =>
       Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
         decoration: BoxDecoration(
           color: _white,
           borderRadius: BorderRadius.circular(18),
+          // Still to fill in: a green edge points to it.
+          border: Border.all(
+              color: done ? _white : _lime.withOpacity(0.7), width: 1.5),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(children: [
+              // A tick once this step is filled in.
               Container(
                 width: 30,
                 height: 30,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(color: _lime, shape: BoxShape.circle),
-                child: Text('$n', style: _title(15, color: _onLime)),
+                decoration: BoxDecoration(
+                    color: done ? _green : _lime, shape: BoxShape.circle),
+                child: done
+                    ? const Icon(Icons.check_rounded, size: 19, color: _white)
+                    : Text('$n', style: _title(15, color: _onLime)),
               ),
               const SizedBox(width: 10),
               Expanded(child: Text(title, style: _title(20, weight: FontWeight.w900))),
@@ -3047,7 +3055,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 for (final line in _CartStore().lines) _cartLine(line),
               ],
                   trailing: Text('${_CartStore().count} items',
-                      style: _txt(12, weight: FontWeight.w700, color: _mid))),
+                      style: _txt(12, weight: FontWeight.w700, color: _mid)),
+                  done: true),
 
               // Signed out: the total, and the way in.
               if (!_Session().signedIn) ...[
@@ -3087,11 +3096,11 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                     onChanged: (_) => setState(() {}),
                   ),
                   ],
-                ]),
+                ], done: _Details().phone.trim().length >= 9 && _name.text.trim().length >= 2),
 
                 _section(3, 'Picking person details', [
                   _driverBox(),
-                ]),
+                ], done: _collectorOk),
 
                 // No choice to make: everything goes on the customer's
                 // account. Over the limit, this says what to pay first.

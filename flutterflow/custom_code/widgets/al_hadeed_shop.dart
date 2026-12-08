@@ -2866,7 +2866,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                   crossAxisCount: 2,
                   mainAxisSpacing: 8,
                   crossAxisSpacing: 8,
-                  childAspectRatio: 0.74,
+                  childAspectRatio: 0.64,
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (_, i) => _rise(_productTile(shown[i]), i % 6),
@@ -2958,7 +2958,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
             ),
           ),
           SizedBox(
-            height: 38,
+            height: 46,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -3029,8 +3029,8 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: _txt(11.5,
-                      weight: on ? FontWeight.w700 : FontWeight.w500,
+                  style: _txt(12.5,
+                      weight: on ? FontWeight.w800 : FontWeight.w600,
                       color: on ? _brandDark : _inkSoft)),
             ],
           ),
@@ -3050,15 +3050,21 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
           _subId = null;
         }),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
-          // Flat: no shadow, no rim. Green when chosen.
+          // Flat: no shadow, no rim. Green when chosen. A picture, so the
+          // group can be found without reading.
           decoration: BoxDecoration(
             color: on ? _lime : _white,
             borderRadius: BorderRadius.circular(24),
           ),
-          child: Text(label,
-              style: _txt(13, weight: FontWeight.w800, color: on ? _onLime : _ink)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(id == null ? Icons.apps_rounded : _categoryIcon(label),
+                size: 19, color: on ? _onLime : _brand),
+            const SizedBox(width: 6),
+            Text(label,
+                style: _txt(15, weight: FontWeight.w800, color: on ? _onLime : _ink)),
+          ]),
         ),
       ),
     );
@@ -3123,72 +3129,69 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(9, 7, 6, 7),
+              padding: const EdgeInsets.fromLTRB(9, 8, 9, 9),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(p['name'] as String? ?? '',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: _txt(13,
+                      style: _txt(14,
                           weight: FontWeight.w700, color: _ink, height: 1.2)),
-                  const SizedBox(height: 1),
+                  const SizedBox(height: 3),
                   Text(
-                      priced && stock > 0
-                          ? '$stock left'
-                          : 'per ${p['unit'] ?? 'unit'}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _txt(10.5, color: _light)),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          priced
-                              ? _ugx((p['price'] as num).toInt())
-                              : 'Ask us',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: priced
-                              ? _title(15,
-                                  weight: FontWeight.w900, color: _ink)
-                              : _txt(12, weight: FontWeight.w600, color: _blue),
-                        ),
-                      ),
-                      if (inCart == 0) _Pressable(
-                        scale: 0.86,
-                        onTap: full
-                            ? null
-                            : () async {
-                                await _CartStore().add(p, 1);
-                                if (!mounted) return;
-                                setState(() {});
-                                HapticFeedback.mediumImpact();
-                              },
-                        // Round, in the brand's gradient, with a glow
-                        // beneath it — the one thing on the card to press.
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: full
-                              ? const BoxDecoration(
-                                  color: _tile, shape: BoxShape.circle)
-                              : const BoxDecoration(
-                                  gradient: _heroGradient,
-                                  shape: BoxShape.circle,
-                                ),
-                          child: Icon(Icons.add_rounded,
-                              size: 26, color: full ? _light : _onLime),
-                        ),
-                      ),
-                    ],
+                    priced
+                        ? '${_ugx((p['price'] as num).toInt())} / ${p['unit'] ?? 'unit'}'
+                        : 'Ask us the price',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: priced
+                        ? _title(15, weight: FontWeight.w900, color: _ink)
+                        : _txt(13, weight: FontWeight.w700, color: _blue),
                   ),
-                  // In the cart: take one out or add one, right here.
-                  if (inCart > 0) ...[
-                    const SizedBox(height: 6),
-                    _stepper(p, inCart, full),
-                  ],
+                  const SizedBox(height: 7),
+                  // One wide button with a word on it: easy to find, easy
+                  // to hit. In the cart it becomes − 3 +.
+                  if (inCart > 0)
+                    _stepper(p, inCart, full)
+                  else
+                    _Pressable(
+                      scale: 0.96,
+                      onTap: full
+                          ? null
+                          : () async {
+                              await _CartStore().add(p, 1);
+                              if (!mounted) return;
+                              setState(() {});
+                              HapticFeedback.mediumImpact();
+                            },
+                      child: Container(
+                        height: 42,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: full ? _tile : _lime,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(
+                              full
+                                  ? Icons.block_rounded
+                                  : Icons.add_shopping_cart_rounded,
+                              size: 20,
+                              color: full ? _light : _onLime),
+                          const SizedBox(width: 6),
+                          Text(
+                              !priced
+                                  ? 'No price'
+                                  : full
+                                      ? 'Out of stock'
+                                      : 'Add',
+                              style: _txt(15,
+                                  weight: FontWeight.w800,
+                                  color: full ? _light : _onLime)),
+                        ]),
+                      ),
+                    ),
                 ],
               ),
             ),
