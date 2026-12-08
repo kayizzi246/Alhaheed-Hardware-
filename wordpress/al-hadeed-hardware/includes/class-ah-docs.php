@@ -123,8 +123,18 @@ class AH_Docs {
 		$type = sanitize_key( (string) $req->get_param( 'type' ) );
 		$id   = sanitize_text_field( (string) $req->get_param( 'id' ) );
 		// A customer's statement is always their own.
-		if ( 'statement' === $type && ( '' === $id || ! self::staff( $me ) ) ) {
-			$id = (string) $me->ID;
+		if ( 'statement' === $type ) {
+			$cid = ( '' === $id || ! self::staff( $me ) ) ? (int) $me->ID : (int) $id;
+			// The days it covers: one day (today) unless asked otherwise.
+			$ok   = '/^\d{4}-\d{2}-\d{2}$/';
+			$from = (string) $req->get_param( 'from' );
+			$to   = (string) $req->get_param( 'to' );
+			$from = preg_match( $ok, $from ) ? $from : current_time( 'Y-m-d' );
+			$to   = preg_match( $ok, $to ) ? $to : $from;
+			if ( $to < $from ) {
+				list( $from, $to ) = array( $to, $from );
+			}
+			$id = $cid . ':' . $from . ':' . $to;
 		}
 		// The sales report: a period, for this customer (staff may ask for
 		// one customer, or 0 for everyone).
@@ -179,7 +189,8 @@ class AH_Docs {
 				list( $pdf, $name ) = self::sales_report( (int) $who, $from, $to ?: $from );
 				break;
 			default:
-				list( $pdf, $name ) = self::statement( (int) $d['i'] );
+				list( $cid, $from, $to ) = array_pad( explode( ':', (string) $d['i'] ), 3, '' );
+				list( $pdf, $name ) = self::statement( (int) $cid, $from, $to );
 		}
 		nocache_headers();
 		header( 'Content-Type: application/pdf' );
@@ -213,7 +224,7 @@ class AH_Docs {
 	}
 
 	private static function method( $m ) {
-		return array( 'cash' => 'Cash', 'mobile_money' => 'Mobile Money', 'mtn_momo' => 'MTN Mobile Money', 'airtel_money' => 'Airtel Money', 'bank' => 'Bank', 'cheque' => 'Cheque', 'card' => 'Card', 'credit' => 'On loan' )[ (string) $m ] ?? (string) $m;
+		return array( 'cash' => 'Cash', 'mobile_money' => 'Mobile Money', 'mtn_momo' => 'MTN Mobile Money', 'airtel_money' => 'Airtel Money', 'bank' => 'Bank', 'cheque' => 'Cheque', 'card' => 'Card', 'credit' => 'On credit' )[ (string) $m ] ?? (string) $m;
 	}
 
 	/** The top of every A4 page: the mark, the name, the title. */
@@ -291,7 +302,7 @@ class AH_Docs {
 		if ( ! empty( $s['on_credit'] ) ) {
 			return (int) ( $s['paid_now'] ?? 0 ) > 0
 				? sprintf( 'Part paid (%s), the rest on loan', self::ugx( $s['paid_now'] ) )
-				: 'On loan';
+				: 'On credit';
 		}
 		$p = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . AH_Install::table( 'payments' ) . ' WHERE order_id = %d ORDER BY id DESC LIMIT 1', $order->get_id() ), ARRAY_A );
 		if ( ! $p ) {
@@ -565,7 +576,7 @@ class AH_Docs {
 		$period = sprintf( 'From: %s   To: %s', self::venus_day( $from ), self::venus_day( $to ) );
 		$printed = wp_date( 'l, F j, Y' );
 
-		$p = new AH_Pdf( AH_Pdf::A4_W, AH_Pdf::A4_H, false, 'Cash and Loan Sales Detailed Report' );
+		$p = new AH_Pdf( AH_Pdf::A4_W, AH_Pdf::A4_H, false, 'Cash and Credit Sales Detailed Report' );
 		// Columns: x for left-aligned, right edge for numbers.
 		$L = 60;
 		$R = $p->w - 55;
@@ -589,7 +600,7 @@ class AH_Docs {
 
 		// First page: the heading, centred.
 		$p->text( $p->w / 2, 74, strtoupper( self::shop() ), 15, true, $green, 'center' );
-		$p->text( $p->w / 2, 108, 'Cash and Loan Sales Detailed Report', 12.5, false, $green, 'center' );
+		$p->text( $p->w / 2, 108, 'Cash and Credit Sales Detailed Report', 12.5, false, $green, 'center' );
 		$p->text( $p->w / 2 - 20, 140, $period, 9.5, true, $red, 'center' );
 		$y = $bar( 155 );
 
@@ -645,7 +656,7 @@ class AH_Docs {
 		};
 
 		$section( 'Cash Sale', $cash, $sum['cash'] );
-		$section( 'Loan Sale', $credit, $sum['credit'] );
+		$section( 'Credit Sale', $credit, $sum['credit'] );
 
 		$y -= 4;
 		if ( $y > $p->h - 100 ) {
@@ -668,99 +679,226 @@ class AH_Docs {
 		return $t ? gmdate( 'd-M-y', $t ) : (string) $d;
 	}
 
-	public static function statement( $customer_id ) {
-		$a     = AH_Credit::summary( $customer_id );
-		$lines = array_reverse( AH_Credit::statement( $customer_id, 5000 ) );
-		$bills = AH_Credit::open_bills( $customer_id );
+	/**
+	 * The customer statement, laid out like the one the shop prints from
+	 * its accounts program: the company at the top, the customer and the
+	 * period, then one ruled table. The first line brings forward what was
+	 * owed before the period (B/F); then every item bought on credit is a
+	 * line of its own ("MS Plate 4ft x 8ft x 2mm - 2 @ 156000") under the
+	 * invoice number Accounts typed, and every payment is a line. Debit is
+	 * what they took, Credit what they paid, Balance what they owe after.
+	 *
+	 * The period is one day unless asked otherwise: the daily statement.
+	 */
+	public static function statement( $customer_id, $from = '', $to = '' ) {
+		global $wpdb;
 		$today = current_time( 'Y-m-d' );
-		$title = 'ACCOUNT STATEMENT';
-		$num   = $a['name'];
-		$date  = 'As at ' . self::day( $today );
-		$note  = self::shop() . ' · Statement for ' . $a['name'] . ' · printed ' . gmdate( 'j M Y H:i', current_time( 'timestamp' ) );
-		$p     = new AH_Pdf( AH_Pdf::A4_W, AH_Pdf::A4_H, false, 'Statement ' . $a['name'] );
-		self::head( $p, $title, $num, $date );
+		$from  = $from ?: $today;
+		$to    = $to ?: $from;
+		$user  = get_user_by( 'id', (int) $customer_id );
+		$name  = $user ? $user->display_name : 'Customer';
 
-		$opening = 0;
-		$bought  = 0;
-		$paid    = 0;
-		foreach ( $lines as $l ) {
-			if ( 'opening' === $l['kind'] ) {
-				$opening += $l['debit'] - $l['credit'];
-			} else {
-				$bought += $l['debit'];
-				$paid   += $l['credit'];
-			}
-		}
-		$y = 104;
-		$l = $y;
-		self::kv( $p, 40, $l, 'CUSTOMER', $a['name'] );
-		self::kv( $p, 40, $l, 'PHONE', $a['phone'] ?: '-' );
-		$r = $y;
-		self::kv( $p, 320, $r, 'LOAN LIMIT', self::ugx( $a['limit'] ) );
-		self::kv( $p, 320, $r, 'PAY WITHIN', $a['termsDays'] . ' days' );
-		$y = max( $l, $r );
+		$all = (array) $wpdb->get_results( $wpdb->prepare(
+			'SELECT * FROM ' . AH_Install::table( 'credit_entries' ) . ' WHERE customer_id = %d AND entry_date <= %s ORDER BY entry_date, id',
+			$customer_id,
+			$to
+		), ARRAY_A );
 
-		// The figures in boxes.
-		$boxes = array(
-			array( 'Old loan from before', self::ugx( $opening ), self::INK ),
-			array( 'Bought on loan', self::ugx( $bought ), self::INK ),
-			array( 'Paid back', self::ugx( $paid ), self::GREEN ),
-			array( $a['owed'] < 0 ? 'Paid ahead' : 'Left to pay', self::ugx( abs( $a['owed'] ) ), self::INK ),
-			array( 'Late', self::ugx( $a['overdue'] ), $a['overdue'] ? self::RED : self::GREEN ),
-		);
-		$bw = ( $p->w - 80 - 4 * 6 ) / 5;
-		foreach ( $boxes as $i => $b ) {
-			$x = 40 + $i * ( $bw + 6 );
-			$p->rect( $x, $y, $bw, 40, 3 === $i ? self::LIME : self::PALE );
-			$p->text( $x + 7, $y + 14, $b[0], 7.5, false, 3 === $i ? self::DARK : self::SOFT );
-			$p->text( $x + 7, $y + 30, AH_Pdf::fit( $b[1], 10, $bw - 12, true ), 10, true, 3 === $i ? self::DARK : $b[2] );
-		}
-		$y += 56;
-
-		$p->text( 40, $y, 'EVERY LINE', 9, true, self::INK );
-		$y += 8;
+		// Brought forward: everything before the first day.
+		$bf   = 0;
 		$rows = array();
-		foreach ( $lines as $x ) {
-			$rows[] = array(
-				self::short( $x['date'] ),
-				$x['what'] . ( $x['orderNo'] ? ' · ' . $x['orderNo'] : '' ) . ( $x['method'] ? ' · ' . self::method( $x['method'] ) : '' ),
-				(string) ( $x['ref'] ?? '' ),
-				$x['due'] && $x['debit'] ? self::short( $x['due'] ) : '',
-				$x['debit'] ? self::ugx( $x['debit'] ) : '',
-				$x['credit'] ? array( self::ugx( $x['credit'] ), self::GREEN ) : '',
-				array( self::ugx( $x['balance'] ), self::INK, true ),
-			);
+		foreach ( $all as $e ) {
+			if ( substr( $e['entry_date'], 0, 10 ) < $from ) {
+				$bf += (int) $e['amount'];
+			}
 		}
-		if ( ! $rows ) {
-			$rows[] = array( '', 'Nothing on this account yet', '', '', '', '', '' );
-		}
-		self::table( $p, $y, array(
-			array( 'DATE', 56, 'left' ), array( 'DETAILS', 118, 'left' ), array( 'REF', 52, 'left' ), array( 'DUE', 54, 'left' ),
-			array( 'BOUGHT', 78, 'right' ), array( 'PAID', 78, 'right' ), array( 'NOT PAID', 79, 'right' ),
-		), $rows, $title, $num, $date, $note );
+		$rows[] = array( self::venus_day( $from ), '0', 'B/F', 'B/F', max( 0, $bf ), max( 0, -$bf ) );
 
-		if ( $bills ) {
-			$y += 20;
-			if ( $y > $p->h - 140 ) {
-				self::foot( $p, $note );
+		$ecn = function ( $order_id ) use ( $wpdb ) {
+			$v = $order_id ? (string) $wpdb->get_var( $wpdb->prepare( 'SELECT ecn FROM ' . AH_Install::table( 'payments' ) . " WHERE order_id = %d AND ecn IS NOT NULL AND ecn <> '' ORDER BY id DESC LIMIT 1", $order_id ) ) : '';
+			if ( '' !== $v ) {
+				return $v;
+			}
+			$o = $order_id ? wc_get_order( (int) $order_id ) : null;
+			return $o ? preg_replace( '/^[A-Z]+-/i', '', AH_Shape::order_no( $o ) ) : '';
+		};
+		$qty = function ( $q ) {
+			return rtrim( rtrim( number_format( (float) $q, 2, '.', '' ), '0' ), '.' );
+		};
+
+		foreach ( $all as $e ) {
+			if ( substr( $e['entry_date'], 0, 10 ) < $from ) {
+				continue;
+			}
+			$day = self::venus_day( $e['entry_date'] );
+			$amt = (int) $e['amount'];
+			$oid = (int) $e['order_id'];
+			switch ( $e['kind'] ) {
+				case 'sale':
+					$o   = $oid ? wc_get_order( $oid ) : null;
+					$ref = $ecn( $oid );
+					if ( ! $o ) {
+						$rows[] = array( $day, $ref, 'Invoice', (string) ( $e['note'] ?: 'Goods on credit' ), $amt, 0 );
+						break;
+					}
+					$sum = 0;
+					foreach ( $o->get_items() as $it ) {
+						$q    = (float) $it->get_quantity();
+						$line = AH_Shape::money( $it->get_total() );
+						$each = $q > 0 ? (int) round( $line / $q ) : $line;
+						$sum += $line;
+						$rows[] = array( $day, $ref, 'Invoice', $it->get_name() . ' - ' . $qty( $q ) . ' @ ' . $each, $line, 0 );
+					}
+					foreach ( $o->get_fees() as $fee ) {
+						$line = AH_Shape::money( $fee->get_total() );
+						$sum += $line;
+						$rows[] = array( $day, $ref, $line < 0 ? 'Discount' : 'Invoice', $fee->get_name(), max( 0, $line ), max( 0, -$line ) );
+					}
+					$fee = AH_Shape::money( $o->get_shipping_total() );
+					if ( $fee > 0 ) {
+						$sum += $fee;
+						$rows[] = array( $day, $ref, 'Invoice', 'Delivery', $fee, 0 );
+					}
+					// Part paid on the day: only the rest went on credit.
+					if ( $sum > $amt ) {
+						$rows[] = array( $day, (string) ( $o->get_meta( '_ah_paid_now_receipt' ) ?: $ref ), 'Receipt', 'Paid on the day', 0, $sum - $amt );
+					} elseif ( $sum < $amt ) {
+						$rows[] = array( $day, $ref, 'Invoice', AH_Shape::order_no( $o ), $amt - $sum, 0 );
+					}
+					break;
+				case 'payment':
+					$how    = self::method( $e['method'] );
+					$rows[] = array( $day, (string) ( $e['receipt_no'] ?: $e['ref'] ), 'Receipt', trim( 'Payment' . ( $how ? ' - ' . $how : '' ) . ( $e['ref'] && $e['receipt_no'] ? ' ' . $e['ref'] : '' ) ), max( 0, $amt ), max( 0, -$amt ) );
+					break;
+				case 'reversal':
+					$o      = $oid ? wc_get_order( $oid ) : null;
+					$rows[] = array( $day, $ecn( $oid ), 'Credit Note', 'Cancelled' . ( $o ? ' ' . AH_Shape::order_no( $o ) : '' ), max( 0, $amt ), max( 0, -$amt ) );
+					break;
+				case 'opening':
+					$rows[] = array( $day, '0', 'Opening', (string) ( $e['note'] ?: 'Old credit from before' ), max( 0, $amt ), max( 0, -$amt ) );
+					break;
+				case 'writeoff':
+					$rows[] = array( $day, (string) $e['id'], 'Write off', (string) ( $e['note'] ?: 'Written off' ), max( 0, $amt ), max( 0, -$amt ) );
+					break;
+				default:
+					$rows[] = array( $day, (string) $e['id'], 'Journal', (string) ( $e['note'] ?: 'Correction' ), max( 0, $amt ), max( 0, -$amt ) );
+			}
+		}
+
+		// ── Drawing ──────────────────────────────────────────────────
+		$ink   = array( 0, 0, 0 );
+		$green = array( 0.13, 0.69, 0.30 );
+		$navy  = array( 0.0, 0.0, 0.5 );
+		$p     = new AH_Pdf( AH_Pdf::A4_W, AH_Pdf::A4_H, false, 'Customer Statement ' . $name );
+		$L     = 49.5;
+		$R     = 557.6;
+		// Left edge of each column; numbers sit against the next edge.
+		$x  = array( 49.5, 97.1, 145.4, 195.5, 392.9, 446.1, 503.8 );
+		$rh = 16.2;
+		$printed = wp_date( 'l, F j, Y' );
+		$s  = function ( $k ) { return (string) AH_Settings::get( $k ); };
+
+		$foot = function () use ( $p, $printed, $L, $R ) {
+			$p->text( $L, 723, $printed, 9.5, 'times-bold' );
+			$p->text( $R, 723, 'Page {page} of {pages}', 9.5, 'times-bold', array( 0, 0, 0 ), 'right' );
+		};
+		// One row of the ruled table; $y is its top.
+		$cell = function ( $y, $r, $head = false, $total = false ) use ( $p, $x, $R, $rh, $ink ) {
+			$base = $y + $rh - 4.6;
+			$edge = array_merge( $x, array( $R ) );
+			if ( $head ) {
+				$p->line( $x[0], $y, $R, $y, $ink, 0.9 );
+				$f = false;
+				$p->text( $x[0] + 9, $base, 'Date', 9, $f, $ink );
+				$p->text( ( $x[1] + $x[2] ) / 2, $base, 'Ref.', 9, $f, $ink, 'center' );
+				$p->text( $x[2] + 6, $base, 'Type', 9, $f, $ink );
+				$p->text( $x[3] + 4, $base, 'Detail', 9, $f, $ink );
+				$p->text( $x[5] - 5, $base, 'Debit', 9, $f, $ink, 'right' );
+				$p->text( $x[6] - 4, $base, 'Credit', 9, $f, $ink, 'right' );
+				$p->text( $R - 4, $base, 'Balance', 9, $f, $ink, 'right' );
+				$p->line( $x[0], $y + $rh, $R, $y + $rh, $ink, 0.9 );
+				foreach ( $edge as $e ) {
+					$p->line( $e, $y, $e, $y + $rh, $ink, 0.6 );
+				}
+				return;
+			}
+			if ( $total ) {
+				$p->text( $x[0] + 3, $base, 'Total', 9, true, $ink );
+				$p->text( $x[5] - 5, $base, number_format( $r[0] ), 9.5, 'times-bold', $ink, 'right' );
+				$p->text( $x[6] - 4, $base, number_format( $r[1] ), 9.5, 'times-bold', $ink, 'right' );
+				foreach ( array( $x[0], $x[4], $x[5], $x[6], $R ) as $e ) {
+					$p->line( $e, $y, $e, $y + $rh, $ink, 0.6 );
+				}
+				$p->line( $x[0], $y + $rh, $R, $y + $rh, $ink, 0.6 );
+				return;
+			}
+			$t = 'times';
+			$p->text( $x[0] + 3, $base, $r[0], 9.5, $t, $ink );
+			$p->text( ( $x[1] + $x[2] ) / 2, $base, AH_Pdf::fit( $r[1], 9.5, $x[2] - $x[1] - 4, $t ), 9.5, $t, $ink, 'center' );
+			$p->text( $x[2] + 5, $base, AH_Pdf::fit( $r[2], 9.5, $x[3] - $x[2] - 7, $t ), 9.5, $t, $ink );
+			$p->text( $x[3] + 4, $base, AH_Pdf::fit( $r[3], 9.5, $x[4] - $x[3] - 8, $t ), 9.5, $t, $ink );
+			$p->text( $x[5] - 5, $base, number_format( $r[4] ), 9.5, $t, $ink, 'right' );
+			$p->text( $x[6] - 4, $base, number_format( $r[5] ), 9.5, $t, $ink, 'right' );
+			$p->text( $R - 4, $base, number_format( $r[6] ), 9.5, $t, $ink, 'right' );
+			foreach ( $edge as $e ) {
+				$p->line( $e, $y, $e, $y + $rh, $ink, 0.6 );
+			}
+			$p->line( $x[0], $y + $rh, $R, $y + $rh, $ink, 0.6 );
+		};
+
+		// The top of the first page.
+		$p->text( $p->w / 2, 52, strtoupper( $s( 'company_name' ) ?: self::shop() ), 17, true, $green, 'center' );
+		$p->text( $p->w / 2, 82, $s( 'shop_address' ), 9, false, $ink, 'center' );
+		$p->text( $p->w / 2, 96, 'Tel :' . $s( 'shop_phone' ), 9, false, $ink, 'center' );
+		$p->text( $p->w / 2, 119, 'Email :' . $s( 'shop_email' ), 9, false, $ink, 'center' );
+		$p->line( $L, 132.5, $R, 132.5, $navy, 2.2 );
+		$tw = AH_Pdf::width( 'Customer Statement ', 11 );
+		$p->text( 289 - $tw / 2, 155, 'Customer Statement ', 11, false, $ink );
+		$p->line( 289 - $tw / 2, 157.5, 289 + $tw / 2, 157.5, $ink, 0.7 );
+		$p->text( 176.5, 177, 'Customer Name :', 9, true, $ink );
+		$p->text( 176.5 + AH_Pdf::width( 'Customer Name :  ', 9, true ), 177, strtoupper( $name ), 10, 'times-bold', $ink );
+		$lab = 'For the Period starting : ';
+		$p->text( 176.5, 196.5, $lab, 9, true, $ink );
+		$px = 176.5 + AH_Pdf::width( $lab, 9, true );
+		$p->text( $px, 196.5, self::venus_day( $from ), 9, 'times-bold', $ink );
+		$px += AH_Pdf::width( self::venus_day( $from ) . '   ', 9, 'times-bold' );
+		$p->text( $px, 196.5, 'Ending: ', 9, true, $ink );
+		$px += AH_Pdf::width( 'Ending: ', 9, true );
+		$p->text( $px, 196.5, self::venus_day( $to ), 9, 'times-bold', $ink );
+
+		$y = 207;
+		$cell( $y, null, true );
+		$y += $rh;
+		$bal = 0;
+		$deb = 0;
+		$cre = 0;
+		foreach ( $rows as $r ) {
+			if ( $y + $rh > 700 ) {
+				$foot();
 				$p->add_page();
-				self::head( $p, $title, $num, $date );
-				$y = 104;
+				$y = 35;
+				$cell( $y, null, true );
+				$y += $rh;
 			}
-			$p->text( 40, $y, 'BILLS NOT PAID (OLDEST IS PAID FIRST)', 9, true, self::INK );
-			$y += 8;
-			$rows = array();
-			foreach ( $bills as $b ) {
-				$late   = $b['due'] < $today;
-				$rows[] = array( self::day( $b['date'] ), (string) ( $b['ref'] ?? '' ), self::day( $b['due'] ), array( $late ? 'Late' : 'Not due yet', $late ? self::RED : self::GREEN, true ), array( self::ugx( $b['left'] ), self::INK, true ) );
-			}
-			self::table( $p, $y, array( array( 'BOUGHT ON', 100, 'left' ), array( 'RECEIPT', 110, 'left' ), array( 'PAY BY', 100, 'left' ), array( 'STATE', 105, 'left' ), array( 'LEFT TO PAY', 100, 'right' ) ), $rows, $title, $num, $date, $note );
+			$bal += $r[4] - $r[5];
+			$deb += $r[4];
+			$cre += $r[5];
+			$r[]  = $bal;
+			$cell( $y, $r );
+			$y += $rh;
 		}
-		$y += 22;
-		if ( $y < $p->h - 60 ) {
-			$p->text( 40, $y, 'Pay at the shop counter in cash, Mobile Money or bank. You get a receipt for every payment.', 8.5, false, self::SOFT );
+		if ( $y + $rh + 24 > 700 ) {
+			$foot();
+			$p->add_page();
+			$y = 35;
 		}
-		self::foot( $p, $note );
-		return array( $p->output(), 'Statement-' . sanitize_file_name( $a['name'] ) . '-' . $today . '.pdf' );
+		$cell( $y, array( $deb, $cre ), false, true );
+		$y += $rh + 13;
+		$p->text( $L, $y, 'Net Balance', 9, true, $ink );
+		$p->text( $R - 4, $y, number_format( $bal ), 9.5, 'times-bold', $ink, 'right' );
+		$foot();
+
+		$tag = $from === $to ? $from : $from . '-to-' . $to;
+		return array( $p->output(), 'Customer Statement-' . sanitize_file_name( $name ) . '-' . $tag . '.pdf' );
 	}
 }

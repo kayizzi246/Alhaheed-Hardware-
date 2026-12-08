@@ -19,6 +19,11 @@ class AH_Settings {
 	public static function defaults() {
 		return array(
 			'shop_name'     => get_bloginfo( 'name' ),
+			// Printed at the top of the customer statement.
+			'company_name'  => 'Al Hadeed Uganda Limited',
+			'shop_address'  => 'Kisenyi Gwanda Shopping Mall, TA293',
+			'shop_phone'    => '0740522750',
+			'shop_email'    => 'info@alhadeed-ug.com',
 			'currency'      => 'UGX',
 			'sms_provider'  => 'log',
 			'sms_api_key'   => '',
@@ -253,6 +258,15 @@ class AH_Settings {
 								value="<?php echo esc_attr( $o['shop_name'] ); ?>">
 								<p class="description">Used on receipts and at the start of every SMS.</p></td>
 						</tr>
+						<?php foreach ( array( 'company_name' => 'Company name', 'shop_address' => 'Address', 'shop_phone' => 'Phone', 'shop_email' => 'Email' ) as $k => $label ) : ?>
+						<tr>
+							<th><label for="ah_<?php echo esc_attr( $k ); ?>"><?php echo esc_html( $label ); ?></label></th>
+							<td><input id="ah_<?php echo esc_attr( $k ); ?>" class="regular-text" type="text"
+								name="<?php echo esc_attr( self::OPTION ); ?>[<?php echo esc_attr( $k ); ?>]"
+								value="<?php echo esc_attr( $o[ $k ] ); ?>">
+								<?php if ( 'company_name' === $k ) : ?><p class="description">These four are printed at the top of the customer statement.</p><?php endif; ?></td>
+						</tr>
+						<?php endforeach; ?>
 						<tr>
 							<th><label for="ah_currency">Currency</label></th>
 							<td><input id="ah_currency" class="small-text" type="text"

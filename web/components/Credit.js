@@ -384,6 +384,9 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
             </div>
           )}
           <Button variant="outline" onClick={onClose}>Close</Button>
+          <Button variant="outline" className="border-brand font-bold text-brand" onClick={() => setMode('statement')}>
+            {Icon.receipt()} Statement
+          </Button>
           <Button onClick={() => setMode('pay')}>Take payment</Button>
         </>
       )}
@@ -470,6 +473,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
         </div>
       )}
 
+      {mode === 'statement' && a && <StatementBox a={a} customerId={customerId} onClose={() => setMode(null)} />}
       {mode === 'pay' && a && <TakePayment a={a} onClose={() => setMode(null)} onDone={done} />}
       {mode === 'edit' && a && <EditAccount a={a} onClose={() => setMode(null)} onDone={done} />}
       {mode === 'adjust' && a && <Adjust a={a} onClose={() => setMode(null)} onDone={done} />}
@@ -856,6 +860,53 @@ function SalesReportView({ d, part, setPart }) {
 }
 
 /** The "Cash and Credit Sales Detailed Report", for any days. */
+/** Today on this computer's clock (not UTC: late at night that is yesterday). */
+function localDay() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * The customer statement PDF: the same paper the shop prints, for one
+ * day (today) or the days chosen. Print opens it; Download saves it.
+ */
+function StatementBox({ a, customerId, onClose }) {
+  const [from, setFrom] = useState(localDay());
+  const [to, setTo] = useState(localDay());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function open(download) {
+    setBusy(true);
+    setError('');
+    try {
+      const r = await api(`/api/docs/link?${new URLSearchParams({ type: 'statement', id: String(customerId), from, to })}`);
+      window.open(download ? `${r.url}&download=1` : r.url, '_blank', 'noopener');
+    } catch (e) {
+      setError(e.message);
+    }
+    setBusy(false);
+  }
+  return (
+    <Modal
+      title={`Statement for ${a.name}`}
+      description="Choose the day. Today is already chosen."
+      onClose={onClose}
+      footer={<>
+        <Button variant="outline" onClick={onClose}>Close</Button>
+        <Button variant="outline" disabled={busy || from > to} onClick={() => open(false)}>Print</Button>
+        <Button disabled={busy || from > to} onClick={() => open(true)}>Download PDF</Button>
+      </>}
+    >
+      <Alert>{error}</Alert>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="From"><Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); if (e.target.value > to) setTo(e.target.value); }} /></Field>
+        <Field label="To"><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+      </div>
+      <p className="mt-2 text-[12px] text-ink-muted">The first line is what they owed before this day (B/F).</p>
+    </Modal>
+  );
+}
+
 function SalesReportButton() {
   const [open, setOpen] = useState(false);
   const today = new Date().toISOString().slice(0, 10);

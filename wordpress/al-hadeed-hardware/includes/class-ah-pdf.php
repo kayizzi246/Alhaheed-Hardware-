@@ -63,7 +63,29 @@ class AH_Pdf {
 		return false === $t ? preg_replace( '/[^\x20-\x7E]/', '?', $s ) : $t;
 	}
 
+	/**
+	 * $bold is true/false for Helvetica, or 'times' / 'times-bold' for the
+	 * serif the customer statement uses. Times widths are exact for what
+	 * gets centred or right-aligned (figures, dates); other letters are
+	 * taken a little under Helvetica's, which only matters for cutting.
+	 */
 	public static function width( $s, $size, $bold = false ) {
+		if ( is_string( $bold ) ) {
+			$sum  = 0;
+			$b    = self::enc( $s );
+			$tb   = 'times-bold' === $bold;
+			$tabh = $tb ? self::WB : self::W;
+			for ( $i = 0, $n = strlen( $b ); $i < $n; $i++ ) {
+				$ch   = $b[ $i ];
+				$c    = ord( $ch );
+				$sum += ctype_digit( $ch ) ? 500
+					: ( strpos( ',. ', $ch ) !== false ? 250
+					: ( '-' === $ch ? 333
+					: ( '/' === $ch ? 278
+					: ( ( $c >= 32 && $c <= 126 ) ? $tabh[ $c - 32 ] * 0.9 : 500 ) ) ) );
+			}
+			return $sum * $size / 1000;
+		}
 		$tab = $bold ? self::WB : self::W;
 		$sum = 0;
 		$b   = self::enc( $s );
@@ -145,7 +167,7 @@ class AH_Pdf {
 				case 't':
 					$s = str_replace( array( '{page}', '{pages}' ), array( $o['page'] ?? '', $n ), $o[3] );
 					$b = str_replace( array( '\\', '(', ')', "\r", "\n" ), array( '\\\\', '\\(', '\\)', '', ' ' ), self::enc( $s ) );
-					$out[] = sprintf( 'BT %s rg /F%d %s Tf %s %s Td (%s) Tj ET', self::rgb( $o[6] ), $o[5] ? 2 : 1, self::num( $o[4] ), self::num( $o[1] ), self::num( $h - $o[2] ), $b );
+					$out[] = sprintf( 'BT %s rg /F%d %s Tf %s %s Td (%s) Tj ET', self::rgb( $o[6] ), 'times' === $o[5] ? 3 : ( 'times-bold' === $o[5] ? 4 : ( $o[5] ? 2 : 1 ) ), self::num( $o[4] ), self::num( $o[1] ), self::num( $h - $o[2] ), $b );
 					break;
 				case 'r':
 					$out[] = sprintf( '%s rg %s %s %s %s re f', self::rgb( $o[5] ), self::num( $o[1] ), self::num( $h - $o[2] - $o[4] ), self::num( $o[3] ), self::num( $o[4] ) );
@@ -175,13 +197,15 @@ class AH_Pdf {
 		$objs[] = null; // pages, filled below
 		$objs[] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
 		$objs[] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+		$objs[] = '<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>';
+		$objs[] = '<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>';
 		$kids   = array();
 		foreach ( $this->pages as $p ) {
 			$h      = $this->grow ? max( 120, $p['bottom'] + 22 ) : $this->h;
 			$body   = $this->stream( $p, $h );
 			$objs[] = '<< /Length ' . strlen( $body ) . " >>\nstream\n" . $body . "\nendstream";
 			$cid    = count( $objs );
-			$objs[] = sprintf( '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents %d 0 R >>', self::num( $this->w ), self::num( $h ), $cid );
+			$objs[] = sprintf( '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents %d 0 R >>', self::num( $this->w ), self::num( $h ), $cid );
 			$kids[] = count( $objs ) . ' 0 R';
 		}
 		$objs[1] = '<< /Type /Pages /Kids [' . implode( ' ', $kids ) . '] /Count ' . count( $kids ) . ' >>';
