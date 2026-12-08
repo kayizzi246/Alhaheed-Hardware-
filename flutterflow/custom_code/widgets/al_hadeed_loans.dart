@@ -1441,7 +1441,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
             'Pay into the shop\'s account', _blue, _bluePale),
         _wayTile(2, 'someone', Icons.directions_walk_rounded,
             'Send someone', 'They bring cash to the shop', _green, _greenPale),
-        for (final n in s.notices.take(3)) _noticeRow(n),
+        for (final n in s.notices.where((n) => n['status'] != 'confirmed').take(3)) _noticeRow(n),
       ],
     );
   }
@@ -2309,7 +2309,11 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
   bool _sessionRead = false;
   bool _loading = true;
   String? _error;
-  String _tab = 'open'; // open | paid
+  // 'wait' (not approved) | 'ok' (approved). Null: open the one that has
+  // something waiting.
+  String? _picked;
+  String get _tab =>
+      _picked ?? (_list('waitingOrders').isNotEmpty ? 'wait' : 'ok');
 
   @override
   void initState() {
@@ -2478,20 +2482,19 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
               ]),
             ),
           ),
-          ...(_tab == 'open' ? _openRows() : _paidRows()),
+          ...(_tab == 'wait' ? _waitRows() : [..._openRows(), ..._paidRows()]),
         ],
       ),
     );
   }
 
   Widget _tabs() {
-    final open = _list('bills').length + _list('waitingOrders').length;
     Widget tab(String label, String value, int n, IconData icon) {
       final on = _tab == value;
       return Expanded(
         child: _Pressable(
           scale: 0.97,
-          onTap: on ? null : () => setState(() => _tab = value),
+          onTap: on ? null : () => setState(() => _picked = value),
           child: AnimatedContainer(
             duration: 180.ms,
             height: 48,
@@ -2516,8 +2519,9 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(14)),
       child: Row(children: [
-        tab('To pay', 'open', open, Icons.schedule_rounded),
-        tab('Paid', 'paid', 0, Icons.check_circle_rounded),
+        tab('Not approved', 'wait', _list('waitingOrders').length,
+            Icons.hourglass_top_rounded),
+        tab('Approved', 'ok', _list('bills').length, Icons.verified_rounded),
       ]),
     );
   }
@@ -2534,14 +2538,10 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
 
   // ── Not paid ──────────────────────────────────────────────────
 
-  List<Widget> _openRows() {
-    final today = DateTime.now().toIso8601String().substring(0, 10);
+  /// Asked for, not approved yet (or refused).
+  List<Widget> _waitRows() {
     final rows = <Widget>[];
     var i = 0;
-    // Asked for, not approved yet (or refused).
-    if (_list('waitingOrders').isNotEmpty) {
-      rows.add(_group('Not approved yet', Icons.hourglass_top_rounded, _blue));
-    }
     for (final w in _list('waitingOrders')) {
       final refused = w['approval'] == 'refused';
       final note = '${w['note'] ?? ''}';
@@ -2558,9 +2558,29 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
         kind: 'Debit',
       ), i++));
     }
-    // Approved: on the credit, still to pay.
+    if (rows.isEmpty) {
+      rows.add(Padding(
+        padding: const EdgeInsets.symmetric(vertical: 36),
+        child: Column(children: [
+          const Icon(Icons.check_circle_rounded, size: 40, color: _green),
+          const SizedBox(height: 8),
+          Text('Nothing waiting', style: _title(18)),
+          const SizedBox(height: 4),
+          Text('No credit is waiting for approval.',
+              textAlign: TextAlign.center, style: _txt(13, color: _mid)),
+        ]),
+      ));
+    }
+    return rows;
+  }
+
+  /// Approved: on the credit, still to pay.
+  List<Widget> _openRows() {
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final rows = <Widget>[];
+    var i = 0;
     if (_list('bills').isNotEmpty) {
-      rows.add(_group('Approved. Pay these', Icons.verified_rounded, _green));
+      rows.add(_group('To pay', Icons.schedule_rounded, _amber));
     }
     for (final b in _list('bills')) {
       final late = '${b['due'] ?? ''}'.compareTo(today) < 0;
@@ -2620,28 +2640,37 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
       ), i++));
     }
     // Every loan order still open, so a sale here that is not open is paid.
-    final open = {for (final b in _list('bills')) '${b['ref']}'};
+    final open = {for (final b in _list('bills')) '${b['creditRef'] ?? b['ref']}'};
     for (final s in _list('statement')) {
       if (s['kind'] == 'payment' || _n(s['credit']) > 0) {
+        final pay = s['kind'] == 'payment';
+        // Every line has a number. An older website may not send one.
+        final ref = '${s['ref'] ?? ''}'.isNotEmpty
+            ? '${s['ref']}'
+            : '${pay ? 'RC' : 'CN'}-${s['id'] ?? ''}';
         rows.add(_rise(_row(
-          icon: Icons.check_circle_rounded,
+          icon: pay ? Icons.check_circle_rounded : Icons.assignment_return_rounded,
           tone: _green,
           pale: _greenPale,
-          title: 'Payment${_method(s['method'])}',
+          title: pay
+              ? 'Payment${_method(s['method'])}'
+              : '${s['what'] ?? 'Credit note'}',
           line: [
             _loanDay(s['date']),
-            if ('${s['ref'] ?? ''}'.isNotEmpty) 'Receipt ${s['ref']}',
+            '${pay ? 'Receipt' : 'Ref'} $ref',
           ].join(' · '),
           amount: _n(s['credit']),
           chip: 'Paid',
           kind: 'Credit',
         ), i++));
-      } else if (_n(s['debit']) > 0 && !open.contains('${s['ref']}')) {
+      } else if (_n(s['debit']) > 0 &&
+          !open.contains('${s['creditRef'] ?? s['ref']}')) {
         rows.add(_rise(_row(
           icon: Icons.receipt_long_rounded,
           tone: _green,
           pale: _greenPale,
-          title: 'Credit ${s['creditRef'] ?? ''}',
+          title:
+              'Credit ${'${s['creditRef'] ?? ''}'.isNotEmpty ? s['creditRef'] : 'CR-E${s['id'] ?? ''}'}',
           line: 'Taken ${_loanDay(s['date'])} · Paid off',
           amount: _n(s['debit']),
           chip: 'Paid',
@@ -2649,12 +2678,8 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
         ), i++));
       }
     }
-    if (rows.isEmpty) {
-      rows.add(Padding(
-        padding: const EdgeInsets.symmetric(vertical: 36),
-        child: Text('No payments yet.',
-            textAlign: TextAlign.center, style: _txt(13.5, color: _mid)),
-      ));
+    if (rows.isNotEmpty) {
+      rows.insert(0, _group('Paid', Icons.check_circle_rounded, _green));
     }
     return rows;
   }

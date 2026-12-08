@@ -1439,7 +1439,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
             'Pay into the shop\'s account', _blue, _bluePale),
         _wayTile(2, 'someone', Icons.directions_walk_rounded,
             'Send someone', 'They bring cash to the shop', _green, _greenPale),
-        for (final n in s.notices.take(3)) _noticeRow(n),
+        for (final n in s.notices.where((n) => n['status'] != 'confirmed').take(3)) _noticeRow(n),
       ],
     );
   }
@@ -2368,7 +2368,9 @@ class _Drivers {
   static Future<void> remember(Map<String, dynamic> d) async {
     final p = await SharedPreferences.getInstance();
     final all = await load();
-    String key(Map m) => '${m['plate']}'.toUpperCase().replaceAll(' ', '');
+    String key(Map m) => '${m['plate']}'.trim().isNotEmpty
+        ? '${m['plate']}'.toUpperCase().replaceAll(' ', '')
+        : '${m['name']}|${m['phone']}'.toLowerCase().replaceAll(' ', '');
     all.removeWhere((x) => key(x) == key(d) && key(d).isNotEmpty);
     all.insert(0, d);
     await p.setString(_key, jsonEncode(all.take(6).toList()));
@@ -2437,8 +2439,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     if (_delivery != 'own_transport') return true;
     final c = _collector;
     return '${c['name']}'.trim().length >= 2 &&
-        '${c['phone']}'.replaceAll(RegExp(r'[^0-9]'), '').length >= 9 &&
-        '${c['plate']}'.trim().length >= 3;
+        '${c['phone']}'.replaceAll(RegExp(r'[^0-9]'), '').length >= 9;
   }
 
   /// The customer's credit account, when the shop gives them one.
@@ -2894,7 +2895,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('The store checks the name and plate.',
+            Text('The store checks the name.',
                 style: _txt(13.5, color: _mid, height: 1.4)),
             const SizedBox(height: 14),
             for (var i = 0; i < _drivers.length; i++)
@@ -2929,7 +2930,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                             Text('${_drivers[i]['name']}',
                                 style: _txt(13, weight: FontWeight.w700, color: _ink)),
                             Text(
-                                '${_drivers[i]['vehicle']} · ${_drivers[i]['plate']} · ${_drivers[i]['phone']}',
+                                [_drivers[i]['vehicle'], _drivers[i]['plate'], _drivers[i]['phone']].where((x) => '${x ?? ''}'.trim().isNotEmpty).join(' · '),
                                 style: _txt(11.5, color: _mid)),
                           ],
                         ),
@@ -2998,7 +2999,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 _vehicleChip('Other', Icons.commute_rounded),
               ]),
               const SizedBox(height: 12),
-              _ask(Icons.pin_rounded, 'Plate number'),
+              _ask(Icons.pin_rounded, 'Plate number (if any)'),
               _Field(
                 controller: _dPlate,
                 hint: 'UFA 123B',

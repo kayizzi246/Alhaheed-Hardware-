@@ -1440,7 +1440,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
             'Pay into the shop\'s account', _blue, _bluePale),
         _wayTile(2, 'someone', Icons.directions_walk_rounded,
             'Send someone', 'They bring cash to the shop', _green, _greenPale),
-        for (final n in s.notices.take(3)) _noticeRow(n),
+        for (final n in s.notices.where((n) => n['status'] != 'confirmed').take(3)) _noticeRow(n),
       ],
     );
   }
@@ -4016,7 +4016,7 @@ class _CreditSheet extends StatelessWidget {
               Expanded(child: Text('My credit', style: _title(20, weight: FontWeight.w800))),
               _Pressable(
                 scale: 0.95,
-                onTap: () => _openDoc(context, 'statement', '', download: true),
+                onTap: () => _openDoc(context, 'statement', '', download: true, query: '&from=2020-01-01'),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(color: _lime, borderRadius: BorderRadius.circular(18)),
@@ -4474,7 +4474,10 @@ class _CustomerHomeState extends State<_CustomerHome> {
     final paid = thisMonth.fold<int>(0, (n, l) => n + _ci(l['credit']));
 
     return [
-      _heading('MY CREDIT', action: 'Statement', onAction: _openCredit),
+      _heading('MY CREDIT', action: 'See all', onAction: _openCredit),
+      // The statement first: easy to find, one tap to download.
+      const _StatementCard(),
+      const SizedBox(height: 10),
       // The big card: what they owe against the limit.
       _Pressable(
         scale: 0.99,
@@ -4854,11 +4857,157 @@ Future<void> _openPdf(String url) async {
 /// Asks the shop for a link to one of the customer's own documents and
 /// opens it. The phone's browser shows the PDF, with Download, Share and
 /// Print. The link works for ten minutes only.
+/// "My statement": choose the days, then Download or Print. The PDF looks
+/// like the shop's paper statement (Date, Ref, Type, Detail, Debit,
+/// Credit, Balance).
+class _StatementCard extends StatefulWidget {
+  const _StatementCard();
+
+  @override
+  State<_StatementCard> createState() => _StatementCardState();
+}
+
+class _StatementCardState extends State<_StatementCard> {
+  String _span = 'month'; // today | month | all
+  bool _busy = false;
+
+  String _d(DateTime t) =>
+      '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+
+  String get _query {
+    final now = DateTime.now();
+    final from = switch (_span) {
+      'today' => _d(now),
+      'month' => _d(DateTime(now.year, now.month, 1)),
+      _ => '2020-01-01',
+    };
+    return '&from=$from&to=${_d(now)}';
+  }
+
+  Future<void> _go(bool download) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await _openDoc(context, 'statement', '', download: download, query: _query);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget pick(String k, String label) => Expanded(
+          child: _Pressable(
+            scale: 0.96,
+            onTap: () => setState(() => _span = k),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _span == k ? _white : _white.withOpacity(0),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(label,
+                  style: _txt(13.5,
+                      weight: _span == k ? FontWeight.w800 : FontWeight.w600,
+                      color: _span == k ? _ink : _mid)),
+            ),
+          ),
+        );
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _brandPale,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _lime, width: 1.5),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+                color: _lime, borderRadius: BorderRadius.circular(13)),
+            child: const Icon(Icons.description_rounded, size: 24, color: _onLime),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('My statement', style: _title(18, weight: FontWeight.w800)),
+              Text('Goods you took and money you paid',
+                  style: _txt(12.5, color: _mid)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+              color: _lime.withOpacity(0.25),
+              borderRadius: BorderRadius.circular(13)),
+          child: Row(children: [
+            pick('today', 'Today'),
+            pick('month', 'This month'),
+            pick('all', 'All'),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: _Pressable(
+              scale: 0.97,
+              onTap: () => _go(true),
+              child: Container(
+                height: 52,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    color: _lime, borderRadius: BorderRadius.circular(16)),
+                child: _busy
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2.4, color: _onLime))
+                    : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        const Icon(Icons.download_rounded, size: 22, color: _onLime),
+                        const SizedBox(width: 8),
+                        Text('Download',
+                            style: _txt(16, weight: FontWeight.w800, color: _onLime)),
+                      ]),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _Pressable(
+            scale: 0.95,
+            onTap: () => _go(false),
+            child: Container(
+              height: 52,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _lime, width: 1.5),
+              ),
+              child: Row(children: [
+                const Icon(Icons.print_rounded, size: 20, color: _brandDark),
+                const SizedBox(width: 6),
+                Text('Print',
+                    style: _txt(15, weight: FontWeight.w800, color: _brandDark)),
+              ]),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
 Future<void> _openDoc(BuildContext context, String type, String id,
-    {bool download = false}) async {
+    {bool download = false, String query = ''}) async {
   try {
     final r = await _apiGet(
-        '/api/docs/link?type=$type&id=${Uri.encodeQueryComponent(id)}');
+        '/api/docs/link?type=$type&id=${Uri.encodeQueryComponent(id)}$query');
     final url = '${r['url']}';
     await _openPdf(download ? '$url&download=1' : url);
   } on _ApiError catch (e) {

@@ -348,6 +348,25 @@ class AH_Credit {
 	}
 
 	/** The statement: every line with the balance after it. */
+	/** A reference for a line saved without one: CN-12 for goods returned, RC-12 for a payment. */
+	public static function line_ref( $kind, $entry_id, $order_id = 0 ) {
+		switch ( $kind ) {
+			case 'payment':
+				return 'RC-' . $entry_id;
+			case 'reversal':
+			case 'return':
+				return 'CN-' . $entry_id;
+			case 'discount':
+				return 'DN-' . $entry_id;
+			case 'writeoff':
+				return 'WO-' . $entry_id;
+			case 'adjustment':
+				return 'JV-' . $entry_id;
+			default:
+				return self::ref( $order_id, $entry_id );
+		}
+	}
+
 	public static function statement( $customer_id, $limit = 500 ) {
 		global $wpdb;
 		$rows = $wpdb->get_results( $wpdb->prepare(
@@ -367,7 +386,8 @@ class AH_Credit {
 				'debit'   => $a > 0 ? $a : 0,
 				'credit'  => $a < 0 ? -$a : 0,
 				'balance' => $bal,
-				'ref'     => $r['receipt_no'] ?: $r['ref'],
+				// Every line has a number: a receipt, or one made from the line.
+				'ref'     => $r['receipt_no'] ?: ( $r['ref'] ?: self::line_ref( $r['kind'], (int) $r['id'], (int) $r['order_id'] ) ),
 				'creditRef' => in_array( $r['kind'], array( 'payment', 'reversal' ), true ) ? '' : self::ref( (int) $r['order_id'], (int) $r['id'] ),
 				'orderNo' => $r['order_id'] ? ( ( $o = wc_get_order( (int) $r['order_id'] ) ) ? AH_Shape::order_no( $o ) : '#' . $r['order_id'] ) : null,
 				'method'  => $r['method'],

@@ -1568,7 +1568,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
             'Pay into the shop\'s account', _blue, _bluePale),
         _wayTile(2, 'someone', Icons.directions_walk_rounded,
             'Send someone', 'They bring cash to the shop', _green, _greenPale),
-        for (final n in s.notices.take(3)) _noticeRow(n),
+        for (final n in s.notices.where((n) => n['status'] != 'confirmed').take(3)) _noticeRow(n),
       ],
     );
   }

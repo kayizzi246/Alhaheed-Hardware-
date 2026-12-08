@@ -768,20 +768,25 @@ class AH_Docs {
 					break;
 				case 'payment':
 					$how    = self::method( $e['method'] );
-					$rows[] = array( $day, (string) ( $e['receipt_no'] ?: $e['ref'] ), 'Receipt', trim( 'Payment' . ( $how ? ' - ' . $how : '' ) . ( $e['ref'] && $e['receipt_no'] ? ' ' . $e['ref'] : '' ) ), max( 0, $amt ), max( 0, -$amt ) );
+					$rows[] = array( $day, (string) ( $e['receipt_no'] ?: ( $e['ref'] ?: AH_Credit::line_ref( 'payment', (int) $e['id'] ) ) ), 'Receipt', trim( 'Payment' . ( $how ? ' - ' . $how : '' ) . ( $e['ref'] && $e['receipt_no'] ? ' ' . $e['ref'] : '' ) ), max( 0, $amt ), max( 0, -$amt ) );
 					break;
 				case 'reversal':
 					$o      = $oid ? wc_get_order( $oid ) : null;
-					$rows[] = array( $day, $ecn( $oid ), 'Credit Note', 'Cancelled' . ( $o ? ' ' . AH_Shape::order_no( $o ) : '' ), max( 0, $amt ), max( 0, -$amt ) );
+					$rows[] = array( $day, AH_Credit::line_ref( 'reversal', (int) $e['id'] ), 'Credit Note', ( false !== stripos( (string) $e['note'], 'return' ) ? 'Goods returned' : 'Cancelled' ) . ( $o ? ' ' . AH_Shape::order_no( $o ) : '' ), max( 0, $amt ), max( 0, -$amt ) );
 					break;
 				case 'opening':
 					$rows[] = array( $day, '0', 'Opening', (string) ( $e['note'] ?: 'Old credit from before' ), max( 0, $amt ), max( 0, -$amt ) );
 					break;
+				case 'return':
+				case 'discount':
+					$o      = $oid ? wc_get_order( $oid ) : null;
+					$rows[] = array( $day, AH_Credit::line_ref( $e['kind'], (int) $e['id'] ), 'Credit Note', ( 'return' === $e['kind'] ? 'Goods returned' : 'Discount' ) . ( $o ? ' ' . AH_Shape::order_no( $o ) : '' ), max( 0, $amt ), max( 0, -$amt ) );
+					break;
 				case 'writeoff':
-					$rows[] = array( $day, (string) $e['id'], 'Write off', (string) ( $e['note'] ?: 'Written off' ), max( 0, $amt ), max( 0, -$amt ) );
+					$rows[] = array( $day, AH_Credit::line_ref( 'writeoff', (int) $e['id'] ), 'Write off', (string) ( $e['note'] ?: 'Written off' ), max( 0, $amt ), max( 0, -$amt ) );
 					break;
 				default:
-					$rows[] = array( $day, (string) $e['id'], 'Journal', (string) ( $e['note'] ?: 'Correction' ), max( 0, $amt ), max( 0, -$amt ) );
+					$rows[] = array( $day, AH_Credit::line_ref( 'adjustment', (int) $e['id'] ), 'Journal', (string) ( $e['note'] ?: 'Correction' ), max( 0, $amt ), max( 0, -$amt ) );
 			}
 		}
 
