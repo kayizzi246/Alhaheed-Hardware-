@@ -909,7 +909,7 @@ class _BottomBar extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
                     curve: _ease,
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
                       color:
                           key == current ? _brandPale : _white.withOpacity(0),
@@ -922,8 +922,8 @@ class _BottomBar extends StatelessWidget {
                           clipBehavior: Clip.none,
                           children: [
                             Icon(key == current ? iconOn : icon,
-                                size: 21,
-                                color: key == current ? _brand : _light),
+                                size: 25,
+                                color: key == current ? _brand : _mid),
                             if (key == 'cart')
                               ListenableBuilder(
                                 listenable: _CartStore(),
@@ -957,11 +957,9 @@ class _BottomBar extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(label,
-                            style: _txt(10.5,
-                                weight: key == current
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: key == current ? _brand : _light)),
+                            style: _txt(12,
+                                weight: key == current ? FontWeight.w800 : FontWeight.w600,
+                                color: key == current ? _brand : _mid)),
                       ],
                     ),
                   ),
@@ -3703,15 +3701,15 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                         style: _title(18, weight: FontWeight.w800)),
                     Text(
                       _canPlace
-                          ? '${_CartStore().lines.length} ${_CartStore().lines.length == 1 ? 'item' : 'items'} · ${_onCredit ? 'on loan' : 'pay at Accounts'}'
+                          ? '${_CartStore().lines.length} ${_CartStore().lines.length == 1 ? 'item' : 'items'} · ${_onCredit ? 'on credit' : 'pay at Accounts'}'
                           : _whatIsMissing(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: _txt(11.5,
-                          color: _canPlace ? _mid : _brandDark,
+                      style: _txt(_canPlace ? 12 : 13,
+                          color: _canPlace ? _mid : _ember,
                           weight: _canPlace
-                              ? FontWeight.w400
-                              : FontWeight.w600),
+                              ? FontWeight.w500
+                              : FontWeight.w800),
                     ),
                   ],
                 ),
@@ -3746,10 +3744,15 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: _onLime),
                         )
-                      : Text('Place order',
-                          style: _txt(15,
-                              weight: FontWeight.w600,
-                              color: _canPlace ? _white : _light)),
+                      : Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.check_circle_rounded,
+                              size: 20, color: _canPlace ? _white : _light),
+                          const SizedBox(width: 6),
+                          Text('Place order',
+                              style: _txt(16.5,
+                                  weight: FontWeight.w800,
+                                  color: _canPlace ? _white : _light)),
+                        ]),
                 ),
               ),
             ],
@@ -3769,7 +3772,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     if (_needsLocation && _location.text.trim().isEmpty) {
       return 'Say where to deliver';
     }
-    if (!_collectorOk) return 'Add your delivery man';
+    if (!_collectorOk) return 'Add who picks it up';
     return '${_CartStore().count} items';
   }
 }

@@ -1038,7 +1038,7 @@ class _BottomBar extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
                     curve: _ease,
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
                       color:
                           key == current ? _brandPale : _white.withOpacity(0),
@@ -1051,8 +1051,8 @@ class _BottomBar extends StatelessWidget {
                           clipBehavior: Clip.none,
                           children: [
                             Icon(key == current ? iconOn : icon,
-                                size: 21,
-                                color: key == current ? _brand : _light),
+                                size: 25,
+                                color: key == current ? _brand : _mid),
                             if (key == 'cart')
                               ListenableBuilder(
                                 listenable: _CartStore(),
@@ -1086,11 +1086,9 @@ class _BottomBar extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(label,
-                            style: _txt(10.5,
-                                weight: key == current
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: key == current ? _brand : _light)),
+                            style: _txt(12,
+                                weight: key == current ? FontWeight.w800 : FontWeight.w600,
+                                color: key == current ? _brand : _mid)),
                       ],
                     ),
                   ),
@@ -3157,7 +3155,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                               : _txt(12, weight: FontWeight.w600, color: _blue),
                         ),
                       ),
-                      _Pressable(
+                      if (inCart == 0) _Pressable(
                         scale: 0.86,
                         onTap: full
                             ? null
@@ -3185,11 +3183,64 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                       ),
                     ],
                   ),
+                  // In the cart: take one out or add one, right here.
+                  if (inCart > 0) ...[
+                    const SizedBox(height: 6),
+                    _stepper(p, inCart, full),
+                  ],
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// − 3 +  under a product that is in the cart.
+  Widget _stepper(Map<String, dynamic> p, int inCart, bool full) {
+    final id = (p['id'] as num).toInt();
+    Widget btn(IconData icon, VoidCallback? onTap) => _Pressable(
+          scale: 0.86,
+          onTap: onTap,
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: onTap == null ? _tile : _lime,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 22, color: onTap == null ? _light : _onLime),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: _brandPale,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          btn(inCart == 1 ? Icons.delete_outline_rounded : Icons.remove_rounded, () async {
+            await _CartStore().setQuantity(id, inCart - 1);
+            if (!mounted) return;
+            setState(() {});
+            HapticFeedback.selectionClick();
+          }),
+          Expanded(
+            child: Text('$inCart',
+                textAlign: TextAlign.center,
+                style: _title(17, weight: FontWeight.w900, color: _brandDark)),
+          ),
+          btn(Icons.add_rounded, full
+              ? null
+              : () async {
+                  await _CartStore().add(p, 1);
+                  if (!mounted) return;
+                  setState(() {});
+                  HapticFeedback.mediumImpact();
+                }),
+        ],
       ),
     );
   }

@@ -911,7 +911,7 @@ class _BottomBar extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
                     curve: _ease,
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
                       color:
                           key == current ? _brandPale : _white.withOpacity(0),
@@ -924,8 +924,8 @@ class _BottomBar extends StatelessWidget {
                           clipBehavior: Clip.none,
                           children: [
                             Icon(key == current ? iconOn : icon,
-                                size: 21,
-                                color: key == current ? _brand : _light),
+                                size: 25,
+                                color: key == current ? _brand : _mid),
                             if (key == 'cart')
                               ListenableBuilder(
                                 listenable: _CartStore(),
@@ -959,11 +959,9 @@ class _BottomBar extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(label,
-                            style: _txt(10.5,
-                                weight: key == current
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: key == current ? _brand : _light)),
+                            style: _txt(12,
+                                weight: key == current ? FontWeight.w800 : FontWeight.w600,
+                                color: key == current ? _brand : _mid)),
                       ],
                     ),
                   ),
@@ -2472,7 +2470,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
 
   Widget _tabs() {
     final open = _list('bills').length + _list('waitingOrders').length;
-    Widget tab(String label, String value, int n) {
+    Widget tab(String label, String value, int n, IconData icon) {
       final on = _tab == value;
       return Expanded(
         child: _Pressable(
@@ -2480,15 +2478,19 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
           onTap: on ? null : () => setState(() => _tab = value),
           child: AnimatedContainer(
             duration: 180.ms,
-            height: 40,
+            height: 48,
             alignment: Alignment.center,
             decoration: on
                 ? BoxDecoration(color: _white, borderRadius: BorderRadius.circular(11))
                 : const BoxDecoration(),
-            child: Text(n > 0 ? '$label ($n)' : label,
-                style: _txt(13.5,
-                    weight: on ? FontWeight.w800 : FontWeight.w500,
-                    color: on ? _ink : _mid)),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, size: 20, color: on ? _brandDark : _mid),
+              const SizedBox(width: 6),
+              Text(n > 0 ? '$label ($n)' : label,
+                  style: _txt(15,
+                      weight: on ? FontWeight.w800 : FontWeight.w600,
+                      color: on ? _ink : _mid)),
+            ]),
           ),
         ),
       );
@@ -2498,11 +2500,21 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(14)),
       child: Row(children: [
-        tab('Not paid', 'open', open),
-        tab('Paid', 'paid', 0),
+        tab('To pay', 'open', open, Icons.schedule_rounded),
+        tab('Paid', 'paid', 0, Icons.check_circle_rounded),
       ]),
     );
   }
+
+  /// A heading over a group of credits, with its picture.
+  Widget _group(String label, IconData icon, Color tone) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
+        child: Row(children: [
+          Icon(icon, size: 18, color: tone),
+          const SizedBox(width: 6),
+          Text(label, style: _txt(14, weight: FontWeight.w800, color: tone)),
+        ]),
+      );
 
   // ── Not paid ──────────────────────────────────────────────────
 
@@ -2511,6 +2523,9 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
     final rows = <Widget>[];
     var i = 0;
     // Asked for, not approved yet (or refused).
+    if (_list('waitingOrders').isNotEmpty) {
+      rows.add(_group('Not approved yet', Icons.hourglass_top_rounded, _blue));
+    }
     for (final w in _list('waitingOrders')) {
       final refused = w['approval'] == 'refused';
       final note = '${w['note'] ?? ''}';
@@ -2527,6 +2542,9 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
       ), i++));
     }
     // Approved: on the credit, still to pay.
+    if (_list('bills').isNotEmpty) {
+      rows.add(_group('Approved. Pay these', Icons.verified_rounded, _green));
+    }
     for (final b in _list('bills')) {
       final late = '${b['due'] ?? ''}'.compareTo(today) < 0;
       final left = _n(b['left']);

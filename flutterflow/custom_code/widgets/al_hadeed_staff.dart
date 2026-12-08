@@ -916,7 +916,7 @@ class _BottomBar extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
                     curve: _ease,
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
                       color:
                           key == current ? _brandPale : _white.withOpacity(0),
@@ -929,8 +929,8 @@ class _BottomBar extends StatelessWidget {
                           clipBehavior: Clip.none,
                           children: [
                             Icon(key == current ? iconOn : icon,
-                                size: 21,
-                                color: key == current ? _brand : _light),
+                                size: 25,
+                                color: key == current ? _brand : _mid),
                             if (key == 'cart')
                               ListenableBuilder(
                                 listenable: _CartStore(),
@@ -964,11 +964,9 @@ class _BottomBar extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(label,
-                            style: _txt(10.5,
-                                weight: key == current
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: key == current ? _brand : _light)),
+                            style: _txt(12,
+                                weight: key == current ? FontWeight.w800 : FontWeight.w600,
+                                color: key == current ? _brand : _mid)),
                       ],
                     ),
                   ),
@@ -2575,7 +2573,7 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
                       curve: _ease,
-                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       decoration: BoxDecoration(
                         color: i == at ? _brandPale : _white.withOpacity(0),
                         borderRadius: BorderRadius.circular(18),
@@ -2584,17 +2582,15 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(i == at ? tabs[i].$3 : tabs[i].$2,
-                              size: 21,
-                              color: i == at ? _brand : _light),
+                              size: 25,
+                              color: i == at ? _brand : _mid),
                           const SizedBox(height: 3),
                           Text(tabs[i].$1,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: _txt(10.5,
-                                  weight: i == at
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: i == at ? _brand : _light)),
+                              style: _txt(11.5,
+                                  weight: i == at ? FontWeight.w800 : FontWeight.w600,
+                                  color: i == at ? _brand : _mid)),
                         ],
                       ),
                     ),
@@ -3031,6 +3027,25 @@ class _SmallButton extends StatelessWidget {
       );
 }
 
+/// A picture for a big button, from its first word, so the button can be
+/// found without reading it. Null: no picture.
+IconData? _bigIcon(String label) {
+  final w = label.trim().toLowerCase();
+  bool starts(List<String> words) => words.any((x) => w.startsWith(x));
+  if (starts(['take the photo', 'photo'])) return Icons.photo_camera_rounded;
+  if (starts(['issue', 'give out', 'deliver'])) return Icons.outbox_rounded;
+  if (starts(['approve', 'yes', 'ok', 'received', 'confirm', 'done', 'save'])) {
+    return Icons.check_circle_rounded;
+  }
+  if (starts(['take', 'pay', 'receive', 'put '])) return Icons.payments_rounded;
+  if (starts(['refuse', 'no ', 'no,', 'send back', 'reject', 'cancel', 'decline'])) {
+    return Icons.cancel_rounded;
+  }
+  if (starts(['delete', 'remove'])) return Icons.delete_outline_rounded;
+  if (starts(['call'])) return Icons.call_rounded;
+  return null;
+}
+
 /// The wide button at the foot of a sheet.
 class _BigButton extends StatelessWidget {
   const _BigButton(this.label, this.onTap,
@@ -3051,25 +3066,41 @@ class _BigButton extends StatelessWidget {
         child: Opacity(
           opacity: onTap == null && !busy ? 0.45 : 1,
           child: Container(
-            height: 46,
+            height: 54,
             alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: soft
                 ? BoxDecoration(
                     color: _emberPale,
-                    borderRadius: BorderRadius.circular(25),
+                    borderRadius: BorderRadius.circular(27),
                     border: Border.all(color: tint.withOpacity(0.22)),
                   )
-                : _liquid(tint: tint, radius: 25),
+                : _liquid(tint: tint, radius: 27),
             child: busy
                 ? SizedBox(
-                    width: 20,
-                    height: 20,
+                    width: 22,
+                    height: 22,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: soft ? tint : tint == _lime ? _onLime : _white))
-                : Text(label,
-                    style: _txt(15,
-                        weight: FontWeight.w600,
-                        color: soft ? tint : tint == _lime ? _onLime : _white)),
+                        strokeWidth: 2.4, color: soft ? tint : tint == _lime ? _onLime : _white))
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_bigIcon(label) != null) ...[
+                        Icon(_bigIcon(label),
+                            size: 22,
+                            color: soft ? tint : tint == _lime ? _onLime : _white),
+                        const SizedBox(width: 8),
+                      ],
+                      Flexible(
+                        child: Text(label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _txt(16.5,
+                                weight: FontWeight.w800,
+                                color: soft ? tint : tint == _lime ? _onLime : _white)),
+                      ),
+                    ],
+                  ),
           ),
         ),
       );
@@ -3191,11 +3222,39 @@ class _OrderCard extends StatelessWidget {
                 // waiting for money in amber, done in green.
                 _Chip('${order['status_label'] ?? ''}',
                     bg: _statusColours('${order['status']}').$1,
-                    fg: _statusColours('${order['status']}').$2)
-              else
-                const Icon(Icons.chevron_right_rounded,
-                    size: 20, color: _light),
+                    fg: _statusColours('${order['status']}').$2),
             ]),
+            // Says what to do, so nobody has to guess the card opens.
+            if (action != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                height: 42,
+                decoration: BoxDecoration(
+                  color: _lime,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(
+                      switch (action) {
+                        'pay' => Icons.payments_rounded,
+                        'verify' => Icons.fact_check_rounded,
+                        'release' => Icons.outbox_rounded,
+                        _ => Icons.open_in_new_rounded,
+                      },
+                      size: 20,
+                      color: _onLime),
+                  const SizedBox(width: 8),
+                  Text(
+                      switch (action) {
+                        'pay' => 'Take money',
+                        'verify' => 'Check payment',
+                        'release' => 'Issue goods',
+                        _ => 'Open',
+                      },
+                      style: _txt(15, weight: FontWeight.w800, color: _onLime)),
+                ]),
+              ),
+            ],
           ],
         ),
       ),

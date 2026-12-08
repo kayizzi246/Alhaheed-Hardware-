@@ -909,7 +909,7 @@ class _BottomBar extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
                     curve: _ease,
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
                       color:
                           key == current ? _brandPale : _white.withOpacity(0),
@@ -922,8 +922,8 @@ class _BottomBar extends StatelessWidget {
                           clipBehavior: Clip.none,
                           children: [
                             Icon(key == current ? iconOn : icon,
-                                size: 21,
-                                color: key == current ? _brand : _light),
+                                size: 25,
+                                color: key == current ? _brand : _mid),
                             if (key == 'cart')
                               ListenableBuilder(
                                 listenable: _CartStore(),
@@ -957,11 +957,9 @@ class _BottomBar extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(label,
-                            style: _txt(10.5,
-                                weight: key == current
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: key == current ? _brand : _light)),
+                            style: _txt(12,
+                                weight: key == current ? FontWeight.w800 : FontWeight.w600,
+                                color: key == current ? _brand : _mid)),
                       ],
                     ),
                   ),
