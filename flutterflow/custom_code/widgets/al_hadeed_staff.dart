@@ -9082,9 +9082,9 @@ class _LoanSheetState extends State<_LoanSheet> {
           ]),
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(paid ? '-${_ugx(_bn(l['credit']))}' : '+${_ugx(_bn(l['debit']))}',
+          Text(paid ? 'Credit ${_ugx(_bn(l['credit']))}' : 'Debit ${_ugx(_bn(l['debit']))}',
               style: _txt(12.5, weight: FontWeight.w800, color: paid ? _green : _ink)),
-          Text('Not paid ${_shortUgx(_bn(l['balance']))}', style: _txt(10, color: _light)),
+          Text('Balance ${_shortUgx(_bn(l['balance']))}', style: _txt(10, color: _light)),
         ]),
       ]),
     );

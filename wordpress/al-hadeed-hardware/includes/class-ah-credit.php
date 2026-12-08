@@ -27,9 +27,9 @@ defined( 'ABSPATH' ) || exit;
 class AH_Credit {
 
 	const KINDS = array(
-		'sale'       => 'Taken on loan',
+		'sale'       => 'Goods taken on credit',
 		'payment'    => 'Payment',
-		'opening'    => 'Old loan from before',
+		'opening'    => 'Old credit from before',
 		'adjustment' => 'Correction',
 		'writeoff'   => 'Written off',
 		'reversal'   => 'Sale cancelled',

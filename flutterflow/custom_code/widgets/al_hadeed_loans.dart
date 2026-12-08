@@ -2461,7 +2461,23 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
           _tabs(),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
+          // The three words, once, in plain English.
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+            decoration: BoxDecoration(
+              color: _bluePale,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: 'Debit', style: _txt(12.5, weight: FontWeight.w800, color: _ink)),
+                TextSpan(text: ' = goods you took.   ', style: _txt(12.5, color: _inkSoft)),
+                TextSpan(text: 'Credit', style: _txt(12.5, weight: FontWeight.w800, color: _green)),
+                TextSpan(text: ' = money you paid.', style: _txt(12.5, color: _inkSoft)),
+              ]),
+            ),
+          ),
           ...(_tab == 'open' ? _openRows() : _paidRows()),
         ],
       ),
@@ -2539,6 +2555,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
             : 'Asked ${_loanDay(w['date'])} · Waiting',
         amount: _n(w['amount']),
         chip: 'Not approved',
+        kind: 'Debit',
       ), i++));
     }
     // Approved: on the credit, still to pay.
@@ -2558,6 +2575,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
         amount: left,
         sub: left < all ? 'of ${_ugx(all)}' : null,
         chip: 'Approved',
+        kind: 'Debit',
       ), i++));
     }
     if (rows.isEmpty) {
@@ -2598,6 +2616,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
         ].join(' · '),
         amount: _n(n['amount']),
         chip: bad ? 'Not found' : 'Being checked',
+        kind: 'Credit',
       ), i++));
     }
     // Every loan order still open, so a sale here that is not open is paid.
@@ -2615,6 +2634,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
           ].join(' · '),
           amount: _n(s['credit']),
           chip: 'Paid',
+          kind: 'Credit',
         ), i++));
       } else if (_n(s['debit']) > 0 && !open.contains('${s['ref']}')) {
         rows.add(_rise(_row(
@@ -2625,6 +2645,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
           line: 'Taken ${_loanDay(s['date'])} · Paid off',
           amount: _n(s['debit']),
           chip: 'Paid',
+          kind: 'Debit',
         ), i++));
       }
     }
@@ -2655,6 +2676,8 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
     required int amount,
     required String chip,
     String? sub,
+    /// 'Debit' (goods taken) or 'Credit' (money paid), over the amount.
+    String? kind,
   }) =>
       Container(
         margin: const EdgeInsets.only(top: 10),
@@ -2693,6 +2716,11 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
+                if (kind != null)
+                  Text(kind,
+                      style: _txt(11,
+                          weight: FontWeight.w800,
+                          color: kind == 'Credit' ? _green : _mid)),
                 Text(_ugx(amount),
                     style: _txt(14, weight: FontWeight.w800, color: _ink)),
                 if (sub != null)

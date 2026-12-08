@@ -4137,14 +4137,14 @@ class _CreditSheet extends StatelessWidget {
                         children: [
                           Text(
                               _ci(lines[i]['credit']) > 0
-                                  ? '-${_ugx(_ci(lines[i]['credit']))}'
-                                  : '+${_ugx(_ci(lines[i]['debit']))}',
+                                  ? 'Credit ${_ugx(_ci(lines[i]['credit']))}'
+                                  : 'Debit ${_ugx(_ci(lines[i]['debit']))}',
                               style: _txt(12.5,
                                   weight: FontWeight.w800,
                                   color: _ci(lines[i]['credit']) > 0
                                       ? _green
                                       : _ink)),
-                          Text('Not paid ${_shortUgx(_ci(lines[i]['balance']))}',
+                          Text('Balance ${_shortUgx(_ci(lines[i]['balance']))}',
                               style: _txt(10.5, color: _light)),
                         ],
                       ),
@@ -4767,9 +4767,9 @@ class _CustomerHomeState extends State<_CustomerHome> {
           ),
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(paid ? '-${_ugx(_ci(l['credit']))}' : '+${_ugx(_ci(l['debit']))}',
+          Text(paid ? 'Credit ${_ugx(_ci(l['credit']))}' : 'Debit ${_ugx(_ci(l['debit']))}',
               style: _txt(13, weight: FontWeight.w800, color: paid ? _green : _ink)),
-          Text('Not paid ${_shortUgx(_ci(l['balance']))}', style: _txt(10.5, color: _light)),
+          Text('Balance ${_shortUgx(_ci(l['balance']))}', style: _txt(10.5, color: _light)),
         ]),
       ]),
     );

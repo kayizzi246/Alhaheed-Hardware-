@@ -146,7 +146,7 @@ export default function Credit() {
                 <CardHead><CardTitle>Day by day</CardTitle><span className="text-[11.5px] text-ink-muted">like the notebook</span></CardHead>
                 <TableWrap className="max-h-[230px] overflow-y-auto">
                   <Table>
-                    <thead><tr><Th>Day</Th><Th num>Cash sales</Th><Th num>Loan sales</Th><Th num>Paid in</Th><Th num>Not paid at end</Th></tr></thead>
+                    <thead><tr><Th>Day</Th><Th num>Cash sales</Th><Th num>Credit sales</Th><Th num>Paid in</Th><Th num>Not paid at end</Th></tr></thead>
                     <tbody>
                       {list(days).map((d) => (
                         <Tr key={d.day}>
@@ -448,10 +448,11 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
           )}
 
           <div>
-            <h3 className="mb-1.5 text-[14px] font-bold uppercase tracking-wide text-ink-muted">Statement</h3>
+            <h3 className="mb-0.5 text-[14px] font-bold uppercase tracking-wide text-ink-muted">Statement</h3>
+            <p className="mb-1.5 text-[12px] text-ink-muted"><b className="text-ink">Debit</b> = goods they took. <b className="text-ink">Credit</b> = money they paid. <b className="text-ink">Balance</b> = what they owe now.</p>
             <TableWrap className="max-h-[320px] overflow-y-auto rounded-lg border border-line">
               <Table>
-                <thead><tr><Th>Date</Th><Th>What</Th><Th>Ref</Th><Th num>Taken on loan</Th><Th num>Paid back</Th><Th num>Left to pay</Th></tr></thead>
+                <thead><tr><Th>Date</Th><Th>What</Th><Th>Ref</Th><Th num>Debit</Th><Th num>Credit</Th><Th num>Balance</Th></tr></thead>
                 <tbody>
                   {list(d.statement).map((l) => (
                     <Tr key={l.id}>
