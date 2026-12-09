@@ -685,8 +685,9 @@ class AH_Docs {
 	 * period, then one ruled table. The first line brings forward what was
 	 * owed before the period (B/F); then every item bought on credit is a
 	 * line of its own ("MS Plate 4ft x 8ft x 2mm - 2 @ 156000") under the
-	 * invoice number Accounts typed, and every payment is a line. Debit is
-	 * what they took, Credit what they paid, Balance what they owe after.
+	 * invoice number Accounts typed, and every payment is a line. Credit is
+	 * what they took (goods), Debit what they paid (money), as the client
+	 * asked; Balance is what they owe after.
 	 *
 	 * The period is one day unless asked otherwise: the daily statement.
 	 */
@@ -829,8 +830,9 @@ class AH_Docs {
 			}
 			if ( $total ) {
 				$p->text( $x[0] + 3, $base, 'Total', 9, true, $ink );
-				$p->text( $x[5] - 5, $base, number_format( $r[0] ), 9.5, 'times-bold', $ink, 'right' );
-				$p->text( $x[6] - 4, $base, number_format( $r[1] ), 9.5, 'times-bold', $ink, 'right' );
+				// Debit column = money paid, Credit column = goods taken.
+				$p->text( $x[5] - 5, $base, number_format( $r[1] ), 9.5, 'times-bold', $ink, 'right' );
+				$p->text( $x[6] - 4, $base, number_format( $r[0] ), 9.5, 'times-bold', $ink, 'right' );
 				foreach ( array( $x[0], $x[4], $x[5], $x[6], $R ) as $e ) {
 					$p->line( $e, $y, $e, $y + $rh, $ink, 0.6 );
 				}
@@ -842,8 +844,9 @@ class AH_Docs {
 			$p->text( ( $x[1] + $x[2] ) / 2, $base, AH_Pdf::fit( $r[1], 9.5, $x[2] - $x[1] - 4, $t ), 9.5, $t, $ink, 'center' );
 			$p->text( $x[2] + 5, $base, AH_Pdf::fit( $r[2], 9.5, $x[3] - $x[2] - 7, $t ), 9.5, $t, $ink );
 			$p->text( $x[3] + 4, $base, AH_Pdf::fit( $r[3], 9.5, $x[4] - $x[3] - 8, $t ), 9.5, $t, $ink );
-			$p->text( $x[5] - 5, $base, number_format( $r[4] ), 9.5, $t, $ink, 'right' );
-			$p->text( $x[6] - 4, $base, number_format( $r[5] ), 9.5, $t, $ink, 'right' );
+			// Debit column = money paid ($r[5]), Credit column = goods taken ($r[4]).
+			$p->text( $x[5] - 5, $base, number_format( $r[5] ), 9.5, $t, $ink, 'right' );
+			$p->text( $x[6] - 4, $base, number_format( $r[4] ), 9.5, $t, $ink, 'right' );
 			$p->text( $R - 4, $base, number_format( $r[6] ), 9.5, $t, $ink, 'right' );
 			foreach ( $edge as $e ) {
 				$p->line( $e, $y, $e, $y + $rh, $ink, 0.6 );

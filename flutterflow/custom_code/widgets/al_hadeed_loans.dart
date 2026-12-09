@@ -2344,7 +2344,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
   // something waiting.
   String? _picked;
   String get _tab =>
-      _picked ?? (_list('waitingOrders').isNotEmpty ? 'wait' : 'ok');
+      _picked ?? (_unchecked.isNotEmpty ? 'wait' : 'ok');
 
   @override
   void initState() {
@@ -2560,7 +2560,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(14)),
       child: Row(children: [
-        tab('Not approved', 'wait', _list('waitingOrders').length,
+        tab('Not approved', 'wait', _unchecked.length,
             Icons.hourglass_top_rounded),
         tab('Approved', 'ok', _list('bills').length, Icons.verified_rounded),
       ]),
@@ -2579,35 +2579,52 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
 
   // ── Not paid ──────────────────────────────────────────────────
 
-  /// Asked for, not approved yet (or refused).
-  List<Widget> _waitRows() {
+  /// Payments the customer sent that Accounts has not confirmed yet
+  /// (being checked, or not found). Not approved until Accounts says
+  /// the money came.
+  List<Map<String, dynamic>> get _unchecked =>
+      _LoanStore().notices.where((n) => n['status'] != 'confirmed').toList();
+
+  List<Widget> _checkRows() {
     final rows = <Widget>[];
     var i = 0;
-    for (final w in _list('waitingOrders')) {
-      final refused = w['approval'] == 'refused';
-      final note = '${w['note'] ?? ''}';
+    for (final n in _unchecked) {
+      final bad = n['status'] == 'rejected';
+      final someone = n['how'] == 'someone';
+      final plate = '${n['payerPlate'] ?? ''}';
       rows.add(_rise(_row(
-        icon: refused ? Icons.cancel_rounded : Icons.hourglass_top_rounded,
-        tone: refused ? _ember : _blue,
-        pale: refused ? _emberPale : _bluePale,
-        title: 'Credit ${_cref(w)}',
-        line: refused
-            ? 'Refused${note.isNotEmpty ? ': $note' : ''}'
-            : 'Asked ${_loanDay(w['date'])} · Waiting',
-        amount: _n(w['amount']),
-        chip: 'Not approved',
-        kind: 'Credit',
+        icon: bad ? Icons.cancel_rounded : Icons.hourglass_top_rounded,
+        tone: bad ? _ember : _amber,
+        pale: bad ? _emberPale : _amberPale,
+        title: someone ? '${n['payer']} bringing cash' : '${n['howLabel']}',
+        line: [
+          if ('${n['number'] ?? ''}'.isNotEmpty) '${n['number']}',
+          _loanDay('${n['createdAt'] ?? ''}'),
+          if (someone && plate.isNotEmpty) 'Car $plate',
+          if (!someone && '${n['ref'] ?? ''}'.isNotEmpty) '${n['ref']}',
+          if (bad && '${n['reason'] ?? ''}'.isNotEmpty) '${n['reason']}',
+        ].join(' · '),
+        amount: _n(n['amount']),
+        chip: bad ? 'Not found' : 'Being checked',
+        kind: 'Debit',
       ), i++));
     }
+    return rows;
+  }
+
+  /// Not approved: only payments the customer sent with Pay that
+  /// Accounts has not confirmed yet. Credit orders are not shown here.
+  List<Widget> _waitRows() {
+    final rows = _checkRows();
     if (rows.isEmpty) {
       rows.add(Padding(
         padding: const EdgeInsets.symmetric(vertical: 36),
         child: Column(children: [
           const Icon(Icons.check_circle_rounded, size: 40, color: _green),
           const SizedBox(height: 8),
-          Text('Nothing waiting', style: _title(18)),
+          Text('No payment waiting', style: _title(18)),
           const SizedBox(height: 4),
-          Text('No credit is waiting for approval.',
+          Text('Tap Pay at the top to send a payment.',
               textAlign: TextAlign.center, style: _txt(13, color: _mid)),
         ]),
       ));
@@ -2647,28 +2664,6 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
   List<Widget> _paidRows() {
     final rows = <Widget>[];
     var i = 0;
-    // Told the shop, not yet checked (or not found).
-    for (final n in _LoanStore().notices.where((n) => n['status'] != 'confirmed')) {
-      final bad = n['status'] == 'rejected';
-      final someone = n['how'] == 'someone';
-      final plate = '${n['payerPlate'] ?? ''}';
-      rows.add(_rise(_row(
-        icon: bad ? Icons.cancel_rounded : Icons.hourglass_top_rounded,
-        tone: bad ? _ember : _amber,
-        pale: bad ? _emberPale : _amberPale,
-        title: someone ? '${n['payer']} bringing cash' : '${n['howLabel']}',
-        line: [
-          if ('${n['number'] ?? ''}'.isNotEmpty) '${n['number']}',
-          _loanDay('${n['createdAt'] ?? ''}'),
-          if (someone && plate.isNotEmpty) 'Car $plate',
-          if (!someone && '${n['ref'] ?? ''}'.isNotEmpty) '${n['ref']}',
-          if (bad && '${n['reason'] ?? ''}'.isNotEmpty) '${n['reason']}',
-        ].join(' · '),
-        amount: _n(n['amount']),
-        chip: bad ? 'Not found' : 'Being checked',
-        kind: 'Debit',
-      ), i++));
-    }
     // Every loan order still open, so a sale here that is not open is paid.
     final open = {for (final b in _list('bills')) '${b['creditRef'] ?? b['ref']}'};
     for (final s in _list('statement')) {
