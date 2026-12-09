@@ -174,7 +174,7 @@ class AH_Discounts {
 			'created_at'  => $now,
 		) );
 		$id = (int) $wpdb->insert_id;
-		$order->update_meta_data( '_ah_discount', array( 'id' => $id, 'status' => 'pending', 'asked' => $amount, 'given' => 0, 'note' => $note, 'reply' => '', 'item' => $item_name ) );
+		$order->update_meta_data( '_ah_discount', array( 'id' => $id, 'status' => 'pending', 'asked' => $amount, 'given' => 0, 'note' => $note, 'reply' => '', 'item' => $item_name, 'itemId' => (int) $product_id ) );
 		$order->add_order_note( sprintf( 'Customer asks for a discount of UGX %s%s%s', number_format( $amount ), $item_name ? ' on ' . $item_name : '', $note ? ': ' . $note : '' ) );
 		$order->save();
 
@@ -222,7 +222,15 @@ class AH_Discounts {
 		$items = array();
 		if ( $order ) {
 			foreach ( $order->get_items() as $it ) {
-				$items[] = array( 'name' => $it->get_name(), 'qty' => (int) $it->get_quantity(), 'total' => AH_Shape::money( $it->get_total() ) );
+				$q       = (float) $it->get_quantity();
+				$items[] = array(
+					'productId' => (int) $it->get_product_id(),
+					'name'      => $it->get_name(),
+					'qty'       => $q,
+					'unit'      => (string) ( get_post_meta( (int) $it->get_product_id(), '_ah_unit', true ) ?: 'pc' ),
+					'price'     => $q > 0 ? (int) round( AH_Shape::money( $it->get_total() ) / $q ) : 0,
+					'total'     => AH_Shape::money( $it->get_total() ),
+				);
 			}
 		}
 		return array(
@@ -237,6 +245,7 @@ class AH_Discounts {
 			'asked'       => (int) $r['asked'],
 			// Asked on one item: its name. Empty: the whole order.
 			'item'        => (string) ( $r['item_name'] ?? '' ),
+			'itemId'      => (int) ( $r['item_id'] ?? 0 ),
 			'given'       => (int) $r['given'],
 			'note'        => (string) $r['note'],
 			'reply'       => (string) $r['reply'],
@@ -324,7 +333,7 @@ class AH_Discounts {
 			AH_Credit::ensure_account( $cid );
 			AH_Credit::refund( $cid, $give, $order->get_id(), $what . ' · ' . AH_Shape::order_no( $order ), 'discount' );
 		}
-		$order->update_meta_data( '_ah_discount', array( 'id' => (int) $r['id'], 'status' => 'approved', 'asked' => (int) $r['asked'], 'given' => $give, 'note' => (string) $r['note'], 'reply' => $reply, 'item' => (string) ( $r['item_name'] ?? '' ) ) );
+		$order->update_meta_data( '_ah_discount', array( 'id' => (int) $r['id'], 'status' => 'approved', 'asked' => (int) $r['asked'], 'given' => $give, 'note' => (string) $r['note'], 'reply' => $reply, 'item' => (string) ( $r['item_name'] ?? '' ), 'itemId' => (int) ( $r['item_id'] ?? 0 ) ) );
 		$order->add_order_note( sprintf( 'Discount of UGX %s given by %s', number_format( $give ), $me->display_name ) );
 		$order->save();
 

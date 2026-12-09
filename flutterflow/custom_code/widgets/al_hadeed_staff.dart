@@ -1857,11 +1857,13 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.account_balance_wallet_rounded, 'Credit', 'In the Credit tab, check payments customers sent and take credit payments.'),
   ]),
   'accounts': ('Accounts', [
+    (Icons.move_to_inbox_rounded, 'Approve stock', 'The store counted new stock. Type the invoice from Venus, then approve.'),
     (Icons.payments_rounded, 'Orders', 'Tap an order. Take cash, Mobile Money or card, or put it on credit.'),
     (Icons.inventory_2_rounded, 'Then the store', 'Then the order goes to the store. The store gives out the goods.'),
     (Icons.account_balance_wallet_rounded, 'Credit', 'In Credit, check payments customers sent and take credit payments.'),
   ]),
   'store': ('Store', [
+    (Icons.move_to_inbox_rounded, 'Approve stock', 'New stock came? Count it. If less, type how many came. Then approve.'),
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
     (Icons.check_circle_rounded, 'View the order', 'Tap View the order to see what to give.'),
     (Icons.photo_camera_rounded, 'Photo, then Issued', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
@@ -2445,7 +2447,7 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
               empty: 'Nobody is waiting',
               onExpired: out,
               // Payments customers sent, to check, then returns waiting.
-              banner: const Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_PayChecks(), _ReturnsBox()]),
+              banner: const Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_StockInBox(), _PayChecks(), _ReturnsBox()]),
               row: (o, reload) => _OrderCard(o, action: 'pay', done: reload),
             )
           ),
@@ -7214,6 +7216,7 @@ class _FindOrderTabState extends State<_FindOrderTab> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
               children: [
+                const _StockInBox(),
                 const _ReturnsBox(),
                 Text('Find an order',
                     style: _title(20, weight: FontWeight.w800)),
@@ -7262,6 +7265,324 @@ class _FindOrderTabState extends State<_FindOrderTab> {
             ),
           ),
         ],
+      );
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  APPROVE STOCK: the manager lists new stock, the store counts it,
+//  Accounts types the Venus invoice. Then the stock goes up.
+// ═══════════════════════════════════════════════════════════════
+
+class _StockInBox extends StatefulWidget {
+  const _StockInBox();
+
+  @override
+  State<_StockInBox> createState() => _StockInBoxState();
+}
+
+class _StockInBoxState extends State<_StockInBox> {
+  List<Map<String, dynamic>> _list = const [];
+  bool get _store => _Session().role == 'store';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await _apiGet(_store ? '/api/store/stock-in' : '/api/accounts/stock-in');
+      if (!mounted) return;
+      setState(() => _list = [
+            for (final x in (r['lists'] as List? ?? const [])) (x as Map).cast<String, dynamic>(),
+          ]);
+    } on _ApiError {
+      // Older website, or offline: nothing to show.
+    }
+  }
+
+  Future<void> _open(Map<String, dynamic> l) async {
+    final msg = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (_) => _StockInSheet(list: l, store: _store),
+    );
+    if (msg != null && mounted) {
+      _toast(context, msg);
+      await _load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_list.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text('Approve stock', style: _title(19))),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: _lime, borderRadius: BorderRadius.circular(20)),
+            child: Text('${_list.length}', style: _txt(14, weight: FontWeight.w800, color: _onLime)),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        for (final (i, l) in _list.indexed)
+          _rise(
+              _Pressable(
+                scale: 0.98,
+                onTap: () => _open(l),
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: _white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: _lime, width: 2),
+                  ),
+                  child: Row(children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: _brandPale, borderRadius: BorderRadius.circular(14)),
+                      child: const Icon(Icons.move_to_inbox_rounded, color: _brand, size: 24),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${l['number']}', style: _title(18)),
+                        Text(
+                            [
+                              '${_int(l['count'])} items',
+                              if (!_store) _ugx(_int(l['total'])),
+                              _when(l['createdAt']?.toString()),
+                            ].join(' · '),
+                            style: _txt(13.5, color: _mid)),
+                      ]),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, size: 28, color: _brand),
+                  ]),
+                ),
+              ),
+              i),
+      ]),
+    );
+  }
+}
+
+/// Store: count each item, say what came less, approve.
+/// Accounts: see the list, type the Venus invoice, approve.
+class _StockInSheet extends StatefulWidget {
+  const _StockInSheet({required this.list, required this.store});
+  final Map<String, dynamic> list;
+  final bool store;
+
+  @override
+  State<_StockInSheet> createState() => _StockInSheetState();
+}
+
+class _StockInSheetState extends State<_StockInSheet> {
+  late final List<Map<String, dynamic>> _items = [
+    for (final x in (widget.list['items'] as List? ?? const [])) (x as Map).cast<String, dynamic>(),
+  ];
+  late final Map<int, TextEditingController> _got = {
+    for (final i in _items) _int(i['productId']): TextEditingController(text: _qtyText(_num(i['qty']))),
+  };
+  late final Map<int, TextEditingController> _why = {
+    for (final i in _items) _int(i['productId']): TextEditingController(),
+  };
+  final _invoice = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    for (final c in [..._got.values, ..._why.values]) {
+      c.dispose();
+    }
+    _invoice.dispose();
+    super.dispose();
+  }
+
+  double _counted(Map<String, dynamic> i) {
+    final t = _got[_int(i['productId'])]!.text.trim();
+    return t.isEmpty ? 0 : _num(t);
+  }
+
+  bool get _ok {
+    if (_busy) return false;
+    if (!widget.store) return _invoice.text.trim().length >= 2;
+    for (final i in _items) {
+      final c = _counted(i);
+      if (c < 0 || c > _num(i['qty']) + 0.001) return false;
+    }
+    return true;
+  }
+
+  Future<void> _approve() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final id = widget.list['id'];
+    try {
+      if (widget.store) {
+        await _apiPost('/api/store/stock-in/$id/approve', {
+          'items': [
+            for (final i in _items)
+              {
+                'productId': i['productId'],
+                'received': _counted(i),
+                'note': _why[_int(i['productId'])]!.text.trim(),
+              }
+          ],
+        });
+      } else {
+        await _apiPost('/api/accounts/stock-in/$id/approve', {'invoice': _invoice.text.trim()});
+      }
+      HapticFeedback.mediumImpact();
+      if (mounted) {
+        Navigator.of(context).pop(widget.store
+            ? 'Approved. It goes to Accounts now.'
+            : 'Approved. The stock is updated.');
+      }
+    } on _ApiError catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
+    }
+  }
+
+  Widget _line(Map<String, dynamic> i) {
+    final id = _int(i['productId']);
+    final sent = _num(i['qty']);
+    final unit = '${i['unit'] ?? 'pc'}';
+    if (!widget.store) {
+      final less = _num(i['less']);
+      return Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: less > 0 ? _amberPale : _white,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${i['name']}', style: _txt(14.5, weight: FontWeight.w800, color: _ink)),
+              Text('Sent ${_qtyText(sent)} · Got ${_qtyText(_num(i['received']))} $unit × ${_ugx(_int(i['cost']))}',
+                  style: _txt(12.5, color: _mid)),
+              Text('Sell ${_ugx(_int(i['price']))}', style: _txt(12.5, color: _mid)),
+              if ('${i['note'] ?? ''}'.isNotEmpty)
+                Text('${i['note']}', style: _txt(12.5, weight: FontWeight.w800, color: _amber)),
+            ]),
+          ),
+          Text(_ugx(_int(i['total'])), style: _txt(14, weight: FontWeight.w800, color: _ink)),
+        ]),
+      );
+    }
+    final c = _counted(i);
+    final less = sent - c;
+    final over = c > sent + 0.001;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: less > 0.001 || over ? _amberPale : _white,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('${i['name']}', style: _txt(15, weight: FontWeight.w800, color: _ink)),
+        const SizedBox(height: 2),
+        Text('List says: ${_qtyText(sent)} $unit', style: _txt(13, color: _mid)),
+        const SizedBox(height: 8),
+        Row(children: [
+          Text('Came: ', style: _txt(14, weight: FontWeight.w700, color: _ink)),
+          const SizedBox(width: 6),
+          SizedBox(
+            width: 110,
+            child: _Field(
+              controller: _got[id]!,
+              hint: '0',
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(unit, style: _txt(14, color: _mid)),
+        ]),
+        if (over)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text('More than the list. Ask the manager.',
+                style: _txt(13, weight: FontWeight.w800, color: _ember)),
+          )
+        else if (less > 0.001) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 6),
+            child: Text('Less by ${_qtyText(less)} $unit',
+                style: _txt(14, weight: FontWeight.w800, color: _amber)),
+          ),
+          _Field(controller: _why[id]!, hint: 'Why? (if you know)'),
+        ],
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => _Sheet(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Approve stock ${widget.list['number']}', style: _title(21, weight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(
+                widget.store
+                    ? 'Count what came. If less, type how many came.'
+                    : 'Counted by ${widget.list['storeBy'] ?? 'the store'}. Type the invoice from Venus.',
+                style: _txt(13.5, color: _mid, height: 1.4)),
+            if ('${widget.list['note'] ?? ''}'.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text('Note: ${widget.list['note']}', style: _txt(13, color: _inkSoft)),
+            ],
+            const SizedBox(height: 14),
+            for (final i in _items) _line(i),
+            if (!widget.store) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(14)),
+                child: Row(children: [
+                  Expanded(child: Text('Total', style: _txt(15, weight: FontWeight.w800, color: _ink))),
+                  Text(_ugx(_int(widget.list['total'])), style: _title(18)),
+                ]),
+              ),
+              const SizedBox(height: 14),
+              Text('Invoice number from Venus', style: _txt(13.5, weight: FontWeight.w800, color: _ink)),
+              const SizedBox(height: 6),
+              _Field(
+                controller: _invoice,
+                hint: 'Invoice number',
+                capitalisation: TextCapitalization.characters,
+                onChanged: (_) => setState(() {}),
+              ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!, style: _txt(13.5, weight: FontWeight.w700, color: _ember)),
+            ],
+            const SizedBox(height: 16),
+            _BigButton('Approve stock', _ok ? _approve : null, busy: _busy),
+          ]),
+        ),
       );
 }
 

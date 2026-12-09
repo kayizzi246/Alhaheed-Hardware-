@@ -76,8 +76,9 @@ const G = {
   '/manager/stock': {
     title: 'Stock',
     steps: [
-      ['box', 'What is on the shelf', 'Each item shows how many are left. Red means almost finished.'],
-      ['truck', 'Goods arrived', 'Click an item, choose Goods arrived, and type how many came.'],
+      ['plus', 'Add stock', 'Click Add stock. Find each item, type how many came, the buying and the selling price.'],
+      ['truck', 'Send to the store', 'The store counts it and says if any came less.'],
+      ['box', 'Accounts approves', 'Accounts types the Venus invoice. Then the stock goes up by itself.'],
     ],
   },
   '/manager/products': {

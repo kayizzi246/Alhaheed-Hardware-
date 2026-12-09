@@ -125,7 +125,8 @@ class AH_Rest {
 		$route = $request->get_route();
 		$public = array( '/' . self::NS . '/health', '/' . self::NS . '/products', '/' . self::NS . '/products/categories' );
 		if ( in_array( $route, $public, true ) ) {
-			$response->header( 'Cache-Control', 'public, max-age=60, stale-while-revalidate=600' );
+			// Short: the stock on the phone must not be minutes old.
+			$response->header( 'Cache-Control', 'public, max-age=15, stale-while-revalidate=30' );
 		}
 		return $response;
 	}
@@ -443,6 +444,7 @@ class AH_Rest {
 		AH_Export::routes();
 		AH_Account::routes();
 		AH_Stock::routes();
+		AH_Stock_In::routes();
 		AH_Workers::routes();
 		AH_Ledger::routes();
 		AH_Stocktake::routes();
@@ -827,12 +829,18 @@ class AH_Rest {
 
 		$products = wc_get_products( $args );
 		$out      = array();
+		// The customer sees what is free to sell: on the shelf, less what
+		// Accounts already approved and the store has not given out yet.
+		// Orders still waiting at Accounts hold nothing, so they never
+		// make an item look sold out. Ordering checks the same figure.
+		$held = class_exists( 'AH_Ledger' ) ? AH_Ledger::reserved() : array();
 		foreach ( $products as $p ) {
 			// Every product shows. One with no price yet reads "Ask for the
 			// price" in the app and cannot go in the cart; ordering refuses
 			// it as well (ah_no_price).
 			$row = AH_Shape::product( $p );
 			if ( $row ) {
+				$row['stock_available'] = max( 0, round( (float) $row['stock_available'] - (float) ( $held[ $p->get_id() ] ?? 0 ), 2 ) );
 				// The shop's own business stays in the shop.
 				$row['supplier']      = null;
 				$row['reorder_level'] = 0;
@@ -1421,6 +1429,15 @@ class AH_Rest {
 		$is_manager = 'manager' === AH_Roles::desk_of( AH_Auth::current() );
 		if ( 'app' === $source || ! $is_manager || mb_strlen( $override ) < 5 ) {
 			$first = $problems[0];
+			if ( 'app' === $source && 'negative_stock' === $first['rule'] ) {
+				// The customer: plain words, the same number the shop shows.
+				$id   = (int) $first['productId'];
+				$free = max( 0, AH_Ledger::book( $id ) - (float) ( AH_Ledger::reserved( $id )[ $id ] ?? 0 ) );
+				$unit = get_post_meta( $id, '_ah_unit', true ) ?: 'pc';
+				return new WP_Error( 'ah_sale_blocked', $free > 0
+					? sprintf( 'Only %s %s of %s left. Make it %s or less.', AH_Stock::qty_text( $free ), $unit, $first['name'], AH_Stock::qty_text( $free ) )
+					: sprintf( '%s is finished. Take it out of your cart.', $first['name'] ), array( 'status' => 409, 'problems' => array(), 'canOverride' => false ) );
+			}
 			$say   = 'negative_stock' === $first['rule']
 				? sprintf( 'Not enough %s in stock: %s.', $first['name'], $first['detail'] )
 				: sprintf( '%s would be sold below cost: %s.', $first['name'], $first['detail'] );

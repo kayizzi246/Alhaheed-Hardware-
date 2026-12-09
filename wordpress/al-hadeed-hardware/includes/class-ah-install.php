@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 class AH_Install {
 
 	/** Bumped when the tables change, so an upgrade re-runs dbDelta. */
-	const DB_VERSION = '1.19.0';
+	const DB_VERSION = '1.20.0';
 
 	public static function activate() {
 		self::tables();
@@ -534,6 +534,28 @@ class AH_Install {
 			PRIMARY KEY (id),
 			KEY status (status),
 			KEY customer (customer_id)
+		) {$charset};";
+
+		// Stock in: the manager lists it, the store counts it, Accounts
+		// types the Venus invoice, then the stock goes up.
+		$sql[] = "CREATE TABLE {$p}ah_stock_in (
+			id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			status        VARCHAR(12)     NOT NULL DEFAULT 'store',
+			items         LONGTEXT        NULL,
+			note          TEXT            NULL,
+			created_by    BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			created_name  VARCHAR(191)    NOT NULL DEFAULT '',
+			created_at    DATETIME        NOT NULL,
+			store_by      BIGINT UNSIGNED NULL,
+			store_name    VARCHAR(191)    NULL,
+			store_at      DATETIME        NULL,
+			store_note    TEXT            NULL,
+			accounts_by   BIGINT UNSIGNED NULL,
+			accounts_name VARCHAR(191)    NULL,
+			accounts_at   DATETIME        NULL,
+			invoice       VARCHAR(64)     NULL,
+			PRIMARY KEY (id),
+			KEY status (status)
 		) {$charset};";
 
 		// A customer asks for a discount at checkout; only the manager answers.

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { api, getUser, peek } from '@/lib/api';
 import ReceivePayment from '@/components/ReceivePayment';
 import { PayChecks } from '@/components/Credit';
+import { StockInChecks } from '@/components/StockIn';
 import { usePoll } from '@/lib/live';
 import { money, shortMoney, time, methodLabel, list } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -70,6 +71,7 @@ export default function CashierQueue() {
       <Alert>{error}</Alert>
       <Alert kind="ok" onDone={() => setNotice('')}>{notice}</Alert>
       {/* Money customers say they sent for their credit: check it first. */}
+      <StockInChecks onDone={setNotice} />
       <PayChecks onDone={setNotice} />
 
       <Stats>

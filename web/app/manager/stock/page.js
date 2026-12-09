@@ -1,398 +1,308 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, peek } from '@/lib/api';
-import { money, shortMoney, list } from '@/lib/format';
+import { money, list } from '@/lib/format';
 import { cn } from '@/lib/cn';
-import {
-  Alert, Button, Card, CardHead, CardTitle, Chip, Empty, Loading, LoadFailed, PageHead, Segmented,
-  Stat, Stats, Table, TableWrap, Td, Th, Tr } from '@/components/ui';
-import { Icon } from '@/components/icons';
-import { useDismissed } from '@/lib/dismissed';
-import { RemoveLine } from '@/components/RemoveLine';
-import { TrackerExport } from '@/components/TrackerExport';
-
-const monthName = (m) => {
-  if (!m) return '';
-  const [y, mo] = m.split('-').map(Number);
-  return new Date(y, mo - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
-};
-
-const days = (d) => (d === null || d === undefined ? 'Not selling' : d > 365 ? 'Over a year' : `${d} days`);
+import { Alert, Button, Card, CardHead, CardTitle, Chip, Field, Input, Loading, LoadFailed, Modal, PageHead } from '@/components/ui';
+import { MoneyField } from '@/components/Fields';
 
 /**
- * Stock control at a glance.
- *
- * Every figure is the stock book added up as it stands now: what is
- * on the shelf and what it is worth, what to order before it runs out,
- * what is sitting there not selling, what has gone below zero, and
- * whether the shop is still making its margin.
+ * Stock: one job. The manager lists what came in, the store counts it,
+ * Accounts types the Venus invoice, and then the stock goes up.
  */
-export default function StockControl() {
-  const [data, setData] = useState(() => peek('/api/manager/stock/control'));
+const qty = (n) => {
+  const v = Number(n || 0);
+  return Number.isInteger(v) ? v.toLocaleString('en-US') : String(Math.round(v * 100) / 100);
+};
+const day = (s) => (s ? String(s).slice(0, 16).replace('T', ' ') : '');
+const TONE = { store: 'pending', accounts: 'info', done: 'good', cancelled: 'grey' };
+
+export default function StockPage() {
+  const [data, setData] = useState(() => peek('/api/manager/stock-in'));
   const [error, setError] = useState('');
-  const [slowShow, setSlowShow] = useState('all');
-  const [slowAll, setSlowAll] = useState(false);
-  const { hide, visible } = useDismissed();
+  const [adding, setAdding] = useState(false);
+  const [done, setDone] = useState('');
+  const [view, setView] = useState(null);
 
   const load = useCallback(async () => {
-    try {
-      setData(await api('/api/manager/stock/control'));
-      setError('');
-    } catch (e) {
-      setError(e.message);
-    }
+    try { setData(await api('/api/manager/stock-in')); setError(''); } catch (e) { setError(e.message); }
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  if (!data) {
-    return (
-      <>
-        <PageHead title="Stock" />
-        <Card>{error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Adding up the stock book…</Loading>}</Card>
-      </>
-    );
-  }
-
-  const todo = visible(list(data.todo));
-  const s = data.summary;
-  const m = data.margin;
-  const slow = list(data.slow).filter((i) => slowShow === 'all' || (slowShow === 'dead' ? i.dead : i.slow && !i.dead));
-  const delta = m.thisMonth.margin !== null && m.lastMonth?.margin !== null && m.lastMonth?.margin !== undefined
-    ? Math.round((m.thisMonth.margin - m.lastMonth.margin) * 10) / 10
-    : null;
+  const lists = list(data?.lists);
+  const open = lists.filter((l) => l.status === 'store' || l.status === 'accounts');
 
   return (
-    <div className="space-y-4">
-      <PageHead title="Stock" sub="Your stock, what to buy, and what is lost.">
-        <TrackerExport />
-        <Button asChild size="sm"><Link href="/manager/stock/count">Count stock</Link></Button>
-      </PageHead>
-      <Alert>{error}</Alert>
+    <>
+      <PageHead title="Stock" sub="Add new stock. The store counts it, Accounts approves it." />
+      {done && <div className="mb-3"><Alert kind="ok" onDone={() => setDone('')}>{done}</Alert></div>}
 
-      <Card>
-        <CardHead>
-          <CardTitle>Check these</CardTitle>
-          {todo.length ? (
-            <button type="button" onClick={() => hide(todo.map((t) => t.text))} className="text-[12.5px] font-semibold text-ink-muted hover:text-bad hover:underline">Remove all</button>
-          ) : (
-            <span className="text-[12.5px] text-ink-muted">all clear</span>
-          )}
-        </CardHead>
-        {!todo.length ? (
-          <p className="px-4 py-4 text-[13.5px] text-ok sm:px-4">Nothing needs you now.</p>
-        ) : (
+      <Card className="mb-4">
+        <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
+          <p className="text-[15px] text-ink-2">New goods came in?</p>
+          <Button className="h-14 px-10 text-[17px]" onClick={() => setAdding(true)}>+ Add stock</Button>
+          {open.length > 0 && <p className="text-[13px] text-ink-muted">{open.length} waiting for the store or Accounts</p>}
+        </div>
+      </Card>
+
+      {!data ? (
+        <Card>{error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading…</Loading>}</Card>
+      ) : lists.length > 0 && (
+        <Card>
+          <CardHead><CardTitle>Stock lists</CardTitle></CardHead>
           <ul className="divide-y divide-line">
-            {todo.map((t) => (
-              <li key={t.text} className="flex items-stretch">
-                <a href={t.link} className="flex min-w-0 flex-1 items-center gap-2.5 px-4 py-1.5 text-[13.5px] text-ink hover:bg-surface-2">
-                  <span aria-hidden="true" className={cn('grid size-5 shrink-0 place-items-center rounded-md text-[12px] font-extrabold', t.level === 'bad' ? 'bg-bad-bg text-bad' : t.level === 'warn' ? 'bg-warn-bg text-warn' : 'bg-info-bg text-info')}>
-                    {t.level === 'bad' ? '!' : 'i'}
+            {lists.map((l) => (
+              <li key={l.id}>
+                <button type="button" onClick={() => setView(l)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2">
+                  <span className="min-w-0 flex-1">
+                    <b className="block text-[14px] text-ink">{l.number} · {l.count} {l.count === 1 ? 'item' : 'items'}</b>
+                    <span className="text-[12.5px] text-ink-muted">
+                      {day(l.createdAt)}{l.invoice ? ` · Invoice ${l.invoice}` : ''}
+                      {l.items.some((i) => i.less > 0) ? ' · Some came less' : ''}
+                    </span>
                   </span>
-                  <span className="min-w-0 flex-1">{t.text}</span>
-                  <span aria-hidden="true" className="text-ink-faint">›</span>
-                </a>
-                <RemoveLine onClick={() => hide([t.text])} />
+                  <b className="tnum text-[14px] text-ink">{money(l.total)}</b>
+                  <Chip tone={TONE[l.status]}>{l.statusLabel}</Chip>
+                </button>
               </li>
             ))}
           </ul>
-        )}
-        <details className="border-t border-line px-4 py-3 text-[12.5px] text-ink-2 sm:px-4">
-          <summary className="cursor-pointer font-semibold text-ink">How stock is counted</summary>
-          <ul className="mt-2 list-disc space-y-1 pl-5 leading-relaxed">
-            <li><b>Stock = bought − sold.</b> The system adds it up. Nobody types it.</li>
-            <li>Goods come in only with a <b>delivery note (FDN)</b>. Goods go out only as a <b>sale</b>, a <b>loss with a reason</b>, or a <b>count</b>.</li>
-            <li>Nobody can sell more than the stock, or below the buy price. Only you can allow it, with a reason.</li>
-            <li>The system puts the buy price on every sale. Nobody types it.</li>
-            <li>Only you can change stock, prices or delete things. Everything is saved in History.</li>
-            <li>Count your stock <b>every month</b>. Anything missing shows below as lost.</li>
-          </ul>
-        </details>
-      </Card>
-
-      {m.alert.raised && (
-        <div className="rounded-sm border border-bad/25 bg-bad-bg px-4 py-3 text-[13px] text-bad">
-          <b>Margin is falling.</b> This month is {m.alert.current}%, against a six-month average of {m.alert.average}%.{' '}
-          <Link href="/manager/margins" className="font-semibold underline">See the sales below cost</Link>
-        </div>
+        </Card>
       )}
 
-      <Stats>
-        <Stat label="Stock value at cost" value={money(s.stockValue)} icon={Icon.box()} hero />
-        <Stat label="In stock" value={`${s.inStock} of ${s.items}`} note={`${s.outOfStock} out of stock`} icon={Icon.check()} tone="ok" />
-        <Stat label="Days of stock" value={days(s.daysOfStock)} note="at the last 90 days' sales" icon={Icon.clock()} tone="neutral" />
-        <Stat
-          label={`Margin, ${monthName(m.thisMonth.month)}`}
-          value={m.thisMonth.margin === null ? 'No sales yet' : `${m.thisMonth.margin}%`}
-          note={m.lastMonth ? `${monthName(m.lastMonth.month)}: ${m.lastMonth.margin === null ? 'no sales' : `${m.lastMonth.margin}%`}` : ''}
-          delta={delta}
-          icon={Icon.chart()}
-          tone={m.alert.raised ? 'bad' : 'ok'}
+      {adding && (
+        <AddStock
+          onClose={() => setAdding(false)}
+          onSent={(l) => { setAdding(false); setDone(`${l.number} sent to the store. They count it, then Accounts approves it.`); load(); }}
         />
-      </Stats>
-
-      {list(data.unreleased).length > 0 && (
-        <Card id="unreleased">
-          <CardHead>
-            <CardTitle>Paid, not given to the customer</CardTitle>
-            <Count n={list(data.unreleased).length} tone="bad" />
-          </CardHead>
-          <TableWrap>
-            <Table>
-              <thead><tr><Th>Order</Th><Th>Customer</Th><Th num>Total</Th><Th num>Waiting</Th></tr></thead>
-              <tbody>
-                {list(data.unreleased).map((o) => (
-                  <Tr key={o.id}>
-                    <Td><Link href={`/manager/orders/${o.id}`} className="tnum font-semibold text-brand hover:underline">{o.orderNo}</Link></Td>
-                    <Td className="text-ink">{o.customer}</Td>
-                    <Td num className="font-semibold text-ink">{money(o.total)}</Td>
-                    <Td num className={cn(o.days >= 3 ? 'font-semibold text-bad' : 'text-ink-2')}>{o.days === null ? '' : `${o.days} ${o.days === 1 ? 'day' : 'days'}`}</Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </TableWrap>
-        </Card>
       )}
+      {view && <ViewList l={view} onClose={() => setView(null)} onChanged={(m) => { setView(null); setDone(m); load(); }} />}
+    </>
+  );
+}
 
-      <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Card id="reorder">
-          <CardHead>
-            <CardTitle>Buy again</CardTitle>
-            {list(data.reorder).length > 0
-              ? <span className="text-[12.5px] font-semibold text-ink">{money(s.reorderCost)}</span>
-              : <Count n={0} />}
-          </CardHead>
-          {!list(data.reorder).length ? (
-            <AllClear>Nothing to buy now.</AllClear>
-          ) : (
-            <TableWrap>
-              <Table>
-                <thead><tr><Th>Item</Th><Th num>Have</Th><Th num>Days left</Th><Th num>Buy</Th></tr></thead>
-                <tbody>
-                  {list(data.reorder).map((i) => (
-                    <Tr key={i.id}>
-                      <Td><Item i={i} /></Td>
-                      <Td num className={cn('font-semibold', i.book <= 0 ? 'text-bad' : 'text-ink')}>{i.book} {i.unit}</Td>
-                      <Td num className={cn(i.daysOfStock !== null && i.daysOfStock < 15 ? 'font-semibold text-bad' : 'text-ink-2')}>
-                        {i.daysOfStock === null ? '–' : i.daysOfStock}
-                      </Td>
-                      <Td num className="font-bold text-ink">{i.suggestedQty || '–'}</Td>
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
-            </TableWrap>
-          )}
-        </Card>
+/** Left: find the item. Right: the list so far. */
+function AddStock({ onClose, onSent }) {
+  const [products, setProducts] = useState(null);
+  const [q, setQ] = useState('');
+  const [lines, setLines] = useState([]);
+  const [pick, setPick] = useState(null);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-        <Card id="negative">
-          <CardHead>
-            <CardTitle>Below zero</CardTitle>
-            <Count n={list(data.negative).length} tone="bad" />
-          </CardHead>
-          {!list(data.negative).length ? (
-            <AllClear>No item is below zero.</AllClear>
-          ) : (
-            <TableWrap>
-              <Table>
-                <thead><tr><Th>Item</Th><Th num>Stock</Th><Th>Last sale</Th></tr></thead>
-                <tbody>
-                  {list(data.negative).map((i) => (
-                    <Tr key={i.id}>
-                      <Td><Item i={i} /></Td>
-                      <Td num className="font-bold text-bad">{i.book} {i.unit}</Td>
-                      <Td className="tnum text-ink-2">{i.lastSale || ''}</Td>
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
-            </TableWrap>
-          )}
-        </Card>
+  useEffect(() => {
+    api('/api/manager/stock-in/products').then((r) => setProducts(list(r.products))).catch((e) => setError(e.message));
+  }, []);
 
-        <Card>
-          <CardHead>
-            <CardTitle>Not selling</CardTitle>
-            {list(data.slow).length > 0
-              ? <span className="text-[12.5px] font-semibold text-ink">{money(s.slowValue)}</span>
-              : <Count n={0} />}
-          </CardHead>
-          {!list(data.slow).length ? (
-            <AllClear>Everything is selling.</AllClear>
-          ) : (
-            <>
-              <div className="border-b border-line px-4 py-3 sm:px-4">
-                <Segmented
-                  label="Show"
-                  value={slowShow}
-                  onChange={setSlowShow}
-                  options={[
-                    { value: 'all', label: 'All' },
-                    { value: 'dead', label: 'No sale 6 months' },
-                    { value: 'slow', label: 'Too much stock' },
-                  ]}
-                />
-              </div>
-              <TableWrap>
-                <Table>
-                  <thead><tr><Th>Item</Th><Th num>Have</Th><Th num>Value</Th><Th>Last sale</Th></tr></thead>
-                  <tbody>
-                    {(slowAll ? slow : slow.slice(0, 8)).map((i) => (
-                      <Tr key={i.id}>
-                        <Td><Item i={i} /></Td>
-                        <Td num className="text-ink">{i.book} {i.unit}</Td>
-                        <Td num className="font-semibold text-ink">{i.value ? money(i.value) : <span className="font-normal text-ink-muted">–</span>}</Td>
-                        <Td className="tnum whitespace-nowrap text-ink-2">{i.lastSale || 'Never'}</Td>
-                      </Tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </TableWrap>
-              {slow.length > 8 && (
-                <button type="button" onClick={() => setSlowAll((v) => !v)} className="w-full border-t border-line px-4 py-3 text-[12.5px] font-semibold text-brand hover:bg-surface-2">
-                  {slowAll ? 'Show less' : `Show all ${slow.length}`}
-                </button>
-              )}
-            </>
-          )}
-        </Card>
+  const found = useMemo(() => {
+    const all = products || [];
+    const t = q.trim().toLowerCase();
+    const hit = t ? all.filter((p) => `${p.name} ${p.code} ${p.category}`.toLowerCase().includes(t)) : all;
+    return hit.slice(0, 80);
+  }, [products, q]);
 
-        <Card id="losses">
-          <CardHead>
-            <CardTitle>Lost stock</CardTitle>
-            {list(data.losses?.lines).length > 0
-              ? <span className="text-[12.5px] font-semibold text-bad">{money(data.losses.monthValue)} this month</span>
-              : <Count n={0} />}
-          </CardHead>
-          {!list(data.losses?.lines).length ? (
-            <AllClear>Nothing lost in 90 days.</AllClear>
-          ) : (
-            <TableWrap>
-              <Table>
-                <thead><tr><Th>Date</Th><Th>Item</Th><Th num>Qty</Th><Th num>Value</Th><Th>By</Th></tr></thead>
-                <tbody>
-                  {list(data.losses.lines).map((l) => (
-                    <Tr key={l.id}>
-                      <Td className="tnum whitespace-nowrap text-ink-2">{l.date}</Td>
-                      <Td>
-                        <span className="block font-semibold text-ink">{l.name}</span>
-                        <span className="block text-[12.5px] text-ink-muted">{[l.what, l.note].filter(Boolean).join(' · ')}</span>
-                      </Td>
-                      <Td num className="text-ink">{l.qty}</Td>
-                      <Td num className="font-semibold text-bad">{l.value ? money(l.value) : ''}</Td>
-                      <Td className="whitespace-nowrap text-ink-2">{l.by}</Td>
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
-            </TableWrap>
-          )}
-        </Card>
+  const total = lines.reduce((n, l) => n + l.qty * l.cost, 0);
 
-        <Card id="overrides">
-          <CardHead>
-            <CardTitle>Rules you allowed to break</CardTitle>
-            <Count n={list(data.overrides).length} tone="warn" />
-          </CardHead>
-          {!list(data.overrides).length ? (
-            <AllClear>No rules broken in 30 days.</AllClear>
+  function put(line) {
+    setLines((ls) => {
+      const i = ls.findIndex((l) => l.productId === line.productId);
+      if (i < 0) return [...ls, line];
+      const copy = [...ls];
+      copy[i] = line;
+      return copy;
+    });
+    setPick(null);
+  }
+
+  async function send() {
+    setBusy(true);
+    setError('');
+    try {
+      const r = await api('/api/manager/stock-in', {
+        method: 'POST',
+        body: { items: lines.map((l) => ({ productId: l.productId, qty: l.qty, cost: l.cost, price: l.price })), note: note.trim() },
+      });
+      onSent(r.list);
+    } catch (e) { setError(e.message); setBusy(false); }
+  }
+
+  return (
+    <Modal
+      wide="pos"
+      title="Add stock"
+      description="Find each item and add it. Then send the list to the store."
+      onClose={onClose}
+      footer={<>
+        <Button variant="outline" onClick={onClose}>Close</Button>
+        <Button disabled={busy || !lines.length} onClick={send}>
+          {busy ? 'Sending…' : `Send to the store (${lines.length})`}
+        </Button>
+      </>}
+    >
+      <Alert>{error}</Alert>
+      <div className="grid gap-4 md:grid-cols-[1fr_380px]">
+        {/* Left: the items */}
+        <div className="min-w-0">
+          <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search item name or code" />
+          <div className="mt-2 max-h-[58vh] overflow-y-auto rounded-sm border border-line">
+            {!products ? (
+              <p className="px-3 py-4 text-[13.5px] text-ink-muted">Loading items…</p>
+            ) : !found.length ? (
+              <p className="px-3 py-4 text-[13.5px] text-ink-muted">No item found.</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {found.map((p) => {
+                  const inList = lines.some((l) => l.productId === p.id);
+                  return (
+                    <li key={p.id} className="flex items-center gap-3 px-3 py-2.5">
+                      <span className="min-w-0 flex-1">
+                        <b className="block truncate text-[13.5px] text-ink">{p.name}</b>
+                        <span className="text-[12px] text-ink-muted">{[p.code, p.category].filter(Boolean).join(' · ')} · Have {qty(p.have)} {p.unit}</span>
+                      </span>
+                      <Button size="sm" variant={inList ? 'outline' : 'primary'} onClick={() => setPick(p)}>
+                        {inList ? 'Change' : 'Add'}
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        {/* Right: the summary */}
+        <div className="flex min-w-0 flex-col rounded-sm border border-line bg-surface-2">
+          <div className="border-b border-line px-3 py-2.5 text-[12.5px] font-bold uppercase tracking-[.07em] text-ink-muted">
+            Summary · {lines.length} {lines.length === 1 ? 'item' : 'items'}
+          </div>
+          {!lines.length ? (
+            <p className="px-3 py-8 text-center text-[13.5px] text-ink-muted">Nothing yet. Tap Add on an item.</p>
           ) : (
-            <ul className="divide-y divide-line">
-              {list(data.overrides).map((o) => (
-                <li key={o.id} className="px-4 py-3 text-[13px] sm:px-4">
-                  <p className="font-semibold text-ink">{o.rule === 'below_cost' ? 'Sold below buy price' : 'Sold more than the stock'}</p>
-                  <p className="text-ink-2">{o.detail}</p>
-                  <p className="text-ink-2">Why: &ldquo;{o.reason}&rdquo;</p>
-                  <p className="text-[12.5px] text-ink-muted">{o.user_name} · {o.created_at?.slice(0, 16)}</p>
+            <ul className="max-h-[46vh] divide-y divide-line overflow-y-auto">
+              {lines.map((l) => (
+                <li key={l.productId} className="px-3 py-2.5">
+                  <div className="flex items-start gap-2">
+                    <b className="min-w-0 flex-1 text-[13.5px] text-ink">{l.name}</b>
+                    <button type="button" className="text-[12.5px] font-semibold text-bad" onClick={() => setLines((ls) => ls.filter((x) => x.productId !== l.productId))}>Remove</button>
+                  </div>
+                  <p className="tnum text-[12.5px] text-ink-muted">
+                    In: {qty(l.qty)} {l.unit} · Buy {money(l.cost)} · Sell {money(l.price)}
+                  </p>
+                  <div className="flex items-center justify-between">
+                    {l.price < l.cost ? <span className="text-[12px] font-bold text-bad">Sells below cost</span> : <span />}
+                    <b className="tnum text-[13.5px] text-ink">{money(l.qty * l.cost)}</b>
+                  </div>
                 </li>
               ))}
             </ul>
           )}
-        </Card>
-
-        <Card>
-          <CardHead>
-            <CardTitle>Sold and bought</CardTitle>
-            <span className="text-[12.5px] text-ink-muted">each month, without VAT</span>
-          </CardHead>
-          <div className="px-4 pb-4 pt-3 sm:px-4"><MonthChart months={list(data.months).slice(-6)} /></div>
-        </Card>
-      </div>
-    </div>
-  );
-}
-
-/** A small count beside a card's title: grey when nothing, coloured when something. */
-function Count({ n, tone = 'bad' }) {
-  return (
-    <span
-      className={cn(
-        'tnum grid h-6 min-w-6 place-items-center rounded-full px-2 text-[12.5px] font-bold',
-        !n ? 'bg-surface-sunk text-ink-muted' : tone === 'warn' ? 'bg-warn-bg text-warn' : 'bg-bad-bg text-bad'
-      )}
-    >
-      {n}
-    </span>
-  );
-}
-
-/** One green line instead of a big empty box. */
-function AllClear({ children }) {
-  return (
-    <p className="flex items-center gap-2.5 px-4 py-4 text-[13.5px] font-medium text-ok sm:px-4">
-      <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="10" cy="10" r="8" />
-        <path d="M6.5 10.2l2.3 2.3 4.7-5" />
-      </svg>
-      {children}
-    </p>
-  );
-}
-
-
-function Item({ i }) {
-  return (
-    <span className="block min-w-0">
-      <span className="block font-semibold text-ink">{i.name}</span>
-      <span className="block text-[12.5px] text-ink-muted">{[i.code, i.category].filter(Boolean).join(' · ')}</span>
-    </span>
-  );
-}
-
-/** Two bars a month: what was sold, and what was bought in. */
-function MonthChart({ months }) {
-  const max = Math.max(1, ...months.flatMap((m) => [m.sales, m.purchases]));
-  const H = 120;
-  return (
-    <div>
-      <div className="mb-3 flex flex-wrap gap-3 text-[12.5px] text-ink-2">
-        <span className="inline-flex items-center gap-1.5"><i className="inline-block size-3 rounded-sm bg-fill" />Sales</span>
-        <span className="inline-flex items-center gap-1.5"><i className="inline-block size-3 rounded-sm bg-ink-faint/60" />Purchases</span>
-      </div>
-      <div className="overflow-x-auto">
-        <div className="flex min-w-[320px] items-end gap-3" style={{ height: H + 40 }} role="img" aria-label="Sold and bought for the last six months">
-          {months.map((m) => (
-            <div key={m.month} className="flex flex-1 flex-col items-center gap-1">
-              <div className="flex w-full items-end justify-center gap-[3px]" style={{ height: H }}>
-                <div
-                  className="w-[42%] rounded-t-[3px] bg-fill"
-                  style={{ height: Math.max(m.sales ? 2 : 0, (m.sales / max) * H) }}
-                  title={`${monthName(m.month)} sales ${money(m.sales)}`}
-                />
-                <div
-                  className="w-[42%] rounded-t-[3px] bg-ink-faint/60"
-                  style={{ height: Math.max(m.purchases ? 2 : 0, (m.purchases / max) * H) }}
-                  title={`${monthName(m.month)} purchases ${money(m.purchases)}`}
-                />
-              </div>
-              <span className="text-[12px] text-ink-muted">{monthName(m.month).split(' ')[0]}</span>
-              <span className="tnum text-[11.5px] text-ink-faint">{m.sales ? shortMoney(m.sales) : ''}</span>
+          <div className="mt-auto space-y-2 border-t border-line px-3 py-3">
+            <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note to the store (if you want)" />
+            <div className="flex items-center justify-between">
+              <span className="text-[13.5px] font-bold text-ink">Total cost</span>
+              <b className="tnum text-[17px] text-ink">{money(total)}</b>
             </div>
-          ))}
+          </div>
         </div>
       </div>
-    </div>
+
+      {pick && <AddOne p={pick} line={lines.find((l) => l.productId === pick.id)} onClose={() => setPick(null)} onAdd={put} />}
+    </Modal>
+  );
+}
+
+/** One item: how many came in, the buying and the selling price. */
+function AddOne({ p, line, onClose, onAdd }) {
+  const [n, setN] = useState(line ? String(line.qty) : '');
+  const [cost, setCost] = useState(String(line?.cost || p.cost || ''));
+  const [price, setPrice] = useState(String(line?.price || p.price || ''));
+  const q = Number(n || 0);
+  const c = Number(cost || 0);
+  const s = Number(price || 0);
+  const ok = q > 0 && c > 0 && s > 0;
+  return (
+    <Modal
+      title={p.name}
+      description={[p.code, p.category].filter(Boolean).join(' · ')}
+      onClose={onClose}
+      footer={<>
+        <Button variant="outline" onClick={onClose}>Back</Button>
+        <Button disabled={!ok} onClick={() => onAdd({ productId: p.id, name: p.name, unit: p.unit, qty: q, cost: c, price: s })}>
+          {line ? 'Save' : 'Add to list'}
+        </Button>
+      </>}
+    >
+      <div className="space-y-3">
+        <div className="flex items-center justify-between rounded-sm bg-surface-2 px-3 py-2.5">
+          <span className="text-[13.5px] text-ink-2">Available stock</span>
+          <b className="tnum text-[16px] text-ink">{qty(p.have)} {p.unit}</b>
+        </div>
+        <Field label={`Stock in (${p.unit})`} hint={q > 0 ? `After: ${qty(Number(p.have) + q)} ${p.unit}` : 'How many came in'}>
+          <Input autoFocus inputMode="decimal" value={n} onChange={(e) => setN(e.target.value.replace(/[^\d.]/g, ''))} placeholder="0" />
+        </Field>
+        <Field label="Buying price (each)"><MoneyField value={cost} onChange={setCost} strong /></Field>
+        <Field label="Selling price (each)" hint={s > 0 && c > 0 && s < c ? 'This sells below the buying price.' : undefined}>
+          <MoneyField value={price} onChange={setPrice} strong invalid={s > 0 && c > 0 && s < c} />
+        </Field>
+      </div>
+    </Modal>
+  );
+}
+
+/** One list: what was sent, what the store counted, the invoice. */
+function ViewList({ l, onClose, onChanged }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [sure, setSure] = useState(false);
+  async function cancel() {
+    setBusy(true);
+    try {
+      await api(`/api/manager/stock-in/${l.id}/cancel`, { method: 'POST', body: {} });
+      onChanged(`${l.number} cancelled.`);
+    } catch (e) { setError(e.message); setBusy(false); }
+  }
+  const canCancel = l.status === 'store' || l.status === 'accounts';
+  return (
+    <Modal
+      wide
+      title={`${l.number} · ${l.statusLabel}`}
+      description={`By ${l.by} · ${day(l.createdAt)}`}
+      onClose={onClose}
+      footer={<>
+        {canCancel && (sure
+          ? <Button variant="danger" className="mr-auto" disabled={busy} onClick={cancel}>{busy ? 'Cancelling…' : 'Yes, cancel it'}</Button>
+          : <Button variant="danger" className="mr-auto" onClick={() => setSure(true)}>Cancel list</Button>)}
+        <Button variant="outline" onClick={onClose}>Close</Button>
+      </>}
+    >
+      <Alert>{error}</Alert>
+      <div className="overflow-hidden rounded-sm border border-line">
+        <ul className="divide-y divide-line">
+          {l.items.map((i) => (
+            <li key={i.productId} className={cn('flex items-center gap-3 px-3 py-2.5 text-[13.5px]', i.less > 0 && 'bg-warn-bg')}>
+              <span className="min-w-0 flex-1">
+                <b className="block truncate text-ink">{i.name}</b>
+                <span className="tnum text-[12.5px] text-ink-muted">
+                  Sent {qty(i.qty)} {i.unit}{i.received != null ? ` · Store got ${qty(i.received)}` : ''} · Buy {money(i.cost)} · Sell {money(i.price)}
+                </span>
+                {i.note && <span className="block text-[12.5px] font-bold text-warn">{i.note}</span>}
+              </span>
+              <b className="tnum text-ink">{money(i.total)}</b>
+            </li>
+          ))}
+        </ul>
+        <div className="flex items-center justify-between border-t border-line bg-surface-2 px-3 py-2.5">
+          <span className="font-bold text-ink">Total cost</span>
+          <b className="tnum text-[16px] text-ink">{money(l.total)}</b>
+        </div>
+      </div>
+      <div className="mt-3 space-y-1 text-[13px] text-ink-2">
+        {l.note && <p>Note: {l.note}</p>}
+        <p>Store: {l.storeBy ? `${l.storeBy} · ${day(l.storeAt)}${l.storeNote ? ` · ${l.storeNote}` : ''}` : 'not counted yet'}</p>
+        <p>Accounts: {l.accountsBy ? `${l.accountsBy} · ${day(l.accountsAt)} · Invoice ${l.invoice}` : 'not approved yet'}</p>
+      </div>
+    </Modal>
   );
 }

@@ -390,17 +390,32 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
             <p className="px-4 py-3 text-[14px] text-ink-muted">Loading…</p>
           ) : (
             <ul className="divide-y divide-line">
-              {items.map((i) => (
-                <li key={i.id} className="flex items-center gap-3 px-4 py-2.5 text-[14px]">
+              {items.map((i) => {
+                const d = full?.discount;
+                const on = d && d.status !== 'rejected' && (d.itemId ? Number(i.product_id) === Number(d.itemId) : d.item && d.item === i.product_name);
+                return (
+                <li key={i.id} className={`flex items-center gap-3 px-4 py-2.5 text-[14px] ${on ? 'bg-warn-bg' : ''}`}>
                   <span className="min-w-0 flex-1">
                     <b className="block truncate font-semibold text-ink">{i.product_name}</b>
                     <span className="tnum text-[13.5px] text-ink-muted">
                       {Number(i.quantity)} {i.unit || ''} × {money(i.unit_price)}
                     </span>
+                    {on && (
+                      <span className="mt-1 inline-block rounded-sm bg-white px-2 py-0.5 text-[12.5px] font-bold text-warn">
+                        {d.status === 'approved' ? `Discount given: −${money(d.given)}` : `Discount asked: −${money(d.asked)}`}
+                      </span>
+                    )}
                   </span>
                   <b className="tnum shrink-0 font-semibold text-ink">{money(i.line_total)}</b>
                 </li>
-              ))}
+                );
+              })}
+              {full?.discount && full.discount.status === 'pending' && !full.discount.item && (
+                <li className="flex items-center bg-warn-bg px-4 py-2.5 text-[14px]">
+                  <span className="flex-1 font-bold text-warn">Discount asked on the whole order</span>
+                  <b className="tnum font-semibold text-warn">−{money(full.discount.asked)}</b>
+                </li>
+              )}
               {off > 0 && (
                 <li className="flex items-center px-4 py-2.5 text-[14px]">
                   <span className="flex-1 text-ok">Discount</span>

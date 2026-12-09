@@ -1979,11 +1979,13 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.account_balance_wallet_rounded, 'Credit', 'In the Credit tab, check payments customers sent and take credit payments.'),
   ]),
   'accounts': ('Accounts', [
+    (Icons.move_to_inbox_rounded, 'Approve stock', 'The store counted new stock. Type the invoice from Venus, then approve.'),
     (Icons.payments_rounded, 'Orders', 'Tap an order. Take cash, Mobile Money or card, or put it on credit.'),
     (Icons.inventory_2_rounded, 'Then the store', 'Then the order goes to the store. The store gives out the goods.'),
     (Icons.account_balance_wallet_rounded, 'Credit', 'In Credit, check payments customers sent and take credit payments.'),
   ]),
   'store': ('Store', [
+    (Icons.move_to_inbox_rounded, 'Approve stock', 'New stock came? Count it. If less, type how many came. Then approve.'),
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
     (Icons.check_circle_rounded, 'View the order', 'Tap View the order to see what to give.'),
     (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
@@ -3213,9 +3215,11 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                           Text(
                               !priced
                                   ? 'No price'
-                                  : full
+                                  : stock <= 0
                                       ? 'Out of stock'
-                                      : 'Add',
+                                      : full
+                                          ? 'All in cart'
+                                          : 'Add',
                               style: _txt(15,
                                   weight: FontWeight.w800,
                                   color: full ? _light : _onLime)),
