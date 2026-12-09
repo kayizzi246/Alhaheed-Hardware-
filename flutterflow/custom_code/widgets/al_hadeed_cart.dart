@@ -2457,8 +2457,19 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   final _dPlate = TextEditingController();
   String _dVehicle = 'Boda boda';
 
+  /// A saved driver with no plate on file, on a boda, car or truck.
+  bool get _savedNeedsPlate {
+    if (_driver < 0 || _driver >= _drivers.length) return false;
+    final d = _drivers[_driver];
+    return '${d['vehicle']}' != 'Other' && '${d['plate'] ?? ''}'.trim().isEmpty;
+  }
+
   Map<String, dynamic> get _collector => _driver >= 0 && _driver < _drivers.length
-      ? _drivers[_driver]
+      ? {
+          ..._drivers[_driver],
+          // Typed now for a saved driver who had none.
+          if (_savedNeedsPlate) 'plate': _dPlate.text.trim().toUpperCase(),
+        }
       : {
           'name': _dName.text.trim(),
           'phone': _dPhone.text.trim(),
@@ -3024,6 +3035,16 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                   ]),
                 ),
               ),
+            if (_savedNeedsPlate) ...[
+              const SizedBox(height: 12),
+              _ask(Icons.pin_rounded, 'Plate number'),
+              _Field(
+                controller: _dPlate,
+                hint: 'UFA 123B',
+                capitalisation: TextCapitalization.characters,
+                onChanged: (_) => setState(() {}),
+              ),
+            ],
             if (_driver == -1) ...[
               const SizedBox(height: 10),
               _ask(Icons.person_rounded, 'His name'),

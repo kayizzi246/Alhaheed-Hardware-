@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { today } from '@/lib/format';
+import { MoneyField } from '@/components/Fields';
 import {
   Alert, Button, Card, CardHead, CardTitle, Field, Input, Modal, PageHead, Segmented, Select,
 } from '@/components/ui';
@@ -126,15 +127,7 @@ function AddEntry({ date, onClose, onDone }) {
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Amount (UGX)">
-            <Input
-              type="number"
-              min="1"
-              inputMode="numeric"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
-              className="tnum font-semibold"
-            />
+            <MoneyField value={amount} onChange={setAmount} required strong />
           </Field>
 
           <Field label="Method">

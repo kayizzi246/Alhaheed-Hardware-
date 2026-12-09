@@ -2658,6 +2658,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
         pale: bad ? _emberPale : _amberPale,
         title: someone ? '${n['payer']} bringing cash' : '${n['howLabel']}',
         line: [
+          if ('${n['number'] ?? ''}'.isNotEmpty) '${n['number']}',
           _loanDay('${n['createdAt'] ?? ''}'),
           if (someone && plate.isNotEmpty) 'Car $plate',
           if (!someone && '${n['ref'] ?? ''}'.isNotEmpty) '${n['ref']}',

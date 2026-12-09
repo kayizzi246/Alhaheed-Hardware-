@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import { confirmAction } from '@/components/Confirm';
 import { money, list, today } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { MoneyField } from '@/components/Fields';
 import {
   Alert, Button, Card, CardHead, CardTitle, Checkbox, Chip, Empty, Field, Input, Loading, LoadFailed, Modal,
   PageHead, Segmented, Select, Table, TableWrap, Td, Textarea, Th, Tr } from '@/components/ui';
@@ -330,7 +331,7 @@ function NewPo({ suppliers, products, onClose, onDone }) {
                       </span>
                     </span>
                     <Input type="number" min="0" step="any" inputMode="decimal" value={l.qty} placeholder="0" onChange={(e) => set(i, 'qty', e.target.value)} className="tnum h-8 text-right" />
-                    <Input type="number" min="1" inputMode="numeric" value={l.unitCost} onChange={(e) => set(i, 'unitCost', e.target.value)} className="tnum h-8 text-right" />
+                    <MoneyField value={l.unitCost} onChange={(v) => set(i, 'unitCost', v)} className="h-8" />
                     <button type="button" aria-label="Remove" onClick={() => setLines((ls) => ls.filter((_, n) => n !== i))} className="text-[15px] leading-none text-ink-faint hover:text-bad">×</button>
                   </li>
                 );
@@ -344,7 +345,7 @@ function NewPo({ suppliers, products, onClose, onDone }) {
               <ProductPick products={products} value={l.productId} onChange={(id) => { set(i, 'productId', id); const p = products.find((x) => x.id === id); if (p?.cost && !l.unitCost) set(i, 'unitCost', String(p.cost)); }} />
             </Field>
             <Field label="Quantity"><Input type="number" min="0" step="any" inputMode="decimal" value={l.qty} onChange={(e) => set(i, 'qty', e.target.value)} className="tnum" /></Field>
-            <Field label="Price for one (UGX)"><Input type="number" min="1" inputMode="numeric" value={l.unitCost} onChange={(e) => set(i, 'unitCost', e.target.value)} className="tnum" /></Field>
+            <Field label="Price for one (UGX)"><MoneyField value={l.unitCost} onChange={(v) => set(i, 'unitCost', v)} /></Field>
             <div className="flex items-end">
               <Button variant="ghost" className="text-bad" disabled={lines.length === 1 && !auto} onClick={() => setLines((ls) => ls.filter((_, n) => n !== i))}>Remove</Button>
             </div>
@@ -506,7 +507,7 @@ function NewBill({ po, suppliers, orders, onClose, onDone }) {
         {!poId && <Field label="Supplier"><SupplierField suppliers={suppliers} value={supplier} onChange={setSupplier} /></Field>}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Their bill no."><Input value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} /></Field>
-          <Field label="Amount on the bill (UGX)"><Input type="number" min="1" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} className="tnum" /></Field>
+          <Field label="Amount on the bill (UGX)"><MoneyField value={amount} onChange={setAmount} /></Field>
           <Field label="Bill date"><Input type="date" value={billDate} max={today()} onChange={(e) => setBillDate(e.target.value)} /></Field>
           <Field label="Pay by (optional)"><Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></Field>
         </div>
@@ -553,7 +554,7 @@ function PayBill({ bill, onClose, onDone }) {
         <Alert>{error}</Alert>
         {overPay && <p className="rounded-sm bg-bad-bg px-3 py-2 text-[12.5px] text-bad">This bill charges {money(bill.match.diff)} more than was delivered. Pay only for what came.</p>}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Amount (UGX)"><Input type="number" min="1" max={bill.owed} value={amount} onChange={(e) => setAmount(e.target.value)} className="tnum" /></Field>
+          <Field label="Amount (UGX)"><MoneyField value={amount} onChange={setAmount} invalid={Number(amount) > bill.owed} /></Field>
           <Field label="Date paid"><Input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
           <Field label="How">
             <Select value={method} onChange={(e) => setMethod(e.target.value)}>

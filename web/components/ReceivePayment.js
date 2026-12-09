@@ -7,6 +7,7 @@ import { readImageText, shrinkImage } from '@/lib/ocr';
 import { money } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Alert, Button, Field, Input, Modal, Segmented } from '@/components/ui';
+import { MoneyField } from '@/components/Fields';
 
 /**
  * Taking the money for one order.
@@ -23,7 +24,72 @@ const METHODS = [
   { value: 'card', label: 'Card' },
 ];
 
+/**
+ * Not enough on the shelf: Accounts gives less of an item, or 0 to take it
+ * off, before taking the money. The customer gets an SMS with the new price.
+ */
+function ChangeQuantity({ order, items, onClose, onChanged }) {
+  const was = Object.fromEntries(items.map((i) => [i.id, Number(i.quantity)]));
+  const [now, setNow] = useState(was);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const changed = items.filter((i) => Math.abs(Number(now[i.id]) - was[i.id]) > 0.001);
+  const ok = changed.length > 0 && items.some((i) => Number(now[i.id]) > 0)
+    && items.every((i) => Number(now[i.id]) >= 0 && Number(now[i.id]) <= was[i.id]);
+
+  async function save() {
+    setBusy(true);
+    setError('');
+    try {
+      const r = await api(`/api/cashier/orders/${order.id}/quantities`, {
+        method: 'POST',
+        body: { lines: changed.map((i) => ({ id: i.id, quantity: Number(now[i.id]) })) },
+      });
+      onChanged(r.order);
+    } catch (e) {
+      setError(e.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal
+      title="Change quantity"
+      onClose={onClose}
+      footer={<><Button variant="outline" onClick={onClose}>Back</Button><Button variant="good" disabled={!ok || busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</Button></>}
+    >
+      <div className="space-y-3">
+        <Alert>{error}</Alert>
+        <p className="text-[13.5px] text-ink-2">Not enough on the shelf? Give less. 0 takes the item off. The customer gets an SMS with the new price.</p>
+        <ul className="divide-y divide-line rounded-sm border border-line">
+          {items.map((i) => (
+            <li key={i.id} className="flex items-center gap-3 px-3 py-2.5">
+              <span className="min-w-0 flex-1">
+                <b className="block truncate text-[14px] font-semibold text-ink">{i.product_name}</b>
+                <span className="text-[13px] text-ink-muted">Ordered {was[i.id]} {i.unit || ''}</span>
+              </span>
+              <Input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={was[i.id]}
+                step="0.5"
+                value={now[i.id]}
+                onChange={(e) => setNow({ ...now, [i.id]: e.target.value })}
+                className="w-24 text-right tnum"
+                aria-label={`New quantity for ${i.product_name}`}
+              />
+            </li>
+          ))}
+        </ul>
+        <p className="text-[12.5px] text-ink-muted">You can only give less than was ordered, not more.</p>
+      </div>
+    </Modal>
+  );
+}
+
 export default function ReceivePayment({ order, onClose, onDone, onCancelled, initialMethod }) {
+  const [changing, setChanging] = useState(false);
   // Cancelling the order. Allowed here only because nothing is paid yet:
   // the server refuses a paid order unless the manager does it.
   const [stop, setStop] = useState(false);
@@ -71,14 +137,16 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
     api(`/api/orders/${order.id}`).then((r) => setFull(r.order)).catch(() => setFull({ items: [] }));
   }, [order.id]);
   const items = full?.items || [];
+  // The total as the shop has it now: it drops when Accounts gives less.
+  const total = full?.total != null ? Number(full.total) : Number(order.total);
   // Money off: the discount the manager gave, or whatever the items and
   // delivery come to above the total, so the sum always adds up.
   const itemsSum = items.reduce((n, i) => n + Number(i.line_total || 0), 0) + Number(full?.delivery_fee || 0);
-  const off = Number(full?.discount?.given || 0) || Math.max(0, itemsSum - Number(order.total || 0));
+  const off = Number(full?.discount?.given || 0) || Math.max(0, itemsSum - Number(total || 0));
   // What they must pay off first for this to fit: what is late, and
   // enough to bring the total under the limit.
   const payFirst = credit && credit.status === 'active'
-    ? Math.max(0, credit.overdue, credit.owed + order.total - credit.limit)
+    ? Math.max(0, credit.overdue, credit.owed + total - credit.limit)
     : 0;
   async function takeFirst() {
     setFirst((x) => ({ ...x, busy: true }));
@@ -98,8 +166,8 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
   const onCredit = method === 'credit';
   // Part paid now on a loan sale: only the rest goes on the loan.
   const [part] = useState({ amount: '', method: 'cash', ref: '' });
-  const partNow = Math.min(order.total, Number(part.amount || 0));
-  const onLoan = order.total - partNow;
+  const partNow = Math.min(total, Number(part.amount || 0));
+  const onLoan = total - partNow;
   const partOk = !partNow || part.method === 'cash' || part.ref.trim().length >= 3;
   const after = credit ? credit.owed + onLoan : 0;
   // The same rules the server applies, said before Confirm is pressed.
@@ -110,6 +178,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
     : after > credit.limit ? `Then the loan would be ${money(after)}. The loan limit is ${money(credit.limit)}. Only ${money(Math.max(0, credit.limit - credit.owed))} is left.`
     : null;
   const [amount, setAmount] = useState(String(order.total));
+  useEffect(() => { setAmount(String(total)); }, [total]);
   const [ref, setRef] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -124,7 +193,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
   const [big, setBig] = useState(false);          // the picture shown full width
 
   const paid = Number(amount || 0);
-  const change = paid - order.total;
+  const change = paid - total;
   const needsRef = method !== 'cash' && method !== 'credit';
 
   // The thumbnail's URL is let go of when the picture changes or the
@@ -220,7 +289,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
         }
         const no = res.order?.payment?.receipt_no || '';
         onDone(partNow
-          ? `${no}. Total ${money(order.total)}, paid now ${money(partNow)}${res.order?.paid_now_receipt ? ` (receipt ${res.order.paid_now_receipt})` : ''}, ${money(onLoan)} on the loan`
+          ? `${no}. Total ${money(total)}, paid now ${money(partNow)}${res.order?.paid_now_receipt ? ` (receipt ${res.order.paid_now_receipt})` : ''}, ${money(onLoan)} on the loan`
           : no);
         return;
       }
@@ -282,7 +351,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
             form="pay"
             disabled={!ecnOk || (onCredit
               ? busy || !partOk || order.credit_approval?.status === 'pending' || (blocked && !(isManager && override.trim().length >= 5))
-              : busy || reading !== null || paid < order.total || (needsRef && paid > order.total) || (needsRef && (!normaliseRef(ref) || dupe)))}
+              : busy || reading !== null || paid < total || (needsRef && paid > total) || (needsRef && (!normaliseRef(ref) || dupe)))}
           >
             {busy ? 'Recording…' : onCredit ? (isManager ? (partNow ? `Take ${money(partNow)}, ${money(onLoan)} on credit` : 'Approve') : 'Approve') : 'OK, send to the store'}
           </Button>
@@ -303,8 +372,19 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
 
         {/* What they bought, then what they pay. */}
         <div className="overflow-hidden rounded-sm border border-line">
-          <div className="bg-surface-2 px-4 py-2.5 text-[13px] font-bold uppercase tracking-[.07em] text-ink-muted">
+          <div className="flex items-center justify-between gap-2 bg-surface-2 px-4 py-2 text-[13px] font-bold uppercase tracking-[.07em] text-ink-muted">
             What they bought
+            {items.length > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                variant={/^Not enough/.test(error) ? 'primary' : 'outline'}
+                onClick={() => setChanging(true)}
+                className="normal-case tracking-normal"
+              >
+                Not enough stock? Change quantity
+              </Button>
+            )}
           </div>
           {!full ? (
             <p className="px-4 py-3 text-[14px] text-ink-muted">Loading…</p>
@@ -338,7 +418,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
           <div className="flex items-center justify-between border-t border-line bg-surface-2 px-4 py-3">
             <span className="text-[14px] font-bold text-ink">Total to pay</span>
             <strong className="tnum font-display text-[18px] font-extrabold leading-none text-ink">
-              {money(order.total)}
+              {money(total)}
             </strong>
           </div>
         </div>
@@ -401,16 +481,14 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
           label="Amount received"
           hint={change > 0 ? `Change to give: ${money(change)}` : null}
         >
-          <Input
-            type="number"
-            min={order.total}
-            inputMode="numeric"
+          <MoneyField
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={setAmount}
             onFocus={(e) => e.target.select()}
             autoFocus
             required
-            className="tnum text-[14px] font-semibold"
+            strong
+            invalid={Number(amount) > 0 && Number(amount) < total}
           />
         </Field>
 
@@ -534,6 +612,18 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
           />
         </Field>
       </form>
+      {changing && (
+        <ChangeQuantity
+          order={order}
+          items={items}
+          onClose={() => setChanging(false)}
+          onChanged={(o) => {
+            setFull(o);
+            setChanging(false);
+            setError('');
+          }}
+        />
+      )}
     </Modal>
   );
 }

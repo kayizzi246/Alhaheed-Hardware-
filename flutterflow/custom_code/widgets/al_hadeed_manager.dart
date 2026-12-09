@@ -4250,7 +4250,7 @@ class _LimitEditorState extends State<_LimitEditor> {
   bool _open = false;
   bool _busy = false;
   String? _error;
-  late final _c = TextEditingController(text: '${widget.limit}');
+  late final _c = TextEditingController(text: _MoneyFormatter.show(widget.limit));
 
   @override
   void dispose() {
@@ -4312,6 +4312,7 @@ class _LimitEditorState extends State<_LimitEditor> {
           controller: _c,
           hint: 'UGX',
           keyboardType: TextInputType.number,
+          inputFormatters: [_MoneyFormatter()],
           autofocus: true,
           onChanged: (_) => setState(() {}),
         ),
@@ -4320,7 +4321,7 @@ class _LimitEditorState extends State<_LimitEditor> {
           for (final m in const [5, 10, 20, 35, 50])
             _Pressable(
               scale: 0.95,
-              onTap: () => setState(() => _c.text = '${m * 1000000}'),
+              onTap: () => setState(() => _c.text = _MoneyFormatter.show(m * 1000000)),
               child: _Chip('${m}M',
                   bg: _v == m * 1000000 ? _onLime : _brandPale,
                   fg: _v == m * 1000000 ? _white : _brandDark),
@@ -4580,6 +4581,7 @@ class _LoanSheetState extends State<_LoanSheet> {
           controller: _amount,
           hint: 'Amount paid (UGX)',
           keyboardType: TextInputType.number,
+          inputFormatters: [_MoneyFormatter()],
           autofocus: true,
           onChanged: (_) => setState(() {}),
         ),
@@ -4589,7 +4591,7 @@ class _LoanSheetState extends State<_LoanSheet> {
             for (final (k, v) in quick)
               _Pressable(
                 scale: 0.95,
-                onTap: () => setState(() => _amount.text = '$v'),
+                onTap: () => setState(() => _amount.text = _MoneyFormatter.show(v)),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
@@ -5483,7 +5485,7 @@ class _SupplierSheetState extends State<_SupplierSheet> {
               scale: 0.95,
               onTap: () => setState(() {
                 _paying = _bn(b['billId']);
-                _amount.text = '${_bn(b['left'])}';
+                _amount.text = _MoneyFormatter.show(_bn(b['left']));
                 _formError = null;
                 _done = null;
                 _twice = false;
@@ -5501,6 +5503,7 @@ class _SupplierSheetState extends State<_SupplierSheet> {
             controller: _amount,
             hint: 'Amount (UGX)',
             keyboardType: TextInputType.number,
+            inputFormatters: [_MoneyFormatter()],
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 8),
@@ -5594,7 +5597,7 @@ class _DiscountsCardState extends State<_DiscountsCard> {
   }
 
   Future<void> _answer(Map<String, dynamic> d, bool yes) async {
-    final amount = TextEditingController(text: '${_bn(d['asked'])}');
+    final amount = TextEditingController(text: _MoneyFormatter.show(_bn(d['asked'])));
     final note = TextEditingController();
     final go = await showDialog<bool>(
       context: context,
@@ -5622,6 +5625,7 @@ class _DiscountsCardState extends State<_DiscountsCard> {
                     controller: amount,
                     hint: 'Amount off (UGX)',
                     keyboardType: TextInputType.number,
+                    inputFormatters: [_MoneyFormatter()],
                     onChanged: (_) => set(() {}),
                   ),
                   const SizedBox(height: 6),

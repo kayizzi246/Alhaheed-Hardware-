@@ -3004,6 +3004,7 @@ class _StaffSheetState extends State<_StaffSheet> {
                 controller: _limit,
                 hint: 'Spending limit per order (empty = no limit)',
                 keyboardType: TextInputType.number,
+                inputFormatters: [_MoneyFormatter()],
                 onChanged: (_) => setState(() {}),
               ),
               if (_limitValue != null) ...[

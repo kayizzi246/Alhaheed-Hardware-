@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { money, today } from '@/lib/format';
+import { MoneyField } from '@/components/Fields';
 import {
   Alert, Button, Card, CardHead, CardTitle, Input, Loading,
   PageHead, Stat, Stats, Table, TableWrap, Td, Tr,
@@ -126,7 +127,7 @@ function CloseTill({ onState }) {
             <p className="text-[13px] text-ink-2">Count all the cash in the drawer. Type the total. You cannot change it later.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Cash in the drawer (UGX)">
-                <Input type="number" inputMode="numeric" min="0" value={counted} onChange={(e) => setCounted(e.target.value)} className="tnum text-[15px] font-semibold" />
+                <MoneyField value={counted} onChange={setCounted} strong />
               </Field>
               <Field label="Note" hint="Needed if the cash is not right.">
                 <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />

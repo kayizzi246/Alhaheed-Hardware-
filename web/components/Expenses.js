@@ -6,6 +6,7 @@ import { usePoll } from '@/lib/live';
 import { useBulk, BulkBar, BulkTick } from '@/components/BulkDelete';
 import { money, shortMoney, dateTime, methodLabel, list } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { MoneyField } from '@/components/Fields';
 import {
   Alert, Button, Card, CardHead, CardTitle, Chip, Empty, Field, Fresh, Input,
   Loading, Modal, PageHead, Segmented, Select, Stat, Stats, Table, TableWrap,
@@ -476,14 +477,7 @@ function RaiseDialog({ who, boss, onClose, onDone }) {
         </Field>
 
         <Field label="How much (UGX)">
-          <Input
-            type="number"
-            min="1"
-            inputMode="numeric"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="tnum font-semibold"
-          />
+          <MoneyField value={amount} onChange={setAmount} strong />
         </Field>
 
         {boss && (
@@ -571,15 +565,7 @@ function DecideDialog({ e, approve, onClose, onDone }) {
                 : 'Change it if you want to approve a different figure.'
             }
           >
-            <Input
-              type="number"
-              min="1"
-              inputMode="numeric"
-              value={amount}
-              onChange={(ev) => setAmount(ev.target.value)}
-              className="tnum text-[14px] font-semibold"
-              autoFocus
-            />
+            <MoneyField value={amount} onChange={setAmount} strong autoFocus />
           </Field>
         )}
 

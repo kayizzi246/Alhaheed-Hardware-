@@ -59,6 +59,7 @@ export function DiscountsCard() {
           <li key={d.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13.5px] font-semibold text-ink">{d.customer} <span className="font-normal text-ink-muted">· {d.orderNo} · {d.phone}</span></p>
+              {d.item && <p className="text-[13px] font-bold text-warn">Discount on: {d.item}</p>}
               <p className="truncate text-[13px] text-ink-2">
                 {d.items.map((it) => `${it.qty} × ${it.name}`).join(', ')}
                 {d.note && <span className="text-ink-muted"> · “{d.note}”</span>}
@@ -88,7 +89,10 @@ export function DiscountsCard() {
         >
           <div className="space-y-3">
             <Alert>{error}</Alert>
-            <p className="text-[13.5px] text-ink-2">{open.d.customer} · {open.d.orderNo} · {money(open.d.total)}. They asked for {money(open.d.asked)} off.</p>
+            <p className="text-[13.5px] text-ink-2">{open.d.customer} · {open.d.orderNo} · {money(open.d.total)}. They asked for {money(open.d.asked)} off{open.d.item ? ` on ${open.d.item}` : ''}.</p>
+            {open.yes && !['pending_payment', 'rejected'].includes(open.d.orderStatus) && (
+              <p className="rounded-sm bg-info-bg px-3 py-2 text-[13px] font-semibold text-info">This order is already paid. The discount comes off their credit.</p>
+            )}
             {open.yes && (
               <Field label="Amount off" hint={v > 0 && v < open.d.total ? `They will pay ${money(open.d.total - v)}.` : `Must be less than ${money(open.d.total)}.`}>
                 <MoneyField value={amount} onChange={setAmount} strong />

@@ -123,7 +123,7 @@ export default function Credit() {
         <Card><p className="p-4 text-[13.5px] text-ink-2">Find the customer under <b>Customers</b> to take a payment on their loan.</p></Card>
       )}
 
-      <PayChecks onDone={(msg) => { setNote(msg); load(); }} />
+      <PayChecks always onDone={(msg) => { setNote(msg); load(); }} />
 
       {s && (
         <>
@@ -449,10 +449,10 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
 
           <div>
             <h3 className="mb-0.5 text-[15px] font-bold uppercase tracking-wide text-ink-muted">Statement</h3>
-            <p className="mb-1.5 text-[13px] text-ink-muted"><b className="text-ink">Debit</b> = goods they took. <b className="text-ink">Credit</b> = money they paid. <b className="text-ink">Balance</b> = what they owe now.</p>
+            <p className="mb-1.5 text-[13px] text-ink-muted"><b className="text-ink">Credit</b> = goods they took. <b className="text-ink">Debit</b> = money they paid. <b className="text-ink">Balance</b> = what they owe now.</p>
             <TableWrap className="max-h-[320px] overflow-y-auto rounded-lg border border-line">
               <Table>
-                <thead><tr><Th>Date</Th><Th>What</Th><Th>Ref</Th><Th num>Debit</Th><Th num>Credit</Th><Th num>Balance</Th></tr></thead>
+                <thead><tr><Th>Date</Th><Th>What</Th><Th>Ref</Th><Th num>Credit (goods)</Th><Th num>Debit (paid)</Th><Th num>Balance</Th></tr></thead>
                 <tbody>
                   {list(d.statement).map((l) => (
                     <Tr key={l.id}>
@@ -559,39 +559,41 @@ function TakePayment({ a, onClose, onDone }) {
 }
 
 /**
- * Payments to check: a customer said in the app that they sent money for
- * their loan (Mobile Money, bank, or someone bringing cash). Look for the
- * money, then Received (off the loan, with a receipt) or Not found (the
- * customer gets an SMS saying why).
+ * Payments customers sent: a customer said in the app that they sent money
+ * for their credit (Mobile Money, bank, or someone bringing cash). Each has
+ * its own number (PD-00012). Look for the money, type how much really came,
+ * then Received (off the credit, with a receipt) or Not found (the customer
+ * gets an SMS saying why). Two lists: Not approved and Approved.
  */
-function PayChecks({ onDone }) {
+export function PayChecks({ onDone, always = false }) {
+  const [show, setShow] = useState('pending');
   const [rows, setRows] = useState([]);
+  const [waiting, setWaiting] = useState(0);
   const [busy, setBusy] = useState(0);
+  const [taking, setTaking] = useState(null);
+  const [got, setGot] = useState('');
   const [refusing, setRefusing] = useState(null);
   const [why, setWhy] = useState('');
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    try { setRows(list((await api('/api/credit/notices')).notices)); } catch { setRows([]); }
-  }, []);
+    try {
+      const r = await api(`/api/credit/notices?status=${show}`);
+      setRows(list(r.notices));
+      setWaiting(Number(r.pending) || 0);
+    } catch { setRows([]); }
+  }, [show]);
   useEffect(() => { load(); }, [load]);
 
-  async function received(n) {
-    const yes = await confirmAction({
-      title: 'Did the money come?',
-      body: n.how === 'someone'
-        ? `${n.payer} gave you ${money(n.amount)} in cash for ${n.customer}?`
-        : `Check your ${n.how === 'bank' ? 'bank' : 'phone'}: ${money(n.amount)} from ${n.customer}, code ${n.ref}.`,
-      confirm: 'Yes, it came',
-      cancel: 'Not yet',
-      tone: 'good',
-    });
-    if (!yes) return;
+  async function received() {
+    const n = taking;
+    const amount = Number(got) || 0;
     setBusy(n.id);
     setError('');
     try {
-      const r = await api(`/api/credit/notices/${n.id}/confirm`, { method: 'POST', body: {} });
-      onDone(`${n.customer}: ${money(n.amount)} taken off the loan. Receipt ${r.receiptNo}.`);
+      const r = await api(`/api/credit/notices/${n.id}/confirm`, { method: 'POST', body: { amount } });
+      setTaking(null);
+      onDone(`${n.number} · ${n.customer}: ${money(amount)} taken off the credit. Receipt ${r.receiptNo}.`);
       load();
     } catch (e) { setError(e.message); }
     setBusy(0);
@@ -605,39 +607,82 @@ function PayChecks({ onDone }) {
       await api(`/api/credit/notices/${n.id}/reject`, { method: 'POST', body: { note: why.trim() } });
       setRefusing(null);
       setWhy('');
-      onDone(`${n.customer} was told the payment was not found.`);
+      onDone(`${n.number} · ${n.customer} was told the payment was not found.`);
       load();
     } catch (e) { setError(e.message); }
     setBusy(0);
   }
 
-  if (!rows.length) return null;
+  // Nothing waiting and nothing to look back at: stay out of the way.
+  if (!always && show === 'pending' && !rows.length) return null;
+  const v = Number(got) || 0;
   return (
     <Card className="mb-3">
-      <CardHead><CardTitle>Payments to check · {rows.length}</CardTitle></CardHead>
+      <CardHead>
+        <CardTitle>Payments customers sent</CardTitle>
+        <Segmented
+          label="Show"
+          value={show}
+          onChange={setShow}
+          options={[
+            { value: 'pending', label: waiting ? `Not approved · ${waiting}` : 'Not approved' },
+            { value: 'confirmed', label: 'Approved' },
+          ]}
+        />
+      </CardHead>
       <Alert>{error}</Alert>
-      <ul className="divide-y divide-line">
-        {rows.map((n) => (
-          <li key={n.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13.5px] font-semibold text-ink">{n.customer} <span className="font-normal text-ink-muted">· {n.phone}</span></p>
-              <p className="truncate text-[13px] text-ink-2">
-                {n.how === 'someone' ? `Sending ${n.payer}${n.payerPhone ? ` · ${n.payerPhone}` : ''}${n.payerPlate ? ` · Car ${n.payerPlate}` : ''}` : `${n.howLabel} · ${n.ref}`}
-                <span className="text-ink-muted"> · {n.createdAt?.slice(0, 16)}</span>
-              </p>
-            </div>
-            <b className="text-[14px] tabular-nums text-ink">{money(n.amount)}</b>
-            <div className="flex gap-1.5">
-              <Button size="sm" variant="outline" disabled={busy === n.id} onClick={() => { setRefusing(n); setWhy(''); }}>Not found</Button>
-              <Button size="sm" variant="good" disabled={busy === n.id} onClick={() => received(n)}>{busy === n.id ? '…' : 'Received'}</Button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {!rows.length ? (
+        <p className="px-4 py-4 text-[13.5px] text-ink-muted">{show === 'pending' ? 'No payments to check.' : 'No approved payments yet.'}</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {rows.map((n) => (
+            <li key={n.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+              <span className="tnum shrink-0 rounded-sm bg-surface-2 px-2 py-1 text-[12.5px] font-bold text-ink">{n.number}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13.5px] font-semibold text-ink">{n.customer} <span className="font-normal text-ink-muted">· {n.phone}</span></p>
+                <p className="truncate text-[13px] text-ink-2">
+                  {n.how === 'someone' ? `Cash · ${n.payer}${n.payerPhone ? ` · ${n.payerPhone}` : ''}${n.payerPlate ? ` · Car ${n.payerPlate}` : ''}` : `${n.howLabel} · ${n.ref}`}
+                  <span className="text-ink-muted"> · {n.createdAt?.slice(0, 16)}</span>
+                </p>
+                {n.status === 'confirmed' && (
+                  <p className="text-[12.5px] font-semibold text-ok">Receipt {n.receipt}{n.decidedBy ? ` · by ${n.decidedBy}` : ''}{n.decidedAt ? ` · ${n.decidedAt.slice(0, 16)}` : ''}</p>
+                )}
+              </div>
+              <b className="text-[14px] tabular-nums text-ink">{money(n.amount)}</b>
+              {n.status === 'pending' && (
+                <div className="flex gap-1.5">
+                  <Button size="sm" variant="outline" disabled={busy === n.id} onClick={() => { setRefusing(n); setWhy(''); }}>Not found</Button>
+                  <Button size="sm" variant="good" disabled={busy === n.id} onClick={() => { setTaking(n); setGot(String(n.amount)); setError(''); }}>{busy === n.id ? '…' : 'Received'}</Button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {taking && (
+        <Modal
+          title={`Did the money come? · ${taking.number}`}
+          onClose={() => setTaking(null)}
+          footer={<><Button variant="outline" onClick={() => setTaking(null)}>Not yet</Button><Button variant="good" disabled={v < 1 || busy} onClick={received}>{busy ? 'Saving…' : `Yes, ${money(v)} came`}</Button></>}
+        >
+          <div className="space-y-3">
+            <Alert>{error}</Alert>
+            <p className="text-[13.5px] text-ink-2">
+              {taking.how === 'someone'
+                ? `${taking.payer} brings cash for ${taking.customer}.`
+                : `Check your ${taking.how === 'bank' ? 'bank' : 'phone'}: code ${taking.ref}, from ${taking.customer}.`}
+              {' '}The customer said {money(taking.amount)}.
+            </p>
+            <Field label="Money received" hint={v > 0 && v !== Number(taking.amount) ? 'Not the same as the customer said.' : 'Type what really came.'}>
+              <MoneyField value={got} onChange={setGot} strong />
+            </Field>
+          </div>
+        </Modal>
+      )}
       {refusing && (
         <Modal title="Payment not found" onClose={() => setRefusing(null)} footer={<><Button variant="outline" onClick={() => setRefusing(null)}>Back</Button><Button variant="danger" disabled={why.trim().length < 3 || busy} onClick={refuse}>Tell the customer</Button></>}>
           <div className="space-y-3">
-            <p className="text-[13.5px] text-ink-2">{refusing.customer} · {money(refusing.amount)}. The customer reads this in the app.</p>
+            <p className="text-[13.5px] text-ink-2">{refusing.number} · {refusing.customer} · {money(refusing.amount)}. The customer reads this in the app.</p>
             <div className="flex flex-wrap gap-1.5">
               {['Money not found', 'Wrong amount', 'Nobody came'].map((t) => (
                 <Button key={t} size="sm" variant={why === t ? 'primary' : 'outline'} onClick={() => setWhy(t)}>{t}</Button>

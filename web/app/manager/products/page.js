@@ -794,7 +794,7 @@ function StockMove({ product, suppliers, onClose, onDone }) {
           <>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Buy price for one (UGX)" hint="Becomes the cost of every sale after this.">
-                <Input type="number" inputMode="numeric" min="0" value={cost} onChange={(e) => setCost(e.target.value)} className="tnum" />
+                <MoneyField value={cost} onChange={setCost} />
               </Field>
               <Field label="Delivery note (FDN) no.">
                 <Input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="FDN 10422" />

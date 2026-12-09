@@ -3704,7 +3704,7 @@ class _OrderSheetState extends State<_OrderSheet> {
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Order: ${_ugx(_int((_full ?? widget.order)['total']))}', style: _txt(13.5, color: _mid)),
             const SizedBox(height: 10),
-            _Field(controller: amount, hint: 'UGX', keyboardType: TextInputType.number, autofocus: true, onChanged: (_) => set(() {})),
+            _Field(controller: amount, hint: 'UGX', keyboardType: TextInputType.number, autofocus: true, inputFormatters: [_MoneyFormatter()], onChanged: (_) => set(() {})),
           ]),
           actions: [
             TextButton(
@@ -4019,6 +4019,16 @@ class _OrderSheetState extends State<_OrderSheet> {
               _card(
                 picking ? 'Tick each item as it goes' : 'Items',
                 [
+                  // The store reads the order as a table: item, then how many.
+                  if (!_seesMoney)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(children: [
+                        if (picking) const SizedBox(width: 32),
+                        Expanded(child: Text('ITEM', style: _txt(11.5, weight: FontWeight.w800, color: _mid))),
+                        Text('QTY', style: _txt(11.5, weight: FontWeight.w800, color: _mid)),
+                      ]),
+                    ),
                   for (final i in _items)
                     _Pressable(
                       scale: picking ? 0.99 : 1,
@@ -4049,21 +4059,24 @@ class _OrderSheetState extends State<_OrderSheet> {
                                 Text('${i['product_name']}',
                                     style: _txt(13.5,
                                         weight: FontWeight.w600, color: _ink)),
-                                Text(
-                                    [
-                                      _seesMoney
-                                          ? '${_qtyText(_num(i['quantity']))} ${i['unit'] ?? ''} × ${_ugx(_int(i['unit_price']))}'
-                                          : '${_qtyText(_num(i['quantity']))} ${i['unit'] ?? ''}',
-                                      if (_num(i['qty_released']) > 0)
-                                        '${_qtyText(_num(i['qty_released']))} given out',
-                                    ].join(' · '),
-                                    style: _txt(11.5, color: _mid)),
+                                if (_seesMoney || _num(i['qty_released']) > 0)
+                                  Text(
+                                      [
+                                        if (_seesMoney)
+                                          '${_qtyText(_num(i['quantity']))} ${i['unit'] ?? ''} × ${_ugx(_int(i['unit_price']))}',
+                                        if (_num(i['qty_released']) > 0)
+                                          '${_qtyText(_num(i['qty_released']))} given out',
+                                      ].join(' · '),
+                                      style: _txt(11.5, color: _mid)),
                               ],
                             ),
                           ),
                           if (_seesMoney)
                             Text(_ugx(_int(i['line_total'])),
-                                style: _txt(13, weight: FontWeight.w700, color: _ink)),
+                                style: _txt(13, weight: FontWeight.w700, color: _ink))
+                          else
+                            Text('${_qtyText(_num(i['quantity']))} ${i['unit'] ?? ''}'.trim(),
+                                style: _txt(15, weight: FontWeight.w900, color: _ink)),
                         ]),
                       ),
                     ),
@@ -4659,6 +4672,7 @@ class _RequestSheetState extends State<_RequestSheet> {
               controller: _amount,
               hint: 'Amount in UGX',
               keyboardType: TextInputType.number,
+              inputFormatters: [_MoneyFormatter()],
               onChanged: (_) => setState(() {}),
             ),
             if (_boss) ...[
@@ -5252,7 +5266,7 @@ class _MoveSheetState extends State<_MoveSheet> {
   String _kind = 'count';
   final _qty = TextEditingController();
   late final _cost = TextEditingController(
-      text: _int(widget.p['cost']) > 0 ? '${_int(widget.p['cost'])}' : '');
+      text: _int(widget.p['cost']) > 0 ? _MoneyFormatter.show(_int(widget.p['cost'])) : '');
   final _note = TextEditingController();
   late final _supplier = TextEditingController(
       text: '${widget.p['supplier'] ?? ''}');
@@ -5464,6 +5478,7 @@ class _MoveSheetState extends State<_MoveSheet> {
                 controller: _cost,
                 hint: 'Buy price for one (UGX)',
                 keyboardType: TextInputType.number,
+                inputFormatters: [_MoneyFormatter()],
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 10),
@@ -5537,9 +5552,9 @@ class _ProductSheetState extends State<_ProductSheet> {
   late final _code = TextEditingController(text: '${_p?['code'] ?? ''}');
   late final _unit = TextEditingController(text: '${_p?['unit'] ?? 'pc'}');
   late final _price = TextEditingController(
-      text: _p == null ? '' : '${_int(_p!['price'])}');
+      text: _p == null ? '' : _MoneyFormatter.show(_int(_p!['price'])));
   late final _cost = TextEditingController(
-      text: _int(_p?['cost']) > 0 ? '${_int(_p!['cost'])}' : '');
+      text: _int(_p?['cost']) > 0 ? _MoneyFormatter.show(_int(_p!['cost'])) : '');
   final _stock = TextEditingController();
   late final _reorder = TextEditingController(
       text: _int(_p?['reorder_level']) > 0 ? '${_int(_p!['reorder_level'])}' : '');
@@ -5688,11 +5703,13 @@ class _ProductSheetState extends State<_ProductSheet> {
                   controller: _cost,
                   hint: 'Buy price',
                   keyboardType: TextInputType.number,
+                  inputFormatters: [_MoneyFormatter()],
                   onChanged: changed),
               _Field(
                   controller: _price,
                   hint: 'Sale price',
                   keyboardType: TextInputType.number,
+                  inputFormatters: [_MoneyFormatter()],
                   onChanged: changed),
             ),
             if (price > 0 && cost > 0) ...[
@@ -6338,9 +6355,9 @@ class _WorkerSheetState extends State<_WorkerSheet> {
   late final _phone = TextEditingController(text: '${_w?['phone'] ?? ''}');
   late final _idNo = TextEditingController(text: '${_w?['idNumber'] ?? ''}');
   late final _pay = TextEditingController(
-      text: _int(_w?['basePay']) > 0 ? '${_int(_w!['basePay'])}' : '');
+      text: _int(_w?['basePay']) > 0 ? _MoneyFormatter.show(_int(_w!['basePay'])) : '');
   late final _allow = TextEditingController(
-      text: _int(_w?['allowance']) > 0 ? '${_int(_w!['allowance'])}' : '');
+      text: _int(_w?['allowance']) > 0 ? _MoneyFormatter.show(_int(_w!['allowance'])) : '');
   late final _number = TextEditingController(text: '${_w?['payNumber'] ?? ''}');
   late final _kin = TextEditingController(text: '${_w?['kinName'] ?? ''}');
   late final _kinPhone =
@@ -6494,11 +6511,13 @@ class _WorkerSheetState extends State<_WorkerSheet> {
                   controller: _pay,
                   hint: daily ? 'Pay a day' : 'Monthly salary',
                   keyboardType: TextInputType.number,
+                  inputFormatters: [_MoneyFormatter()],
                   onChanged: changed),
               _Field(
                   controller: _allow,
                   hint: 'Allowance a month',
                   keyboardType: TextInputType.number,
+                  inputFormatters: [_MoneyFormatter()],
                   onChanged: changed),
             ),
             if (pay > 0) ...[
@@ -6658,6 +6677,7 @@ class _AdvanceSheetState extends State<_AdvanceSheet> {
                   controller: _amount,
                   hint: 'Amount (UGX)',
                   keyboardType: TextInputType.number,
+                  inputFormatters: [_MoneyFormatter()],
                   autofocus: true,
                   onChanged: changed),
               _Field(controller: _why, hint: 'What for'),
@@ -6704,9 +6724,9 @@ class _SlipSheetState extends State<_SlipSheet> {
   late final bool _daily = _s['payBasis'] == 'daily';
   late final _days = TextEditingController(text: '${_int(_s['daysWorked'])}');
   late final _base = TextEditingController(
-      text: '${_int(_daily ? _s['rate'] : _s['basePay'])}');
+      text: _MoneyFormatter.show(_int(_daily ? _s['rate'] : _s['basePay'])));
   TextEditingController _c(String k) => TextEditingController(
-      text: _int(_s[k]) > 0 ? '${_int(_s[k])}' : '');
+      text: _int(_s[k]) > 0 ? _MoneyFormatter.show(_int(_s[k])) : '');
   late final _allow = _c('allowance');
   late final _over = _c('overtime');
   late final _bonus = _c('bonus');
@@ -6780,6 +6800,7 @@ class _SlipSheetState extends State<_SlipSheet> {
                     controller: _base,
                     hint: 'Pay a day',
                     keyboardType: TextInputType.number,
+                    inputFormatters: [_MoneyFormatter()],
                     onChanged: changed),
               )
             else
@@ -6787,6 +6808,7 @@ class _SlipSheetState extends State<_SlipSheet> {
                   controller: _base,
                   hint: 'Salary',
                   keyboardType: TextInputType.number,
+                  inputFormatters: [_MoneyFormatter()],
                   onChanged: changed),
             const SizedBox(height: 10),
             _pair(
@@ -6794,11 +6816,13 @@ class _SlipSheetState extends State<_SlipSheet> {
                   controller: _allow,
                   hint: 'Allowance',
                   keyboardType: TextInputType.number,
+                  inputFormatters: [_MoneyFormatter()],
                   onChanged: changed),
               _Field(
                   controller: _over,
                   hint: 'Overtime',
                   keyboardType: TextInputType.number,
+                  inputFormatters: [_MoneyFormatter()],
                   onChanged: changed),
             ),
             const SizedBox(height: 10),
@@ -6806,6 +6830,7 @@ class _SlipSheetState extends State<_SlipSheet> {
                 controller: _bonus,
                 hint: 'Bonus',
                 keyboardType: TextInputType.number,
+                inputFormatters: [_MoneyFormatter()],
                 onChanged: changed),
             _sheetLabel('TAKEN OFF (UGX)'),
             _pair(
@@ -6813,11 +6838,13 @@ class _SlipSheetState extends State<_SlipSheet> {
                   controller: _deduct,
                   hint: 'Deductions',
                   keyboardType: TextInputType.number,
+                  inputFormatters: [_MoneyFormatter()],
                   onChanged: changed),
               _Field(
                   controller: _back,
                   hint: 'Advance back',
                   keyboardType: TextInputType.number,
+                  inputFormatters: [_MoneyFormatter()],
                   onChanged: changed),
             ),
             const SizedBox(height: 10),
@@ -8961,7 +8988,7 @@ class _LimitEditorState extends State<_LimitEditor> {
   bool _open = false;
   bool _busy = false;
   String? _error;
-  late final _c = TextEditingController(text: '${widget.limit}');
+  late final _c = TextEditingController(text: _MoneyFormatter.show(widget.limit));
 
   @override
   void dispose() {
@@ -9023,6 +9050,7 @@ class _LimitEditorState extends State<_LimitEditor> {
           controller: _c,
           hint: 'UGX',
           keyboardType: TextInputType.number,
+          inputFormatters: [_MoneyFormatter()],
           autofocus: true,
           onChanged: (_) => setState(() {}),
         ),
@@ -9031,7 +9059,7 @@ class _LimitEditorState extends State<_LimitEditor> {
           for (final m in const [5, 10, 20, 35, 50])
             _Pressable(
               scale: 0.95,
-              onTap: () => setState(() => _c.text = '${m * 1000000}'),
+              onTap: () => setState(() => _c.text = _MoneyFormatter.show(m * 1000000)),
               child: _Chip('${m}M',
                   bg: _v == m * 1000000 ? _onLime : _brandPale,
                   fg: _v == m * 1000000 ? _white : _brandDark),
@@ -9291,6 +9319,7 @@ class _LoanSheetState extends State<_LoanSheet> {
           controller: _amount,
           hint: 'Amount paid (UGX)',
           keyboardType: TextInputType.number,
+          inputFormatters: [_MoneyFormatter()],
           autofocus: true,
           onChanged: (_) => setState(() {}),
         ),
@@ -9300,7 +9329,7 @@ class _LoanSheetState extends State<_LoanSheet> {
             for (final (k, v) in quick)
               _Pressable(
                 scale: 0.95,
-                onTap: () => setState(() => _amount.text = '$v'),
+                onTap: () => setState(() => _amount.text = _MoneyFormatter.show(v)),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(

@@ -211,6 +211,25 @@ class AH_PayNotices {
 			'decided_at'   => current_time( 'mysql' ),
 			'receipt_no'   => $receipt,
 		), array( 'id' => (int) $r['id'] ) );
+
+		// The customer hears what Accounts received: the amount may differ
+		// from what they said.
+		$left = AH_Credit::balance( (int) $r['customer_id'] );
+		$text = sprintf(
+			'%s: we received UGX %s (%s). Receipt %s. %s',
+			AH_Sms::shop_name(),
+			number_format( $amount ),
+			self::number( $r['id'] ),
+			$receipt,
+			$left > 0 ? 'Left to pay UGX ' . number_format( $left ) . '.' : ( $left < 0 ? 'Paid ahead UGX ' . number_format( -$left ) . '.' : 'Nothing left to pay.' )
+		);
+		$phone = get_user_meta( (int) $r['customer_id'], 'ah_phone', true ) ?: get_user_meta( (int) $r['customer_id'], 'billing_phone', true );
+		if ( $phone ) {
+			AH_Sms::send( $phone, $text );
+		}
+		if ( class_exists( 'AH_Push' ) ) {
+			AH_Push::send( array( (int) $r['customer_id'] ), 'Payment received', $text, array( 'kind' => 'pay_notice' ) );
+		}
 		return array( 'notice' => self::shape( self::row( (int) $r['id'] ) ), 'receiptNo' => $receipt );
 	}
 
