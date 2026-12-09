@@ -35,7 +35,7 @@ export default function StockPage() {
 
   return (
     <>
-      <PageHead title="Stock" sub="Add new stock. The store counts it, Accounts approves it." />
+      <PageHead title="Add stock" sub="Add new stock. The store counts it, Accounts approves it." />
       {done && <div className="mb-3"><Alert kind="ok" onDone={() => setDone('')}>{done}</Alert></div>}
 
       <Card className="mb-4">

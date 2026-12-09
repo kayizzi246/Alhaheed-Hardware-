@@ -74,7 +74,7 @@ const G = {
     ],
   },
   '/manager/stock': {
-    title: 'Stock',
+    title: 'Add stock',
     steps: [
       ['plus', 'Add stock', 'Click Add stock. Find each item, type how many came, the buying and the selling price.'],
       ['truck', 'Send to the store', 'The store counts it and says if any came less.'],

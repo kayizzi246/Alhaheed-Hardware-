@@ -34,7 +34,7 @@ export const NAV = {
     { href: '/manager', label: 'Today', icon: 'home' },
     { href: '/manager/orders', label: 'Orders', icon: 'queue' },
     { href: '/manager/products', label: 'Products', icon: 'box' },
-    { href: '/manager/stock', label: 'Stock', icon: 'scales' },
+    { href: '/manager/stock', label: 'Add stock', icon: 'scales' },
     { href: '/manager/approvals', label: 'Approve', icon: 'check' },
     { href: '/manager/credit', label: 'Credit', icon: 'cash' },
     { href: '/manager/staff', label: 'Staff', icon: 'user' },
