@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTip, XAxis, YAxis } from 'recharts';
 import {
-  Banknote, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, HandCoins,
+  Banknote, Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, HandCoins,
   Info, PackageOpen, Receipt, ShoppingCart, Store, Wallet, X,
 } from 'lucide-react';
 import { ApprovalsCard } from '@/components/Approvals';
@@ -318,7 +318,12 @@ function Ring({ status }) {
             />
           )}
         </svg>
-        <b className="tnum relative text-[10.5px] font-bold text-ink">{p ? `${p}%` : '–'}</b>
+        {/* Finished: a tick. Else the step, small enough to sit inside the ring. */}
+        {p >= 100 ? (
+          <Check className="relative size-[18px] text-ok" strokeWidth={3} aria-label="Finished" />
+        ) : (
+          <b className="tnum relative text-[9.5px] font-bold tracking-tight text-ink">{p ? `${p}%` : '–'}</b>
+        )}
       </span>
     </Tip>
   );
