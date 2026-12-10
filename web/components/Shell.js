@@ -193,7 +193,7 @@ export default function Shell({ allow, children }) {
         </IconButton>
 
         <div className="flex min-w-0 flex-1 items-baseline gap-x-5">
-          <h1 className="min-w-0 truncate font-display text-[17px] leading-tight tracking-[-0.025em] text-ink sm:text-[22px]">
+          <h1 className="min-w-0 truncate font-display text-[20px] leading-tight tracking-[-0.032em] text-ink sm:text-[26px]">
             {home ? <><span className="sm:hidden">Hi</span><span className="max-sm:hidden">{hello}</span>, <i className="capitalize">{first}</i> <span aria-hidden="true">👋</span></> : title}
           </h1>
           {home && (

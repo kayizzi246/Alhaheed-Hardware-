@@ -22,10 +22,10 @@ import './globals.css';
  * than fetched from Google at runtime: no third-party request, and no
  * jump when it arrives.
  */
-// Inter everywhere: text Regular to Semibold, headings ExtraBold.
+// Inter everywhere: text Regular to Semibold, headings Black (900).
 const inter = Inter({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['400', '500', '600', '700', '800', '900'],
   variable: '--font-sans',
   display: 'swap',
 });

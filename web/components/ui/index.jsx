@@ -30,33 +30,38 @@ import { Icon } from '@/components/icons';
 const buttonVariants = cva(
   // The press is on every variant. Without it the screen does not feel
   // like it heard you.
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm font-semibold ' +
-    'transition-[transform,background-color,border-color,color,box-shadow,filter] duration-150 ease-out ' +
-    'active:scale-[.97] disabled:pointer-events-none disabled:opacity-50 ' +
-    '[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:pointer-events-none',
+  // Pill shape, bold label, a light top edge and a soft coloured glow:
+  // the button reads as something to press. The icon nudges on hover.
+  'group/btn relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-bold tracking-[-0.01em] ' +
+    'transition-[transform,background-color,border-color,color,box-shadow,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ' +
+    'active:scale-[.96] active:translate-y-0 disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none ' +
+    '[&_svg]:size-[17px] [&_svg]:shrink-0 [&_svg]:pointer-events-none ' +
+    '[&_svg]:transition-transform [&_svg]:duration-200 hover:[&_svg]:translate-x-0.5',
   {
     variants: {
       variant: {
-        // A light edge along the top and a coloured glow beneath: the
-        // button reads as something to press, not a painted rectangle.
         primary:
-          'bg-fill text-on-fill ' +
-          'hover:-translate-y-px hover:brightness-[1.07]',
+          'bg-[linear-gradient(180deg,rgb(164_220_104),rgb(var(--fill))_55%,rgb(var(--fill-dark)))] text-on-fill ' +
+          'shadow-[inset_0_1px_0_rgb(255_255_255/.45),inset_0_-1px_0_rgb(0_0_0/.08),0_6px_16px_-6px_rgb(var(--fill-dark)/.75)] ' +
+          'hover:-translate-y-px hover:brightness-[1.05] hover:shadow-[inset_0_1px_0_rgb(255_255_255/.5),inset_0_-1px_0_rgb(0_0_0/.08),0_10px_22px_-8px_rgb(var(--fill-dark)/.85)]',
         outline:
-          'border border-line bg-surface text-ink-2 hover:border-line-firm hover:bg-surface-2 hover:text-ink',
+          'border-[1.5px] border-line-firm bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/.05)] ' +
+          'hover:-translate-y-px hover:border-ink/30 hover:bg-surface-2 hover:shadow-[0_6px_14px_-8px_rgb(0_0_0/.25)]',
         ghost:
           'text-ink-muted hover:bg-surface-2 hover:text-ink',
         danger:
-          'border border-bad/25 bg-bad-bg text-bad hover:border-bad/40',
+          'border-[1.5px] border-bad/30 bg-bad-bg text-bad ' +
+          'hover:-translate-y-px hover:border-bad/50 hover:shadow-[0_8px_18px_-10px_rgb(192_43_43/.6)]',
         good:
-          'bg-[linear-gradient(180deg,rgb(18_126_76),rgb(14_116_68))] text-white ' +
+          'bg-[linear-gradient(180deg,rgb(24_142_88),rgb(14_116_68))] text-white ' +
+          'shadow-[inset_0_1px_0_rgb(255_255_255/.25),0_6px_16px_-6px_rgb(14_116_68/.7)] ' +
           'hover:-translate-y-px hover:brightness-110',
       },
       size: {
-        sm: 'h-8 px-2.5 text-[12.5px]',
-        md: 'h-9 px-3.5 text-[13px]',
-        lg: 'h-11 px-4 text-[13.5px]',
-        icon: 'h-9 w-9',
+        sm: 'h-9 px-3.5 text-[13px]',
+        md: 'h-10 px-[18px] text-[14px]',
+        lg: 'h-12 px-6 text-[15px]',
+        icon: 'h-10 w-10',
       },
       block: { true: 'w-full' },
     },
@@ -119,7 +124,7 @@ export const CardHead = ({ className, children, ...props }) => (
 );
 
 export const CardTitle = ({ className, ...props }) => (
-  <h2 className={cn('text-[14.5px] font-semibold tracking-[-0.015em] text-ink', className)} {...props} />
+  <h2 className={cn('text-[16.5px] tracking-[-0.022em] text-ink', className)} {...props} />
 );
 
 export const CardNote = ({ className, ...props }) => (
@@ -491,7 +496,7 @@ export const PageHead = ({ title, sub, eyebrow, children }) => (
     <div className="flex min-w-0 items-center gap-3.5">
       <div className="min-w-0">
         <p className="text-[11px] font-semibold uppercase tracking-[.12em] text-ink-faint">{eyebrow || 'Al Hadeed'}</p>
-        <h1 className="text-[19px] leading-tight tracking-[-0.02em] text-ink">{title}</h1>
+        <h1 className="text-[26px] leading-[1.1] tracking-[-0.032em] text-ink sm:text-[30px]">{title}</h1>
         {sub && <p className="mt-0.5 text-[12.5px] text-ink-muted">{sub}</p>}
       </div>
     </div>

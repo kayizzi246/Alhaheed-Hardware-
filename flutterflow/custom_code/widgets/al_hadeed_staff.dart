@@ -156,7 +156,7 @@ TextStyle _font(
 /// Loaded once by google_fonts, then cached on the phone.
 // Text: Inter. Headings: Manrope (see _font).
 
-/// Headings: Manrope at its heaviest (800 is the most it has).
+/// Headings: Inter Black (900), a size up for page titles.
 const String _display = 'display';
 
 /// Cards and rows rise into place, one after another.
@@ -166,8 +166,8 @@ Widget _rise(Widget w, [int i = 0]) => w
 
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
-    _font(size,
-        weight: FontWeight.w800, color: color, height: 1.15, family: _display);
+    _font(size >= 18 ? size * 1.14 : size,
+        weight: FontWeight.w900, color: color, height: 1.15, family: _display);
 
 TextStyle _txt(double size,
         {FontWeight weight = FontWeight.w400,
@@ -184,8 +184,31 @@ BoxDecoration _liquid({
   final List<Color> fill;
   final Color rim;
   if (tint != null) {
-    fill = [tint, tint];
-    rim = _white.withOpacity(0.40);
+    // A button: lighter at the top, a bright top edge, and a soft glow
+    // of its own colour underneath, so it looks like something to press.
+    return BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color.lerp(tint, _white, 0.22)!,
+          tint,
+          Color.lerp(tint, const Color(0xFF000000), 0.10)!,
+        ],
+        stops: const [0, 0.55, 1],
+      ),
+      shape: circle ? BoxShape.circle : BoxShape.rectangle,
+      borderRadius: circle ? null : BorderRadius.circular(radius),
+      border: Border.all(color: _white.withOpacity(0.38), width: 1),
+      boxShadow: [
+        BoxShadow(
+          color: tint.withOpacity(0.38),
+          blurRadius: 16,
+          spreadRadius: -4,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    );
   } else if (onDark) {
     fill = [_white.withOpacity(0.16), _white.withOpacity(0.16)];
     rim = _white.withOpacity(0.42);
@@ -8622,8 +8645,7 @@ Widget _bButton(String label, VoidCallback? onTap,
         child: Container(
           height: 46,
           alignment: Alignment.center,
-          decoration: BoxDecoration(
-              color: tint, borderRadius: BorderRadius.circular(23)),
+          decoration: _liquid(tint: tint, radius: 23),
           child: busy
               ? SizedBox(
                   width: 20,

@@ -205,17 +205,18 @@
      back: tight tracking on an already-narrow face closes the
      counters and words start running together. */
   /* Every heading: Manrope at its heaviest (800 is the most it has). */
-  /* Every heading: Inter ExtraBold. */
+  /* Every heading: Inter Black (900). */
   h1, h2, h3, h4 {
     @apply font-display;
-    font-weight: 700 !important;
-    letter-spacing: -0.015em;
+    font-weight: 900 !important;
+    letter-spacing: -0.022em;
   }
 
   /* The page title is the one thing on the screen that should be
      unmistakably the heaviest. */
   h1 {
-    letter-spacing: -0.02em;
+    letter-spacing: -0.032em;
+    line-height: 1.1;
   }
 
   /* One focus ring for the whole panel rather than one per component.
