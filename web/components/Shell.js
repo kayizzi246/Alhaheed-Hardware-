@@ -62,7 +62,7 @@ export default function Shell({ allow, children }) {
         x.order_no ? `${x.title} · ${x.order_no}` : x.title,
         x.body,
         // Only the manager has a page per order; Accounts opens its desk.
-        x.order_id && home === '/manager' ? `/manager/orders/${x.order_id}` : home || '/notifications'
+        orderHref(home, x.order_id)
       ));
       if (fresh.length > 3) pop(`${fresh.length - 3} more new alerts`, '', '/notifications');
       setUnread(r.unread);
@@ -544,7 +544,7 @@ function Alerts({ unread, home, onSeen }) {
                             a difference everyone can see. */}
                         {!n.read && <span className="absolute left-4 top-[21px] size-1.5 rounded-full bg-brand" />}
                         {n.order_id ? (
-                          <Link href={`${home}/orders/${n.order_id}`} onClick={() => setOpen(false)} className={cn(inner, 'hover:bg-surface-2')}>
+                          <Link href={orderHref(home, n.order_id)} onClick={() => setOpen(false)} className={cn(inner, 'hover:bg-surface-2')}>
                             {body}
                           </Link>
                         ) : (
@@ -756,4 +756,13 @@ function PopChoice() {
       </span>
     </button>
   );
+}
+
+/**
+ * Where an alert about an order opens. The manager has a page for each
+ * order; Accounts opens its desk with that order on top.
+ */
+function orderHref(home, orderId) {
+  if (!orderId) return home || '/notifications';
+  return home === '/manager' ? `/manager/orders/${orderId}` : `${home || '/cashier'}?order=${orderId}`;
 }

@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { api, getUser, peek } from '@/lib/api';
 import ReceivePayment from '@/components/ReceivePayment';
 import { PayChecks } from '@/components/Credit';
@@ -24,7 +25,16 @@ import {
  * Orders arrive from the customer's phone, so the queue re-checks
  * itself rather than waiting to be reloaded.
  */
-export default function CashierQueue() {
+/** useSearchParams needs a Suspense boundary for the static build. */
+export default function CashierPage() {
+  return (
+    <Suspense fallback={<Loading>Loading the order queue…</Loading>}>
+      <CashierQueue />
+    </Suspense>
+  );
+}
+
+function CashierQueue() {
   const [data, setData] = useState(() => peek('/api/cashier/queue'));
   const [recent, setRecent] = useState(() => list(peek('/api/cashier/receipts')?.receipts).slice(0, 8));
   const [paying, setPaying] = useState(null);
@@ -47,6 +57,21 @@ export default function CashierQueue() {
   }, []);
 
   const { at, failing } = usePoll(load, 10000);
+
+  // Opened from an alert: /cashier?order=123. Waiting for money: the
+  // usual Open order screen. Anything else: a short look at the order.
+  const router = useRouter();
+  const want = useSearchParams().get('order');
+  const [looking, setLooking] = useState(null);
+  useEffect(() => {
+    if (!want || !data) return;
+    router.replace('/cashier');
+    const inQueue = list(data.orders).find((o) => String(o.id) === String(want));
+    if (inQueue) { setPaying(inQueue); return; }
+    api(`/api/orders/${want}`)
+      .then((r) => setLooking(r.order))
+      .catch((e) => setError(e.message));
+  }, [want, data, router]);
 
   // Never "queue is clear" because the queue could not be fetched.
   if (!data) return error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading the order queue…</Loading>;
@@ -171,6 +196,36 @@ export default function CashierQueue() {
           </ul>
         )}
       </Card>
+
+      {looking && (
+        <Modal
+          title={`Order ${looking.order_no}`}
+          description={looking.status_label}
+          onClose={() => setLooking(null)}
+          footer={<Button variant="ghost" onClick={() => setLooking(null)}>Close</Button>}
+        >
+          <div className="space-y-3 text-[14px]">
+            <p className="text-ink-muted">
+              {looking.ordered_by_name || 'Customer'}{looking.ordered_by_phone ? ` · ${looking.ordered_by_phone}` : ''}
+              {looking.theirRef ? ` · Their no. ${looking.theirRef}` : ''}
+            </p>
+            <ul className="divide-y divide-line rounded-lg border border-line">
+              {list(looking.items).map((i) => (
+                <li key={i.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                  <span className="min-w-0 truncate">
+                    {i.quantity} × {i.product_name}
+                    {i.qty_not_given > 0 && <span className="ml-1 text-bad">({i.qty_not_given} not given)</span>}
+                  </span>
+                  <span className="tnum shrink-0 font-semibold">{money(i.line_total)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="flex justify-between font-bold"><span>Total</span><span className="tnum">{money(looking.total)}</span></p>
+            {looking.cancel_reason && <p><b>Why cancelled:</b> {looking.cancel_reason}</p>}
+            {looking.moneyBack > 0 && <Alert kind="bad">The store did not have it all. Give back {money(looking.moneyBack)}.</Alert>}
+          </div>
+        </Modal>
+      )}
 
       {paying && (
         <ReceivePayment
