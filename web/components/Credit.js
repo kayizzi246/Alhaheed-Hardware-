@@ -452,7 +452,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
             <p className="mb-1.5 text-[13px] text-ink-muted"><b className="text-ink">Credit</b> = goods they took. <b className="text-ink">Debit</b> = money they paid. <b className="text-ink">Balance</b> = what they owe now.</p>
             <TableWrap className="max-h-[320px] overflow-y-auto rounded-lg border border-line">
               <Table>
-                <thead><tr><Th>Date</Th><Th>What</Th><Th>Ref</Th><Th num>Credit (goods)</Th><Th num>Debit (paid)</Th><Th num>Balance</Th></tr></thead>
+                <thead><tr><Th>Date</Th><Th>What</Th><Th>Ref</Th><Th>Order / Your no.</Th><Th num>Credit (goods)</Th><Th num>Debit (paid)</Th><Th num>Balance</Th></tr></thead>
                 <tbody>
                   {list(d.statement).map((l) => (
                     <Tr key={l.id}>
@@ -462,6 +462,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
                         {(l.note || l.by) && <span className="block text-[12px] text-ink-muted">{[l.orderNo, l.note && l.note !== l.orderNo ? l.note : null, l.by].filter(Boolean).join(' · ')}</span>}
                       </Td>
                       <Td className="tnum text-[12.5px]">{l.ref || '-'}</Td>
+                      <Td className="tnum text-[12.5px]">{l.theirRef || '-'}</Td>
                       <Td num className={l.debit ? 'text-ink' : 'text-ink-faint'}>{l.debit ? money(l.debit) : '-'}</Td>
                       <Td num className={l.credit ? 'font-semibold text-ok' : 'text-ink-faint'}>{l.credit ? money(l.credit) : '-'}</Td>
                       <Td num className="font-bold text-ink">{money(l.balance)}</Td>

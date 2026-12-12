@@ -79,18 +79,24 @@ class AH_Ledger {
 	 *
 	 * @return array<int,int> product_id => qty
 	 */
-	public static function reserved( $product_id = null ) {
+	public static function reserved( $product_id = null, $with_waiting = false ) {
 		global $wpdb;
 		$items = $wpdb->prefix . 'woocommerce_order_items';
 		$meta  = $wpdb->prefix . 'woocommerce_order_itemmeta';
 		$open  = "'wc-ah-paid','wc-ah-verified','wc-processing'";
 		$only  = $product_id ? $wpdb->prepare( ' AND pid.meta_value = %d', $product_id ) : '';
+		// With $with_waiting: orders placed in the last 7 days and still
+		// waiting at Accounts count too. Only for what the customer sees,
+		// so an item everyone has ordered reads "Sold out".
+		$wait  = $with_waiting ? gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS ) : '';
 
 		if ( self::hpos() ) {
-			$from = "{$wpdb->prefix}wc_orders o ON o.id = i.order_id AND o.status IN ({$open}) AND o.type = 'shop_order'";
+			$from = "{$wpdb->prefix}wc_orders o ON o.id = i.order_id AND o.type = 'shop_order' AND ( o.status IN ({$open})"
+				. ( $wait ? $wpdb->prepare( " OR ( o.status IN ('wc-pending','wc-on-hold') AND o.date_created_gmt >= %s )", $wait ) : '' ) . ' )';
 			$done = "LEFT JOIN {$wpdb->prefix}wc_orders_meta red ON red.order_id = o.id AND red.meta_key = '_order_stock_reduced'";
 		} else {
-			$from = "{$wpdb->posts} o ON o.ID = i.order_id AND o.post_status IN ({$open}) AND o.post_type = 'shop_order'";
+			$from = "{$wpdb->posts} o ON o.ID = i.order_id AND o.post_type = 'shop_order' AND ( o.post_status IN ({$open})"
+				. ( $wait ? $wpdb->prepare( " OR ( o.post_status IN ('wc-pending','wc-on-hold') AND o.post_date_gmt >= %s )", $wait ) : '' ) . ' )';
 			$done = "LEFT JOIN {$wpdb->postmeta} red ON red.post_id = o.ID AND red.meta_key = '_order_stock_reduced'";
 		}
 		$rows = $wpdb->get_results(

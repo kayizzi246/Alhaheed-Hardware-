@@ -390,11 +390,44 @@ class AH_Credit {
 				'ref'     => $r['receipt_no'] ?: ( $r['ref'] ?: self::line_ref( $r['kind'], (int) $r['id'], (int) $r['order_id'] ) ),
 				'creditRef' => in_array( $r['kind'], array( 'payment', 'reversal' ), true ) ? '' : self::ref( (int) $r['order_id'], (int) $r['id'] ),
 				'orderNo' => $r['order_id'] ? ( ( $o = wc_get_order( (int) $r['order_id'] ) ) ? AH_Shape::order_no( $o ) : '#' . $r['order_id'] ) : null,
+				// The customer's own number (PD / LPO), else the order number.
+				'theirRef' => $r['order_id'] && ( $o = wc_get_order( (int) $r['order_id'] ) ) ? ( trim( (string) $o->get_meta( '_ah_their_ref' ) ) ?: AH_Shape::order_no( $o ) ) : '',
 				'method'  => $r['method'],
 				'note'    => $r['note'],
 				'due'     => $r['due_on'],
 				'by'      => $r['user_name'],
 			);
+		}
+		// Orders cancelled or sent back that never touched the loan: a line
+		// with no money, so the customer sees what happened to them.
+		$touched = array_flip( array_map( 'intval', wp_list_pluck( (array) $rows, 'order_id' ) ) );
+		foreach ( wc_get_orders( array( 'customer_id' => (int) $customer_id, 'status' => array( 'cancelled', 'ah-rejected' ), 'limit' => 100 ) ) as $o ) {
+			if ( isset( $touched[ $o->get_id() ] ) ) {
+				continue;
+			}
+			$when = $o->get_date_modified() ? $o->get_date_modified()->date( 'Y-m-d' ) : '';
+			$word = 'cancelled' === $o->get_status() ? 'Cancelled' : 'Rejected';
+			$at   = count( $out );
+			while ( $at > 0 && $out[ $at - 1 ]['date'] > $when ) {
+				$at--;
+			}
+			array_splice( $out, $at, 0, array( array(
+				'id'        => -$o->get_id(),
+				'date'      => $when,
+				'kind'      => 'cancelled',
+				'what'      => $word . ' (UGX ' . number_format( AH_Shape::money( $o->get_total() ) ) . ')',
+				'debit'     => 0,
+				'credit'    => 0,
+				'balance'   => $at > 0 ? $out[ $at - 1 ]['balance'] : 0,
+				'ref'       => AH_Shape::order_no( $o ),
+				'creditRef' => '',
+				'orderNo'   => AH_Shape::order_no( $o ),
+				'theirRef'  => trim( (string) $o->get_meta( '_ah_their_ref' ) ) ?: AH_Shape::order_no( $o ),
+				'method'    => null,
+				'note'      => $o->get_meta( '_ah_cancel_reason' ) ?: null,
+				'due'       => null,
+				'by'        => '',
+			) ) );
 		}
 		return array_slice( array_reverse( $out ), 0, $limit );
 	}
@@ -943,6 +976,21 @@ class AH_Credit {
 			return;
 		}
 		self::entry( (int) $order->get_customer_id(), 'reversal', -$net, array( 'order_id' => $order->get_id(), 'note' => $why ) );
+	}
+
+	/**
+	 * The store did not have some of a loan order: that much comes off the
+	 * loan, as a credit note "Not given". Only what the order still adds.
+	 */
+	public static function not_given( $order, $amount, $what ) {
+		global $wpdb;
+		$net = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(SUM(amount),0) FROM ' . self::t( 'credit_entries' ) . " WHERE order_id = %d AND kind IN ('sale','reversal','discount','return')", $order->get_id() ) );
+		$amount = min( (int) $amount, $net );
+		if ( $amount <= 0 ) {
+			return 0;
+		}
+		self::entry( (int) $order->get_customer_id(), 'reversal', -$amount, array( 'order_id' => $order->get_id(), 'note' => 'Not given: ' . $what ) );
+		return $amount;
 	}
 
 	public static function on_move( $order, $to ) {

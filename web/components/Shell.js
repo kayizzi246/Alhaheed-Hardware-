@@ -14,6 +14,7 @@ import { cn } from '@/lib/cn';
 import { ConfirmHost } from '@/components/Confirm';
 import { Button, IconButton, Spinner } from '@/components/ui';
 import { play, soundOn, setSound } from '@/lib/sound';
+import { pop, popOn, askPop, canPop } from '@/lib/desktop';
 
 /**
  * The chrome every desk sits in: a light rail on the left, a bar across
@@ -43,12 +44,27 @@ export default function Shell({ allow, children }) {
 
   // The last count heard, so only a rise chimes, never the first load.
   const heard = useRef(null);
+  // The newest alert already seen: anything newer pops up on the computer.
+  const newest = useRef(null);
   const loadUnread = useCallback(async () => {
     try {
       const r = await api('/api/notifications');
       const n = Number(r.unread) || 0;
-      if (heard.current !== null && n > heard.current) play('alert');
+      const rows = Array.isArray(r.notifications) ? r.notifications : [];
+      const top = rows.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0);
+      const fresh = newest.current === null ? [] : rows.filter((x) => Number(x.id) > newest.current);
+      newest.current = Math.max(newest.current || 0, top);
+      if ((heard.current !== null && n > heard.current) || fresh.length) play('alert');
       heard.current = n;
+      // A box in the corner of the screen for each new one (three at most).
+      const home = HOME[getUser()?.role] || '';
+      fresh.slice(0, 3).forEach((x) => pop(
+        x.order_no ? `${x.title} · ${x.order_no}` : x.title,
+        x.body,
+        // Only the manager has a page per order; Accounts opens its desk.
+        x.order_id && home === '/manager' ? `/manager/orders/${x.order_id}` : home || '/notifications'
+      ));
+      if (fresh.length > 3) pop(`${fresh.length - 3} more new alerts`, '', '/notifications');
       setUnread(r.unread);
     } catch { /* a failed badge must never block the page */ }
   }, []);
@@ -68,7 +84,7 @@ export default function Shell({ allow, children }) {
   // There is no websocket. The Node API had one; WordPress on shared
   // hosting does not, and a "Live" dot that could never go green is
   // worse than no dot at all — so the rail says when it last checked.
-  const { at, failing } = usePoll(loadUnread, 20000);
+  const { at, failing } = usePoll(loadUnread, 20000, { hidden: true });
 
   // A tap anywhere else closes the account menu, which is what every
   // menu on every other site does.
@@ -262,6 +278,7 @@ export default function Shell({ allow, children }) {
 
                 <ThemeChoice />
                 <SoundChoice />
+                <PopChoice />
 
                 <button
                   type="button"
@@ -704,6 +721,38 @@ function SoundChoice() {
             on ? 'translate-x-[18px]' : 'translate-x-0.5'
           )}
         />
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Alerts on the computer: a box in the corner of the screen for each new
+ * order or payment. The browser asks once; if it was blocked, the line
+ * says where to allow it.
+ */
+function PopChoice() {
+  const [state, setState] = useState('off');
+  const read = () => setState(!canPop() ? 'none' : popOn() ? 'on' : Notification.permission === 'denied' ? 'blocked' : 'off');
+  useEffect(read, []);
+  if (state === 'none') return null;
+  const turnOn = async (e) => {
+    e.stopPropagation();
+    if (state === 'on') { pop('Computer alerts are on', 'New orders and payments show here.'); return; }
+    await askPop();
+    read();
+    if (popOn()) pop('Computer alerts are on', 'New orders and payments show here.');
+  };
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={turnOn}
+      className="flex w-full items-center justify-between gap-2.5 border-b border-line px-4 py-3 text-left text-[13px] font-medium text-ink transition-colors hover:bg-surface"
+    >
+      <span>Computer alerts</span>
+      <span className={cn('text-[12px] font-semibold', state === 'on' ? 'text-ok' : state === 'blocked' ? 'text-bad' : 'text-brand')}>
+        {state === 'on' ? 'On' : state === 'blocked' ? 'Blocked: allow in the browser' : 'Turn on'}
       </span>
     </button>
   );

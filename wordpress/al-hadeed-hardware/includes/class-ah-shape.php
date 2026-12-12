@@ -221,6 +221,8 @@ class AH_Shape {
 			'credit_approval'  => $order->get_meta( '_ah_credit_approval' ) ?: null,
 			// The customer's own delivery man, when they send one.
 			'collector'        => $order->get_meta( '_ah_collector' ) ?: null,
+			'theirRef'         => (string) $order->get_meta( '_ah_their_ref' ),
+			'moneyBack'        => (int) $order->get_meta( '_ah_money_back' ),
 			// What the customer must pay off first for this to go on
 			// credit. Worked out now, so it falls as they pay.
 			'credit_pay_first' => ( 'yes' === $order->get_meta( '_ah_wants_credit' ) && 'yes' !== $order->get_meta( '_ah_on_credit' ) && class_exists( 'AH_Credit' ) )
@@ -329,6 +331,8 @@ class AH_Shape {
 				'unit_price'   => $qty > 0 ? (int) round( $total / $qty ) : $total,
 				'line_total'   => $total,
 				'qty_released' => (float) $item->get_meta( '_ah_qty_released' ),
+				// What the store did not have (taken off the order).
+				'qty_not_given' => (float) $item->get_meta( '_ah_qty_not_given' ),
 			);
 		}
 		return $out;

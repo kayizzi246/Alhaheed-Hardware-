@@ -32,6 +32,7 @@ import 'package:flutter/material.dart' hide RepeatMode;
 // warning, not an error, and silencing it keeps real warnings visible.
 // ignore_for_file: unused_element
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' as ui;
 
@@ -311,11 +312,14 @@ class _NoBlur extends StatelessWidget {
 }
 
 class _Pressable extends StatefulWidget {
-  const _Pressable({required this.child, this.onTap, this.scale = 0.96});
+  const _Pressable(
+      {required this.child, this.onTap, this.scale = 0.96, this.repeat = false});
 
   final Widget child;
   final VoidCallback? onTap;
   final double scale;
+  /// Hold it down and it keeps going (the + and − of a count).
+  final bool repeat;
 
   @override
   State<_Pressable> createState() => _PressableState();
@@ -323,9 +327,22 @@ class _Pressable extends StatefulWidget {
 
 class _PressableState extends State<_Pressable> {
   bool _down = false;
+  Timer? _again;
 
   void _set(bool v) {
     if (_down != v && mounted) setState(() => _down = v);
+  }
+
+  void _stop() {
+    _again?.cancel();
+    _again = null;
+    _set(false);
+  }
+
+  
+  void dispose() {
+    _again?.cancel();
+    super.dispose();
   }
 
   @override
@@ -334,6 +351,22 @@ class _PressableState extends State<_Pressable> {
         onTapDown: (_) => _set(true),
         onTapUp: (_) => _set(false),
         onTapCancel: () => _set(false),
+        onLongPressStart: widget.repeat && widget.onTap != null
+            ? (_) {
+                _set(true);
+                _again?.cancel();
+                _again = Timer.periodic(const Duration(milliseconds: 120), (_) {
+                  // Reads the newest button each time: it stops by itself
+                  // when the count reaches the end.
+                  final go = widget.onTap;
+                  if (!mounted || go == null || !widget.repeat) return _stop();
+                  HapticFeedback.selectionClick();
+                  go();
+                });
+              }
+            : null,
+        onLongPressEnd: widget.repeat ? (_) => _stop() : null,
+        onLongPressCancel: widget.repeat ? _stop : null,
         onTap: widget.onTap == null
             ? null
             : () {
@@ -2467,7 +2500,6 @@ class AlHadeedCart extends StatefulWidget {
 class _AlHadeedCartState extends State<AlHadeedCart> {
   bool _sessionRead = false;
   bool _hideTop = false;
-  bool _editWho = false;
   final _name = TextEditingController();
   final _location = TextEditingController();
 
@@ -2527,6 +2559,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   int _discItem = 0;
   final _discAmount = TextEditingController();
   final _discNote = TextEditingController();
+  // The customer's own number for the order (PD or LPO): on their statement.
+  final _theirRef = TextEditingController();
 
   bool _ready = false;
   bool _placing = false;
@@ -2544,6 +2578,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     _location.dispose();
     _discAmount.dispose();
     _discNote.dispose();
+    _theirRef.dispose();
     _dName.dispose();
     _dPhone.dispose();
     _dPlate.dispose();
@@ -2672,6 +2707,25 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   }
 
   Future<void> _place() async {
+    // One last look before it goes: Cancel leaves the cart as it is.
+    final n = _CartStore().lines.length;
+    final go = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (_) => _ConfirmSheet(
+        icon: Icons.check_circle_rounded,
+        title: 'Send this order?',
+        line: '$n ${n == 1 ? 'item' : 'items'} · ${_ugx(_CartStore().subtotal)}'
+            '${_onCredit ? ' · on credit' : ''}',
+        confirm: 'Yes, send',
+        keep: 'Cancel',
+        good: true,
+      ),
+    );
+    if (go != true || !mounted) return;
     setState(() {
       _placing = true;
       _error = null;
@@ -2696,8 +2750,10 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
             if (_discLine != null) 'productId': _discItem,
           },
         if (_delivery == 'own_transport') 'collector': _collector,
+        if (_theirRef.text.trim().isNotEmpty) 'theirRef': _theirRef.text.trim(),
       });
       if (_delivery == 'own_transport') await _Drivers.remember(_collector);
+      _theirRef.clear();
       final order = (r['order'] as Map).cast<String, dynamic>();
       final smsSent = r['smsSent'] != false;
 
@@ -3158,7 +3214,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 ],
               ] else ...[
                 _section(2, 'Who is ordering', [
-                  if (!_editWho && _Details().phone.isNotEmpty && _name.text.trim().length >= 2)
+                  // The account's own person: it cannot be changed here.
+                  if (_Details().phone.isNotEmpty && _name.text.trim().length >= 2)
                     Row(children: [
                       const Icon(Icons.person_rounded, size: 22, color: _brand),
                       const SizedBox(width: 10),
@@ -3168,10 +3225,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                             overflow: TextOverflow.ellipsis,
                             style: _txt(15.5, weight: FontWeight.w700, color: _ink)),
                       ),
-                      TextButton(
-                        onPressed: () => setState(() => _editWho = true),
-                        child: Text('Change', style: _txt(14.5, weight: FontWeight.w700, color: _brandDark)),
-                      ),
+                      const Icon(Icons.lock_rounded, size: 18, color: _light),
                     ])
                   else ...[
                   _ask(Icons.phone_iphone_rounded, 'Your phone'),
@@ -3185,6 +3239,13 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                     onChanged: (_) => setState(() {}),
                   ),
                   ],
+                  const SizedBox(height: 14),
+                  _ask(Icons.tag_rounded, 'Your order no. (not a must)'),
+                  _Field(
+                    controller: _theirRef,
+                    hint: 'Example: PD 123',
+                    capitalisation: TextCapitalization.characters,
+                  ),
                 ], done: _Details().phone.trim().length >= 9 && _name.text.trim().length >= 2),
 
                 _section(3, 'Picking person details', [
@@ -3459,13 +3520,24 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
+                    // Held down it stops at 1; one more tap takes it out.
                     _step(Icons.remove_rounded,
+                        repeat: qty > 1,
                         onTap: () => _CartStore().setQuantity(id, qty - 1)),
-                    SizedBox(
-                      width: 52,
-                      child: Text('$qty',
-                          textAlign: TextAlign.center,
-                          style: _title(21, weight: FontWeight.w800)),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () async {
+                        final n = await _typeQty(context, qty,
+                            max: _CartStore().maxOf(id));
+                        if (n == null || n == qty) return;
+                        await _CartStore().setQuantity(id, n);
+                      },
+                      child: SizedBox(
+                        width: 52,
+                        child: Text('$qty',
+                            textAlign: TextAlign.center,
+                            style: _title(21, weight: FontWeight.w800)),
+                      ),
                     ),
                     _step(Icons.add_rounded,
                         onTap: (_CartStore().maxOf(id) ?? qty + 1) > qty
@@ -3484,9 +3556,12 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     );
   }
 
-  Widget _step(IconData icon, {required VoidCallback? onTap}) => _Pressable(
+  Widget _step(IconData icon,
+          {required VoidCallback? onTap, bool repeat = true}) =>
+      _Pressable(
         scale: 0.84,
         onTap: onTap,
+        repeat: repeat,
         child: Container(
           width: 46,
           height: 46,
@@ -4215,12 +4290,17 @@ class _ConfirmSheet extends StatelessWidget {
     required this.title,
     required this.line,
     required this.confirm,
+    this.keep = 'Keep it',
+    this.good = false,
   });
 
   final IconData icon;
   final String title;
   final String line;
   final String confirm;
+  final String keep;
+  /// A good step (send the order), not a loss: green, not red.
+  final bool good;
 
   @override
   Widget build(BuildContext context) {
@@ -4236,9 +4316,9 @@ class _ConfirmSheet extends StatelessWidget {
             Container(
               width: 56,
               height: 56,
-              decoration: const BoxDecoration(
-                  color: _emberPale, shape: BoxShape.circle),
-              child: Icon(icon, size: 26, color: _ember),
+              decoration: BoxDecoration(
+                  color: good ? _greenPale : _emberPale, shape: BoxShape.circle),
+              child: Icon(icon, size: 26, color: good ? _green : _ember),
             ),
             const SizedBox(height: 14),
             Text(title, style: _title(20)),
@@ -4258,7 +4338,7 @@ class _ConfirmSheet extends StatelessWidget {
                         color: _tile,
                         borderRadius: BorderRadius.circular(25),
                       ),
-                      child: Text('Keep it',
+                      child: Text(keep,
                           style: _txt(14.5,
                               weight: FontWeight.w600, color: _inkSoft)),
                     ),
@@ -4272,7 +4352,7 @@ class _ConfirmSheet extends StatelessWidget {
                     child: Container(
                       height: 46,
                       alignment: Alignment.center,
-                      decoration: _liquid(tint: _ember, radius: 25),
+                      decoration: _liquid(tint: good ? _lime : _ember, radius: 25),
                       child: Text(confirm,
                           style: _txt(14.5,
                               weight: FontWeight.w600, color: _white)),
@@ -4684,4 +4764,60 @@ IconData _categoryIcon(String name) {
   if (n.contains('roof')) return Icons.roofing_rounded;
   if (n.contains('tool')) return Icons.handyman_rounded;
   return Icons.inventory_2_rounded;
+}
+
+/// Tap the number to type how many, not only + and −.
+Future<int?> _typeQty(BuildContext context, int now, {int? max}) async {
+  final box = TextEditingController(text: '$now');
+  box.selection = TextSelection(baseOffset: 0, extentOffset: box.text.length);
+  final got = await showDialog<int>(
+    context: context,
+    builder: (ctx) {
+      void done() {
+        final n = int.tryParse(box.text.trim());
+        if (n == null || n < 0) return;
+        Navigator.of(ctx).pop(max != null && n > max ? max : n);
+      }
+
+      return AlertDialog(
+        backgroundColor: _white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text('How many?', style: _title(20)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+            controller: box,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            textAlign: TextAlign.center,
+            style: _title(30),
+            onSubmitted: (_) => done(),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: _tile,
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none),
+            ),
+          ),
+          if (max != null) ...[
+            const SizedBox(height: 8),
+            Text('Most: $max', style: _txt(13, color: _mid)),
+          ],
+        ]),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('Cancel', style: _txt(15, color: _mid)),
+          ),
+          TextButton(
+            onPressed: done,
+            child: Text('OK',
+                style: _txt(15, weight: FontWeight.w800, color: _brand)),
+          ),
+        ],
+      );
+    },
+  );
+  return got;
 }

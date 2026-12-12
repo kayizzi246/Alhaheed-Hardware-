@@ -20,8 +20,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  *
  * @param {() => Promise<void>} fetcher  what to re-run
  * @param {number} every                 milliseconds between checks
+ * @param {{ hidden?: boolean }} opts     hidden: keep checking when the tab
+ *                                        is hidden (the alerts, so a new
+ *                                        order pops up on the computer)
  */
-export function usePoll(fetcher, every = 10000) {
+export function usePoll(fetcher, every = 10000, { hidden = false } = {}) {
   const [at, setAt] = useState(null);
   const [failing, setFailing] = useState(false);
 
@@ -31,7 +34,7 @@ export function usePoll(fetcher, every = 10000) {
   saved.current = fetcher;
 
   const run = useCallback(async () => {
-    if (busy.current || document.hidden) return;
+    if (busy.current || (document.hidden && !hidden)) return;
     busy.current = true;
     try {
       await saved.current();
@@ -44,7 +47,7 @@ export function usePoll(fetcher, every = 10000) {
     } finally {
       busy.current = false;
     }
-  }, []);
+  }, [hidden]);
 
   useEffect(() => {
     run();

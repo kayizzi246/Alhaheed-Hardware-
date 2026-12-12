@@ -8017,9 +8017,201 @@ class _DeliveryState extends State<_Delivery> {
               busy: _busy,
               tint: _green,
             ),
+            // Not on the shelf: give less, or none at all (cancel).
+            Center(
+              child: TextButton.icon(
+                onPressed: _busy ? null : _short,
+                icon: const Icon(Icons.remove_shopping_cart_rounded, size: 20, color: _ember),
+                label: Text('We do not have it all',
+                    style: _txt(15, weight: FontWeight.w800, color: _ember)),
+              ),
+            ),
           ],
         ],
       ),
+    );
+  }
+
+  Future<void> _short() async {
+    final done = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (_) => _ShortSheet(order: widget.order),
+    );
+    if (done != null && mounted) await widget.onDone(done);
+  }
+}
+
+/// The store does not have it all: how many it CAN give of each item.
+/// All 0 cancels the order. Accounts and the manager are told to check
+/// the stock; Accounts gives back the money.
+class _ShortSheet extends StatefulWidget {
+  const _ShortSheet({required this.order});
+  final Map<String, dynamic> order;
+
+  @override
+  State<_ShortSheet> createState() => _ShortSheetState();
+}
+
+class _ShortSheetState extends State<_ShortSheet> {
+  final Map<int, double> _have = {};
+  final _why = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  List<Map<String, dynamic>> get _items =>
+      ((widget.order['items'] as List?) ?? const [])
+          .map((x) => (x as Map).cast<String, dynamic>())
+          .where((i) => _num(i['qty_to_deliver']) > 0)
+          .toList();
+
+  @override
+  void initState() {
+    super.initState();
+    for (final i in _items) {
+      _have[_int(i['id'])] = _num(i['qty_to_deliver']);
+    }
+  }
+
+  @override
+  void dispose() {
+    _why.dispose();
+    super.dispose();
+  }
+
+  bool get _none => _have.values.every((v) => v <= 0);
+  bool get _changed =>
+      _items.any((i) => (_have[_int(i['id'])] ?? 0) < _num(i['qty_to_deliver']));
+
+  Future<void> _send() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _apiPost('/api/store/orders/${_int(widget.order['id'])}/short', {
+        'have': {for (final e in _have.entries) '${e.key}': e.value},
+        'reason': _why.text.trim(),
+      });
+      HapticFeedback.mediumImpact();
+      if (mounted) {
+        Navigator.of(context).pop(_none
+            ? 'Order cancelled. Accounts and the manager are told.'
+            : 'Done. Accounts and the manager are told.');
+      }
+    } on _ApiError catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _Sheet(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+              20, 4, 20, MediaQuery.paddingOf(context).bottom + 20),
+          child: SingleChildScrollView(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('How many do you have?', style: _title(22)),
+              const SizedBox(height: 4),
+              Text('Put 0 if there is none.', style: _txt(14, color: _mid)),
+              const SizedBox(height: 14),
+              for (final i in _items) _row(i),
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                            for (final k in _have.keys.toList()) {
+                              _have[k] = 0;
+                            }
+                          }),
+                  child: Text('None at all (cancel order)',
+                      style: _txt(14.5, weight: FontWeight.w700, color: _ember)),
+                ),
+              ),
+              const SizedBox(height: 6),
+              _Field(
+                controller: _why,
+                hint: 'Why? e.g. not on the shelf',
+                onChanged: (_) => setState(() {}),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 10),
+                Text(_error!, style: _txt(13, color: _ember, height: 1.4)),
+              ],
+              const SizedBox(height: 14),
+              _BigButton(
+                _none ? 'Cancel the order' : 'Save',
+                _changed && _why.text.trim().length >= 3 ? _send : null,
+                busy: _busy,
+                tint: _ember,
+              ),
+              const SizedBox(height: 6),
+              Text('Accounts and the manager will check the stock.',
+                  textAlign: TextAlign.center, style: _txt(12.5, color: _mid)),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _row(Map<String, dynamic> i) {
+    final id = _int(i['id']);
+    final most = _num(i['qty_to_deliver']);
+    final n = _have[id] ?? most;
+    Widget b(IconData icon, VoidCallback? tap) => GestureDetector(
+          onTap: tap == null
+              ? null
+              : () {
+                  HapticFeedback.selectionClick();
+                  tap();
+                },
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: tap == null ? _tile : icon == Icons.add_rounded ? _lime : _white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFDCE3DE)),
+            ),
+            child: Icon(icon, size: 24, color: tap == null ? _light : _ink),
+          ),
+        );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: n < most ? _amberPale : _tile,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${i['product_name']}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: _txt(15, weight: FontWeight.w700, color: _ink)),
+            Text('Ordered: ${_qtyText(most)}', style: _txt(12.5, color: _mid)),
+          ]),
+        ),
+        b(Icons.remove_rounded,
+            n > 0 ? () => setState(() => _have[id] = n - 1 < 0 ? 0 : n - 1) : null),
+        SizedBox(
+          width: 48,
+          child: Text(_qtyText(n), textAlign: TextAlign.center, style: _title(20)),
+        ),
+        b(Icons.add_rounded,
+            n < most ? () => setState(() => _have[id] = n + 1 > most ? most : n + 1) : null),
+      ]),
     );
   }
 }
@@ -8169,7 +8361,7 @@ class _ReleaseSheetState extends State<_ReleaseSheet> {
                   'All complete',
                   '1 damaged',
                   '2 damaged',
-                  'Out of stock',
+                  'Sold out',
                   'Part given, rest later',
                 ])
                   _Pressable(
@@ -8316,6 +8508,11 @@ class _ReturnSheet extends StatefulWidget {
 
 class _ReturnSheetState extends State<_ReturnSheet> {
   Uint8List? _photo;
+  /// How many of each item really came back (the store counts).
+  late final Map<String, double> _got = {
+    for (final i in (widget.r['items'] as List? ?? const []))
+      '${(i as Map)['id']}': _num(i['qty']),
+  };
   String _photoName = 'return.jpg';
   final _note = TextEditingController();
   final _why = TextEditingController();
@@ -8377,6 +8574,7 @@ class _ReturnSheetState extends State<_ReturnSheet> {
             Uri.parse(_apiBase).resolve('/api/returns/${r['id']}/receive'))
           ..headers.addAll(_headers())
           ..fields['note'] = _note.text.trim()
+          ..fields['got'] = jsonEncode(_got)
           ..files.add(http.MultipartFile.fromBytes('photo', _photo!, filename: _photoName));
         _unwrap(await http.Response.fromStream(
             await req.send().timeout(const Duration(seconds: 60))));
@@ -8387,6 +8585,59 @@ class _ReturnSheetState extends State<_ReturnSheet> {
 
   Future<void> _refuse() => _run(
       () => _apiPost('/api/returns/${r['id']}/refuse', {'reason': _why.text.trim()}));
+
+  /// One item: − count +. Starts at what the customer said.
+  Widget _gotRow(Map<String, dynamic> i) {
+    final id = '${i['id']}';
+    final asked = _num(i['qty']);
+    final n = _got[id] ?? asked;
+    Widget b(IconData icon, VoidCallback? tap) => GestureDetector(
+          onTap: tap == null
+              ? null
+              : () {
+                  HapticFeedback.selectionClick();
+                  tap();
+                },
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: tap == null ? _tile : icon == Icons.add_rounded ? _lime : _white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFDCE3DE)),
+            ),
+            child: Icon(icon, size: 24, color: tap == null ? _light : _ink),
+          ),
+        );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: n < asked ? _amberPale : _greenPale,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${i['name']}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: _txt(15, weight: FontWeight.w700, color: _ink)),
+            Text('Asked: ${_qtyText(asked)} ${i['unit'] ?? ''}',
+                style: _txt(12.5, color: _mid)),
+          ]),
+        ),
+        b(Icons.remove_rounded,
+            n > 0 ? () => setState(() => _got[id] = n - 1 < 0 ? 0 : n - 1) : null),
+        SizedBox(
+          width: 48,
+          child: Text(_qtyText(n), textAlign: TextAlign.center, style: _title(20)),
+        ),
+        b(Icons.add_rounded,
+            n < asked ? () => setState(() => _got[id] = n + 1 > asked ? asked : n + 1) : null),
+      ]),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => _Sheet(
@@ -8436,6 +8687,11 @@ class _ReturnSheetState extends State<_ReturnSheet> {
                 child: Text('Back', style: _txt(14, color: _mid)),
               ),
             ] else if (_store) ...[
+              Text('How many came back?', style: _txt(15, weight: FontWeight.w800, color: _ink)),
+              const SizedBox(height: 8),
+              for (final i in (r['items'] as List? ?? const []))
+                _gotRow((i as Map).cast<String, dynamic>()),
+              const SizedBox(height: 12),
               Text('1. Photo of the goods', style: _txt(15, weight: FontWeight.w800, color: _ink)),
               const SizedBox(height: 8),
               _Pressable(

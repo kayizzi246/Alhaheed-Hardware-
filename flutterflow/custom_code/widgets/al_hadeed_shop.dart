@@ -315,11 +315,14 @@ class _NoBlur extends StatelessWidget {
 }
 
 class _Pressable extends StatefulWidget {
-  const _Pressable({required this.child, this.onTap, this.scale = 0.96});
+  const _Pressable(
+      {required this.child, this.onTap, this.scale = 0.96, this.repeat = false});
 
   final Widget child;
   final VoidCallback? onTap;
   final double scale;
+  /// Hold it down and it keeps going (the + and − of a count).
+  final bool repeat;
 
   @override
   State<_Pressable> createState() => _PressableState();
@@ -327,9 +330,22 @@ class _Pressable extends StatefulWidget {
 
 class _PressableState extends State<_Pressable> {
   bool _down = false;
+  Timer? _again;
 
   void _set(bool v) {
     if (_down != v && mounted) setState(() => _down = v);
+  }
+
+  void _stop() {
+    _again?.cancel();
+    _again = null;
+    _set(false);
+  }
+
+  
+  void dispose() {
+    _again?.cancel();
+    super.dispose();
   }
 
   @override
@@ -338,6 +354,22 @@ class _PressableState extends State<_Pressable> {
         onTapDown: (_) => _set(true),
         onTapUp: (_) => _set(false),
         onTapCancel: () => _set(false),
+        onLongPressStart: widget.repeat && widget.onTap != null
+            ? (_) {
+                _set(true);
+                _again?.cancel();
+                _again = Timer.periodic(const Duration(milliseconds: 120), (_) {
+                  // Reads the newest button each time: it stops by itself
+                  // when the count reaches the end.
+                  final go = widget.onTap;
+                  if (!mounted || go == null || !widget.repeat) return _stop();
+                  HapticFeedback.selectionClick();
+                  go();
+                });
+              }
+            : null,
+        onLongPressEnd: widget.repeat ? (_) => _stop() : null,
+        onLongPressCancel: widget.repeat ? _stop : null,
         onTap: widget.onTap == null
             ? null
             : () {
@@ -3163,7 +3195,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                     Positioned(
                       left: 8,
                       top: 8,
-                      child: _Chip('Out of stock',
+                      child: _Chip('Sold out',
                           bg: _white.withOpacity(0.92), fg: _ember),
                     )
                   else if (inCart > 0)
@@ -3239,7 +3271,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                               !priced
                                   ? 'No price'
                                   : stock <= 0
-                                      ? 'Out of stock'
+                                      ? 'Sold out'
                                       : full
                                           ? 'All in cart'
                                           : 'Add',
@@ -3264,6 +3296,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
     Widget btn(IconData icon, VoidCallback? onTap) => _Pressable(
           scale: 0.86,
           onTap: onTap,
+          repeat: icon != Icons.delete_outline_rounded,
           child: Container(
             width: 36,
             height: 36,
@@ -3289,9 +3322,19 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
             HapticFeedback.selectionClick();
           }),
           Expanded(
-            child: Text('$inCart',
-                textAlign: TextAlign.center,
-                style: _title(17, weight: FontWeight.w900, color: _brandDark)),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () async {
+                final n = await _typeQty(context, inCart,
+                    max: (p['stock_available'] as num?)?.toInt());
+                if (n == null || n == inCart) return;
+                await _CartStore().setQuantity(id, n);
+                if (mounted) setState(() {});
+              },
+              child: Text('$inCart',
+                  textAlign: TextAlign.center,
+                  style: _title(17, weight: FontWeight.w900, color: _brandDark)),
+            ),
           ),
           btn(Icons.add_rounded, full
               ? null
@@ -3786,7 +3829,7 @@ class _ProductSheetState extends State<_ProductSheet> {
             if (!_priced)
               const _Chip('Ask for the price', bg: _bluePale, fg: _blue)
             else if (_shelf <= 0)
-              const _Chip('Out of stock', bg: _emberPale, fg: _ember)
+              const _Chip('Sold out', bg: _emberPale, fg: _ember)
             else
               _Chip(
                 low
@@ -3839,11 +3882,18 @@ class _ProductSheetState extends State<_ProductSheet> {
                 const Spacer(),
                 _stepButton(Icons.remove_rounded,
                     onTap: _qty > 1 ? () => setState(() => _qty--) : null),
-                SizedBox(
-                  width: 62,
-                  child: Text('$_qty',
-                      textAlign: TextAlign.center,
-                      style: _title(24, weight: FontWeight.w800)),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () async {
+                    final n = await _typeQty(context, _qty, max: _stock);
+                    if (n != null && n >= 1 && mounted) setState(() => _qty = n);
+                  },
+                  child: SizedBox(
+                    width: 62,
+                    child: Text('$_qty',
+                        textAlign: TextAlign.center,
+                        style: _title(24, weight: FontWeight.w800)),
+                  ),
                 ),
                 // Capped at what is actually on the shelf: the API
                 // refuses an over-stock order anyway, and finding that
@@ -3898,7 +3948,7 @@ class _ProductSheetState extends State<_ProductSheet> {
                       !_priced
                           ? 'No price yet'
                           : _shelf <= 0
-                              ? 'Out of stock'
+                              ? 'Sold out'
                               : _stock <= 0
                                   ? 'All in your cart'
                                   : 'Order now',
@@ -3977,6 +4027,7 @@ class _ProductSheetState extends State<_ProductSheet> {
   Widget _stepButton(IconData icon, {VoidCallback? onTap}) => _Pressable(
         scale: 0.86,
         onTap: onTap,
+        repeat: true,
         child: Container(
           width: 52,
           height: 52,
@@ -4314,4 +4365,60 @@ class _PoweredBy extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Tap the number to type how many, not only + and −.
+Future<int?> _typeQty(BuildContext context, int now, {int? max}) async {
+  final box = TextEditingController(text: '$now');
+  box.selection = TextSelection(baseOffset: 0, extentOffset: box.text.length);
+  final got = await showDialog<int>(
+    context: context,
+    builder: (ctx) {
+      void done() {
+        final n = int.tryParse(box.text.trim());
+        if (n == null || n < 0) return;
+        Navigator.of(ctx).pop(max != null && n > max ? max : n);
+      }
+
+      return AlertDialog(
+        backgroundColor: _white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text('How many?', style: _title(20)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+            controller: box,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            textAlign: TextAlign.center,
+            style: _title(30),
+            onSubmitted: (_) => done(),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: _tile,
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none),
+            ),
+          ),
+          if (max != null) ...[
+            const SizedBox(height: 8),
+            Text('Most: $max', style: _txt(13, color: _mid)),
+          ],
+        ]),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('Cancel', style: _txt(15, color: _mid)),
+          ),
+          TextButton(
+            onPressed: done,
+            child: Text('OK',
+                style: _txt(15, weight: FontWeight.w800, color: _brand)),
+          ),
+        ],
+      );
+    },
+  );
+  return got;
 }

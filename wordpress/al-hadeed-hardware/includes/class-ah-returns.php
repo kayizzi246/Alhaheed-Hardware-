@@ -303,10 +303,52 @@ class AH_Returns {
 		}
 		$me    = AH_Auth::current();
 		$order = wc_get_order( (int) $r['order_id'] );
+
+		// How many really came back, item by item. Fewer than asked: the
+		// return (and the money off) is only for what came.
+		$note  = sanitize_text_field( (string) $req->get_param( 'note' ) );
+		$got   = $req->get_param( 'got' );
+		if ( is_string( $got ) ) {
+			$got = json_decode( $got, true );
+		}
+		$goods  = json_decode( (string) $r['goods'], true ) ?: array();
+		$amount = (int) $r['amount'];
+		if ( is_array( $got ) && $got && $order ) {
+			$less   = array();
+			$new    = array();
+			$amount = 0;
+			foreach ( $order->get_items() as $item_id => $item ) {
+				if ( empty( $goods[ $item_id ] ) ) {
+					continue;
+				}
+				$asked = (float) $goods[ $item_id ];
+				$came  = array_key_exists( $item_id, $got ) || array_key_exists( (string) $item_id, $got )
+					? max( 0, min( $asked, round( (float) ( $got[ $item_id ] ?? $got[ (string) $item_id ] ), 2 ) ) )
+					: $asked;
+				if ( $came < $asked ) {
+					$less[] = sprintf( '%s %s (asked %s)', AH_Stock::qty_text( $came ), $item->get_name(), AH_Stock::qty_text( $asked ) );
+				}
+				if ( $came > 0 ) {
+					$new[ $item_id ] = $came;
+					$amount         += (int) round( self::unit_price( $item ) * $came );
+				}
+			}
+			if ( ! $new ) {
+				AH_Proofs::discard( $photo );
+				return self::err( 'ah_nothing_came', 'Nothing came back? Then press Refuse.' );
+			}
+			if ( $less ) {
+				$goods = $new;
+				$note  = trim( 'Came: ' . implode( '; ', $less ) . ( '' !== $note ? ' · ' . $note : '' ) );
+			}
+		}
+
 		$wpdb->update( self::t(), array(
 			'status'        => 'received',
 			'photo'         => $photo,
-			'store_note'    => sanitize_text_field( (string) $req->get_param( 'note' ) ),
+			'goods'         => wp_json_encode( $goods ),
+			'amount'        => $amount,
+			'store_note'    => $note,
 			'received_by'   => $me->ID,
 			'received_name' => $me->display_name,
 			'received_at'   => current_time( 'mysql' ),

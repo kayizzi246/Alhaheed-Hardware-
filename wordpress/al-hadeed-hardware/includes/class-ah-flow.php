@@ -504,6 +504,147 @@ class AH_Flow {
 		return AH_Shape::order( $order, true );
 	}
 
+	/**
+	 * The store does not have it all: it says how many it CAN give of
+	 * each item (0 = none). All 0 cancels the order. What is not given
+	 * comes off the order (and off the loan); Accounts and the manager
+	 * are told, to give money back and to check the stock.
+	 *
+	 * @param array  $have   { itemId: qty the store can give }
+	 * @param string $reason the store's words
+	 */
+	public static function store_short( $order_id, $have, $reason, $user_id ) {
+		$order = wc_get_order( $order_id );
+		if ( ! $order ) {
+			return new WP_Error( 'ah_not_found', 'Order not found', array( 'status' => 404 ) );
+		}
+		if ( 'payment_verified' !== AH_Statuses::to_api( $order->get_status() ) ) {
+			return new WP_Error( 'ah_wrong_stage', 'This order is not at the store.', array( 'status' => 409 ) );
+		}
+		$reason = trim( sanitize_text_field( (string) $reason ) );
+		if ( mb_strlen( $reason ) < 3 ) {
+			return new WP_Error( 'ah_need_reason', 'Write why (for example: not on the shelf).', array( 'status' => 400 ) );
+		}
+
+		$cuts  = array();
+		$value = 0;
+		$left  = 0; // still to give after this
+		foreach ( $order->get_items() as $item_id => $item ) {
+			$sold = (float) $item->get_quantity();
+			$done = (float) $item->get_meta( '_ah_qty_released' );
+			$keep = array_key_exists( $item_id, (array) $have ) || array_key_exists( (string) $item_id, (array) $have )
+				? round( (float) ( $have[ $item_id ] ?? $have[ (string) $item_id ] ), 2 )
+				: $sold - $done;
+			$keep = max( 0, min( $keep, $sold - $done ) ); // can give
+			$new  = $done + $keep;                       // the order keeps
+			$left += $keep;
+			if ( $new >= $sold - 0.001 ) {
+				continue;
+			}
+			$each = $sold > 0 ? (float) $item->get_total() / $sold : 0;
+			$cut  = (int) round( $each * ( $sold - $new ) );
+			if ( '' === (string) $item->get_meta( '_ah_qty_ordered' ) ) {
+				// What was first ordered, for the statement.
+				$item->update_meta_data( '_ah_qty_ordered', $sold );
+				$item->update_meta_data( '_ah_total_ordered', (float) $item->get_total() );
+			}
+			$item->update_meta_data( '_ah_qty_not_given', (float) $item->get_meta( '_ah_qty_not_given' ) + ( $sold - $new ) );
+			$item->set_quantity( $new );
+			$item->set_subtotal( round( $each * $new ) );
+			$item->set_total( round( $each * $new ) );
+			$item->save();
+			$value += $cut;
+			$cuts[] = sprintf( '%s %s (had %s)', AH_Stock::qty_text( $sold - $new ), $item->get_name(), AH_Stock::qty_text( $sold ) );
+		}
+		if ( ! $cuts ) {
+			return new WP_Error( 'ah_nothing', 'Nothing changed.', array( 'status' => 400 ) );
+		}
+
+		$no   = AH_Shape::order_no( $order );
+		$what = implode( '; ', $cuts );
+		$order->calculate_totals( false );
+		$order->add_order_note( 'Store did not have: ' . $what . ' · ' . $reason );
+		$order->update_meta_data( '_ah_store_short', 'yes' );
+		$order->save();
+
+		// A loan order: that much comes off the loan. The rest was paid in
+		// money, which Accounts gives back.
+		$off_loan = class_exists( 'AH_Credit' ) ? AH_Credit::not_given( $order, $value, $what ) : 0;
+		$back     = max( 0, $value - $off_loan );
+		if ( $back > 0 && $left <= 0 && ! self::any_released( $order ) ) {
+			// Nothing at all: the whole payment goes back, as a cancel does.
+			self::money_back_on_cancel( $order, $user_id );
+		} elseif ( $back > 0 ) {
+			global $wpdb;
+			$pay = AH_Install::table( 'payments' );
+			$p   = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$pay} WHERE order_id = %d AND verified <> -1 AND method <> 'credit' ORDER BY id DESC LIMIT 1", $order->get_id() ), ARRAY_A );
+			$order->update_meta_data( '_ah_money_back', (int) $order->get_meta( '_ah_money_back' ) + $back );
+			$order->save();
+			if ( $p ) {
+				$wpdb->insert( AH_Install::table( 'cash_book' ), array(
+					'entry_date'  => current_time( 'Y-m-d' ),
+					'details'     => sprintf( '%s · Order %s · store did not have it · money back', $p['receipt_no'], AH_Shape::order_no( $order ) ),
+					'cash_in'     => 0,
+					'cash_out'    => $back,
+					'method'      => $p['method'],
+					'order_id'    => $order->get_id(),
+					'payment_id'  => (int) $p['id'],
+					'recorded_by' => (int) $user_id,
+					'created_at'  => current_time( 'mysql' ),
+				) );
+				if ( class_exists( 'AH_Books' ) ) {
+					AH_Books::sync();
+				}
+			}
+		}
+
+		$who  = get_user_by( 'id', (int) $user_id );
+		$note = $what . ' · ' . $reason . ( $back > 0 ? ' · Give back UGX ' . number_format( $back ) : '' ) . ( $off_loan > 0 ? ' · UGX ' . number_format( $off_loan ) . ' off the loan' : '' );
+
+		if ( $left <= 0 ) {
+			if ( self::any_released( $order ) ) {
+				// Some went before: the order is finished with what went.
+				$order->update_meta_data( '_order_stock_reduced', 'yes' );
+				$order->set_status( 'completed', 'Store: the rest was not there.' );
+				$order->save();
+				self::after_move( $order, 'store', 'released', 'payment_verified', 'released', $user_id, $note );
+			} else {
+				$order->update_meta_data( '_ah_cancel_reason', 'Store: ' . $reason );
+				$order->set_status( 'cancelled', 'Store: ' . $reason );
+				$order->save();
+				self::after_move( $order, 'store', 'store_cancelled', 'payment_verified', 'cancelled', $user_id, $note );
+			}
+		} else {
+			self::log_event( $order->get_id(), 'store', 'store_short', 'payment_verified', 'payment_verified', $user_id, $note );
+			$phone = $order->get_billing_phone() ?: get_user_meta( $order->get_customer_id(), 'ah_phone', true );
+			if ( $phone ) {
+				AH_Sms::send( $phone, sprintf( '%s: order %s. We do not have %s.%s', AH_Sms::shop_name(), $no, $what, $back > 0 ? ' Accounts gives you back UGX ' . number_format( $back ) . '.' : '' ) );
+			}
+		}
+
+		// Accounts and the manager look into it: the book said it was there.
+		if ( class_exists( 'AH_Push' ) ) {
+			$ids = array_values( array_unique( array_merge( AH_Push::desk( 'accounts' ), AH_Push::desk( 'manager' ) ) ) );
+			AH_Push::send(
+				$ids,
+				( $left <= 0 ? 'Store cancelled ' : 'Store short ' ) . $no . ' · check the stock',
+				$note . ( $who ? ' · ' . $who->display_name : '' ),
+				array( 'kind' => 'store_short', 'orderId' => $order->get_id() )
+			);
+		}
+		return AH_Shape::order( wc_get_order( $order->get_id() ), true );
+	}
+
+	/** Has any of it left the store already? */
+	private static function any_released( $order ) {
+		foreach ( $order->get_items() as $item ) {
+			if ( (float) $item->get_meta( '_ah_qty_released' ) > 0 ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	// -----------------------------------------------------------------
 	// 4. Cancelling
 	// -----------------------------------------------------------------

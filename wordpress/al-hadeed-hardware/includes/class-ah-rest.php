@@ -421,6 +421,22 @@ class AH_Rest {
 			)
 		);
 
+		// The store does not have it all: how many it can give (0 = none).
+		register_rest_route(
+			$ns, '/store/orders/(?P<id>\d+)/short',
+			array(
+				'methods'             => $post,
+				'permission_callback' => self::desk( array( 'store', 'manager' ) ),
+				'callback'            => function ( $req ) {
+					$have = $req->get_param( 'have' );
+					if ( is_string( $have ) ) {
+						$have = json_decode( $have, true );
+					}
+					return self::wrap( AH_Flow::store_short( (int) $req['id'], is_array( $have ) ? $have : array(), (string) $req->get_param( 'reason' ), AH_Auth::current()->ID ), 'order' );
+				},
+			)
+		);
+
 		// ── Manager ───────────────────────────────────────────────────
 		// The rest of the desks' API lives in its own class.
 		AH_Rest_Desks::routes();
@@ -830,10 +846,10 @@ class AH_Rest {
 		$products = wc_get_products( $args );
 		$out      = array();
 		// The customer sees what is free to sell: on the shelf, less what
-		// Accounts already approved and the store has not given out yet.
-		// Orders still waiting at Accounts hold nothing, so they never
-		// make an item look sold out. Ordering checks the same figure.
-		$held = class_exists( 'AH_Ledger' ) ? AH_Ledger::reserved() : array();
+		// Accounts approved and the store has not given out yet, and less
+		// what other customers ordered this week that waits at Accounts.
+		// So a finished item reads "Sold out". Ordering checks the same.
+		$held = class_exists( 'AH_Ledger' ) ? AH_Ledger::reserved( null, true ) : array();
 		foreach ( $products as $p ) {
 			// Every product shows. One with no price yet reads "Ask for the
 			// price" in the app and cannot go in the cart; ordering refuses
@@ -1089,6 +1105,14 @@ class AH_Rest {
 				$order->add_order_note( sprintf( 'Collected by %s, %s, %s %s', $c['name'], $c['phone'], $c['vehicle'], $c['plate'] ) );
 				$order->save();
 			}
+		}
+
+		// The customer's own number for this order (their PD or LPO number):
+		// it shows on their statement.
+		$their = trim( sanitize_text_field( (string) $req->get_param( 'theirRef' ) ) );
+		if ( '' !== $their ) {
+			$order->update_meta_data( '_ah_their_ref', mb_substr( $their, 0, 40 ) );
+			$order->save();
 		}
 
 		// Over the limit or late: refused until some of the loan is paid,
@@ -1401,7 +1425,9 @@ class AH_Rest {
 			$product  = $w['product'];
 			$unit     = get_post_meta( $id, '_ah_unit', true ) ?: 'pc';
 			$book     = AH_Ledger::book( $id );
-			$reserved = AH_Ledger::reserved( $id );
+			// A customer also counts orders still waiting at Accounts (the shop
+			// shows the same, so an item everyone ordered reads "Sold out").
+			$reserved = AH_Ledger::reserved( $id, 'app' === $source );
 			$reserved = isset( $reserved[ $id ] ) ? $reserved[ $id ] : 0;
 			$price    = (int) round( (float) $product->get_price() );
 			$cost     = (int) get_post_meta( $id, '_ah_cost', true );
@@ -1432,7 +1458,7 @@ class AH_Rest {
 			if ( 'app' === $source && 'negative_stock' === $first['rule'] ) {
 				// The customer: plain words, the same number the shop shows.
 				$id   = (int) $first['productId'];
-				$free = max( 0, AH_Ledger::book( $id ) - (float) ( AH_Ledger::reserved( $id )[ $id ] ?? 0 ) );
+				$free = max( 0, AH_Ledger::book( $id ) - (float) ( AH_Ledger::reserved( $id, true )[ $id ] ?? 0 ) );
 				$unit = get_post_meta( $id, '_ah_unit', true ) ?: 'pc';
 				return new WP_Error( 'ah_sale_blocked', $free > 0
 					? sprintf( 'Only %s %s of %s left. Make it %s or less.', AH_Stock::qty_text( $free ), $unit, $first['name'], AH_Stock::qty_text( $free ) )

@@ -142,6 +142,8 @@ export default function ManagerOrderDetail() {
                 <Row k="Placed"><span className="tnum">{dateTime(order.created_at)}</span></Row>
                 {order.notes && <Row k="Notes">{order.notes}</Row>}
                 {order.cancel_reason && <Row k="Cancelled because">{order.cancel_reason}</Row>}
+                {order.theirRef && <Row k="Customer's no.">{order.theirRef}</Row>}
+                {order.moneyBack > 0 && <Row k="Store did not have it"><b className="text-bad">Give back {money(order.moneyBack)}</b></Row>}
               </tbody>
             </Table>
           </TableWrap>

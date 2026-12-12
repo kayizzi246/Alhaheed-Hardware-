@@ -726,11 +726,23 @@ class AH_Docs {
 		$qty = function ( $q ) {
 			return rtrim( rtrim( number_format( (float) $q, 2, '.', '' ), '0' ), '.' );
 		};
+		// The customer's own number for the order (their PD or LPO number),
+		// else the order number: the column the customer looks things up by.
+		$their = function ( $order_id ) {
+			$o = $order_id ? wc_get_order( (int) $order_id ) : null;
+			if ( ! $o ) {
+				return '';
+			}
+			$t = trim( (string) $o->get_meta( '_ah_their_ref' ) );
+			return '' !== $t ? $t : AH_Shape::order_no( $o );
+		};
+		$keys = array( '' );
 
 		foreach ( $all as $e ) {
 			if ( substr( $e['entry_date'], 0, 10 ) < $from ) {
 				continue;
 			}
+			$start = count( $rows );
 			$day = self::venus_day( $e['entry_date'] );
 			$amt = (int) $e['amount'];
 			$oid = (int) $e['order_id'];
@@ -744,8 +756,12 @@ class AH_Docs {
 					}
 					$sum = 0;
 					foreach ( $o->get_items() as $it ) {
-						$q    = (float) $it->get_quantity();
-						$line = AH_Shape::money( $it->get_total() );
+						// As it was sold: what the store did not have comes off
+						// below as its own "Not given" line.
+						$q0   = $it->get_meta( '_ah_qty_ordered' );
+						$q    = '' !== (string) $q0 ? (float) $q0 : (float) $it->get_quantity();
+						$t0   = $it->get_meta( '_ah_total_ordered' );
+						$line = AH_Shape::money( '' !== (string) $t0 ? $t0 : $it->get_total() );
 						$each = $q > 0 ? (int) round( $line / $q ) : $line;
 						$sum += $line;
 						$rows[] = array( $day, $ref, 'Invoice', $it->get_name() . ' - ' . $qty( $q ) . ' @ ' . $each, $line, 0 );
@@ -773,7 +789,7 @@ class AH_Docs {
 					break;
 				case 'reversal':
 					$o      = $oid ? wc_get_order( $oid ) : null;
-					$rows[] = array( $day, AH_Credit::line_ref( 'reversal', (int) $e['id'] ), 'Credit Note', ( false !== stripos( (string) $e['note'], 'return' ) ? 'Goods returned' : 'Cancelled' ) . ( $o ? ' ' . AH_Shape::order_no( $o ) : '' ), max( 0, $amt ), max( 0, -$amt ) );
+					$rows[] = array( $day, AH_Credit::line_ref( 'reversal', (int) $e['id'] ), 'Credit Note', 0 === stripos( (string) $e['note'], 'Not given' ) ? (string) $e['note'] : ( false !== stripos( (string) $e['note'], 'return' ) ? 'Goods returned' : 'Cancelled' ) . ( $o ? ' ' . AH_Shape::order_no( $o ) : '' ), max( 0, $amt ), max( 0, -$amt ) );
 					break;
 				case 'opening':
 					$rows[] = array( $day, '0', 'Opening', (string) ( $e['note'] ?: 'Old credit from before' ), max( 0, $amt ), max( 0, -$amt ) );
@@ -789,7 +805,37 @@ class AH_Docs {
 				default:
 					$rows[] = array( $day, AH_Credit::line_ref( 'adjustment', (int) $e['id'] ), 'Journal', (string) ( $e['note'] ?: 'Correction' ), max( 0, $amt ), max( 0, -$amt ) );
 			}
+			for ( $i = $start; $i < count( $rows ); $i++ ) {
+				$rows[ $i ][6] = $their( $oid );
+				$keys[ $i ]    = substr( $e['entry_date'], 0, 10 ) . sprintf( '|%010d|%04d', (int) $e['id'], $i );
+			}
 		}
+
+		// Orders Accounts cancelled or sent back that never touched the
+		// loan: a line with no money, so the customer sees what happened.
+		$gone = wc_get_orders( array(
+			'customer_id'   => (int) $customer_id,
+			'status'        => array( 'cancelled', 'ah-rejected' ),
+			'date_modified' => strtotime( $from . ' 00:00:00' ) . '...' . strtotime( $to . ' 23:59:59' ),
+			'limit'         => 200,
+		) );
+		$touched = array_flip( array_map( 'intval', wp_list_pluck( $all, 'order_id' ) ) );
+		foreach ( $gone as $o ) {
+			if ( isset( $touched[ $o->get_id() ] ) ) {
+				continue;
+			}
+			$when   = $o->get_date_modified() ? $o->get_date_modified()->date( 'Y-m-d' ) : $from;
+			$no     = AH_Shape::order_no( $o );
+			$why    = trim( (string) $o->get_meta( '_ah_cancel_reason' ) );
+			$word   = 'cancelled' === $o->get_status() ? 'Cancelled' : 'Rejected';
+			$rows[] = array( self::venus_day( $when ), preg_replace( '/^[A-Z]+-/i', '', $no ), $word, $word . ' ' . $no . ' - UGX ' . number_format( AH_Shape::money( $o->get_total() ) ) . ( '' !== $why ? ' - ' . $why : '' ), 0, 0, $their( $o->get_id() ) );
+			$keys[] = $when . sprintf( '|9999999999|%04d', count( $keys ) );
+		}
+		// In date order, B/F first.
+		$bf_row = array_shift( $rows );
+		array_shift( $keys );
+		array_multisort( $keys, SORT_STRING, $rows );
+		array_unshift( $rows, $bf_row );
 
 		// ── Drawing ──────────────────────────────────────────────────
 		$ink   = array( 0, 0, 0 );
@@ -799,7 +845,7 @@ class AH_Docs {
 		$L     = 49.5;
 		$R     = 557.6;
 		// Left edge of each column; numbers sit against the next edge.
-		$x  = array( 49.5, 97.1, 145.4, 195.5, 392.9, 446.1, 503.8 );
+		$x  = array( 49.5, 97.1, 145.4, 195.5, 318, 392.9, 446.1, 503.8 );
 		$rh = 16.2;
 		$printed = wp_date( 'l, F j, Y' );
 		$s  = function ( $k ) { return (string) AH_Settings::get( $k ); };
@@ -819,8 +865,9 @@ class AH_Docs {
 				$p->text( ( $x[1] + $x[2] ) / 2, $base, 'Ref.', 9, $f, $ink, 'center' );
 				$p->text( $x[2] + 6, $base, 'Type', 9, $f, $ink );
 				$p->text( $x[3] + 4, $base, 'Detail', 9, $f, $ink );
-				$p->text( $x[5] - 5, $base, 'Debit', 9, $f, $ink, 'right' );
-				$p->text( $x[6] - 4, $base, 'Credit', 9, $f, $ink, 'right' );
+				$p->text( $x[4] + 4, $base, 'Order / Your no.', 9, $f, $ink );
+				$p->text( $x[6] - 5, $base, 'Debit', 9, $f, $ink, 'right' );
+				$p->text( $x[7] - 4, $base, 'Credit', 9, $f, $ink, 'right' );
 				$p->text( $R - 4, $base, 'Balance', 9, $f, $ink, 'right' );
 				$p->line( $x[0], $y + $rh, $R, $y + $rh, $ink, 0.9 );
 				foreach ( $edge as $e ) {
@@ -831,9 +878,9 @@ class AH_Docs {
 			if ( $total ) {
 				$p->text( $x[0] + 3, $base, 'Total', 9, true, $ink );
 				// Debit column = money paid, Credit column = goods taken.
-				$p->text( $x[5] - 5, $base, number_format( $r[1] ), 9.5, 'times-bold', $ink, 'right' );
-				$p->text( $x[6] - 4, $base, number_format( $r[0] ), 9.5, 'times-bold', $ink, 'right' );
-				foreach ( array( $x[0], $x[4], $x[5], $x[6], $R ) as $e ) {
+				$p->text( $x[6] - 5, $base, number_format( $r[1] ), 9.5, 'times-bold', $ink, 'right' );
+				$p->text( $x[7] - 4, $base, number_format( $r[0] ), 9.5, 'times-bold', $ink, 'right' );
+				foreach ( array( $x[0], $x[5], $x[6], $x[7], $R ) as $e ) {
 					$p->line( $e, $y, $e, $y + $rh, $ink, 0.6 );
 				}
 				$p->line( $x[0], $y + $rh, $R, $y + $rh, $ink, 0.6 );
@@ -844,10 +891,11 @@ class AH_Docs {
 			$p->text( ( $x[1] + $x[2] ) / 2, $base, AH_Pdf::fit( $r[1], 9.5, $x[2] - $x[1] - 4, $t ), 9.5, $t, $ink, 'center' );
 			$p->text( $x[2] + 5, $base, AH_Pdf::fit( $r[2], 9.5, $x[3] - $x[2] - 7, $t ), 9.5, $t, $ink );
 			$p->text( $x[3] + 4, $base, AH_Pdf::fit( $r[3], 9.5, $x[4] - $x[3] - 8, $t ), 9.5, $t, $ink );
+			$p->text( $x[4] + 4, $base, AH_Pdf::fit( (string) $r[6], 9.5, $x[5] - $x[4] - 8, $t ), 9.5, $t, $ink );
 			// Debit column = money paid ($r[5]), Credit column = goods taken ($r[4]).
-			$p->text( $x[5] - 5, $base, number_format( $r[5] ), 9.5, $t, $ink, 'right' );
-			$p->text( $x[6] - 4, $base, number_format( $r[4] ), 9.5, $t, $ink, 'right' );
-			$p->text( $R - 4, $base, number_format( $r[6] ), 9.5, $t, $ink, 'right' );
+			$p->text( $x[6] - 5, $base, number_format( $r[5] ), 9.5, $t, $ink, 'right' );
+			$p->text( $x[7] - 4, $base, number_format( $r[4] ), 9.5, $t, $ink, 'right' );
+			$p->text( $R - 4, $base, number_format( $r[7] ), 9.5, $t, $ink, 'right' );
 			foreach ( $edge as $e ) {
 				$p->line( $e, $y, $e, $y + $rh, $ink, 0.6 );
 			}
@@ -891,7 +939,8 @@ class AH_Docs {
 			$bal += $r[4] - $r[5];
 			$deb += $r[4];
 			$cre += $r[5];
-			$r[]  = $bal;
+			$r[6] = $r[6] ?? '';
+			$r[7] = $bal;
 			$cell( $y, $r );
 			$y += $rh;
 		}
