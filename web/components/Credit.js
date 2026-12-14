@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, getUser } from '@/lib/api';
 import { money, list } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { DataTable } from '@/components/DataTable';
 import { Icon } from '@/components/icons';
 import { MoneyField } from '@/components/Fields';
 import { confirmAction } from '@/components/Confirm';
@@ -189,54 +190,61 @@ export default function Credit() {
                 {accounts.length ? 'Try another filter.' : manager ? 'Press Set a limit to start a loan for a customer.' : 'The manager starts loans for customers.'}
               </Empty>
             ) : (
-              <TableWrap>
-                <Table>
-                  <thead>
-                    <tr>
-                      {manager && (
-                        <Th className="w-8">
-                          <Checkbox
-                            label=""
-                            aria-label="Tick all"
-                            checked={rows.length > 0 && rows.every((a) => picked.includes(a.customerId))}
-                            onChange={(e) => setPicked(e.target.checked ? rows.map((a) => a.customerId) : [])}
-                          />
-                        </Th>
-                      )}
-                      <Th>Customer</Th><Th num>Not paid</Th><Th>Used of limit</Th><Th num>Late</Th><Th>Oldest bill</Th><Th>Last paid</Th><Th>Status</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((a) => (
-                      <Tr key={a.customerId} onClick={() => setOpen(a.customerId)} className="cursor-pointer">
-                        {manager && (
-                          <Td onClick={(e) => e.stopPropagation()}>
-                            <Checkbox
-                              label=""
-                              aria-label={`Tick ${a.name}`}
-                              checked={picked.includes(a.customerId)}
-                              onChange={(e) => setPicked((p) => (e.target.checked ? [...p, a.customerId] : p.filter((x) => x !== a.customerId)))}
-                            />
-                          </Td>
-                        )}
-                        <Td>
-                          <b className="block text-ink">{a.name}</b>
-                          <span className="text-[12.5px] text-ink-muted">{a.phone}</span>
-                        </Td>
-                        <Td num className="font-bold text-ink">{money(a.owed)}</Td>
-                        <Td className="min-w-[150px]">
-                          <UsedBar owed={a.owed} limit={a.limit} />
-                          <span className="tnum mt-1 block text-[12px] text-ink-muted">{money(a.available)} left of {money(a.limit)}</span>
-                        </Td>
-                        <Td num className={a.overdue ? 'font-semibold text-bad' : 'text-ink-faint'}>{a.overdue ? money(a.overdue) : '-'}</Td>
-                        <Td className="whitespace-nowrap text-[12.5px]">{a.oldestBill ? `${a.oldestDays} days ago` : '-'}</Td>
-                        <Td className="whitespace-nowrap text-[12.5px]">{a.lastPayment ? `${money(a.lastPayment.amount)} · ${day(a.lastPayment.date)}` : 'Never'}</Td>
-                        <Td><StatusChip a={a} /></Td>
-                      </Tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </TableWrap>
+              // Tap a heading to sort; 25 a page.
+              <DataTable
+                data={rows}
+                onRow={(a) => setOpen(a.customerId)}
+                columns={[
+                  ...(manager ? [{
+                    id: 'pick',
+                    headClassName: 'w-8',
+                    header: (
+                      <Checkbox
+                        label=""
+                        aria-label="Tick all"
+                        checked={rows.length > 0 && rows.every((a) => picked.includes(a.customerId))}
+                        onChange={(e) => setPicked(e.target.checked ? rows.map((a) => a.customerId) : [])}
+                      />
+                    ),
+                    cell: (a) => (
+                      <span onClick={(e) => e.stopPropagation()}>
+                        <Checkbox
+                          label=""
+                          aria-label={`Tick ${a.name}`}
+                          checked={picked.includes(a.customerId)}
+                          onChange={(e) => setPicked((p) => (e.target.checked ? [...p, a.customerId] : p.filter((x) => x !== a.customerId)))}
+                        />
+                      </span>
+                    ),
+                  }] : []),
+                  {
+                    id: 'name', header: 'Customer', sort: (a) => (a.name || '').toLowerCase(),
+                    cell: (a) => (
+                      <>
+                        <b className="block text-ink">{a.name}</b>
+                        <span className="text-[12.5px] text-ink-muted">{a.phone}</span>
+                      </>
+                    ),
+                  },
+                  { id: 'owed', header: 'Not paid', num: true, className: 'font-bold text-ink', sort: (a) => Number(a.owed) || 0, cell: (a) => money(a.owed) },
+                  {
+                    id: 'used', header: 'Used of limit', className: 'min-w-[150px]', sort: (a) => Number(a.used) || 0,
+                    cell: (a) => (
+                      <>
+                        <UsedBar owed={a.owed} limit={a.limit} />
+                        <span className="tnum mt-1 block text-[12px] text-ink-muted">{money(a.available)} left of {money(a.limit)}</span>
+                      </>
+                    ),
+                  },
+                  {
+                    id: 'late', header: 'Late', num: true, sort: (a) => Number(a.overdue) || 0,
+                    cell: (a) => <span className={a.overdue ? 'font-semibold text-bad' : 'text-ink-faint'}>{a.overdue ? money(a.overdue) : '-'}</span>,
+                  },
+                  { id: 'oldest', header: 'Oldest bill', className: 'whitespace-nowrap text-[12.5px]', sort: (a) => (a.oldestBill ? Number(a.oldestDays) || 0 : undefined), cell: (a) => (a.oldestBill ? `${a.oldestDays} days ago` : '-') },
+                  { id: 'paid', header: 'Last paid', className: 'whitespace-nowrap text-[12.5px]', sort: (a) => a.lastPayment?.date || undefined, cell: (a) => (a.lastPayment ? `${money(a.lastPayment.amount)} · ${day(a.lastPayment.date)}` : 'Never') },
+                  { id: 'status', header: 'Status', sort: (a) => a.status, cell: (a) => <StatusChip a={a} /> },
+                ]}
+              />
             )}
           </Card>
         </>

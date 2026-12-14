@@ -618,6 +618,8 @@ class AH_Rest_Desks {
 		$plain = array(
 			'store_short'          => 'Store did not have it all',
 			'store_cancelled'      => 'Store cancelled the order',
+			'offer_added'          => 'Offer added to the app',
+			'offer_removed'        => 'Offer removed from the app',
 			'products_deleted'     => 'Products deleted',
 			'picture_removed'      => 'Picture removed',
 			'orders_deleted'       => 'Orders deleted',

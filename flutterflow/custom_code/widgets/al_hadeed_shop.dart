@@ -46,6 +46,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 // ═══════════════════════════════════════════════════════════════
 //  WHERE THE API LIVES
@@ -903,6 +905,273 @@ String _statusLabel(String status) => switch (status) {
 
 /// The small square on the product sheet, when there is no photograph
 /// to put there: the category's colour and the first letter of its name.
+// ═══════════════════════════════════════════════════════════════
+//  SAVED (favourites), SHARE, APP VERSION
+// ═══════════════════════════════════════════════════════════════
+
+/// The products a customer saved with the heart. Kept on the phone.
+class _Favs extends ChangeNotifier {
+  factory _Favs() => _instance;
+  _Favs._();
+  static final _Favs _instance = _Favs._();
+
+  static const _key = 'alhadeed.saved';
+  final Set<int> ids = {};
+
+  Future<void> load() async {
+    final p = await SharedPreferences.getInstance();
+    ids
+      ..clear()
+      ..addAll((p.getStringList(_key) ?? const [])
+          .map(int.tryParse)
+          .whereType<int>());
+    notifyListeners();
+  }
+
+  bool has(int id) => ids.contains(id);
+
+  Future<void> toggle(int id) async {
+    if (!ids.remove(id)) ids.add(id);
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList(_key, [for (final i in ids) '$i']);
+  }
+}
+
+/// The heart: tap to save, tap again to take it off.
+class _Heart extends StatelessWidget {
+  const _Heart(this.id, {this.size = 34});
+  final int id;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _Favs(),
+        builder: (_, __) {
+          final on = _Favs().has(id);
+          return _Pressable(
+            scale: 0.85,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              _Favs().toggle(id);
+            },
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                color: _white.withOpacity(0.94),
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFFE6ECE8)),
+              ),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                child: Icon(
+                  on ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                  key: ValueKey(on),
+                  size: size * 0.55,
+                  color: on ? _ember : _mid,
+                ),
+              ),
+            ),
+          );
+        },
+      );
+}
+
+/// Send a product to a friend: WhatsApp, SMS, anything on the phone.
+Future<void> _shareProduct(Map<String, dynamic> p) async {
+  final price = ((p['price'] as num?) ?? 0).toInt();
+  var link = '';
+  try {
+    final r = await _apiGet('/api/app/version');
+    link = '${r['url'] ?? ''}';
+  } catch (_) {}
+  final text = [
+    '${p['name'] ?? ''}',
+    if (price > 0) '${_ugx(price)} / ${p['unit'] ?? 'unit'}',
+    '',
+    'Al Hadeed Hardware. Order it on the Al Hadeed app.',
+    if (link.isNotEmpty) link,
+  ].join('\n');
+  try {
+    await SharePlus.instance.share(ShareParams(text: text, subject: '${p['name'] ?? ''}'));
+  } catch (_) {}
+}
+
+/// The version of the app on this phone ("1.4.0 (12)"). Kept on the
+/// phone too, so every screen can show it.
+String? _installed;
+Future<String> _installedVersion() async {
+  if (_installed != null) return _installed!;
+  try {
+    final i = await PackageInfo.fromPlatform();
+    _installed = i.version.isEmpty ? _appVersion : i.version;
+    final p = await SharedPreferences.getInstance();
+    await p.setString('alhadeed.appVersion',
+        i.buildNumber.isEmpty ? _installed! : '$_installed (${i.buildNumber})');
+  } catch (_) {
+    _installed = _appVersion;
+  }
+  return _installed!;
+}
+
+/// "App version 1.4.0 (12)": so the shop can tell who has an old app.
+class _VersionLine extends StatelessWidget {
+  const _VersionLine();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String?>(
+        future: _installedVersion().then((_) async =>
+            (await SharedPreferences.getInstance()).getString('alhadeed.appVersion')),
+        builder: (_, v) => Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(v.data == null ? '' : 'App version ${v.data}',
+              textAlign: TextAlign.center, style: _txt(12, color: _light)),
+        ),
+      );
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  OFFERS: the pictures that slide on top of the shop
+// ═══════════════════════════════════════════════════════════════
+
+class _OffersSlider extends StatefulWidget {
+  const _OffersSlider({required this.offers, required this.onOpen});
+  final List<Map<String, dynamic>> offers;
+  final void Function(int productId) onOpen;
+
+  @override
+  State<_OffersSlider> createState() => _OffersSliderState();
+}
+
+class _OffersSliderState extends State<_OffersSlider> {
+  final _pages = PageController(viewportFraction: 0.92);
+  Timer? _timer;
+  int _at = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  /// Moves on by itself every 5 seconds; a swipe starts the count again.
+  void _start() {
+    _timer?.cancel();
+    if (widget.offers.length < 2) return;
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || !_pages.hasClients) return;
+      final next = (_at + 1) % widget.offers.length;
+      _pages.animateToPage(next,
+          duration: const Duration(milliseconds: 550), curve: Curves.easeOutCubic);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = MediaQuery.sizeOf(context).width;
+    final n = widget.offers.length;
+    return Column(children: [
+      SizedBox(
+        height: (w * 0.92 - 8) / 2,
+        child: NotificationListener<ScrollStartNotification>(
+          onNotification: (e) {
+            if (e.dragDetails != null) _start();
+            return false;
+          },
+          child: PageView.builder(
+            controller: _pages,
+            itemCount: n,
+            onPageChanged: (i) => setState(() => _at = i),
+            itemBuilder: (_, i) => _offer(widget.offers[i]),
+          ),
+        ),
+      ),
+      if (n > 1) ...[
+        const SizedBox(height: 8),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (var i = 0; i < n; i++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOutCubic,
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: i == _at ? 20 : 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: i == _at ? _brand : const Color(0xFFCFD8D2),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+        ]),
+      ],
+    ]);
+  }
+
+  Widget _offer(Map<String, dynamic> b) {
+    final title = '${b['title'] ?? ''}';
+    final line = '${b['line'] ?? ''}';
+    final pid = (b['productId'] as num?)?.toInt();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: _Pressable(
+        scale: 0.98,
+        onTap: pid == null ? null : () => widget.onOpen(pid),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(fit: StackFit.expand, children: [
+            CachedNetworkImage(
+              imageUrl: '${b['image']}',
+              fit: BoxFit.cover,
+              placeholder: (_, __) => const ColoredBox(color: _tile),
+              errorWidget: (_, __, ___) => const ColoredBox(color: _tile),
+            ),
+            if (title.isNotEmpty || line.isNotEmpty)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 28, 16, 12),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x00000000), Color(0xB3000000)],
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (title.isNotEmpty)
+                        Text(title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _title(19, weight: FontWeight.w900, color: _white)),
+                      if (line.isNotEmpty)
+                        Text(line,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _txt(13.5, weight: FontWeight.w600, color: _white)),
+                    ],
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 Widget _initialTile(Map<String, dynamic> product, Color colour) => ColoredBox(
       color: colour,
       child: Center(
@@ -2274,7 +2543,8 @@ class _UpdateCheckState extends State<_UpdateCheck> {
     try {
       final r = await _apiGet('/api/app/version');
       final min = '${r['min'] ?? '1.0.0'}';
-      if (!_olderThan(_appVersion, min) || !mounted || _showing) return;
+      final have = await _installedVersion();
+      if (!_olderThan(have, min) || !mounted || _showing) return;
       _showing = true;
       await Navigator.of(context, rootNavigator: true).push(PageRouteBuilder(
         opaque: true,
@@ -2661,18 +2931,28 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
   List<Map<String, dynamic>> _categories = [];
   int? _categoryId;
   int? _subId;
+  // The heart filter: only the saved products.
+  bool _saved = false;
+  // The offers that slide on top.
+  List<Map<String, dynamic>> _offers = [];
   String _query = '';
   String? _error;
   bool _loading = true;
 
+  void _favsChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    _Favs().addListener(_favsChanged);
     _boot();
   }
 
   @override
   void dispose() {
+    _Favs().removeListener(_favsChanged);
     _search.dispose();
     super.dispose();
   }
@@ -2686,6 +2966,8 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
     setState(() => _sessionRead = true);
     if (_Session().isStaff) return;
     await _CartStore().load();
+    await _Favs().load();
+    unawaited(_installedVersion());
     if (!mounted) return;
     // Nobody is asked who they are to look at a shelf. The catalogue is
     // public, so it loads whether or not anyone has signed in; the phone
@@ -2708,6 +2990,15 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
         _loading = false;
       });
       await _CartStore().syncStock(_products);
+      // The offers: nice to have, never in the way of the shop.
+      try {
+        final b = await _apiGet('/api/banners');
+        if (mounted) {
+          setState(() => _offers = ((b['banners'] as List?) ?? const [])
+              .map((x) => (x as Map).cast<String, dynamic>())
+              .toList());
+        }
+      } catch (_) {}
     } on _ApiError catch (e) {
       if (!mounted) return;
       if (e.unauthorised) {
@@ -2728,6 +3019,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
   List<Map<String, dynamic>> get _shown {
     final q = _query.trim().toLowerCase();
     final list = _products.where((p) {
+      if (_saved && !_Favs().has((p['id'] as num).toInt())) return false;
       // A sub-category narrows it; a main category takes in its sub-categories.
       if (_subId != null) {
         if (p['category_id'] != _subId) return false;
@@ -2924,7 +3216,36 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
             parent: BouncingScrollPhysics()),
         slivers: [
           const SliverToBoxAdapter(child: SizedBox(height: 8)),
-          if (shown.isEmpty)
+          // Offers: only on the plain shop, not while searching or filtering.
+          if (_offers.isNotEmpty && _query.isEmpty && _categoryId == null && !_saved)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _OffersSlider(
+                  offers: _offers,
+                  onOpen: (id) {
+                    for (final p in _products) {
+                      if ((p['id'] as num).toInt() == id) {
+                        _openProduct(p);
+                        return;
+                      }
+                    }
+                  },
+                ),
+              ),
+            ),
+          if (shown.isEmpty && _saved)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _Empty(
+                icon: Icons.favorite_border_rounded,
+                title: 'Nothing saved yet',
+                line: 'Tap the heart on a product to keep it here.',
+                action: 'See all products',
+                onAction: () => setState(() => _saved = false),
+              ),
+            )
+          else if (shown.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
               child: _Empty(
@@ -3051,6 +3372,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               children: [
                 _filterChip('All', null),
+                if (_saved || _Favs().ids.isNotEmpty) _savedChip(),
                 // Main categories as chips; their sub-categories show as
                 // picture tiles once one is chosen.
                 for (final c in _categories.where((c) => _parentOf(c) == 0))
@@ -3126,8 +3448,35 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
     );
   }
 
+  /// Saved: the products with a heart.
+  Widget _savedChip() => Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: _Pressable(
+          scale: 0.94,
+          onTap: () => setState(() {
+            _saved = !_saved;
+            _categoryId = null;
+            _subId = null;
+          }),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: _saved ? _lime : _white,
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.favorite_rounded, size: 18, color: _saved ? _onLime : _ember),
+              const SizedBox(width: 6),
+              Text('Saved (${_Favs().ids.length})',
+                  style: _txt(15, weight: FontWeight.w800, color: _saved ? _onLime : _ink)),
+            ]),
+          ),
+        ),
+      );
+
   Widget _filterChip(String label, int? id) {
-    final on = _categoryId == id;
+    final on = _categoryId == id && !_saved;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: _Pressable(
@@ -3135,6 +3484,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
         onTap: () => setState(() {
           _categoryId = id;
           _subId = null;
+          _saved = false;
         }),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -3184,6 +3534,11 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                 fit: StackFit.expand,
                 children: [
                   _ProductPicture(product: p, colour: colour),
+                  Positioned(
+                    right: 6,
+                    top: 6,
+                    child: _Heart((p['id'] as num).toInt()),
+                  ),
                   if (!priced)
                     Positioned(
                       left: 6,
@@ -3824,7 +4179,29 @@ class _ProductSheetState extends State<_ProductSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            Text(p['name'] as String? ?? '', style: _title(22, weight: FontWeight.w900)),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Text(p['name'] as String? ?? '',
+                    style: _title(22, weight: FontWeight.w900)),
+              ),
+              const SizedBox(width: 8),
+              _Heart((p['id'] as num).toInt(), size: 42),
+              const SizedBox(width: 8),
+              _Pressable(
+                scale: 0.85,
+                onTap: () => _shareProduct(p),
+                child: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: _white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFE6ECE8)),
+                  ),
+                  child: const Icon(Icons.share_rounded, size: 21, color: _brand),
+                ),
+              ),
+            ]),
             const SizedBox(height: 6),
             if (!_priced)
               const _Chip('Ask for the price', bg: _bluePale, fg: _blue)
@@ -4293,6 +4670,7 @@ class _ProfileSheetState extends State<_ProfileSheet> {
                     style: _txt(14.5, weight: FontWeight.w600, color: _ember)),
               ),
             ),
+            const _VersionLine(),
             SizedBox(height: mq.padding.bottom + 4),
           ],
         ),

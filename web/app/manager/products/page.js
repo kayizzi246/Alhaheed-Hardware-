@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, upload } from '@/lib/api';
 import { money, list, today } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { DataTable } from '@/components/DataTable';
 import { Icon } from '@/components/icons';
 import Categories from '@/components/Categories';
 import { MoneyField, MeasureField } from '@/components/Fields';
@@ -248,79 +249,92 @@ export default function ManagerProducts() {
               {show === 'low' ? 'Nothing is at or below its reorder level.' : 'Try a different search or filter.'}
             </Empty>
           ) : (
-            <TableWrap>
-              <Table>
-                <thead>
-                  <tr>
-                    <Th className="w-10 pr-0">
-                      <Checkbox
-                        checked={allPicked}
-                        onChange={pickAll}
-                        aria-label={allPicked ? 'Clear the selection' : `Select all ${shown.length} shown`}
-                      />
-                    </Th>
-                    <Th>Product</Th>
-                    <Th num>Buy</Th>
-                    <Th num>Sell</Th>
-                    <Th num>Margin</Th>
-                    <Th num>In stock</Th>
-                    <Th num>Value</Th>
-                    <Th num>Sold, 30 days</Th>
-                    <Th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map((p) => (
-                    <Tr key={p.id} className={cn(picked.has(p.id) && 'bg-brand-soft/60')}>
-                      <Td className="w-10 pr-0">
-                        <Checkbox checked={picked.has(p.id)} onChange={() => pick(p.id)} aria-label={`Select ${p.name}`} />
-                      </Td>
-                      <Td className="min-w-[220px]">
-                        <button type="button" onClick={() => setHistory(p)} className="text-left">
-                          <span className="block font-semibold text-ink hover:text-brand-dark">{p.name}</span>
-                          <span className="tnum block text-[12.5px] text-ink-muted">
-                            {[p.code, p.category_name, p.shelf && `shelf ${p.shelf}`].filter(Boolean).join(' · ')}
-                          </span>
-                        </button>
-                      </Td>
-                      <Td num className={p.cost ? 'text-ink-2' : 'text-ink-faint'}>
-                        {p.cost ? money(p.cost) : 'Not set'}
-                        {p.last_buy?.supplier && <span className="block max-w-[140px] truncate text-[12.5px] text-ink-muted" title={`Last bought from ${p.last_buy.supplier}`}>{p.last_buy.supplier}</span>}
-                      </Td>
-                      <Td num className="font-semibold text-ink">{money(p.price)}</Td>
-                      <Td num className={p.margin === null ? 'text-ink-faint' : p.margin < 0 ? 'font-semibold text-bad' : 'text-ink-2'}>
-                        {p.margin === null ? '' : `${p.margin}%`}
-                      </Td>
-                      <Td num>
-                        <span className="tnum font-semibold text-ink">{p.tracked ? p.stock_available : ''}</span>{' '}
-                        <span className="text-ink-muted">{p.tracked ? p.unit : ''}</span>
-                        {p.stock_booked > 0 && (
-                          <span className="block text-[12px] text-warn">{p.stock_free} free · {p.stock_booked} paid, not out</span>
-                        )}
-                        <div className="mt-1">
-                          <Chip tone={STATE_TONE[p.state]}>{p.status_label}</Chip>
-                        </div>
-                      </Td>
-                      <Td num className="text-ink-2">{p.cost ? money(p.stock_value) : ''}</Td>
-                      <Td num className="text-ink-2">
-                        {p.sold_30 || 0}
-                        {p.days_left !== null && (
-                          <span className={cn('block text-[12.5px]', p.days_left <= 7 ? 'font-semibold text-bad' : 'text-ink-muted')}>
-                            about {p.days_left} {p.days_left === 1 ? 'day' : 'days'} left
-                          </span>
-                        )}
-                      </Td>
-                      <Td className="whitespace-nowrap text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button size="sm" onClick={() => setMoving(p)}>Stock</Button>
-                          <Button variant="outline" size="sm" onClick={() => setForm(p)}>Edit</Button>
-                        </div>
-                      </Td>
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
-            </TableWrap>
+            // Tap a heading to sort; 50 a page so a long list stays quick.
+            <DataTable
+              data={shown}
+              pageSize={50}
+              rowClassName={(p) => cn(picked.has(p.id) && 'bg-brand-soft/60')}
+              columns={[
+                {
+                  id: 'pick', headClassName: 'w-10 pr-0', className: 'w-10 pr-0',
+                  header: (
+                    <Checkbox
+                      checked={allPicked}
+                      onChange={pickAll}
+                      aria-label={allPicked ? 'Clear the selection' : `Select all ${shown.length} shown`}
+                    />
+                  ),
+                  cell: (p) => <Checkbox checked={picked.has(p.id)} onChange={() => pick(p.id)} aria-label={`Select ${p.name}`} />,
+                },
+                {
+                  id: 'name', header: 'Product', className: 'min-w-[220px]', sort: (p) => (p.name || '').toLowerCase(),
+                  cell: (p) => (
+                    <button type="button" onClick={() => setHistory(p)} className="text-left">
+                      <span className="block font-semibold text-ink hover:text-brand-dark">{p.name}</span>
+                      <span className="tnum block text-[12.5px] text-ink-muted">
+                        {[p.code, p.category_name, p.shelf && `shelf ${p.shelf}`].filter(Boolean).join(' · ')}
+                      </span>
+                    </button>
+                  ),
+                },
+                {
+                  id: 'cost', header: 'Buy', num: true, sort: (p) => (p.cost ? Number(p.cost) : undefined),
+                  cell: (p) => (
+                    <span className={p.cost ? 'text-ink-2' : 'text-ink-faint'}>
+                      {p.cost ? money(p.cost) : 'Not set'}
+                      {p.last_buy?.supplier && <span className="block max-w-[140px] truncate text-[12.5px] text-ink-muted" title={`Last bought from ${p.last_buy.supplier}`}>{p.last_buy.supplier}</span>}
+                    </span>
+                  ),
+                },
+                { id: 'price', header: 'Sell', num: true, className: 'font-semibold text-ink', sort: (p) => Number(p.price) || 0, cell: (p) => money(p.price) },
+                {
+                  id: 'margin', header: 'Margin', num: true, sort: (p) => (p.margin === null ? undefined : Number(p.margin)),
+                  cell: (p) => (
+                    <span className={p.margin === null ? 'text-ink-faint' : p.margin < 0 ? 'font-semibold text-bad' : 'text-ink-2'}>
+                      {p.margin === null ? '' : `${p.margin}%`}
+                    </span>
+                  ),
+                },
+                {
+                  id: 'stock', header: 'In stock', num: true, sort: (p) => (p.tracked ? Number(p.stock_available) || 0 : undefined),
+                  cell: (p) => (
+                    <>
+                      <span className="tnum font-semibold text-ink">{p.tracked ? p.stock_available : ''}</span>{' '}
+                      <span className="text-ink-muted">{p.tracked ? p.unit : ''}</span>
+                      {p.stock_booked > 0 && (
+                        <span className="block text-[12px] text-warn">{p.stock_free} free · {p.stock_booked} paid, not out</span>
+                      )}
+                      <div className="mt-1">
+                        <Chip tone={STATE_TONE[p.state]}>{p.status_label}</Chip>
+                      </div>
+                    </>
+                  ),
+                },
+                { id: 'value', header: 'Value', num: true, className: 'text-ink-2', sort: (p) => (p.cost ? Number(p.stock_value) || 0 : undefined), cell: (p) => (p.cost ? money(p.stock_value) : '') },
+                {
+                  id: 'sold', header: 'Sold, 30 days', num: true, className: 'text-ink-2', sort: (p) => Number(p.sold_30) || 0,
+                  cell: (p) => (
+                    <>
+                      {p.sold_30 || 0}
+                      {p.days_left !== null && (
+                        <span className={cn('block text-[12.5px]', p.days_left <= 7 ? 'font-semibold text-bad' : 'text-ink-muted')}>
+                          about {p.days_left} {p.days_left === 1 ? 'day' : 'days'} left
+                        </span>
+                      )}
+                    </>
+                  ),
+                },
+                {
+                  id: 'do', header: '', className: 'whitespace-nowrap text-right',
+                  cell: (p) => (
+                    <div className="flex justify-end gap-2">
+                      <Button size="sm" onClick={() => setMoving(p)}>Stock</Button>
+                      <Button variant="outline" size="sm" onClick={() => setForm(p)}>Edit</Button>
+                    </div>
+                  ),
+                },
+              ]}
+            />
           )}
         </Card>
       )}

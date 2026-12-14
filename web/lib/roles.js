@@ -40,6 +40,7 @@ export const NAV = {
     { href: '/manager/staff', label: 'Staff', icon: 'user' },
     { href: '/manager/reports', label: 'Reports', icon: 'chart' },
 
+    { href: '/manager/offers', label: 'Offers in the app', icon: 'tag', more: true },
     { href: '/manager/returns', label: 'Returns', icon: 'box', more: true },
     { href: '/manager/purchasing', label: 'Buying stock', icon: 'mail', more: true },
     { href: '/manager/customers', label: 'Customers', icon: 'people', more: true },

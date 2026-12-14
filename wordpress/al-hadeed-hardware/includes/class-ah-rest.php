@@ -485,6 +485,7 @@ class AH_Rest {
 		AH_Docs::routes();
 		AH_PayNotices::routes();
 		AH_Discounts::routes();
+		AH_Banners::routes();
 		// The day's orders with their Venus ECN numbers, for the manager.
 		register_rest_route( self::NS, '/manager/ecn-report', array(
 			'methods'             => WP_REST_Server::READABLE,

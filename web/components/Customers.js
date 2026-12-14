@@ -6,6 +6,7 @@ import { CreditAccount } from '@/components/Credit';
 import { api, peek } from '@/lib/api';
 import { money, list, dateTime, statusLabel } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { DataTable } from '@/components/DataTable';
 import {
   Alert, Button, Card, Checkbox, Chip, Empty, Field, Input, Loading, Modal, PageHead,
   Segmented, Stat, Stats, StatusChip, Table, TableWrap, Td, Textarea, Th, Tr, LoadFailed } from '@/components/ui';
@@ -163,81 +164,83 @@ export default function Customers({ canAdd = false, from = '/api/customers', can
                 <button type="button" onClick={() => setPicked(new Set())} className="font-semibold text-ink-muted hover:text-ink">Clear</button>
               </div>
             )}
-            <Table>
-              <thead>
-                <tr>
-                  {canDelete && (
-                    <Th className="w-10">
+            {/* Tap a heading to sort; 25 a page. A new customer stays on top. */}
+            <DataTable
+              data={rows.slice().sort((a, b) => (fresh === b.id) - (fresh === a.id) || (b.totalSpent || 0) - (a.totalSpent || 0))}
+              onRow={(c) => setViewing(c)}
+              rowClassName={(c) => cn(fresh === c.id && 'bg-brand-soft/60', picked.has(c.id) && 'bg-brand-soft/40')}
+              columns={[
+                ...(canDelete ? [{
+                  id: 'pick',
+                  headClassName: 'w-10',
+                  header: (
+                    <input
+                      type="checkbox"
+                      aria-label="Select every customer shown"
+                      className="size-4 cursor-pointer accent-[rgb(var(--brand))]"
+                      checked={rows.length > 0 && rows.every((c) => picked.has(c.id))}
+                      onChange={(e) => setPicked(e.target.checked ? new Set(rows.map((c) => c.id)) : new Set())}
+                    />
+                  ),
+                  cell: (c) => (
+                    <span onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
-                        aria-label="Select every customer shown"
+                        aria-label={`Select ${c.fullName}`}
                         className="size-4 cursor-pointer accent-[rgb(var(--brand))]"
-                        checked={rows.length > 0 && rows.every((c) => picked.has(c.id))}
-                        onChange={(e) => setPicked(e.target.checked ? new Set(rows.map((c) => c.id)) : new Set())}
+                        checked={picked.has(c.id)}
+                        onChange={(e) => setPicked((p) => { const n = new Set(p); if (e.target.checked) n.add(c.id); else n.delete(c.id); return n; })}
                       />
-                    </Th>
-                  )}
-                  <Th>Name</Th><Th>Phone</Th><Th>Buys</Th>
-                  <Th num>Orders</Th><Th num>In the shop</Th><Th num>Total spent</Th><Th>Last bought</Th><Th>Status</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows
-                  .slice()
-                  .sort((a, b) => (fresh === b.id) - (fresh === a.id) || (b.totalSpent || 0) - (a.totalSpent || 0))
-                  .map((c) => (
-                    <Tr
-                      key={c.id}
-                      onClick={() => setViewing(c)}
-                      className={cn('cursor-pointer', fresh === c.id && 'bg-brand-soft/60', picked.has(c.id) && 'bg-brand-soft/40')}
-                    >
-                      {canDelete && (
-                        <Td onClick={(e) => e.stopPropagation()}>
-                          <input
-                            type="checkbox"
-                            aria-label={`Select ${c.fullName}`}
-                            className="size-4 cursor-pointer accent-[rgb(var(--brand))]"
-                            checked={picked.has(c.id)}
-                            onChange={(e) => setPicked((p) => { const n = new Set(p); if (e.target.checked) n.add(c.id); else n.delete(c.id); return n; })}
-                          />
-                        </Td>
-                      )}
-                      <Td>
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); setViewing(c); }}
-                          className="text-left font-semibold text-ink hover:text-brand hover:underline"
-                        >
-                          {c.fullName}
-                        </button>
-                        {c.companyName && (
-                          <span className="block text-[12.5px] text-ink-muted">{c.companyName}</span>
-                        )}
-                      </Td>
-                      <Td className="tnum whitespace-nowrap">{c.phone || ''}</Td>
-                      <Td className="text-ink-muted">
-                        <span className="flex flex-wrap gap-1">
-                          {inShop(c) && <Chip tone="info">In the shop</Chip>}
-                          {(c.orderCount || 0) > (c.shopOrders || 0) && <Chip tone="grey">On the app</Chip>}
-                        </span>
-                        <span className="mt-0.5 block text-[12.5px]">
-                          {ACCOUNT_LABEL(c)}
-                          {c.source === 'counter' && c.addedBy ? ` · added by ${c.addedBy}` : ''}
-                        </span>
-                      </Td>
-                      <Td num>{c.orderCount}</Td>
-                      <Td num className="whitespace-nowrap">{c.shopSpent ? money(c.shopSpent) : <span className="text-ink-muted">none</span>}</Td>
-                      <Td num className="whitespace-nowrap font-semibold text-ink">{money(c.totalSpent || 0)}</Td>
-                      <Td className="tnum whitespace-nowrap text-ink-muted">{c.lastBought ? dateTime(c.lastBought) : 'not yet'}</Td>
-                      <Td>
-                        <Chip tone={c.status === 'active' ? 'good' : 'grey'}>
-                          {c.status === 'active' ? 'Active' : 'Suspended'}
-                        </Chip>
-                      </Td>
-                    </Tr>
-                  ))}
-              </tbody>
-            </Table>
+                    </span>
+                  ),
+                }] : []),
+                {
+                  id: 'name', header: 'Name', sort: (c) => (c.fullName || '').toLowerCase(),
+                  cell: (c) => (
+                    <>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); setViewing(c); }}
+                        className="text-left font-semibold text-ink hover:text-brand hover:underline"
+                      >
+                        {c.fullName}
+                      </button>
+                      {c.companyName && <span className="block text-[12.5px] text-ink-muted">{c.companyName}</span>}
+                    </>
+                  ),
+                },
+                { id: 'phone', header: 'Phone', className: 'tnum whitespace-nowrap', cell: (c) => c.phone || '' },
+                {
+                  id: 'buys', header: 'Buys', className: 'text-ink-muted',
+                  cell: (c) => (
+                    <>
+                      <span className="flex flex-wrap gap-1">
+                        {inShop(c) && <Chip tone="info">In the shop</Chip>}
+                        {(c.orderCount || 0) > (c.shopOrders || 0) && <Chip tone="grey">On the app</Chip>}
+                      </span>
+                      <span className="mt-0.5 block text-[12.5px]">
+                        {ACCOUNT_LABEL(c)}
+                        {c.source === 'counter' && c.addedBy ? ` · added by ${c.addedBy}` : ''}
+                      </span>
+                    </>
+                  ),
+                },
+                { id: 'orders', header: 'Orders', num: true, sort: (c) => c.orderCount || 0, cell: (c) => c.orderCount },
+                {
+                  id: 'shop', header: 'In the shop', num: true, className: 'whitespace-nowrap', sort: (c) => c.shopSpent || 0,
+                  cell: (c) => (c.shopSpent ? money(c.shopSpent) : <span className="text-ink-muted">none</span>),
+                },
+                { id: 'spent', header: 'Total spent', num: true, className: 'whitespace-nowrap font-semibold text-ink', sort: (c) => c.totalSpent || 0, cell: (c) => money(c.totalSpent || 0) },
+                {
+                  id: 'last', header: 'Last bought', className: 'tnum whitespace-nowrap text-ink-muted', sort: (c) => c.lastBought || undefined,
+                  cell: (c) => (c.lastBought ? dateTime(c.lastBought) : 'not yet'),
+                },
+                {
+                  id: 'status', header: 'Status', sort: (c) => c.status,
+                  cell: (c) => <Chip tone={c.status === 'active' ? 'good' : 'grey'}>{c.status === 'active' ? 'Active' : 'Suspended'}</Chip>,
+                },
+              ]}
+            />
           </TableWrap>
         )}
       </Card>

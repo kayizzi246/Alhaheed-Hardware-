@@ -3472,6 +3472,7 @@ class _ProfileSheet extends StatelessWidget {
                     style: _txt(15, weight: FontWeight.w600, color: _ember)),
               ),
             ),
+            const _VersionLine(),
             SizedBox(height: mq.padding.bottom + 4),
           ],
         ),
@@ -6148,4 +6149,23 @@ class _ApprovalsSheetState extends State<_ApprovalsSheet> {
       ]),
     );
   }
+}
+
+/// "App version 1.4.0 (12)": so the shop can tell who has an old app.
+/// The shop screen writes it when the app opens.
+class _VersionLine extends StatelessWidget {
+  const _VersionLine();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<SharedPreferences>(
+        future: SharedPreferences.getInstance(),
+        builder: (_, p) {
+          final v = p.data?.getString('alhadeed.appVersion');
+          return Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(v == null ? '' : 'App version $v',
+                textAlign: TextAlign.center, style: _txt(12, color: _light)),
+          );
+        },
+      );
 }

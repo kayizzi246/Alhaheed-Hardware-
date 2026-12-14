@@ -9,6 +9,7 @@ import {
   Alert, Button, Card, Empty, Input, Loading, Modal, PageHead, Select,
   StatusChip, Table, TableWrap, Td, Th, Tr, LoadFailed } from '@/components/ui';
 import { confirmAction } from '@/components/Confirm';
+import { DataTable } from '@/components/DataTable';
 
 const STATUSES = [
   ['all', 'All'],
@@ -179,42 +180,36 @@ function ManagerOrders() {
               </li>
             ))}
           </ul>
-          <TableWrap className="hidden md:block">
-            <Table>
-              <thead>
-                <tr>
-                  <Th className="w-10">
-                    <input type="checkbox" className="size-4 cursor-pointer accent-[rgb(var(--brand))]" checked={allPicked} onChange={pickAll} aria-label="Choose all" />
-                  </Th>
-                  <Th>Order</Th><Th>Customer</Th><Th>Status</Th>
-                  <Th num>Items</Th><Th num>Total</Th><Th>Placed</Th><Th />
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map((o) => (
-                  // The whole row opens the order, not only the small
-                  // button at the end of it.
-                  <Tr key={o.id} onClick={() => setOpenId(o.id)} className="cursor-pointer">
-                    <Td onClick={(e) => e.stopPropagation()}>
-                      <input type="checkbox" className="size-4 cursor-pointer accent-[rgb(var(--brand))]" checked={picked.includes(o.id)} onChange={() => toggle(o.id)} aria-label={`Choose ${o.order_no}`} />
-                    </Td>
-
-                    <Td className="tnum font-bold text-ink">{o.order_no}</Td>
-                    <Td className="font-medium text-ink">{o.company_name || o.ordered_by_name}</Td>
-                    <Td><StatusChip status={o.status}>{statusLabel(o.status)}</StatusChip></Td>
-                    <Td num>{o.item_count}</Td>
-                    <Td num className="font-semibold text-ink">{money(o.total)}</Td>
-                    <Td className="tnum whitespace-nowrap text-ink-muted">{dateTime(o.created_at)}</Td>
-                    <Td className="text-right">
-                      <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setOpenId(o.id); }}>
-                        Open
-                      </Button>
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </TableWrap>
+          {/* On a computer: tap a heading to sort; 25 a page. */}
+          <DataTable
+            className="hidden md:block"
+            data={orders}
+            onRow={(o) => setOpenId(o.id)}
+            columns={[
+              {
+                id: "pick",
+                header: <input type="checkbox" className="size-4 cursor-pointer accent-[rgb(var(--brand))]" checked={allPicked} onChange={pickAll} aria-label="Choose all" />,
+                headClassName: "w-10",
+                cell: (o) => (
+                  <span onClick={(e) => e.stopPropagation()}>
+                    <input type="checkbox" className="size-4 cursor-pointer accent-[rgb(var(--brand))]" checked={picked.includes(o.id)} onChange={() => toggle(o.id)} aria-label={`Choose ${o.order_no}`} />
+                  </span>
+                ),
+              },
+              { id: "no", header: "Order", sort: (o) => o.id, className: "tnum font-bold text-ink", cell: (o) => o.order_no },
+              { id: "who", header: "Customer", sort: (o) => (o.company_name || o.ordered_by_name || "").toLowerCase(), className: "font-medium text-ink", cell: (o) => o.company_name || o.ordered_by_name },
+              { id: "status", header: "Status", sort: (o) => statusLabel(o.status), cell: (o) => <StatusChip status={o.status}>{statusLabel(o.status)}</StatusChip> },
+              { id: "items", header: "Items", num: true, sort: (o) => Number(o.item_count) || 0, cell: (o) => o.item_count },
+              { id: "total", header: "Total", num: true, sort: (o) => Number(o.total) || 0, className: "font-semibold text-ink", cell: (o) => money(o.total) },
+              { id: "placed", header: "Placed", sort: (o) => o.created_at || "", className: "tnum whitespace-nowrap text-ink-muted", cell: (o) => dateTime(o.created_at) },
+              {
+                id: "open", header: "", className: "text-right",
+                cell: (o) => (
+                  <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setOpenId(o.id); }}>Open</Button>
+                ),
+              },
+            ]}
+          />
           </>
         )}
       </Card>
