@@ -11,6 +11,7 @@ import { usePoll } from '@/lib/live';
 import { money, shortMoney, time, methodLabel, list } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Icon } from '@/components/icons';
+import { NewAlerts } from '@/components/NewAlerts';
 import {
   Alert, Button, Card, CardBody, CardHead, CardTitle, Chip, Empty, Field, Fresh,
   Input, Loading, Modal, PageHead, Segmented, Stat, Stats, StatusChip, LoadFailed } from '@/components/ui';
@@ -99,6 +100,8 @@ function CashierQueue() {
         <Button asChild><Link href="/cashier/sale">New sale</Link></Button>
       </PageHead>
 
+      {/* New orders, payments and store problems, as they come. */}
+      <NewAlerts />
       <Alert>{error}</Alert>
       <Alert kind="ok" onDone={() => setNotice('')}>{notice}</Alert>
       {/* Money customers say they sent for their credit: check it first. */}

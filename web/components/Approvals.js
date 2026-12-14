@@ -1,5 +1,6 @@
 'use client';
 
+import { onChanged } from '@/lib/alerts';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -276,7 +277,11 @@ function Rules() {
 /** For the dashboard: what is waiting, at a glance. Nothing when nothing waits. */
 export function ApprovalsCard() {
   const [d, setD] = useState(null);
-  useEffect(() => { api('/api/approvals?status=pending').then(setD).catch(() => {}); }, []);
+  useEffect(() => {
+    const get = () => api('/api/approvals?status=pending').then(setD).catch(() => {});
+    get();
+    return onChanged(get);
+  }, []);
   const rows = list(d?.approvals).filter((a) => a.canDecide);
   if (!rows.length) return null;
   return (

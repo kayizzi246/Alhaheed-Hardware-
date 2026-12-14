@@ -1,5 +1,6 @@
 'use client';
 
+import { onChanged } from '@/lib/alerts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, getUser } from '@/lib/api';
 import { money, list } from '@/lib/format';
@@ -95,7 +96,7 @@ export default function Credit() {
       setError(/no route/i.test(e.message) ? 'Loans need the new update. Upload the zip to the website first.' : e.message);
     }
   }, [manager]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); return onChanged(load); }, [load]);
 
   const accounts = list(data?.accounts);
   const rows = useMemo(() => accounts.filter((a) => {
@@ -361,7 +362,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
   const load = useCallback(() => {
     api(`/api/credit/${customerId}`).then(setD).catch((e) => setError(e.message));
   }, [customerId]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); return onChanged(load); }, [load]);
 
   const a = d?.account;
   const done = (msg) => { setMode(null); load(); onChanged?.(msg); };
@@ -584,7 +585,7 @@ export function PayChecks({ onDone, always = false }) {
       setWaiting(Number(r.pending) || 0);
     } catch { setRows([]); }
   }, [show]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); return onChanged(load); }, [load]);
 
   async function received() {
     const n = taking;

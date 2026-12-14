@@ -1,5 +1,6 @@
 'use client';
 
+import { onChanged } from '@/lib/alerts';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { money, list } from '@/lib/format';
@@ -23,7 +24,7 @@ export function DiscountsCard() {
   const load = useCallback(async () => {
     try { setRows(list((await api('/api/manager/discounts')).discounts)); } catch { setRows([]); }
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); return onChanged(load); }, [load]);
 
   function start(d, yes) {
     setOpen({ d, yes });

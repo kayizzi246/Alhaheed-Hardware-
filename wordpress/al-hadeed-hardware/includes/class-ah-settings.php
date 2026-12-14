@@ -48,6 +48,8 @@ class AH_Settings {
 			// Push notifications to phones, through OneSignal.
 			'onesignal_app_id'  => '',
 			'onesignal_api_key' => '',
+			// The staff panel: a tap on a computer alert opens it.
+			'panel_url'         => 'https://kycacug.online',
 			// Where customers send money for their loan, shown in the app.
 			// Every customer can buy on their account up to a limit.
 			'credit_default_limit' => 10000000,

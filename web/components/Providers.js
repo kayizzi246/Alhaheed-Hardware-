@@ -8,9 +8,10 @@
  * before the page paints, so there is no flash; next-themes is
  * installed if it is ever wanted instead.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
+import { onChanged } from '@/lib/alerts';
 
 export default function Providers({ children }) {
   // One client per browser tab, made once.
@@ -22,6 +23,8 @@ export default function Providers({ children }) {
         },
       })
   );
+  // Something changed in the shop: every list on the screen loads again.
+  useEffect(() => onChanged(() => client.invalidateQueries()), [client]);
   return (
     <QueryClientProvider client={client}>
       {children}

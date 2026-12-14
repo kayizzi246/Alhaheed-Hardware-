@@ -1,5 +1,6 @@
 'use client';
 
+import { onChanged } from '@/lib/alerts';
 import QrCode from '@/components/QrCode';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
@@ -27,7 +28,7 @@ export default function ReceiptsPage() {
     }
   }, [date, mine]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); return onChanged(load); }, [load]);
 
   // null until loaded, so a failure is not mistaken for "no receipts".
   const rows = receipts || [];

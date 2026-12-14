@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ApprovalsCard } from '@/components/Approvals';
 import { DiscountsCard } from '@/components/Discounts';
+import { NewAlerts } from '@/components/NewAlerts';
 import { api, peek } from '@/lib/api';
 import { money, shortMoney, statusLabel, list } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -86,6 +87,8 @@ export default function ManagerConsole() {
       <Tooltip.Provider delayDuration={250} skipDelayDuration={400}>
         {orders.isError && <Alert kind="warn">The latest orders could not be loaded. The rest is up to date.</Alert>}
 
+        {/* New orders, payments and store problems, as they come. */}
+        <NewAlerts />
         <DiscountsCard />
         <ApprovalsCard />
 

@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { onChanged } from '@/lib/alerts';
 
 /**
  * Keeping a desk current.
@@ -64,10 +65,14 @@ export function usePoll(fetcher, every = 10000, { hidden = false } = {}) {
     // Back from another tab: show the truth immediately.
     const onVisible = () => { if (!document.hidden) run(); };
     document.addEventListener('visibilitychange', onVisible);
+    // Something changed in the shop (a new order, a payment): load now,
+    // not at the next tick.
+    const stop = onChanged(() => { run(); });
 
     return () => {
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisible);
+      stop();
     };
   }, [run, every]);
 

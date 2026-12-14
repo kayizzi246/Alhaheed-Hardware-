@@ -15,6 +15,8 @@ import { ConfirmHost } from '@/components/Confirm';
 import { Button, IconButton, Spinner } from '@/components/ui';
 import { play, soundOn, setSound } from '@/lib/sound';
 import { pop, popOn, askPop, canPop } from '@/lib/desktop';
+import { POP, orderHref, changed } from '@/lib/alerts';
+import { startWebPush, stopWebPush, optInWebPush, webPushLive } from '@/lib/webpush';
 
 /**
  * The chrome every desk sits in: a light rail on the left, a bar across
@@ -59,13 +61,14 @@ export default function Shell({ allow, children }) {
       heard.current = n;
       // A box in the corner of the screen for each new one (three at most).
       const home = HOME[getUser()?.role] || '';
-      fresh.slice(0, 3).forEach((x) => pop(
+      // OneSignal already shows them on this computer: not twice.
+      if (!webPushLive()) fresh.slice(0, 3).forEach((x) => pop(
         x.order_no ? `${x.title} · ${x.order_no}` : x.title,
         x.body,
         // Only the manager has a page per order; Accounts opens its desk.
         orderHref(home, x.order_id)
       ));
-      if (fresh.length > 3) pop(`${fresh.length - 3} more new alerts`, '', '/notifications');
+      if (!webPushLive() && fresh.length > 3) pop(`${fresh.length - 3} more new alerts`, '', '/notifications');
       setUnread(r.unread);
     } catch { /* a failed badge must never block the page */ }
   }, []);
@@ -78,6 +81,7 @@ export default function Shell({ allow, children }) {
     if (allow && !allow.includes(u.role)) { router.replace(HOME[u.role]); return; }
     setUser(u);
     loadUnread();
+    startWebPush(u);
   }, [allow, router, loadUnread]);
 
   // The alert count keeps itself current the same way the desks do.
@@ -86,6 +90,18 @@ export default function Shell({ allow, children }) {
   // hosting does not, and a "Live" dot that could never go green is
   // worse than no dot at all — so the rail says when it last checked.
   const { at, failing } = usePoll(loadUnread, 20000, { hidden: true });
+
+  // Every few seconds, one small question: did anything happen? When
+  // it did (a new order, a payment), every list on the screen loads at
+  // once, with no page reload. Nothing changed: nothing more is asked.
+  const pulse = useRef(null);
+  const checkPulse = useCallback(async () => {
+    const r = await api('/api/pulse');
+    const was = pulse.current;
+    pulse.current = Number(r.at) || 0;
+    if (was !== null && pulse.current !== was) changed();
+  }, []);
+  usePoll(checkPulse, 4000);
 
   // A tap anywhere else closes the account menu, which is what every
   // menu on every other site does.
@@ -106,6 +122,7 @@ export default function Shell({ allow, children }) {
   useEffect(() => { sheet.current?.scrollTo(0, 0); }, [pathname]);
 
   const signOut = () => {
+    stopWebPush();
     clearSession();
     router.replace('/');
   };
@@ -742,6 +759,7 @@ function PopChoice() {
     if (state === 'on') { pop('Computer alerts are on', 'New orders and payments show here.'); return; }
     await askPop();
     read();
+    if (popOn()) optInWebPush();
     if (popOn()) pop('Computer alerts are on', 'New orders and payments show here.');
   };
   return (
@@ -759,18 +777,3 @@ function PopChoice() {
   );
 }
 
-/**
- * Where an alert about an order opens. The manager has a page for each
- * order; Accounts opens its desk with that order on top.
- */
-// The alerts worth a box on the computer screen: new orders, money, and
-// the store saying it does not have the goods. Not every small step.
-const POP = [
-  'placed', 'payment_received', 'loan_payment_told', 'store_short',
-  'store_cancelled', 'discount_asked', 'approval_requested', 'return_asked',
-];
-
-function orderHref(home, orderId) {
-  if (!orderId) return home || '/notifications';
-  return home === '/manager' ? `/manager/orders/${orderId}` : `${home || '/cashier'}?order=${orderId}`;
-}

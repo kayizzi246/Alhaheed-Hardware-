@@ -97,6 +97,11 @@ class AH_Push {
 			'contents'        => array( 'en' => $body ),
 			'data'            => (object) $data,
 		);
+		// On a computer, a click opens the panel at the alerts.
+		$panel = rtrim( (string) AH_Settings::get( 'panel_url' ), '/' );
+		if ( '' !== $panel ) {
+			$payload['web_url'] = $panel . '/notifications';
+		}
 		wp_remote_post( self::API, array(
 			'blocking' => false,
 			'timeout'  => 5,

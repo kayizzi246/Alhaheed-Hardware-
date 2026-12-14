@@ -1,5 +1,6 @@
 'use client';
 
+import { onChanged } from '@/lib/alerts';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -34,7 +35,7 @@ export default function ManagerOrderDetail() {
     }
   }, [id]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); return onChanged(load); }, [load]);
 
   async function cancel() {
     try {

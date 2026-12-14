@@ -1,3 +1,5 @@
+import { optInWebPush } from '@/lib/webpush';
+
 /**
  * Alerts on the computer: a small box in the corner of the screen when a
  * new order or payment comes in, even when the panel is behind another
@@ -44,7 +46,7 @@ export function pop(title, body, href) {
 if (typeof window !== 'undefined' && canPop() && Notification.permission === 'default') {
   const ask = () => {
     window.removeEventListener('pointerdown', ask);
-    askPop();
+    askPop().then((yes) => { if (yes) optInWebPush(); });
   };
   window.addEventListener('pointerdown', ask);
 }
