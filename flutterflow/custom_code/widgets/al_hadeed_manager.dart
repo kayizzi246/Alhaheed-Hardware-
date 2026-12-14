@@ -32,6 +32,7 @@ import 'package:flutter/material.dart' hide RepeatMode;
 // warning, not an error, and silencing it keeps real warnings visible.
 // ignore_for_file: unused_element
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' as ui;
 
@@ -745,8 +746,10 @@ class _CartStore extends ChangeNotifier {
   }
 
   /// Fresh stock from the shop: a line never asks for more than is left.
-  Future<void> syncStock(List<Map<String, dynamic>> products) async {
+  /// Gives back what changed, in plain words, to tell the customer.
+  Future<List<String>> syncStock(List<Map<String, dynamic>> products) async {
     var changed = false;
+    final said = <String>[];
     for (final p in products) {
       final id = (p['id'] as num?)?.toInt();
       final shelf = (p['stock_available'] as num?)?.toInt();
@@ -758,15 +761,29 @@ class _CartStore extends ChangeNotifier {
         changed = true;
       }
       if ((lines[i]['quantity'] as int) > shelf) {
+        final name = '${lines[i]['name'] ?? 'An item'}';
         if (shelf <= 0) {
           lines.removeAt(i);
+          said.add('$name is out of stock. We took it out of your cart.');
         } else {
           lines[i]['quantity'] = shelf;
+          said.add('Only $shelf of $name left. Your cart now has $shelf.');
         }
         changed = true;
       }
     }
+    // A product the shop no longer sells: out of the cart too.
+    if (products.isNotEmpty) {
+      final known = {for (final p in products) (p['id'] as num?)?.toInt()};
+      final gone = lines.where((l) => !known.contains(l['productId'])).toList();
+      for (final l in gone) {
+        lines.remove(l);
+        said.add('${l['name'] ?? 'An item'} is not sold now. We took it out of your cart.');
+        changed = true;
+      }
+    }
     if (changed) await _save();
+    return said;
   }
 
   /// Adds up to what the shelf has. Gives back how many went in.
@@ -2362,7 +2379,11 @@ class AlHadeedManager extends StatefulWidget {
   State<AlHadeedManager> createState() => _AlHadeedManagerState();
 }
 
-class _AlHadeedManagerState extends State<AlHadeedManager> {
+class _AlHadeedManagerState extends State<AlHadeedManager> with _Live<AlHadeedManager> {
+  // New orders and money: the numbers change with no spinner.
+  @override
+  void onPulse() => _load(quiet: true);
+
   Map<String, dynamic>? _data;
   String? _error;
   bool _loading = true;
@@ -2379,11 +2400,13 @@ class _AlHadeedManagerState extends State<AlHadeedManager> {
     await _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool quiet = false}) async {
+    if (!quiet) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final r = await _apiGet('/api/manager/dashboard');
       if (!mounted) return;
@@ -3124,7 +3147,10 @@ class _StageSheet extends StatefulWidget {
   State<_StageSheet> createState() => _StageSheetState();
 }
 
-class _StageSheetState extends State<_StageSheet> {
+class _StageSheetState extends State<_StageSheet> with _Live<_StageSheet> {
+  @override
+  void onPulse() => _load();
+
   List<Map<String, dynamic>> _orders = [];
   String? _error;
   bool _loading = true;
@@ -3828,7 +3854,10 @@ class _LoansList extends StatefulWidget {
   State<_LoansList> createState() => _LoansListState();
 }
 
-class _LoansListState extends State<_LoansList> {
+class _LoansListState extends State<_LoansList> with _Live<_LoansList> {
+  @override
+  void onPulse() => _load();
+
   Map<String, dynamic>? _d;
   String? _error;
   String _show = 'owing';
@@ -4065,7 +4094,10 @@ class _PayChecks extends StatefulWidget {
   State<_PayChecks> createState() => _PayChecksState();
 }
 
-class _PayChecksState extends State<_PayChecks> {
+class _PayChecksState extends State<_PayChecks> with _Live<_PayChecks> {
+  @override
+  void onPulse() => _load();
+
   List<Map<String, dynamic>> _list = const [];
   int? _busy;
 
@@ -4731,7 +4763,10 @@ class _BooksCard extends StatefulWidget {
   State<_BooksCard> createState() => _BooksCardState();
 }
 
-class _BooksCardState extends State<_BooksCard> {
+class _BooksCardState extends State<_BooksCard> with _Live<_BooksCard> {
+  @override
+  void onPulse() => _load();
+
   Map<String, dynamic>? _d;
   bool _old = false;
 
@@ -5598,7 +5633,10 @@ class _DiscountsCard extends StatefulWidget {
   State<_DiscountsCard> createState() => _DiscountsCardState();
 }
 
-class _DiscountsCardState extends State<_DiscountsCard> {
+class _DiscountsCardState extends State<_DiscountsCard> with _Live<_DiscountsCard> {
+  @override
+  void onPulse() => _load();
+
   List<Map<String, dynamic>> _list = const [];
   int? _busy;
 
@@ -5859,7 +5897,10 @@ class _ApprovalsCard extends StatefulWidget {
   State<_ApprovalsCard> createState() => _ApprovalsCardState();
 }
 
-class _ApprovalsCardState extends State<_ApprovalsCard> {
+class _ApprovalsCardState extends State<_ApprovalsCard> with _Live<_ApprovalsCard> {
+  @override
+  void onPulse() => _load();
+
   List<Map<String, dynamic>> _rows = const [];
 
   @override
@@ -6168,4 +6209,103 @@ class _VersionLine extends StatelessWidget {
           );
         },
       );
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  LIVE: new orders show by themselves
+//
+//  Every 4 seconds, while the app is open on the screen, one small
+//  question to the shop: did anything happen? When it did (a new
+//  order, a payment), every list on the screen loads again, quietly.
+// ═══════════════════════════════════════════════════════════════
+
+class _Pulse extends ChangeNotifier with WidgetsBindingObserver {
+  factory _Pulse() => _instance;
+  _Pulse._();
+  static final _Pulse _instance = _Pulse._();
+
+  Timer? _timer;
+  int? _last;
+  bool _asking = false;
+  bool _watching = false;
+
+  @override
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    _start();
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (!hasListeners) _stop();
+  }
+
+  void _start() {
+    if (!_watching) {
+      WidgetsBinding.instance.addObserver(this);
+      _watching = true;
+    }
+    _timer ??= Timer.periodic(const Duration(seconds: 4), (_) => _ask());
+  }
+
+  void _stop() {
+    _timer?.cancel();
+    _timer = null;
+    if (_watching) {
+      WidgetsBinding.instance.removeObserver(this);
+      _watching = false;
+    }
+  }
+
+  // The app in the background: stop asking. Back on screen: ask now.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (hasListeners) {
+        _timer ??= Timer.periodic(const Duration(seconds: 4), (_) => _ask());
+        _ask();
+      }
+    } else if (state == AppLifecycleState.paused) {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  Future<void> _ask() async {
+    if (_asking || !_Session().signedIn) return;
+    _asking = true;
+    try {
+      final r = await _apiGet('/api/pulse');
+      final at = (r['at'] as num?)?.toInt() ?? 0;
+      final was = _last;
+      _last = at;
+      if (was != null && was != at) notifyListeners();
+    } catch (_) {
+      // Offline or an older shop: try again next time.
+    } finally {
+      _asking = false;
+    }
+  }
+}
+
+/// A screen with a list: loads again when the shop changes.
+mixin _Live<T extends StatefulWidget> on State<T> {
+  void onPulse();
+
+  void _heard() {
+    if (mounted) onPulse();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _Pulse().addListener(_heard);
+  }
+
+  @override
+  void dispose() {
+    _Pulse().removeListener(_heard);
+    super.dispose();
+  }
 }

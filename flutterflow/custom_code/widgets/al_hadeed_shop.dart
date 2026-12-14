@@ -783,8 +783,10 @@ class _CartStore extends ChangeNotifier {
   }
 
   /// Fresh stock from the shop: a line never asks for more than is left.
-  Future<void> syncStock(List<Map<String, dynamic>> products) async {
+  /// Gives back what changed, in plain words, to tell the customer.
+  Future<List<String>> syncStock(List<Map<String, dynamic>> products) async {
     var changed = false;
+    final said = <String>[];
     for (final p in products) {
       final id = (p['id'] as num?)?.toInt();
       final shelf = (p['stock_available'] as num?)?.toInt();
@@ -796,15 +798,29 @@ class _CartStore extends ChangeNotifier {
         changed = true;
       }
       if ((lines[i]['quantity'] as int) > shelf) {
+        final name = '${lines[i]['name'] ?? 'An item'}';
         if (shelf <= 0) {
           lines.removeAt(i);
+          said.add('$name is out of stock. We took it out of your cart.');
         } else {
           lines[i]['quantity'] = shelf;
+          said.add('Only $shelf of $name left. Your cart now has $shelf.');
         }
         changed = true;
       }
     }
+    // A product the shop no longer sells: out of the cart too.
+    if (products.isNotEmpty) {
+      final known = {for (final p in products) (p['id'] as num?)?.toInt()};
+      final gone = lines.where((l) => !known.contains(l['productId'])).toList();
+      for (final l in gone) {
+        lines.remove(l);
+        said.add('${l['name'] ?? 'An item'} is not sold now. We took it out of your cart.');
+        changed = true;
+      }
+    }
     if (changed) await _save();
+    return said;
   }
 
   /// Adds up to what the shelf has. Gives back how many went in.
@@ -2923,7 +2939,12 @@ class _OrderNowBar extends StatelessWidget {
       );
 }
 
-class _AlHadeedShopState extends State<AlHadeedShop> {
+/// The newest product list, by id. The product page reads its stock from
+/// here, so it is right even while it is open.
+final Map<int, Map<String, dynamic>> _freshProducts = {};
+final ValueNotifier<int> _stockTick = ValueNotifier<int>(0);
+
+class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver {
   bool _sessionRead = false;
   final _search = TextEditingController();
 
@@ -2947,11 +2968,54 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
   void initState() {
     super.initState();
     _Favs().addListener(_favsChanged);
+    WidgetsBinding.instance.addObserver(this);
     _boot();
+  }
+
+  // ── Stock stays right by itself ──────────────────────────────
+  // Every 8 seconds while the shop is on the screen: did anything happen
+  // in the shop? Only then the products load again, quietly, so "Out of
+  // stock" and how many are left are always true.
+  Timer? _watch;
+  int? _pulse;
+  bool _asking = false;
+
+  void _startWatch() {
+    _watch ??= Timer.periodic(const Duration(seconds: 8), (_) => _askPulse());
+  }
+
+  Future<void> _askPulse() async {
+    if (_asking || !mounted || _loading) return;
+    _asking = true;
+    try {
+      final r = await _apiGet('/api/pulse');
+      final at = (r['at'] as num?)?.toInt() ?? 0;
+      final was = _pulse;
+      _pulse = at;
+      if (was != null && was != at && mounted) await _load(quiet: true);
+    } catch (_) {
+      // Offline or an older shop: try again next time.
+    } finally {
+      _asking = false;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Back in the app: the shelf may have changed while away.
+      _startWatch();
+      if (!_loading && _products.isNotEmpty) _load(quiet: true);
+    } else if (state == AppLifecycleState.paused) {
+      _watch?.cancel();
+      _watch = null;
+    }
   }
 
   @override
   void dispose() {
+    _watch?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _Favs().removeListener(_favsChanged);
     _search.dispose();
     super.dispose();
@@ -2975,11 +3039,13 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
     await _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool quiet = false}) async {
+    if (!quiet) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final products = await _apiGet('/api/products');
       final cats = await _apiGet('/api/products/categories');
@@ -2988,8 +3054,15 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
         _products = (products['products'] as List).cast<Map<String, dynamic>>();
         _categories = (cats['categories'] as List).cast<Map<String, dynamic>>();
         _loading = false;
+        _error = null;
       });
+      _freshProducts
+        ..clear()
+        ..addAll({for (final p in _products) (p['id'] as num).toInt(): p});
+      _stockTick.value++;
+      _startWatch();
       await _CartStore().syncStock(_products);
+      if (mounted) setState(() {});
       // The offers: nice to have, never in the way of the shop.
       try {
         final b = await _apiGet('/api/banners');
@@ -3009,8 +3082,15 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
         await _load();
         return;
       }
+      if (quiet) return;
       setState(() {
         _error = e.message;
+        _loading = false;
+      });
+    } catch (_) {
+      if (quiet || !mounted) return;
+      setState(() {
+        _error = 'No internet. Check it and try again.';
         _loading = false;
       });
     }
@@ -3550,7 +3630,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                     Positioned(
                       left: 8,
                       top: 8,
-                      child: _Chip('Sold out',
+                      child: _Chip('Out of stock',
                           bg: _white.withOpacity(0.92), fg: _ember),
                     )
                   else if (inCart > 0)
@@ -3626,7 +3706,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> {
                               !priced
                                   ? 'No price'
                                   : stock <= 0
-                                      ? 'Sold out'
+                                      ? 'Out of stock'
                                       : full
                                           ? 'All in cart'
                                           : 'Add',
@@ -4099,9 +4179,33 @@ class _ProductSheet extends StatefulWidget {
 class _ProductSheetState extends State<_ProductSheet> {
   int _qty = 1;
 
+  /// The newest copy of this product (stock changes while it is open).
+  Map<String, dynamic> get _p =>
+      _freshProducts[(widget.product['id'] as num).toInt()] ?? widget.product;
+
+  void _stockChanged() {
+    if (!mounted) return;
+    setState(() {
+      // Never ask for more than is left now.
+      if (_qty > _stock) _qty = _stock < 1 ? 1 : _stock;
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _stockTick.addListener(_stockChanged);
+  }
+
+  @override
+  void dispose() {
+    _stockTick.removeListener(_stockChanged);
+    super.dispose();
+  }
+
   bool get _priced => _price > 0;
   int get _shelf => _priced
-      ? (widget.product['stock_available'] as num?)?.toInt() ?? 0
+      ? (_p['stock_available'] as num?)?.toInt() ?? 0
       : 0;
 
   /// How many more can go in the cart.
@@ -4109,7 +4213,7 @@ class _ProductSheetState extends State<_ProductSheet> {
     final room = _shelf - _CartStore().quantityOf((widget.product['id'] as num).toInt());
     return room < 0 ? 0 : room;
   }
-  int get _price => ((widget.product['price'] as num?) ?? 0).toInt();
+  int get _price => ((_p['price'] as num?) ?? 0).toInt();
 
   String _n(num v) => v == v.roundToDouble() ? '${v.toInt()}' : '$v';
 
@@ -4206,7 +4310,7 @@ class _ProductSheetState extends State<_ProductSheet> {
             if (!_priced)
               const _Chip('Ask for the price', bg: _bluePale, fg: _blue)
             else if (_shelf <= 0)
-              const _Chip('Sold out', bg: _emberPale, fg: _ember)
+              const _Chip('Out of stock', bg: _emberPale, fg: _ember)
             else
               _Chip(
                 low
@@ -4298,70 +4402,47 @@ class _ProductSheetState extends State<_ProductSheet> {
             ],
             const SizedBox(height: 18),
 
-            // "Order now" is the primary action, not "Buy": no money
-            // changes hands in the app. The order goes to Accounts's
-            // queue and is paid for at the counter, so anything that
-            // sounds like a purchase would promise the wrong thing.
+            // One button: Add. It puts it in the cart and closes, so the
+            // customer goes on shopping. The cart is one tap away.
             _Pressable(
               scale: 0.98,
-              onTap: _stock <= 0 ? null : () => _order(straightToCart: true),
+              onTap: _stock <= 0 ? null : () => _order(straightToCart: false),
               child: Container(
-                height: 52,
+                height: 54,
                 width: double.infinity,
                 alignment: Alignment.center,
                 decoration: _stock <= 0
                     ? BoxDecoration(
                         color: _tile,
-                        borderRadius: BorderRadius.circular(26),
+                        borderRadius: BorderRadius.circular(27),
                       )
-                    : _liquid(tint: _lime, radius: 26),
+                    : _liquid(tint: _lime, radius: 27),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.arrow_forward_rounded,
-                        size: 18, color: _stock <= 0 ? _light : _onLime),
+                    Icon(
+                        _stock <= 0
+                            ? Icons.block_rounded
+                            : Icons.add_shopping_cart_rounded,
+                        size: 21,
+                        color: _stock <= 0 ? _light : _onLime),
                     const SizedBox(width: 8),
                     Text(
                       !_priced
                           ? 'No price yet'
                           : _shelf <= 0
-                              ? 'Sold out'
+                              ? 'Out of stock'
                               : _stock <= 0
                                   ? 'All in your cart'
-                                  : 'Order now',
-                      style: _txt(15,
-                          weight: FontWeight.w600,
+                                  : 'Add',
+                      style: _txt(16.5,
+                          weight: FontWeight.w800,
                           color: _stock <= 0 ? _light : _onLime),
                     ),
                   ],
                 ),
               ),
             ),
-            if (_stock > 0) ...[
-              const SizedBox(height: 9),
-              // For the builder's run: keep adding, order the lot at the
-              // end. Secondary, because ordering one thing is the
-              // commoner errand.
-              _Pressable(
-                scale: 0.98,
-                onTap: () => _order(straightToCart: false),
-                child: Container(
-                  height: 48,
-                  width: double.infinity,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: _tile,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Text(
-                      _CartStore().quantityOf(widget.product['id'] as int) > 0
-                          ? 'Add (${_CartStore().quantityOf(widget.product['id'] as int)} in cart)'
-                          : 'Add',
-                      style: _txt(14.5,
-                          weight: FontWeight.w600, color: _inkSoft)),
-                ),
-              ),
-            ],
             SizedBox(height: mq.padding.bottom + 4),
           ],
         ),
@@ -4376,7 +4457,9 @@ class _ProductSheetState extends State<_ProductSheet> {
     final messenger = ScaffoldMessenger.of(context);
     if (_qty > _stock) _qty = _stock;
     if (_qty <= 0) return;
-    await _CartStore().add(widget.product, _qty);
+    final added = await _CartStore().add(_p, _qty);
+    if (added <= 0) return;
+    _qty = added;
     if (!mounted) return;
     HapticFeedback.mediumImpact();
     navigator.pop();

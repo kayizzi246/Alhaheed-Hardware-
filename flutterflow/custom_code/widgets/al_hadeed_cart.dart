@@ -778,8 +778,10 @@ class _CartStore extends ChangeNotifier {
   }
 
   /// Fresh stock from the shop: a line never asks for more than is left.
-  Future<void> syncStock(List<Map<String, dynamic>> products) async {
+  /// Gives back what changed, in plain words, to tell the customer.
+  Future<List<String>> syncStock(List<Map<String, dynamic>> products) async {
     var changed = false;
+    final said = <String>[];
     for (final p in products) {
       final id = (p['id'] as num?)?.toInt();
       final shelf = (p['stock_available'] as num?)?.toInt();
@@ -791,15 +793,29 @@ class _CartStore extends ChangeNotifier {
         changed = true;
       }
       if ((lines[i]['quantity'] as int) > shelf) {
+        final name = '${lines[i]['name'] ?? 'An item'}';
         if (shelf <= 0) {
           lines.removeAt(i);
+          said.add('$name is out of stock. We took it out of your cart.');
         } else {
           lines[i]['quantity'] = shelf;
+          said.add('Only $shelf of $name left. Your cart now has $shelf.');
         }
         changed = true;
       }
     }
+    // A product the shop no longer sells: out of the cart too.
+    if (products.isNotEmpty) {
+      final known = {for (final p in products) (p['id'] as num?)?.toInt()};
+      final gone = lines.where((l) => !known.contains(l['productId'])).toList();
+      for (final l in gone) {
+        lines.remove(l);
+        said.add('${l['name'] ?? 'An item'} is not sold now. We took it out of your cart.');
+        changed = true;
+      }
+    }
     if (changed) await _save();
+    return said;
   }
 
   /// Adds up to what the shelf has. Gives back how many went in.
@@ -2587,10 +2603,23 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     super.dispose();
   }
 
+  /// What the shelf has now. Says what had to change in the cart.
+  String? _stockNote;
+  Future<List<String>> _checkStock() async {
+    try {
+      final r = await _apiGet('/api/products');
+      final said = await _CartStore().syncStock(
+          [for (final p in (r['products'] as List? ?? const [])) (p as Map).cast<String, dynamic>()]);
+      if (mounted && said.isNotEmpty) setState(() => _stockNote = said.join('\n'));
+      return said;
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<void> _boot() async {
     // Check the cart against what is on the shelf now.
-    _apiGet('/api/products').then((r) => _CartStore().syncStock(
-        [for (final p in (r['products'] as List? ?? const [])) (p as Map).cast<String, dynamic>()])).catchError((_) {});
+    unawaited(_checkStock());
     await _Session().load();
     if (!mounted) return;
     setState(() => _sessionRead = true);
@@ -2732,7 +2761,16 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     setState(() {
       _placing = true;
       _error = null;
+      _stockNote = null;
     });
+    final changed = await _checkStock();
+    if (!mounted) return;
+    if (changed.isNotEmpty || _CartStore().lines.isEmpty) {
+      // The shelf has less than the cart: nothing is sent. They see the
+      // new cart and press Order again.
+      setState(() => _placing = false);
+      return;
+    }
 
     final items = [
       for (final l in _CartStore().lines)
@@ -2800,6 +2838,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         _error = e.message;
         _placing = false;
       });
+      await _checkStock();
     }
   }
 
@@ -3199,6 +3238,14 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
             children: [
 
+              if (_stockNote != null) ...[
+                _notice(
+                    icon: Icons.inventory_2_outlined,
+                    tone: _amber,
+                    bg: _amberPale,
+                    text: _stockNote!),
+                const SizedBox(height: 10),
+              ],
               _section(1, 'Your items', [
                 for (final line in _CartStore().lines) _cartLine(line),
               ],
@@ -3216,41 +3263,38 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                   _notice(icon: Icons.error_outline_rounded, tone: _ember, bg: _emberPale, text: _error!),
                 ],
               ] else ...[
-                _section(2, 'Who is ordering', [
-                  // The account's own person: it cannot be changed here.
-                  if (_whoLocked)
-                    Row(children: [
-                      const Icon(Icons.person_rounded, size: 22, color: _brand),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text('${_name.text.trim()} · ${_Details().phone}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _txt(15.5, weight: FontWeight.w700, color: _ink)),
-                      ),
-                      const Icon(Icons.lock_rounded, size: 18, color: _light),
-                    ])
-                  else ...[
-                  _ask(Icons.phone_iphone_rounded, 'Your phone'),
-                  _phoneRow(),
-                  const SizedBox(height: 14),
-                  _ask(Icons.person_rounded, 'Your name'),
-                  _Field(
-                    controller: _name,
-                    hint: 'Type your name',
-                    capitalisation: TextCapitalization.words,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  ],
-                  const SizedBox(height: 14),
-                  _ask(Icons.tag_rounded, 'Your order no. (not a must)'),
+                // The name is saved already: nothing to ask, so no box for
+                // it. Only their own order number, if they have one.
+                if (_whoLocked)
+                  _section(2, 'Your order no. (not a must)', [
                   _Field(
                     controller: _theirRef,
                     hint: 'Example: PD 123',
                     maxLength: 40,
                     capitalisation: TextCapitalization.characters,
                   ),
-                ], done: _Details().phone.trim().length >= 9 && _name.text.trim().length >= 2),
+                  ], done: true)
+                else
+                  _section(2, 'Who is ordering', [
+                    _ask(Icons.phone_iphone_rounded, 'Your phone'),
+                    _phoneRow(),
+                    const SizedBox(height: 14),
+                    _ask(Icons.person_rounded, 'Your name'),
+                    _Field(
+                      controller: _name,
+                      hint: 'Type your name',
+                      capitalisation: TextCapitalization.words,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 14),
+                    _ask(Icons.tag_rounded, 'Your order no. (not a must)'),
+                  _Field(
+                    controller: _theirRef,
+                    hint: 'Example: PD 123',
+                    maxLength: 40,
+                    capitalisation: TextCapitalization.characters,
+                  ),
+                  ], done: _Details().phone.trim().length >= 9 && _name.text.trim().length >= 2),
 
                 _section(3, 'Picking person details', [
                   _driverBox(),
@@ -3521,6 +3565,13 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 const SizedBox(height: 2),
                 Text('${_ugx(price)} · per ${line['unit'] ?? 'unit'}',
                     style: _txt(12, color: _mid)),
+                // At the most the shelf has: say so, so + being grey makes sense.
+                if (_CartStore().maxOf(id) != null && qty >= _CartStore().maxOf(id)!)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text('Only ${_CartStore().maxOf(id)} left',
+                        style: _txt(12, weight: FontWeight.w700, color: _amber)),
+                  ),
                 const SizedBox(height: 8),
                 Row(
                   children: [

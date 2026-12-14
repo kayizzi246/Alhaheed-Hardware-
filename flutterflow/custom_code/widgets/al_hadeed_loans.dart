@@ -747,8 +747,10 @@ class _CartStore extends ChangeNotifier {
   }
 
   /// Fresh stock from the shop: a line never asks for more than is left.
-  Future<void> syncStock(List<Map<String, dynamic>> products) async {
+  /// Gives back what changed, in plain words, to tell the customer.
+  Future<List<String>> syncStock(List<Map<String, dynamic>> products) async {
     var changed = false;
+    final said = <String>[];
     for (final p in products) {
       final id = (p['id'] as num?)?.toInt();
       final shelf = (p['stock_available'] as num?)?.toInt();
@@ -760,15 +762,29 @@ class _CartStore extends ChangeNotifier {
         changed = true;
       }
       if ((lines[i]['quantity'] as int) > shelf) {
+        final name = '${lines[i]['name'] ?? 'An item'}';
         if (shelf <= 0) {
           lines.removeAt(i);
+          said.add('$name is out of stock. We took it out of your cart.');
         } else {
           lines[i]['quantity'] = shelf;
+          said.add('Only $shelf of $name left. Your cart now has $shelf.');
         }
         changed = true;
       }
     }
+    // A product the shop no longer sells: out of the cart too.
+    if (products.isNotEmpty) {
+      final known = {for (final p in products) (p['id'] as num?)?.toInt()};
+      final gone = lines.where((l) => !known.contains(l['productId'])).toList();
+      for (final l in gone) {
+        lines.remove(l);
+        said.add('${l['name'] ?? 'An item'} is not sold now. We took it out of your cart.');
+        changed = true;
+      }
+    }
     if (changed) await _save();
+    return said;
   }
 
   /// Adds up to what the shelf has. Gives back how many went in.

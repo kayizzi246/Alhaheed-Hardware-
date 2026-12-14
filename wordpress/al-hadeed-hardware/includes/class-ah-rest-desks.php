@@ -62,7 +62,9 @@ class AH_Rest_Desks {
 		$route( '/notifications/delete', $post, AH_Rest::class . '::signed_in', array( __CLASS__, 'delete_alerts' ) );
 		// One small number: the newest thing that happened. The panel asks
 		// every few seconds and reloads its lists only when it changes.
-		$route( '/pulse', $get, $any_desk, array( __CLASS__, 'pulse' ) );
+		// Public: the shop in the app asks too, so stock and Out of stock stay
+		// right for customers. It is only a number.
+		$route( '/pulse', $get, '__return_true', array( __CLASS__, 'pulse' ) );
 
 		// ── The order register, and the manager's lists ───────────────
 		$route( '/orders', $get, $any_desk, array( __CLASS__, 'register' ) );
