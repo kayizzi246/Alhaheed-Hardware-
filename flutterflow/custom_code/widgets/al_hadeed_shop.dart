@@ -342,7 +342,7 @@ class _PressableState extends State<_Pressable> {
     _set(false);
   }
 
-  
+  @override
   void dispose() {
     _again?.cancel();
     super.dispose();
@@ -4389,7 +4389,10 @@ Future<int?> _typeQty(BuildContext context, int now, {int? max}) async {
             controller: box,
             autofocus: true,
             keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(6),
+            ],
             textAlign: TextAlign.center,
             style: _title(30),
             onSubmitted: (_) => done(),
@@ -4420,5 +4423,7 @@ Future<int?> _typeQty(BuildContext context, int now, {int? max}) async {
       );
     },
   );
+  // Closed: free the box after the dialog has gone.
+  Future.delayed(const Duration(milliseconds: 500), box.dispose);
   return got;
 }

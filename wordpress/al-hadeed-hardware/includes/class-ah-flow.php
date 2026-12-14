@@ -737,8 +737,13 @@ class AH_Flow {
 			"SELECT * FROM {$pay} WHERE order_id = %d AND verified <> -1 AND method <> 'credit'",
 			$order->get_id()
 		), ARRAY_A );
+		// Money already given back when the store was short: not twice.
+		$already = (int) $order->get_meta( '_ah_money_back' );
 		foreach ( $rows as $p ) {
-			$amount = min( (int) $p['amount_paid'], (int) $p['amount_due'] );
+			$amount  = min( (int) $p['amount_paid'], (int) $p['amount_due'] );
+			$less    = min( $already, max( 0, $amount ) );
+			$amount -= $less;
+			$already -= $less;
 			// Claim the payment first, so a second click does nothing.
 			$took = $wpdb->query( $wpdb->prepare( "UPDATE {$pay} SET verified = -1 WHERE id = %d AND verified <> -1", (int) $p['id'] ) );
 			if ( ! $took || $amount <= 0 ) {

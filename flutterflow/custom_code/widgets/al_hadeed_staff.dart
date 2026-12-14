@@ -8168,6 +8168,7 @@ class _ShortSheetState extends State<_ShortSheet> {
     final id = _int(i['id']);
     final most = _num(i['qty_to_deliver']);
     final n = _have[id] ?? most;
+    final st = _step(i);
     Widget b(IconData icon, VoidCallback? tap) => GestureDetector(
           onTap: tap == null
               ? null
@@ -8204,13 +8205,13 @@ class _ShortSheetState extends State<_ShortSheet> {
           ]),
         ),
         b(Icons.remove_rounded,
-            n > 0 ? () => setState(() => _have[id] = n - 1 < 0 ? 0 : n - 1) : null),
+            n > 0 ? () => setState(() => _have[id] = n - st < 0 ? 0 : n - st) : null),
         SizedBox(
           width: 48,
           child: Text(_qtyText(n), textAlign: TextAlign.center, style: _title(20)),
         ),
         b(Icons.add_rounded,
-            n < most ? () => setState(() => _have[id] = n + 1 > most ? most : n + 1) : null),
+            n < most ? () => setState(() => _have[id] = n + st > most ? most : n + st) : null),
       ]),
     );
   }
@@ -8591,6 +8592,8 @@ class _ReturnSheetState extends State<_ReturnSheet> {
     final id = '${i['id']}';
     final asked = _num(i['qty']);
     final n = _got[id] ?? asked;
+    // Whole items go by 1; metres and kilos can go by a half.
+    final st = asked % 1 == 0 ? 1.0 : 0.5;
     Widget b(IconData icon, VoidCallback? tap) => GestureDetector(
           onTap: tap == null
               ? null
@@ -8628,13 +8631,13 @@ class _ReturnSheetState extends State<_ReturnSheet> {
           ]),
         ),
         b(Icons.remove_rounded,
-            n > 0 ? () => setState(() => _got[id] = n - 1 < 0 ? 0 : n - 1) : null),
+            n > 0 ? () => setState(() => _got[id] = n - st < 0 ? 0 : n - st) : null),
         SizedBox(
           width: 48,
           child: Text(_qtyText(n), textAlign: TextAlign.center, style: _title(20)),
         ),
         b(Icons.add_rounded,
-            n < asked ? () => setState(() => _got[id] = n + 1 > asked ? asked : n + 1) : null),
+            n < asked ? () => setState(() => _got[id] = n + st > asked ? asked : n + st) : null),
       ]),
     );
   }
@@ -8783,6 +8786,8 @@ class _DeliverSheetState extends State<_DeliverSheet> {
               : _Delivery(
                   order: _order!,
                   onDone: (msg) async {
+                    // Say what happened, on the screen behind.
+                    _toast(context, msg);
                     Navigator.of(context).pop(true);
                   },
                 ),

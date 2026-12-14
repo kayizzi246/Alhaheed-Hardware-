@@ -339,7 +339,7 @@ class _PressableState extends State<_Pressable> {
     _set(false);
   }
 
-  
+  @override
   void dispose() {
     _again?.cancel();
     super.dispose();
@@ -2561,6 +2561,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   final _discNote = TextEditingController();
   // The customer's own number for the order (PD or LPO): on their statement.
   final _theirRef = TextEditingController();
+  // Set once, when the saved details load: typing never locks it.
+  bool _whoLocked = false;
 
   bool _ready = false;
   bool _placing = false;
@@ -2598,6 +2600,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     if (!mounted) return;
 
     _name.text = _Details().fullName;
+    _whoLocked = _Details().phone.isNotEmpty && _Details().fullName.trim().length >= 2;
     _location.text = _Details().location;
     _drivers = await _Drivers.load();
     _driver = _drivers.isEmpty ? -1 : 0;
@@ -3215,7 +3218,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
               ] else ...[
                 _section(2, 'Who is ordering', [
                   // The account's own person: it cannot be changed here.
-                  if (_Details().phone.isNotEmpty && _name.text.trim().length >= 2)
+                  if (_whoLocked)
                     Row(children: [
                       const Icon(Icons.person_rounded, size: 22, color: _brand),
                       const SizedBox(width: 10),
@@ -3244,6 +3247,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                   _Field(
                     controller: _theirRef,
                     hint: 'Example: PD 123',
+                    maxLength: 40,
                     capitalisation: TextCapitalization.characters,
                   ),
                 ], done: _Details().phone.trim().length >= 9 && _name.text.trim().length >= 2),
@@ -4788,7 +4792,10 @@ Future<int?> _typeQty(BuildContext context, int now, {int? max}) async {
             controller: box,
             autofocus: true,
             keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(6),
+            ],
             textAlign: TextAlign.center,
             style: _title(30),
             onSubmitted: (_) => done(),
@@ -4819,5 +4826,7 @@ Future<int?> _typeQty(BuildContext context, int now, {int? max}) async {
       );
     },
   );
+  // Closed: free the box after the dialog has gone.
+  Future.delayed(const Duration(milliseconds: 500), box.dispose);
   return got;
 }

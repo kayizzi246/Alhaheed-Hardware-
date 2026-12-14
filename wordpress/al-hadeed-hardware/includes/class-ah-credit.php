@@ -415,7 +415,7 @@ class AH_Credit {
 				'id'        => -$o->get_id(),
 				'date'      => $when,
 				'kind'      => 'cancelled',
-				'what'      => $word . ' (UGX ' . number_format( AH_Shape::money( $o->get_total() ) ) . ')',
+				'what'      => $word . ' (UGX ' . number_format( AH_Credit::asked_total( $o ) ) . ')',
 				'debit'     => 0,
 				'credit'    => 0,
 				'balance'   => $at > 0 ? $out[ $at - 1 ]['balance'] : 0,
@@ -982,6 +982,22 @@ class AH_Credit {
 	 * The store did not have some of a loan order: that much comes off the
 	 * loan, as a credit note "Not given". Only what the order still adds.
 	 */
+	/**
+	 * What the order came to when it was asked. The store cutting items it
+	 * did not have brings the total down (to 0 when nothing was there):
+	 * a cancelled line should still show what was ordered.
+	 */
+	public static function asked_total( $order ) {
+		$total = (float) $order->get_total();
+		foreach ( $order->get_items() as $item ) {
+			$was = $item->get_meta( '_ah_total_ordered' );
+			if ( '' !== (string) $was ) {
+				$total += (float) $was - (float) $item->get_total();
+			}
+		}
+		return AH_Shape::money( $total );
+	}
+
 	public static function not_given( $order, $amount, $what ) {
 		global $wpdb;
 		$net = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(SUM(amount),0) FROM ' . self::t( 'credit_entries' ) . " WHERE order_id = %d AND kind IN ('sale','reversal','discount','return')", $order->get_id() ) );

@@ -52,7 +52,8 @@ export default function Shell({ allow, children }) {
       const n = Number(r.unread) || 0;
       const rows = Array.isArray(r.notifications) ? r.notifications : [];
       const top = rows.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0);
-      const fresh = newest.current === null ? [] : rows.filter((x) => Number(x.id) > newest.current);
+      const fresh = newest.current === null ? [] : rows.filter((x) => Number(x.id) > newest.current
+        && !Number(x.mine) && (!x.action || POP.includes(x.action)));
       newest.current = Math.max(newest.current || 0, top);
       if ((heard.current !== null && n > heard.current) || fresh.length) play('alert');
       heard.current = n;
@@ -762,6 +763,13 @@ function PopChoice() {
  * Where an alert about an order opens. The manager has a page for each
  * order; Accounts opens its desk with that order on top.
  */
+// The alerts worth a box on the computer screen: new orders, money, and
+// the store saying it does not have the goods. Not every small step.
+const POP = [
+  'placed', 'payment_received', 'loan_payment_told', 'store_short',
+  'store_cancelled', 'discount_asked', 'approval_requested', 'return_asked',
+];
+
 function orderHref(home, orderId) {
   if (!orderId) return home || '/notifications';
   return home === '/manager' ? `/manager/orders/${orderId}` : `${home || '/cashier'}?order=${orderId}`;

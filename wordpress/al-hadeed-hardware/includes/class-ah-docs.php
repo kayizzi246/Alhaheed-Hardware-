@@ -828,7 +828,7 @@ class AH_Docs {
 			$no     = AH_Shape::order_no( $o );
 			$why    = trim( (string) $o->get_meta( '_ah_cancel_reason' ) );
 			$word   = 'cancelled' === $o->get_status() ? 'Cancelled' : 'Rejected';
-			$rows[] = array( self::venus_day( $when ), preg_replace( '/^[A-Z]+-/i', '', $no ), $word, $word . ' ' . $no . ' - UGX ' . number_format( AH_Shape::money( $o->get_total() ) ) . ( '' !== $why ? ' - ' . $why : '' ), 0, 0, $their( $o->get_id() ) );
+			$rows[] = array( self::venus_day( $when ), preg_replace( '/^[A-Z]+-/i', '', $no ), $word, $word . ' ' . $no . ' - UGX ' . number_format( AH_Credit::asked_total( $o ) ) . ( '' !== $why ? ' - ' . $why : '' ), 0, 0, $their( $o->get_id() ) );
 			$keys[] = $when . sprintf( '|9999999999|%04d', count( $keys ) );
 		}
 		// In date order, B/F first.

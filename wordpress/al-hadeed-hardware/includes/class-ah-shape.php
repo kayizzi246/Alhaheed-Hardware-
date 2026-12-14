@@ -266,7 +266,7 @@ class AH_Shape {
 		if ( ! $me || 'store' !== AH_Roles::desk_of( $me ) ) {
 			return $row;
 		}
-		foreach ( array( 'subtotal', 'delivery_fee', 'total', 'paid_now', 'paid_now_receipt', 'paid_amount', 'balance', 'discount', 'credit_pay_first', 'credit_approval', 'payment' ) as $k ) {
+		foreach ( array( 'subtotal', 'delivery_fee', 'total', 'paid_now', 'paid_now_receipt', 'paid_amount', 'balance', 'discount', 'credit_pay_first', 'credit_approval', 'payment', 'moneyBack' ) as $k ) {
 			unset( $row[ $k ] );
 		}
 		if ( ! empty( $row['items'] ) && is_array( $row['items'] ) ) {

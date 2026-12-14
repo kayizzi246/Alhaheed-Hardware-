@@ -316,7 +316,7 @@ class AH_Returns {
 		if ( is_array( $got ) && $got && $order ) {
 			$less   = array();
 			$new    = array();
-			$amount = 0;
+			$sum    = 0;
 			foreach ( $order->get_items() as $item_id => $item ) {
 				if ( empty( $goods[ $item_id ] ) ) {
 					continue;
@@ -330,7 +330,7 @@ class AH_Returns {
 				}
 				if ( $came > 0 ) {
 					$new[ $item_id ] = $came;
-					$amount         += (int) round( self::unit_price( $item ) * $came );
+					$sum            += (int) round( self::unit_price( $item ) * $came );
 				}
 			}
 			if ( ! $new ) {
@@ -338,7 +338,9 @@ class AH_Returns {
 				return self::err( 'ah_nothing_came', 'Nothing came back? Then press Refuse.' );
 			}
 			if ( $less ) {
-				$goods = $new;
+				// Only when less came: else the amount asked stays as it was.
+				$goods  = $new;
+				$amount = min( $amount, $sum );
 				$note  = trim( 'Came: ' . implode( '; ', $less ) . ( '' !== $note ? ' · ' . $note : '' ) );
 			}
 		}

@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api, getUser, peek } from '@/lib/api';
@@ -40,6 +40,9 @@ function CashierQueue() {
   const [paying, setPaying] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  // True once the queue has come from the server on this visit (not the
+  // copy kept from the last one).
+  const [fresh, setFresh] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -48,6 +51,7 @@ function CashierQueue() {
         api('/api/cashier/receipts'),
       ]);
       setData(queue);
+      setFresh(true);
       setRecent(list(receipts.receipts).slice(0, 8));
       setError('');
     } catch (e) {
@@ -63,15 +67,17 @@ function CashierQueue() {
   const router = useRouter();
   const want = useSearchParams().get('order');
   const [looking, setLooking] = useState(null);
+  const done = useRef(null);
   useEffect(() => {
-    if (!want || !data) return;
+    if (!want || !data || !fresh || done.current === want) return;
+    done.current = want;
     router.replace('/cashier');
     const inQueue = list(data.orders).find((o) => String(o.id) === String(want));
     if (inQueue) { setPaying(inQueue); return; }
     api(`/api/orders/${want}`)
       .then((r) => setLooking(r.order))
       .catch((e) => setError(e.message));
-  }, [want, data, router]);
+  }, [want, data, fresh, router]);
 
   // Never "queue is clear" because the queue could not be fetched.
   if (!data) return error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading the order queue…</Loading>;

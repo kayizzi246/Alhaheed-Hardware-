@@ -569,6 +569,9 @@ class AH_Rest_Desks {
 				'id'         => (int) $r['id'],
 				'title'      => self::event_title( $r, $order ),
 				'body'       => $r['notes'],
+				'action'     => $r['action'],
+				// Done by this person: no need to tell them.
+				'mine'       => (int) $r['handled_by'] === (int) $user->ID ? 1 : 0,
 				'order_id'   => $order ? $order->get_id() : null,
 				'order_no'   => $order ? AH_Shape::order_no( $order ) : null,
 				'read'       => (int) $r['id'] <= $seen ? 1 : 0,
