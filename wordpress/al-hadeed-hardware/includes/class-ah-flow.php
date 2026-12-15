@@ -829,7 +829,18 @@ class AH_Flow {
 		);
 		wp_cache_delete( 'ah_receipt_counter', 'options' );
 		$n = (int) get_option( 'ah_receipt_counter', 801 );
-		return 'R-' . str_pad( $n, 5, '0', STR_PAD_LEFT );
+		// One series for every payment, at the desk or told in the app:
+		// PD-00845. Kept above the old app numbers (PD and the notice id),
+		// so no two payments ever share a number.
+		if ( ! get_option( 'ah_pd_series' ) ) {
+			$top = (int) $wpdb->get_var( 'SELECT MAX(id) FROM ' . AH_Install::table( 'pay_notices' ) );
+			if ( $top >= $n ) {
+				$n = $top + 1;
+				update_option( 'ah_receipt_counter', $n, false );
+			}
+			update_option( 'ah_pd_series', 1, false );
+		}
+		return 'PD-' . str_pad( $n, 5, '0', STR_PAD_LEFT );
 	}
 
 	public static function payment_for( $order_id ) {

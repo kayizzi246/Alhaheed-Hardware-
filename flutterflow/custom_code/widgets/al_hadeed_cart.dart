@@ -34,6 +34,7 @@ import 'package:flutter/material.dart' hide RepeatMode;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
@@ -42,7 +43,6 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 // ═══════════════════════════════════════════════════════════════
 //  WHERE THE API LIVES
@@ -140,17 +140,74 @@ TextStyle _font(
     height: height,
     letterSpacing: s * _trackingFor(s),
   );
-  // Each weight is its own font file. Asking google_fonts with the
-  // weight loads the real one; a family name alone only loads regular,
-  // and bold is then faked and looks thin.
-  // Inter everywhere, headings ExtraBold: the same as the web panel.
-  return GoogleFonts.inter(textStyle: base);
+  // Each weight is its own font file, with its own name: that way bold
+  // is the real bold and not a faked one.
+  // Geist everywhere: the same as the web panel.
+  return base.copyWith(fontFamily: _geist(weight));
 }
 
-/// Loaded once by google_fonts, then cached on the phone.
-// Text: Inter. Headings: Manrope (see _font).
+// ── The Geist font ─────────────────────────────────────────────
+// Fetched once from Google Fonts, then kept on the phone. It needs no
+// package, so FlutterFlow builds it whatever version it has. Until it
+// arrives, the phone's own font shows; the text changes by itself.
+const Map<int, String> _geistFiles = {
+  400:
+      '9395a6ae81b7adcee545bbb12b7157b0610e4ddf70addd60f269660a2d9c03a8',
+  500:
+      '509029ce9081896b4c2047aa63544a74bfad87d8ed40099f9a228e7152e071f3',
+  600:
+      'ffe8883690d925a36a581b6180f0c510cf64579303259b7344b0165bcdf3338c',
+  700:
+      '715488b684a339d6e87b347d64f774fd5a62677bc00c91dfd51f4f2485b9406b',
+  800:
+      'cd8c20e0431ddacc34f608b7bd15f5d412c3585867c70f3c1a089080c42cb51d',
+  900:
+      '370903d8413ee4b18c218cdda7011cea19d470714ae3ad4701eab77607837d92',
+};
+final Set<int> _geistAsked = {};
 
-/// Headings: Inter Black (900), a size up for page titles.
+String _geist(FontWeight weight) {
+  // Only 400 to 900 are used: anything lighter shows as regular.
+  var w = (weight.index + 1) * 100;
+  if (w < 400) w = 400;
+  if (_geistAsked.add(w)) _loadGeist(w);
+  return 'Geist$w';
+}
+
+Future<void> _loadGeist(int w) async {
+  final key = 'alhadeed.font.geist$w';
+  try {
+    Uint8List? file;
+    SharedPreferences? prefs;
+    // The browser keeps the file itself; a phone does not.
+    if (!kIsWeb) {
+      prefs = await SharedPreferences.getInstance();
+      final kept = prefs.getString(key);
+      if (kept != null) file = base64Decode(kept);
+    }
+    final fresh = file == null;
+    if (file == null) {
+      final res = await http
+          .get(Uri.parse(
+              'https://fonts.gstatic.com/s/a/${_geistFiles[w]}.ttf'))
+          .timeout(const Duration(seconds: 30));
+      if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
+        throw Exception('No font');
+      }
+      file = res.bodyBytes;
+    }
+    final loader = FontLoader('Geist$w')
+      ..addFont(Future.value(ByteData.sublistView(file)));
+    await loader.load();
+    if (fresh) await prefs?.setString(key, base64Encode(file));
+  } catch (_) {
+    // No internet: the phone's own font for now. Ask again later.
+    await Future<void>.delayed(const Duration(seconds: 20));
+    _geistAsked.remove(w);
+  }
+}
+
+/// Headings: Geist Black (900), a size up for page titles.
 const String _display = 'display';
 
 /// Cards and rows rise into place, one after another.
@@ -3263,18 +3320,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                   _notice(icon: Icons.error_outline_rounded, tone: _ember, bg: _emberPale, text: _error!),
                 ],
               ] else ...[
-                // The name is saved already: nothing to ask, so no box for
-                // it. Only their own order number, if they have one.
-                if (_whoLocked)
-                  _section(2, 'Your order no. (not a must)', [
-                  _Field(
-                    controller: _theirRef,
-                    hint: 'Example: PD 123',
-                    maxLength: 40,
-                    capitalisation: TextCapitalization.characters,
-                  ),
-                  ], done: true)
-                else
+                // The name is saved already: nothing to ask, so no box.
+                if (!_whoLocked)
                   _section(2, 'Who is ordering', [
                     _ask(Icons.phone_iphone_rounded, 'Your phone'),
                     _phoneRow(),
@@ -3286,17 +3333,9 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                       capitalisation: TextCapitalization.words,
                       onChanged: (_) => setState(() {}),
                     ),
-                    const SizedBox(height: 14),
-                    _ask(Icons.tag_rounded, 'Your order no. (not a must)'),
-                  _Field(
-                    controller: _theirRef,
-                    hint: 'Example: PD 123',
-                    maxLength: 40,
-                    capitalisation: TextCapitalization.characters,
-                  ),
                   ], done: _Details().phone.trim().length >= 9 && _name.text.trim().length >= 2),
 
-                _section(3, 'Picking person details', [
+                _section(_whoLocked ? 2 : 3, 'Picking person details', [
                   _driverBox(),
                 ], done: _collectorOk),
 
@@ -3558,10 +3597,33 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(line['name'] as String? ?? '',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: _txt(14, weight: FontWeight.w600, color: _ink)),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(line['name'] as String? ?? '',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: _txt(14, weight: FontWeight.w600, color: _ink)),
+                    ),
+                    const SizedBox(width: 6),
+                    // Take the item out of the cart.
+                    _Pressable(
+                      scale: 0.85,
+                      onTap: () => _removeLine(line),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: _emberPale,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(Icons.delete_outline_rounded,
+                            size: 21, color: _ember),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 2),
                 Text('${_ugx(price)} · per ${line['unit'] ?? 'unit'}',
                     style: _txt(12, color: _mid)),
@@ -3598,9 +3660,16 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                         onTap: (_CartStore().maxOf(id) ?? qty + 1) > qty
                             ? () => _CartStore().setQuantity(id, qty + 1)
                             : null),
-                    const Spacer(),
-                    Text(_ugx(price * qty),
-                        style: _title(15, weight: FontWeight.w800)),
+                    const SizedBox(width: 8),
+                    // Shrinks to fit: a big total never runs off the card.
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(_ugx(price * qty),
+                            style: _title(15, weight: FontWeight.w800)),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -3609,6 +3678,35 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         ],
       ),
     );
+  }
+
+  /// Out of the cart at once, with Undo in case it was a slip.
+  Future<void> _removeLine(Map<String, dynamic> line) async {
+    final store = _CartStore();
+    final at = store.lines.indexOf(line);
+    final copy = Map<String, dynamic>.of(line);
+    HapticFeedback.mediumImpact();
+    await store.setQuantity(line['productId'] as int, 0);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      elevation: 0,
+      backgroundColor: _ink,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      content: Text('${copy['name'] ?? 'Item'} removed.',
+          style: _txt(13.5, color: _white)),
+      action: SnackBarAction(
+        label: 'Undo',
+        textColor: _lime,
+        onPressed: () {
+          if (store.lines.any((l) => l['productId'] == copy['productId'])) return;
+          store.lines.insert(at.clamp(0, store.lines.length), copy);
+          store._save();
+        },
+      ),
+    ));
   }
 
   Widget _step(IconData icon,

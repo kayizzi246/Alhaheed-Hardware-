@@ -715,13 +715,11 @@ class AH_Docs {
 		}
 		$rows[] = array( self::venus_day( $from ), '0', 'B/F', 'B/F', max( 0, $bf ), max( 0, -$bf ) );
 
-		$ecn = function ( $order_id ) use ( $wpdb ) {
-			$v = $order_id ? (string) $wpdb->get_var( $wpdb->prepare( 'SELECT ecn FROM ' . AH_Install::table( 'payments' ) . " WHERE order_id = %d AND ecn IS NOT NULL AND ecn <> '' ORDER BY id DESC LIMIT 1", $order_id ) ) : '';
-			if ( '' !== $v ) {
-				return $v;
-			}
+		// An order's lines carry its own number (AH-123): the same number
+		// the app, the panel and the receipt show.
+		$ecn = function ( $order_id ) {
 			$o = $order_id ? wc_get_order( (int) $order_id ) : null;
-			return $o ? preg_replace( '/^[A-Z]+-/i', '', AH_Shape::order_no( $o ) ) : '';
+			return $o ? AH_Shape::order_no( $o ) : '';
 		};
 		$qty = function ( $q ) {
 			return rtrim( rtrim( number_format( (float) $q, 2, '.', '' ), '0' ), '.' );

@@ -65,7 +65,7 @@ class AH_PayNotices {
 		return array(
 			'id'          => (int) $r['id'],
 			// The payment's own number, for the customer and Accounts to quote.
-			'number'      => self::number( $r['id'] ),
+			'number'      => self::number( $r ),
 			'customerId'  => (int) $r['customer_id'],
 			'customer'    => $u ? $u->display_name : '#' . $r['customer_id'],
 			'phone'       => $u ? ( get_user_meta( $u->ID, 'ah_phone', true ) ?: get_user_meta( $u->ID, 'billing_phone', true ) ) : '',
@@ -87,9 +87,18 @@ class AH_PayNotices {
 		);
 	}
 
-	/** PD-00012: every payment told in the app has one. */
-	public static function number( $id ) {
-		return 'PD-' . str_pad( (string) (int) $id, 5, '0', STR_PAD_LEFT );
+	/**
+	 * PD-00845: the payment's one number. Given when the customer tells
+	 * the shop, from the same series as payments at the desk, and it is
+	 * the receipt number too once Accounts confirms it. Notices from
+	 * before this kept PD and their id.
+	 */
+	public static function number( $r ) {
+		if ( is_array( $r ) && ! empty( $r['number'] ) ) {
+			return (string) $r['number'];
+		}
+		$id = is_array( $r ) ? (int) $r['id'] : (int) $r;
+		return 'PD-' . str_pad( (string) $id, 5, '0', STR_PAD_LEFT );
 	}
 
 	/** The customer's own notices, newest first. */
@@ -150,12 +159,13 @@ class AH_PayNotices {
 			'note'        => $note,
 			'status'      => 'pending',
 			'created_at'  => current_time( 'mysql' ),
+			'number'      => AH_Flow::next_receipt_no(),
 		) );
 		$id   = (int) $wpdb->insert_id;
 		$what = 'someone' === $how
 			? sprintf( '%s is sending %s%s with UGX %s for the loan', $me->display_name, $payer, '' !== $plate ? ' (car ' . $plate . ')' : '', number_format( $amount ) )
 			: sprintf( '%s says they paid UGX %s by %s · %s', $me->display_name, number_format( $amount ), 'bank' === $how ? 'bank' : 'mobile money', $ref );
-		$what = self::number( $id ) . ' · ' . $what;
+		$what = self::number( self::row( $id ) ?: $id ) . ' · ' . $what;
 		AH_Flow::log_event( 0, 'customer', 'loan_payment_told', null, null, $me->ID, $what );
 		if ( class_exists( 'AH_Push' ) ) {
 			AH_Push::send( array_values( array_unique( array_merge( AH_Push::desk( 'cashier' ), AH_Push::desk( 'accounts' ), AH_Push::desk( 'manager' ) ) ) ), 'Payment to check', $what, array( 'kind' => 'pay_notice', 'id' => $id ) );
@@ -195,11 +205,13 @@ class AH_PayNotices {
 		$method = array( 'mtn' => 'mobile_money', 'airtel' => 'mobile_money', 'bank' => 'bank', 'someone' => 'cash' )[ $r['how'] ] ?? 'cash';
 		$ref    = trim( sanitize_text_field( (string) $req->get_param( 'ref' ) ) ) ?: (string) $r['ref'];
 		// Cash has no SMS code: its PD number is the reference on the receipt.
+		$no = self::number( $r );
 		if ( '' === $ref ) {
-			$ref = self::number( $r['id'] );
+			$ref = $no;
 		}
 		$note   = 'someone' === $r['how'] ? 'Brought by ' . $r['payer_name'] . ( ! empty( $r['payer_plate'] ) ? ' (car ' . $r['payer_plate'] . ')' : '' ) : 'Told in the app';
-		$receipt = AH_Credit::take( (int) $r['customer_id'], $amount, $method, $ref, $note, true, 0, (int) $me->ID );
+		// The receipt keeps the payment's own number: one number all the way.
+		$receipt = AH_Credit::take( (int) $r['customer_id'], $amount, $method, $ref, $note, true, 0, (int) $me->ID, $no );
 		if ( is_wp_error( $receipt ) ) {
 			return $receipt;
 		}
@@ -216,10 +228,9 @@ class AH_PayNotices {
 		// from what they said.
 		$left = AH_Credit::balance( (int) $r['customer_id'] );
 		$text = sprintf(
-			'%s: we received UGX %s (%s). Receipt %s. %s',
+			'%s: we received UGX %s. Receipt %s. %s',
 			AH_Sms::shop_name(),
 			number_format( $amount ),
-			self::number( $r['id'] ),
 			$receipt,
 			$left > 0 ? 'Left to pay UGX ' . number_format( $left ) . '.' : ( $left < 0 ? 'Paid ahead UGX ' . number_format( -$left ) . '.' : 'Nothing left to pay.' )
 		);

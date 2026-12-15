@@ -1,35 +1,16 @@
-import { Inter } from 'next/font/google';
+import { GeistSans } from 'geist/font/sans';
 import { THEME_SCRIPT } from '@/components/Theme';
 import Providers from '@/components/Providers';
 import './globals.css';
 
 /**
- * One typeface.
+ * One typeface: Geist, for headings, body, forms and tables.
  *
- * Inter does everything: headings, body, forms, tables, buttons,
- * labels. It was drawn for screens at small sizes, its numerals line
- * up in a column — which matters on every screen in here — and it
- * carries a real 900, so a heading can be unmistakably the heaviest
- * thing on the page without a second family being downloaded to say
- * so.
- *
- * Two families was the earlier answer, and it was a reasonable one.
- * But the display face was doing nothing the weight range could not
- * do, and a second font is a second download on a Kampala connection
- * before a cashier can take money.
- *
- * Loaded through next/font, so it is served from this site rather
- * than fetched from Google at runtime: no third-party request, and no
- * jump when it arrives.
+ * One variable file carries every weight from 100 to 900, and it comes
+ * with the geist package, so it is served from this site: no request
+ * to Google, not even while building. GeistSans.variable sets
+ * --font-geist-sans, which tailwind.config.js reads.
  */
-// Inter everywhere: text Regular to Semibold, headings Black (900).
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800', '900'],
-  variable: '--font-sans',
-  display: 'swap',
-});
-
 export const metadata = {
   title: 'Al Hadeed Hardware - Staff Panel',
   description: 'Accounts and Manager web panel for the Al Hadeed Hardware ordering and cash booking system',
@@ -37,7 +18,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" className={GeistSans.variable} suppressHydrationWarning>
       <head>
         {/* Sets the theme before the first paint. Anything later than
             this is a white flash in a dark room. */}

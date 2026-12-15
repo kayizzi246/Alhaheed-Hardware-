@@ -99,7 +99,8 @@ class AH_Credit {
 	public static function ref( $order_id, $entry_id = 0 ) {
 		$o = $order_id ? wc_get_order( (int) $order_id ) : null;
 		if ( $o ) {
-			return 'CR-' . preg_replace( '/^[A-Z]+-/i', '', AH_Shape::order_no( $o ) );
+			// The order's own number (AH-123): the same everywhere.
+			return AH_Shape::order_no( $o );
 		}
 		return $entry_id ? 'CR-E' . (int) $entry_id : '';
 	}
@@ -386,8 +387,9 @@ class AH_Credit {
 				'debit'   => $a > 0 ? $a : 0,
 				'credit'  => $a < 0 ? -$a : 0,
 				'balance' => $bal,
-				// Every line has a number: a receipt, or one made from the line.
-				'ref'     => $r['receipt_no'] ?: ( $r['ref'] ?: self::line_ref( $r['kind'], (int) $r['id'], (int) $r['order_id'] ) ),
+				// Every line has a number. Goods on credit: the order number
+				// (AH-123). A payment: its receipt (PD-00845).
+				'ref'     => 'sale' === $r['kind'] && $r['order_id'] ? self::ref( (int) $r['order_id'], (int) $r['id'] ) : ( $r['receipt_no'] ?: ( $r['ref'] ?: self::line_ref( $r['kind'], (int) $r['id'], (int) $r['order_id'] ) ) ),
 				'creditRef' => in_array( $r['kind'], array( 'payment', 'reversal' ), true ) ? '' : self::ref( (int) $r['order_id'], (int) $r['id'] ),
 				'orderNo' => $r['order_id'] ? ( ( $o = wc_get_order( (int) $r['order_id'] ) ) ? AH_Shape::order_no( $o ) : '#' . $r['order_id'] ) : null,
 				// The customer's own number (PD / LPO), else the order number.
@@ -824,7 +826,7 @@ class AH_Credit {
 	 * the same customer twice inside two minutes is stopped as a double
 	 * tap unless $again says it really is a second payment.
 	 */
-	public static function take( $id, $amount, $method, $ref, $note = '', $again = false, $order_id = 0, $by = 0 ) {
+	public static function take( $id, $amount, $method, $ref, $note = '', $again = false, $order_id = 0, $by = 0, $number = '' ) {
 		global $wpdb;
 		$user = get_user_by( 'id', (int) $id );
 		$ref  = trim( (string) $ref );
@@ -860,8 +862,9 @@ class AH_Credit {
 		// Paying more than is owed is allowed: the extra is held for the
 		// customer and used by their next credit order (a deposit).
 		$me      = $by ? get_user_by( 'id', (int) $by ) : AH_Auth::current();
-		$receipt = AH_Books::atomic( function () use ( $wpdb, $id, $amount, $method, $ref, $note, $user, $me, $order_id ) {
-			$receipt = AH_Flow::next_receipt_no();
+		$receipt = AH_Books::atomic( function () use ( $wpdb, $id, $amount, $method, $ref, $note, $user, $me, $order_id, $number ) {
+			// A payment told in the app keeps the PD number it was given.
+			$receipt = '' !== (string) $number ? (string) $number : AH_Flow::next_receipt_no();
 			if ( ! self::entry( $id, 'payment', -$amount, array( 'method' => $method, 'ref' => $ref ?: null, 'receipt_no' => $receipt, 'note' => $note ?: null, 'order_id' => $order_id, 'by' => $me ? $me->ID : 0 ) ) ) {
 				return self::err( 'ah_failed', 'The payment did not save. Try again.', 500 );
 			}

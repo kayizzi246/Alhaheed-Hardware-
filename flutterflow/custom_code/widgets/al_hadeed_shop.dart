@@ -35,6 +35,7 @@ import 'package:flutter/material.dart' hide RepeatMode;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
@@ -44,10 +45,7 @@ import 'package:http/http.dart' as http;
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
 // ═══════════════════════════════════════════════════════════════
 //  WHERE THE API LIVES
@@ -145,17 +143,74 @@ TextStyle _font(
     height: height,
     letterSpacing: s * _trackingFor(s),
   );
-  // Each weight is its own font file. Asking google_fonts with the
-  // weight loads the real one; a family name alone only loads regular,
-  // and bold is then faked and looks thin.
-  // Inter everywhere, headings ExtraBold: the same as the web panel.
-  return GoogleFonts.inter(textStyle: base);
+  // Each weight is its own font file, with its own name: that way bold
+  // is the real bold and not a faked one.
+  // Geist everywhere: the same as the web panel.
+  return base.copyWith(fontFamily: _geist(weight));
 }
 
-/// Loaded once by google_fonts, then cached on the phone.
-// Text: Inter. Headings: Manrope (see _font).
+// ── The Geist font ─────────────────────────────────────────────
+// Fetched once from Google Fonts, then kept on the phone. It needs no
+// package, so FlutterFlow builds it whatever version it has. Until it
+// arrives, the phone's own font shows; the text changes by itself.
+const Map<int, String> _geistFiles = {
+  400:
+      '9395a6ae81b7adcee545bbb12b7157b0610e4ddf70addd60f269660a2d9c03a8',
+  500:
+      '509029ce9081896b4c2047aa63544a74bfad87d8ed40099f9a228e7152e071f3',
+  600:
+      'ffe8883690d925a36a581b6180f0c510cf64579303259b7344b0165bcdf3338c',
+  700:
+      '715488b684a339d6e87b347d64f774fd5a62677bc00c91dfd51f4f2485b9406b',
+  800:
+      'cd8c20e0431ddacc34f608b7bd15f5d412c3585867c70f3c1a089080c42cb51d',
+  900:
+      '370903d8413ee4b18c218cdda7011cea19d470714ae3ad4701eab77607837d92',
+};
+final Set<int> _geistAsked = {};
 
-/// Headings: Inter Black (900), a size up for page titles.
+String _geist(FontWeight weight) {
+  // Only 400 to 900 are used: anything lighter shows as regular.
+  var w = (weight.index + 1) * 100;
+  if (w < 400) w = 400;
+  if (_geistAsked.add(w)) _loadGeist(w);
+  return 'Geist$w';
+}
+
+Future<void> _loadGeist(int w) async {
+  final key = 'alhadeed.font.geist$w';
+  try {
+    Uint8List? file;
+    SharedPreferences? prefs;
+    // The browser keeps the file itself; a phone does not.
+    if (!kIsWeb) {
+      prefs = await SharedPreferences.getInstance();
+      final kept = prefs.getString(key);
+      if (kept != null) file = base64Decode(kept);
+    }
+    final fresh = file == null;
+    if (file == null) {
+      final res = await http
+          .get(Uri.parse(
+              'https://fonts.gstatic.com/s/a/${_geistFiles[w]}.ttf'))
+          .timeout(const Duration(seconds: 30));
+      if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
+        throw Exception('No font');
+      }
+      file = res.bodyBytes;
+    }
+    final loader = FontLoader('Geist$w')
+      ..addFont(Future.value(ByteData.sublistView(file)));
+    await loader.load();
+    if (fresh) await prefs?.setString(key, base64Encode(file));
+  } catch (_) {
+    // No internet: the phone's own font for now. Ask again later.
+    await Future<void>.delayed(const Duration(seconds: 20));
+    _geistAsked.remove(w);
+  }
+}
+
+/// Headings: Geist Black (900), a size up for page titles.
 const String _display = 'display';
 
 /// Cards and rows rise into place, one after another.
@@ -1010,25 +1065,23 @@ Future<void> _shareProduct(Map<String, dynamic> p) async {
     'Al Hadeed Hardware. Order it on the Al Hadeed app.',
     if (link.isNotEmpty) link,
   ].join('\n');
+  // WhatsApp opens with the message ready; the customer picks who.
+  // No extra package needed.
   try {
-    await SharePlus.instance.share(ShareParams(text: text, subject: '${p['name'] ?? ''}'));
+    await launchURL('https://wa.me/?text=${Uri.encodeComponent(text)}');
   } catch (_) {}
 }
 
-/// The version of the app on this phone ("1.4.0 (12)"). Kept on the
-/// phone too, so every screen can show it.
+/// The version of this app: _appVersion below. Raise it with every new
+/// app you publish. Kept on the phone too, so every screen can show it.
 String? _installed;
 Future<String> _installedVersion() async {
   if (_installed != null) return _installed!;
+  _installed = _appVersion;
   try {
-    final i = await PackageInfo.fromPlatform();
-    _installed = i.version.isEmpty ? _appVersion : i.version;
     final p = await SharedPreferences.getInstance();
-    await p.setString('alhadeed.appVersion',
-        i.buildNumber.isEmpty ? _installed! : '$_installed (${i.buildNumber})');
-  } catch (_) {
-    _installed = _appVersion;
-  }
+    await p.setString('alhadeed.appVersion', _appVersion);
+  } catch (_) {}
   return _installed!;
 }
 
@@ -3661,15 +3714,19 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                       style: _txt(14,
                           weight: FontWeight.w700, color: _ink, height: 1.2)),
                   const SizedBox(height: 3),
-                  Text(
-                    priced
-                        ? '${_ugx((p['price'] as num).toInt())} / ${p['unit'] ?? 'unit'}'
-                        : 'Ask us the price',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: priced
-                        ? _title(15, weight: FontWeight.w900, color: _ink)
-                        : _txt(13, weight: FontWeight.w700, color: _blue),
+                  // A long price gets smaller: it is never cut off.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      priced
+                          ? '${_ugx((p['price'] as num).toInt())} / ${p['unit'] ?? 'unit'}'
+                          : 'Ask us the price',
+                      maxLines: 1,
+                      style: priced
+                          ? _title(15, weight: FontWeight.w900, color: _ink)
+                          : _txt(13, weight: FontWeight.w700, color: _blue),
+                    ),
                   ),
                   const SizedBox(height: 7),
                   // One wide button with a word on it: easy to find, easy

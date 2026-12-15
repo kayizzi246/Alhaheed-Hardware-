@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 class AH_Install {
 
 	/** Bumped when the tables change, so an upgrade re-runs dbDelta. */
-	const DB_VERSION = '1.20.0';
+	const DB_VERSION = '1.21.0';
 
 	public static function activate() {
 		self::tables();
@@ -531,6 +531,7 @@ class AH_Install {
 			decided_at   DATETIME        NULL,
 			reason       TEXT            NULL,
 			receipt_no   VARCHAR(40)     NULL,
+			number       VARCHAR(20)     NULL,
 			PRIMARY KEY (id),
 			KEY status (status),
 			KEY customer (customer_id)
