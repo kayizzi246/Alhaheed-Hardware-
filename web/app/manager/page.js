@@ -92,7 +92,7 @@ export default function ManagerConsole() {
         <StoreAlerts />
         {/* New orders, payments and store problems, as they come. */}
         <NewAlerts />
-        <DiscountsCard />
+        <div id="discounts" className="scroll-mt-24"><DiscountsCard /></div>
         <ApprovalsCard />
 
         {/* Today, and who owes the most. */}

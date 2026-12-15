@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, peek } from '@/lib/api';
-import { money, list } from '@/lib/format';
+import { money, list, dateTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Alert, Button, Card, CardHead, CardTitle, Chip, Field, Input, Loading, LoadFailed, Modal, PageHead } from '@/components/ui';
 import { MoneyField } from '@/components/Fields';
@@ -15,7 +15,7 @@ const qty = (n) => {
   const v = Number(n || 0);
   return Number.isInteger(v) ? v.toLocaleString('en-US') : String(Math.round(v * 100) / 100);
 };
-const day = (s) => (s ? String(s).slice(0, 16).replace('T', ' ') : '');
+const day = dateTime;
 const TONE = { store: 'pending', accounts: 'info', done: 'good', cancelled: 'grey' };
 
 export default function StockPage() {

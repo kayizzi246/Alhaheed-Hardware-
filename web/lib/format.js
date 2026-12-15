@@ -31,6 +31,17 @@ export const dateTime = (iso) => {
   return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
 
+/** "Just now", "5 min ago", "3 h ago"; from yesterday back, the day and time. */
+export const ago = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso.replace(' ', 'T') + (iso.endsWith('Z') ? '' : 'Z'));
+  const mins = Math.floor((Date.now() - d.getTime()) / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins} min ago`;
+  if (d.toDateString() === new Date().toDateString()) return `${Math.floor(mins / 60)} h ago · ${time(iso)}`;
+  return dateTime(iso);
+};
+
 export const today = () => new Date().toISOString().slice(0, 10);
 
 export const methodLabel = (m) =>

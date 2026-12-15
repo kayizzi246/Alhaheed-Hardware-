@@ -8,14 +8,16 @@ import { api, getUser, clearSession, peek } from '@/lib/api';
 import { NAV, HOME, DESK_LABEL } from '@/lib/roles';
 import { Icon } from '@/components/icons';
 import { usePoll, freshness } from '@/lib/live';
-import { time, list } from '@/lib/format';
+import { list, money } from '@/lib/format';
 import { ThemeChoice } from '@/components/Theme';
 import { cn } from '@/lib/cn';
 import { ConfirmHost } from '@/components/Confirm';
 import { Button, IconButton, Spinner } from '@/components/ui';
 import { play, soundOn, setSound, soundReady, onSoundReady } from '@/lib/sound';
 import { pop, popOn, askPop, canPop } from '@/lib/desktop';
-import { POP, orderHref, changed } from '@/lib/alerts';
+import { toast } from 'sonner';
+import { ALERTS, POP, changed, countNew, nextStep } from '@/lib/alerts';
+import { AlertRow, AlertToast } from '@/components/AlertCard';
 import { startWebPush, stopWebPush, optInWebPush, webPushLive } from '@/lib/webpush';
 
 /**
@@ -29,6 +31,42 @@ const lastHeard = () => {
 const keepHeard = (id) => {
   try { localStorage.setItem(heardKey(), String(id)); } catch { /* private window */ }
 };
+
+const isNew = (n) => Date.now() - new Date(`${String(n.created_at).replace(' ', 'T')}Z`).getTime() < 120000;
+
+/**
+ * Show new alerts with their whole story, three at most: as cards over
+ * the open page, or as computer boxes when the panel is out of sight.
+ */
+async function announce(fresh) {
+  const role = getUser()?.role;
+  // The goods and the reason come with the full list; without it the
+  // short alert is still better than none.
+  let full = [];
+  try { full = list((await api(ALERTS)).notifications); } catch { /* the short ones do */ }
+  const rows = fresh.map((x) => full.find((f) => f.id === x.id) || x);
+  const here = document.visibilityState === 'visible';
+  rows.slice(0, 3).forEach((n) => {
+    if (here) {
+      toast.custom((id) => <AlertToast n={n} role={role} onClose={() => toast.dismiss(id)} />, {
+        id: `alert-${n.id}`, position: 'top-right', duration: n.todo ? 20000 : 10000, unstyled: true,
+      });
+      return;
+    }
+    // OneSignal already shows them on this computer: not twice.
+    if (webPushLive()) return;
+    const no = n.order_no || n.number;
+    pop(
+      no && !String(n.title).includes(no) ? `${n.title} · ${no}` : n.title,
+      [n.customer, list(n.items).map((i) => `${i.qty} ${i.unit} ${i.name}`).join(', '), n.reason, n.amount > 0 ? money(n.amount) : ''].filter(Boolean).join(' · ') || n.body,
+      nextStep(n, role)?.href
+    );
+  });
+  if (rows.length > 3) {
+    if (here) toast(`${rows.length - 3} more new alerts. Tap the bell.`, { position: 'top-right' });
+    else if (!webPushLive()) pop(`${rows.length - 3} more new alerts`, '', '/notifications');
+  }
+}
 
 /**
  * The chrome every desk sits in: a light rail on the left, a bar across
@@ -52,11 +90,12 @@ export default function Shell({ allow, children }) {
   const [user, setUser] = useState(null);
   // The pages used now and then wait under More, closed.
   const [moreOpen, setMoreOpen] = useState(false);
-  const [unread, setUnread] = useState(() => peek('/api/notifications')?.unread ?? 0);
+  const [unread, setUnread] = useState(() => countNew(list(peek('/api/notifications')?.notifications)));
   const [menuOpen, setMenuOpen] = useState(false); // the phone rail
   const [accountOpen, setAccountOpen] = useState(false);
 
-  // The first answer rings, but does not also fill the screen with boxes.
+  // The first answer rings for everything missed, but only what just
+  // happened (the last two minutes) also comes up as a card.
   const opening = useRef(true);
   const loadUnread = useCallback(async () => {
     try {
@@ -69,19 +108,10 @@ export default function Shell({ allow, children }) {
         && !Number(x.mine) && !Number(x.read) && (!x.action || POP.includes(x.action)));
       if (top > (was || 0)) keepHeard(top);
       if (fresh.length) play('alert');
-      const boxes = opening.current ? [] : fresh;
+      const boxes = opening.current ? fresh.filter(isNew) : fresh;
       opening.current = false;
-      // A box in the corner of the screen for each new one (three at most).
-      const home = HOME[getUser()?.role] || '';
-      // OneSignal already shows them on this computer: not twice.
-      if (!webPushLive()) boxes.slice(0, 3).forEach((x) => pop(
-        x.order_no ? `${x.title} · ${x.order_no}` : x.title,
-        x.body,
-        // Only the manager has a page per order; Accounts opens its desk.
-        orderHref(home, x.order_id)
-      ));
-      if (!webPushLive() && boxes.length > 3) pop(`${boxes.length - 3} more new alerts`, '', '/notifications');
-      setUnread(r.unread);
+      if (boxes.length) await announce(boxes);
+      setUnread(countNew(rows));
     } catch { /* a failed badge must never block the page */ }
   }, []);
 
@@ -252,7 +282,7 @@ export default function Shell({ allow, children }) {
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <GuideButton />
-          <Alerts unread={unread} home={HOME[user.role]} onSeen={() => setUnread(0)} />
+          <Alerts unread={unread} role={user.role} onSeen={() => setUnread(0)} />
 
           <div className="relative" onClick={(e) => e.stopPropagation()}>
             <button
@@ -444,7 +474,7 @@ function BackToTop({ sheet }) {
  * if the call fails the next poll puts it back, and in the meantime the
  * screen has told the truth about what the person just did.
  */
-function Alerts({ unread, home, onSeen }) {
+function Alerts({ unread, role, onSeen }) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -453,9 +483,9 @@ function Alerts({ unread, home, onSeen }) {
     setOpen(true);
     setFailed(false);
     try {
-      const r = await api('/api/notifications');
+      const r = await api(ALERTS);
       setRows(list(r.notifications));
-      if (r.unread) {
+      if (list(r.notifications).some((n) => !n.read)) {
         onSeen();
         api('/api/notifications/read-all', { method: 'POST' }).catch(() => {});
       }
@@ -508,7 +538,7 @@ function Alerts({ unread, home, onSeen }) {
         <div
           role="dialog"
           aria-label="Alerts"
-          className="absolute right-0 top-[calc(100%+8px)] z-30 w-[370px] max-w-[calc(100vw-28px)] origin-top-right animate-pop-in overflow-hidden rounded-lg border border-line bg-surface shadow-lg"
+          className="absolute right-0 top-[calc(100%+8px)] z-30 w-[440px] max-w-[calc(100vw-28px)] origin-top-right animate-pop-in overflow-hidden rounded-lg border border-line bg-surface shadow-lg"
         >
           <div className="flex items-center justify-between border-b border-line bg-surface-2 py-3 pl-4 pr-2.5">
             <div>
@@ -522,7 +552,7 @@ function Alerts({ unread, home, onSeen }) {
             </IconButton>
           </div>
 
-          <div className="max-h-[min(60vh,420px)] overflow-y-auto">
+          <div className="max-h-[min(70vh,560px)] overflow-y-auto">
             {rows === null && !failed && (
               <div className="space-y-2.5 px-4 py-4">
                 <div className="h-3 animate-shimmer rounded bg-surface-sunk" />
@@ -555,36 +585,11 @@ function Alerts({ unread, home, onSeen }) {
                   <p className="sticky top-0 z-[1] border-y border-line bg-surface-2/90 px-4 py-1.5 font-display text-[11.5px] font-bold uppercase tracking-[.07em] text-ink-faint backdrop-blur">
                     {day}
                   </p>
-                  {items.map((n, i) => {
-                    const body = (
-                      <>
-                        <b className="block text-[13px] font-semibold leading-snug text-ink">{n.title}</b>
-                        {n.body && <span className="mt-0.5 block text-[12.5px] leading-relaxed text-ink-muted">{n.body}</span>}
-                        <em className="tnum mt-1 block text-[12.5px] not-italic text-ink-faint">
-                          {n.order_no ? `${n.order_no} · ` : ''}
-                          {time(n.created_at)}
-                        </em>
-                      </>
-                    );
-                    const inner = cn(
-                      'block border-b border-line py-3.5 pl-8 pr-5 transition-colors duration-150',
-                      !n.read && 'bg-brand-soft'
-                    );
-                    return (
-                      <div key={n.id} className="relative animate-rise-in" style={{ animationDelay: `${Math.min(g * 3 + i, 8) * 30}ms` }}>
-                        {/* A mark as well as a tint: colour alone is not
-                            a difference everyone can see. */}
-                        {!n.read && <span className="absolute left-4 top-[21px] size-1.5 rounded-full bg-brand" />}
-                        {n.order_id ? (
-                          <Link href={orderHref(home, n.order_id)} onClick={() => setOpen(false)} className={cn(inner, 'hover:bg-surface-2')}>
-                            {body}
-                          </Link>
-                        ) : (
-                          <span className={inner}>{body}</span>
-                        )}
-                      </div>
-                    );
-                  })}
+                  {items.map((n, i) => (
+                    <div key={n.id} className={cn('animate-rise-in border-b border-line px-4 py-3.5', !n.read && 'shadow-[inset_4px_0_0_rgb(var(--brand))]')} style={{ animationDelay: `${Math.min(g * 3 + i, 8) * 30}ms` }}>
+                      <AlertRow n={n} role={role} onOpen={() => setOpen(false)} />
+                    </div>
+                  ))}
                 </section>
               ))}
           </div>
@@ -610,7 +615,7 @@ const SHOWN = 15;
  * happened, the same fifteen read as "this morning" and "last night",
  * which is how people actually ask about them.
  */
-function groupByDay(rows) {
+export function groupByDay(rows) {
   const out = [];
   for (const n of rows) {
     const label = dayLabel(n.created_at);

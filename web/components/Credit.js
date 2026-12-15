@@ -3,7 +3,7 @@
 import { onChanged } from '@/lib/alerts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, getUser } from '@/lib/api';
-import { money, list } from '@/lib/format';
+import { money, list, dateTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { DataTable } from '@/components/DataTable';
 import { Icon } from '@/components/icons';
@@ -652,10 +652,10 @@ export function PayChecks({ onDone, always = false }) {
                 <p className="truncate text-[13.5px] font-semibold text-ink">{n.customer} <span className="font-normal text-ink-muted">· {n.phone}</span></p>
                 <p className="truncate text-[13px] text-ink-2">
                   {n.how === 'someone' ? `Cash · ${n.payer}${n.payerPhone ? ` · ${n.payerPhone}` : ''}${n.payerPlate ? ` · Car ${n.payerPlate}` : ''}` : `${n.howLabel} · ${n.ref}`}
-                  <span className="text-ink-muted"> · {n.createdAt?.slice(0, 16)}</span>
+                  <span className="text-ink-muted"> · {dateTime(n.createdAt)}</span>
                 </p>
                 {n.status === 'confirmed' && (
-                  <p className="text-[12.5px] font-semibold text-ok">Receipt {n.receipt}{n.decidedBy ? ` · by ${n.decidedBy}` : ''}{n.decidedAt ? ` · ${n.decidedAt.slice(0, 16)}` : ''}</p>
+                  <p className="text-[12.5px] font-semibold text-ok">Receipt {n.receipt}{n.decidedBy ? ` · by ${n.decidedBy}` : ''}{n.decidedAt ? ` · ${dateTime(n.decidedAt)}` : ''}</p>
                 )}
               </div>
               <b className="text-[14px] tabular-nums text-ink">{money(n.amount)}</b>

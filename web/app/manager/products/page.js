@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, upload } from '@/lib/api';
-import { money, list, today } from '@/lib/format';
+import { money, list, today, dateTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { DataTable } from '@/components/DataTable';
 import { Icon } from '@/components/icons';
@@ -27,8 +27,7 @@ import { confirmAction } from '@/components/Confirm';
 const STATE_TONE = { out: 'bad', low: 'pending', ok: 'good', untracked: 'grey' };
 
 /** "24 Nov, 15:06" from the server's local "2026-11-24 15:06:41". */
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const stamp = (s) => (s && s.length >= 16 ? `${+s.slice(8, 10)} ${MONTHS[+s.slice(5, 7) - 1]}, ${s.slice(11, 16)}` : '');
+const stamp = dateTime;
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
 const int = (v) => (v === '' || v === null || v === undefined ? 0 : Math.round(Number(v)) || 0);
 

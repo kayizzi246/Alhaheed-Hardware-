@@ -143,7 +143,7 @@ class AH_Push {
 	 * manager's own actions back to themselves.
 	 */
 	public static function tell_manager( $event_id, $order_id, $action, $notes, $by ) {
-		$skip = array( 'looked_up', 'document_opened', 'credit_payment', 'discount_asked', 'loan_payment_told', 'credit_sale', 'store_short', 'store_closed', 'store_cancelled' );
+		$skip = array( 'looked_up', 'document_opened', 'credit_payment', 'discount_asked', 'loan_payment_told', 'credit_sale', 'store_short', 'store_closed', 'store_cancelled', 'return_asked', 'return_received', 'return_refunded', 'return_refused' );
 		if ( in_array( $action, $skip, true ) || ! self::ready() ) {
 			return;
 		}
@@ -156,7 +156,14 @@ class AH_Push {
 			? AH_Rest_Desks::event_title( array( 'action' => $action ), $order )
 			: ucfirst( str_replace( '_', ' ', $action ) );
 		$who  = $by ? get_user_by( 'id', (int) $by ) : null;
-		$body = trim( ( $who ? $who->display_name . ': ' : '' ) . (string) $notes );
+		// Which order, whose and how much, then what was said and by whom.
+		$body = implode( ' · ', array_filter( array(
+			$order && false === strpos( $title, AH_Shape::order_no( $order ) ) ? AH_Shape::order_no( $order ) : '',
+			$order ? self::who( $order ) : '',
+			$order ? self::money( $order ) : '',
+			trim( (string) $notes ),
+			$who ? 'by ' . $who->display_name : '',
+		) ) );
 		self::send( $to, $title, '' !== $body ? $body : $title, array( 'kind' => 'event', 'event' => (int) $event_id, 'order' => $order ? AH_Shape::order_no( $order ) : null ) );
 	}
 

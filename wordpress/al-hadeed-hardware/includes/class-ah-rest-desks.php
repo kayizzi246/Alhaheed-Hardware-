@@ -594,7 +594,7 @@ class AH_Rest_Desks {
 	 * unread count is how many orders are waiting at that desk — which
 	 * is the number a badge should actually show.
 	 */
-	public static function notifications() {
+	public static function notifications( $req = null ) {
 		global $wpdb;
 		$user = AH_Auth::current();
 		$desk = AH_Roles::desk_of( $user );
@@ -636,13 +636,16 @@ class AH_Rest_Desks {
 		}
 
 		$seen = (int) get_user_meta( $user->ID, 'ah_notifications_seen', true );
+		// ?full=1 adds the goods, the reason and how it stands now. Only for
+		// staff, and not for the small check every few seconds.
+		$full = $desk && $req && $req->get_param( 'full' );
 		$out  = array();
 		foreach ( $rows as $r ) {
 			if ( (int) $r['id'] <= $cleared || in_array( (int) $r['id'], $hidden, true ) ) {
 				continue;
 			}
 			$order = wc_get_order( (int) $r['order_id'] );
-			$out[] = array(
+			$one   = array(
 				'id'         => (int) $r['id'],
 				'title'      => self::event_title( $r, $order ),
 				'body'       => $r['notes'],
@@ -654,6 +657,7 @@ class AH_Rest_Desks {
 				'read'       => (int) $r['id'] <= $seen ? 1 : 0,
 				'created_at' => $r['created_at'],
 			);
+			$out[] = $full ? $one + AH_Alerts::detail( $r, $order, $desk ) : $one;
 		}
 
 		return array( 'notifications' => $out, 'unread' => $unread );

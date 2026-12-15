@@ -188,6 +188,15 @@ class AH_Returns {
 		}
 	}
 
+	/** "AH-12 · John · 5 pc Cement": enough to act on without opening it. */
+	private static function line( $order, $lines ) {
+		return implode( ' · ', array_filter( array(
+			AH_Shape::order_no( $order ),
+			trim( $order->get_formatted_billing_full_name() ),
+			AH_Alerts::goods_line( $order, $lines ),
+		) ) );
+	}
+
 	private static function tell_desk( $desk, $title, $text, $order ) {
 		if ( class_exists( 'AH_Push' ) ) {
 			// The manager hears about every step as well.
@@ -257,7 +266,7 @@ class AH_Returns {
 		) );
 		$id = (int) $wpdb->insert_id;
 		AH_Flow::log_event( $order->get_id(), 'store', 'return_asked', null, null, $me->ID, 'Return asked: ' . $reason );
-		self::tell_desk( 'store', 'Goods coming back', AH_Shape::order_no( $order ) . ': the customer is returning goods. Receive them and take a photo.', $order );
+		self::tell_desk( 'store', 'Goods coming back', self::line( $order, $lines ) . '. Why: ' . $reason . '. Receive them and take a photo.', $order );
 		return array( 'return' => self::shape( self::row( $id ) ) );
 	}
 
@@ -357,7 +366,7 @@ class AH_Returns {
 		), array( 'id' => (int) $r['id'], 'status' => 'asked' ) );
 		if ( $order ) {
 			AH_Flow::log_event( $order->get_id(), 'store', 'return_received', null, null, $me->ID, 'Returned goods received at the store' );
-			self::tell_desk( 'cashier', 'Return to approve', AH_Shape::order_no( $order ) . ': the store received returned goods. Approve the return.', $order );
+			self::tell_desk( 'cashier', 'Return to approve', self::line( $order, $goods ) . ' · UGX ' . number_format( $amount ) . '. The store has the goods. Approve the return.', $order );
 		}
 		return array( 'return' => self::shape( self::row( (int) $r['id'] ), false ) );
 	}
