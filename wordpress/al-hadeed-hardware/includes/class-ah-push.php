@@ -96,6 +96,8 @@ class AH_Push {
 			'headings'        => array( 'en' => $title ),
 			'contents'        => array( 'en' => $body ),
 			'data'            => (object) $data,
+			// Now, with sound, even when the phone is asleep.
+			'priority'        => 10,
 		);
 		// On a computer, a click opens the panel at the alerts.
 		$panel = rtrim( (string) AH_Settings::get( 'panel_url' ), '/' );
@@ -141,7 +143,7 @@ class AH_Push {
 	 * manager's own actions back to themselves.
 	 */
 	public static function tell_manager( $event_id, $order_id, $action, $notes, $by ) {
-		$skip = array( 'looked_up', 'document_opened', 'credit_payment', 'discount_asked', 'loan_payment_told', 'credit_sale' );
+		$skip = array( 'looked_up', 'document_opened', 'credit_payment', 'discount_asked', 'loan_payment_told', 'credit_sale', 'store_short', 'store_closed', 'store_cancelled' );
 		if ( in_array( $action, $skip, true ) || ! self::ready() ) {
 			return;
 		}

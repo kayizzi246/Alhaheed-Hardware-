@@ -14,8 +14,10 @@ export const NAV = {
   // Accounts: the few things done every day, in plain words. The rest
   // waits under More, closed, so the menu is short to read.
   accounts: [
+    { href: '/accounts/today', label: 'Today', icon: 'home' },
     { href: '/cashier', label: 'Orders', icon: 'queue' },
     { href: '/cashier/sale', label: 'New sale', icon: 'box' },
+    { href: '/accounts/payments', label: 'Payments', icon: 'receipt' },
     { href: '/cashier/credit', label: 'Credit', icon: 'cash' },
     { href: '/accounts/cash-book', label: 'Cash book', icon: 'receipt' },
     { href: '/cashier/end-of-day', label: 'Close the day', icon: 'clock' },
@@ -36,6 +38,7 @@ export const NAV = {
     { href: '/manager/products', label: 'Products', icon: 'box' },
     { href: '/manager/stock', label: 'Add stock', icon: 'scales' },
     { href: '/manager/approvals', label: 'Approve', icon: 'check' },
+    { href: '/manager/payments', label: 'Payments', icon: 'receipt' },
     { href: '/manager/credit', label: 'Credit', icon: 'cash' },
     { href: '/manager/staff', label: 'Staff', icon: 'user' },
     { href: '/manager/reports', label: 'Reports', icon: 'chart' },

@@ -1,7 +1,7 @@
 /**
  * Small sounds, made in the browser: no files to download.
  *
- *   alert   a new alert came in: two soft rising notes
+ *   alert   a new alert came in: two rising notes, loud, played twice
  *   warn    "Delete this?" is asked: one low note
  *   deleted it went: a short falling sweep
  *   done    something saved: one bright note
@@ -24,24 +24,49 @@ export function setSound(on) {
   localStorage.setItem(KEY, on ? 'on' : 'off');
 }
 
+// An alert that came while the browser still kept the page quiet. It
+// rings as soon as the page may play, not lost.
+let waiting = false;
+const heardBy = new Set();
+
+/** May the page play now? False until the first click on it. */
+export function soundReady() {
+  return !!ctx && ctx.state === 'running';
+}
+
+/** Run `fn` each time that changes. Returns the way to stop. */
+export function onSoundReady(fn) {
+  heardBy.add(fn);
+  audio();
+  fn();
+  return () => heardBy.delete(fn);
+}
+
+function moved() {
+  if (soundReady() && waiting) {
+    waiting = false;
+    play('alert');
+  }
+  heardBy.forEach((fn) => fn());
+}
+
 function audio() {
   if (typeof window === 'undefined') return null;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
-  if (!ctx) ctx = new AC();
+  if (!ctx) {
+    ctx = new AC();
+    ctx.addEventListener('statechange', moved);
+  }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   return ctx;
 }
 
-// Wake the player on the first click or key, as browsers require.
+// Wake the player on a click or key, as browsers require. It keeps
+// listening: some browsers put the player to sleep again later.
 if (typeof window !== 'undefined') {
-  const wake = () => {
-    audio();
-    window.removeEventListener('pointerdown', wake);
-    window.removeEventListener('keydown', wake);
-  };
-  window.addEventListener('pointerdown', wake);
-  window.addEventListener('keydown', wake);
+  const wake = () => { if (!soundReady()) audio(); };
+  ['pointerdown', 'pointerup', 'keydown'].forEach((e) => window.addEventListener(e, wake));
 }
 
 /** One note: a soft start and a quick fade, never a click. */
@@ -61,9 +86,12 @@ function note(a, { freq, to, at = 0, len = 0.16, vol = 0.12, type = 'sine' }) {
 }
 
 const SOUNDS = {
+  // Loud, and twice: it must be heard across a busy shop.
   alert: (a) => {
-    note(a, { freq: 880, at: 0, len: 0.18, vol: 0.1 });
-    note(a, { freq: 1318.5, at: 0.11, len: 0.3, vol: 0.09 });
+    [0, 0.75].forEach((s) => {
+      note(a, { freq: 880, at: s, len: 0.28, vol: 0.45 });
+      note(a, { freq: 1318.5, at: s + 0.16, len: 0.5, vol: 0.45 });
+    });
   },
   warn: (a) => note(a, { freq: 330, len: 0.22, vol: 0.1, type: 'triangle' }),
   deleted: (a) => {
@@ -80,6 +108,10 @@ const SOUNDS = {
 export function play(name) {
   if (!soundOn()) return;
   const a = audio();
-  if (!a || a.state !== 'running' || !SOUNDS[name]) return;
+  if (!a || !SOUNDS[name]) return;
+  if (a.state !== 'running') {
+    if (name === 'alert') waiting = true;
+    return;
+  }
   try { SOUNDS[name](a); } catch { /* sound is never worth an error */ }
 }

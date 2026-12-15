@@ -70,6 +70,8 @@ class AH_PayNotices {
 			'customer'    => $u ? $u->display_name : '#' . $r['customer_id'],
 			'phone'       => $u ? ( get_user_meta( $u->ID, 'ah_phone', true ) ?: get_user_meta( $u->ID, 'billing_phone', true ) ) : '',
 			'amount'      => (int) $r['amount'],
+			// What the customer said they paid; 'amount' is what came.
+			'told'        => (int) ( $r['told'] ?? 0 ) ?: (int) $r['amount'],
 			'how'         => $r['how'],
 			'howLabel'    => array( 'mtn' => 'MTN Mobile Money', 'airtel' => 'Airtel Money', 'bank' => 'Bank', 'someone' => 'Someone bringing cash' )[ $r['how'] ] ?? $r['how'],
 			'ref'         => (string) $r['ref'],
@@ -101,6 +103,39 @@ class AH_PayNotices {
 		return 'PD-' . str_pad( (string) $id, 5, '0', STR_PAD_LEFT );
 	}
 
+	/**
+	 * This customer's checked payments, by receipt number: the PD number,
+	 * and what they said they paid. The statement shows both when less
+	 * came than they said.
+	 */
+	public static function by_receipt( $customer_id ) {
+		global $wpdb;
+		$out = array();
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::t() . " WHERE customer_id = %d AND status = 'confirmed' AND receipt_no IS NOT NULL", $customer_id ), ARRAY_A ) as $r ) {
+			$out[ $r['receipt_no'] ] = array( 'number' => self::number( $r ), 'told' => (int) ( $r['told'] ?? 0 ) );
+		}
+		return $out;
+	}
+
+	/**
+	 * Once, after the update: payments checked before 'told' was kept get
+	 * it back from the history line written when the customer told us
+	 * ("PD-00009 · Name says they paid UGX 10,000,000 by ...").
+	 */
+	public static function fill_told() {
+		global $wpdb;
+		foreach ( (array) $wpdb->get_results( 'SELECT * FROM ' . self::t() . " WHERE status = 'confirmed' AND told IS NULL", ARRAY_A ) as $r ) {
+			$note = (string) $wpdb->get_var( $wpdb->prepare(
+				'SELECT notes FROM ' . AH_Install::table( 'events' ) . " WHERE action = 'loan_payment_told' AND handled_by = %d AND notes LIKE %s ORDER BY id DESC LIMIT 1",
+				(int) $r['customer_id'],
+				$wpdb->esc_like( self::number( $r ) . ' ' ) . '%'
+			) );
+			if ( preg_match( '/(?:they paid|with) UGX ([\d,]+)/', $note, $m ) ) {
+				$wpdb->update( self::t(), array( 'told' => (int) str_replace( ',', '', $m[1] ) ), array( 'id' => (int) $r['id'] ) );
+			}
+		}
+	}
+
 	/** The customer's own notices, newest first. */
 	public static function mine( $customer_id, $limit = 10 ) {
 		global $wpdb;
@@ -119,7 +154,7 @@ class AH_PayNotices {
 		$payer  = trim( sanitize_text_field( (string) $req->get_param( 'payer' ) ) );
 		$pphone = trim( sanitize_text_field( (string) $req->get_param( 'payerPhone' ) ) );
 		// "UAB 123C": capitals, one space at most between the parts.
-		$plate  = strtoupper( preg_replace( '/s+/', ' ', trim( sanitize_text_field( (string) $req->get_param( 'payerPlate' ) ) ) ) );
+		$plate  = strtoupper( preg_replace( '/\s+/', ' ', trim( sanitize_text_field( (string) $req->get_param( 'payerPlate' ) ) ) ) );
 		$plate  = mb_substr( $plate, 0, 20 );
 		$note   = trim( sanitize_text_field( (string) $req->get_param( 'note' ) ) );
 		if ( AH_Roles::desk_of( $me ) ) {
@@ -218,6 +253,7 @@ class AH_PayNotices {
 		$wpdb->update( self::t(), array(
 			'status'       => 'confirmed',
 			'amount'       => $amount,
+			'told'         => (int) $r['amount'],
 			'decided_by'   => (int) $me->ID,
 			'decided_name' => $me->display_name,
 			'decided_at'   => current_time( 'mysql' ),
@@ -228,9 +264,10 @@ class AH_PayNotices {
 		// from what they said.
 		$left = AH_Credit::balance( (int) $r['customer_id'] );
 		$text = sprintf(
-			'%s: we received UGX %s. Receipt %s. %s',
+			'%s: we received UGX %s%s. Receipt %s. %s',
 			AH_Sms::shop_name(),
 			number_format( $amount ),
+			$amount < (int) $r['amount'] ? ', not UGX ' . number_format( (int) $r['amount'] ) : '',
 			$receipt,
 			$left > 0 ? 'Left to pay UGX ' . number_format( $left ) . '.' : ( $left < 0 ? 'Paid ahead UGX ' . number_format( -$left ) . '.' : 'Nothing left to pay.' )
 		);

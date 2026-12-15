@@ -23,7 +23,8 @@ const LOOK = {
   placed: { Icon: ShoppingCart, tone: 'bg-info-bg text-info' },
   payment_received: { Icon: Banknote, tone: 'bg-ok-bg text-ok' },
   loan_payment_told: { Icon: HandCoins, tone: 'bg-ok-bg text-ok' },
-  store_short: { Icon: Store, tone: 'bg-warn-bg text-warn' },
+  store_short: { Icon: Store, tone: 'bg-bad-bg text-bad' },
+  store_closed: { Icon: Store, tone: 'bg-bad-bg text-bad' },
   store_cancelled: { Icon: Store, tone: 'bg-bad-bg text-bad' },
   discount_asked: { Icon: Percent, tone: 'bg-warn-bg text-warn' },
   approval_requested: { Icon: ShieldQuestion, tone: 'bg-warn-bg text-warn' },
@@ -40,7 +41,9 @@ export function NewAlerts() {
 
   const load = useCallback(async () => {
     const r = await api('/api/notifications');
-    setRows(list(r.notifications).filter((x) => !Number(x.read) && !Number(x.mine) && SHOW.includes(x.action)));
+    setRows(list(r.notifications).filter((x) => !Number(x.read) && !Number(x.mine) && SHOW.includes(x.action)
+      // The manager has these in red, above (StoreAlerts).
+      && !(getUser()?.role === 'manager' && x.action.startsWith('store_'))));
   }, []);
   usePoll(load, 20000);
 

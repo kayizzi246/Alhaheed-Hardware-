@@ -231,6 +231,7 @@ function CashierQueue() {
             </ul>
             <p className="flex justify-between font-bold"><span>Total</span><span className="tnum">{money(looking.total)}</span></p>
             {looking.cancel_reason && <p><b>Why cancelled:</b> {looking.cancel_reason}</p>}
+            {looking.short_reason && <p><b>Store gave less because:</b> {looking.short_reason}</p>}
             {looking.moneyBack > 0 && <Alert kind="bad">The store did not have it all. Give back {money(looking.moneyBack)}.</Alert>}
           </div>
         </Modal>

@@ -13,10 +13,22 @@ import { ThemeChoice } from '@/components/Theme';
 import { cn } from '@/lib/cn';
 import { ConfirmHost } from '@/components/Confirm';
 import { Button, IconButton, Spinner } from '@/components/ui';
-import { play, soundOn, setSound } from '@/lib/sound';
+import { play, soundOn, setSound, soundReady, onSoundReady } from '@/lib/sound';
 import { pop, popOn, askPop, canPop } from '@/lib/desktop';
 import { POP, orderHref, changed } from '@/lib/alerts';
 import { startWebPush, stopWebPush, optInWebPush, webPushLive } from '@/lib/webpush';
+
+/**
+ * The newest alert this person has already heard, kept on this computer:
+ * changing page or reloading never loses one, and never rings twice.
+ */
+const heardKey = () => `ah.heard.${getUser()?.id || 0}`;
+const lastHeard = () => {
+  try { return Number(localStorage.getItem(heardKey())) || null; } catch { return null; }
+};
+const keepHeard = (id) => {
+  try { localStorage.setItem(heardKey(), String(id)); } catch { /* private window */ }
+};
 
 /**
  * The chrome every desk sits in: a light rail on the left, a bar across
@@ -44,31 +56,31 @@ export default function Shell({ allow, children }) {
   const [menuOpen, setMenuOpen] = useState(false); // the phone rail
   const [accountOpen, setAccountOpen] = useState(false);
 
-  // The last count heard, so only a rise chimes, never the first load.
-  const heard = useRef(null);
-  // The newest alert already seen: anything newer pops up on the computer.
-  const newest = useRef(null);
+  // The first answer rings, but does not also fill the screen with boxes.
+  const opening = useRef(true);
   const loadUnread = useCallback(async () => {
     try {
       const r = await api('/api/notifications');
-      const n = Number(r.unread) || 0;
       const rows = Array.isArray(r.notifications) ? r.notifications : [];
       const top = rows.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0);
-      const fresh = newest.current === null ? [] : rows.filter((x) => Number(x.id) > newest.current
-        && !Number(x.mine) && (!x.action || POP.includes(x.action)));
-      newest.current = Math.max(newest.current || 0, top);
-      if ((heard.current !== null && n > heard.current) || fresh.length) play('alert');
-      heard.current = n;
+      // Anything newer than the last one heard rings. Never your own.
+      const was = lastHeard();
+      const fresh = was === null ? [] : rows.filter((x) => Number(x.id) > was
+        && !Number(x.mine) && !Number(x.read) && (!x.action || POP.includes(x.action)));
+      if (top > (was || 0)) keepHeard(top);
+      if (fresh.length) play('alert');
+      const boxes = opening.current ? [] : fresh;
+      opening.current = false;
       // A box in the corner of the screen for each new one (three at most).
       const home = HOME[getUser()?.role] || '';
       // OneSignal already shows them on this computer: not twice.
-      if (!webPushLive()) fresh.slice(0, 3).forEach((x) => pop(
+      if (!webPushLive()) boxes.slice(0, 3).forEach((x) => pop(
         x.order_no ? `${x.title} · ${x.order_no}` : x.title,
         x.body,
         // Only the manager has a page per order; Accounts opens its desk.
         orderHref(home, x.order_id)
       ));
-      if (!webPushLive() && fresh.length > 3) pop(`${fresh.length - 3} more new alerts`, '', '/notifications');
+      if (!webPushLive() && boxes.length > 3) pop(`${boxes.length - 3} more new alerts`, '', '/notifications');
       setUnread(r.unread);
     } catch { /* a failed badge must never block the page */ }
   }, []);
@@ -101,7 +113,8 @@ export default function Shell({ allow, children }) {
     pulse.current = Number(r.at) || 0;
     if (was !== null && pulse.current !== was) changed();
   }, []);
-  usePoll(checkPulse, 4000);
+  // Also when the panel is behind another window: the sound must come.
+  usePoll(checkPulse, 4000, { hidden: true });
 
   // A tap anywhere else closes the account menu, which is what every
   // menu on every other site does.
@@ -239,7 +252,7 @@ export default function Shell({ allow, children }) {
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <GuideButton />
-          <Alerts unread={unread} home={HOME[user.role]} onSeen={() => { heard.current = 0; setUnread(0); }} />
+          <Alerts unread={unread} home={HOME[user.role]} onSeen={() => setUnread(0)} />
 
           <div className="relative" onClick={(e) => e.stopPropagation()}>
             <button
@@ -314,6 +327,7 @@ export default function Shell({ allow, children }) {
       </header>
 
       <Offline />
+      <SoundAsleep />
       <main className="mx-auto max-w-[1600px] px-4 pb-12 pt-3 lg:px-9">{children}</main>
       <BackToTop sheet={sheet} />
       </div>
@@ -710,6 +724,33 @@ function NavLink({ item, on, big }) {
   );
 }
 
+/**
+ * A browser keeps a page quiet until it is clicked once. Until then this
+ * line says so; any click anywhere turns the sound on and it goes away.
+ */
+function SoundAsleep() {
+  const [asleep, setAsleep] = useState(false);
+  useEffect(() => {
+    // A moment's wait: a page that may play says so at once.
+    const read = () => setAsleep(soundOn() && !soundReady());
+    let stop = () => {};
+    const t = setTimeout(() => { stop = onSoundReady(read); }, 800);
+    return () => { clearTimeout(t); stop(); };
+  }, []);
+  if (!asleep) return null;
+  return (
+    <div className="px-4 pt-2 lg:px-9 print:hidden">
+      <button
+        type="button"
+        className="flex w-full items-center justify-between gap-3 rounded-2xl bg-warn-bg px-4 py-3 text-left text-[14px] font-semibold text-warn transition-transform duration-150 ease-out active:scale-[.99]"
+      >
+        <span>The alert sound is asleep.</span>
+        <span className="shrink-0 rounded-full bg-warn px-3.5 py-1.5 text-[13px] text-white">Turn on sound</span>
+      </button>
+    </div>
+  );
+}
+
 /** Sounds on or off, kept on this computer. Turning them on plays one. */
 function SoundChoice() {
   const [on, setOn] = useState(true);
@@ -718,7 +759,7 @@ function SoundChoice() {
     const next = !on;
     setSound(next);
     setOn(next);
-    if (next) play('done');
+    if (next) play('alert');
   };
   return (
     <button

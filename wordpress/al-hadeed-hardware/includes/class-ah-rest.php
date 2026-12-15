@@ -466,6 +466,7 @@ class AH_Rest {
 		AH_Stocktake::routes();
 		AH_Purchasing::routes();
 		AH_Till::routes();
+		AH_Payments::routes();
 
 		// The screenshot behind a mobile money reference, and the check
 		// that a reference has not already paid for another order.
@@ -1230,7 +1231,7 @@ class AH_Rest {
 				$no++;
 			}
 			$lines[] = array(
-				'time'     => substr( $r['created_at'], 11, 5 ),
+				'time'     => gmdate( 'H:i', strtotime( $r['created_at'] ) + AH_Docs::ahead() ),
 				'orderId'  => (int) $r['order_id'],
 				'orderNo'  => $order ? AH_Shape::order_no( $order ) : '#' . $r['order_id'],
 				'customer' => $order ? ( trim( $order->get_formatted_billing_full_name() ) ?: 'Walk-in customer' ) : '',

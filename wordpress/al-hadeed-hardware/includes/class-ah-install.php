@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 class AH_Install {
 
 	/** Bumped when the tables change, so an upgrade re-runs dbDelta. */
-	const DB_VERSION = '1.21.0';
+	const DB_VERSION = '1.22.0';
 
 	public static function activate() {
 		self::tables();
@@ -532,6 +532,7 @@ class AH_Install {
 			reason       TEXT            NULL,
 			receipt_no   VARCHAR(40)     NULL,
 			number       VARCHAR(20)     NULL,
+			told         BIGINT          NULL,
 			PRIMARY KEY (id),
 			KEY status (status),
 			KEY customer (customer_id)
@@ -636,6 +637,9 @@ class AH_Install {
 		self::open_the_books();
 		self::track_everything();
 		self::one_figure();
+		if ( class_exists( 'AH_PayNotices' ) ) {
+			AH_PayNotices::fill_told();
+		}
 		if ( class_exists( 'AH_Books' ) ) {
 			AH_Books::seed_accounts();
 		}

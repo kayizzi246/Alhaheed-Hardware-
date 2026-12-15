@@ -208,9 +208,19 @@ class AH_Docs {
 		return ( $n < 0 ? '-' : '' ) . 'UGX ' . number_format( abs( (int) $n ) );
 	}
 
+	/**
+	 * Seconds from the site's clock to the clock on the shop's wall.
+	 *
+	 * The site runs on UTC and Uganda is three hours ahead. If somebody
+	 * sets the right time zone in WordPress one day, this becomes 0.
+	 */
+	public static function ahead() {
+		return 3 * HOUR_IN_SECONDS - (int) round( (float) get_option( 'gmt_offset' ) * HOUR_IN_SECONDS );
+	}
+
 	private static function day( $d, $time = false ) {
 		$t = strtotime( (string) $d );
-		return $t ? gmdate( $time ? 'j M Y, H:i' : 'j M Y', $t ) : '';
+		return $t ? gmdate( $time ? 'j M Y, H:i' : 'j M Y', $time ? $t + self::ahead() : $t ) : '';
 	}
 
 	/** "12 Nov 26", for narrow table columns. */
@@ -263,7 +273,15 @@ class AH_Docs {
 		};
 		$draw();
 		foreach ( $rows as $n => $r ) {
-			if ( $y > $p->h - 70 ) {
+			// Long names go over more lines, and the row gets higher.
+			$txt = array();
+			$h   = 18;
+			foreach ( $cols as $i => $c ) {
+				$cell      = is_array( $r[ $i ] ) ? $r[ $i ] : array( $r[ $i ] );
+				$txt[ $i ] = AH_Pdf::lines( (string) $cell[0], 8, $c[1] - 12, ! empty( $cell[2] ) );
+				$h         = max( $h, 18 + ( count( $txt[ $i ] ) - 1 ) * 10 );
+			}
+			if ( $y + $h > $p->h - 52 ) {
 				self::foot( $p, $note );
 				$p->add_page();
 				self::head( $p, $title, $number, $date );
@@ -271,16 +289,17 @@ class AH_Docs {
 				$draw();
 			}
 			if ( $n % 2 ) {
-				$p->rect( $x0, $y, $p->w - 80, 18, self::ZEBRA );
+				$p->rect( $x0, $y, $p->w - 80, $h, self::ZEBRA );
 			}
 			$x = $x0 + 6;
 			foreach ( $cols as $i => $c ) {
 				$cell = is_array( $r[ $i ] ) ? $r[ $i ] : array( $r[ $i ] );
-				$txt  = AH_Pdf::fit( (string) $cell[0], 8, $c[1] - 12, ! empty( $cell[2] ) );
-				$p->text( 'right' === $c[2] ? $x + $c[1] - 12 : $x, $y + 12.5, $txt, 8, ! empty( $cell[2] ), $cell[1] ?? self::INK, $c[2] );
+				foreach ( $txt[ $i ] as $k => $s ) {
+					$p->text( 'right' === $c[2] ? $x + $c[1] - 12 : $x, $y + 12.5 + $k * 10, $s, 8, ! empty( $cell[2] ), $cell[1] ?? self::INK, $c[2] );
+				}
 				$x += $c[1];
 			}
-			$y += 18;
+			$y += $h;
 		}
 		$p->line( $x0, $y, $p->w - 40, $y );
 	}
@@ -288,7 +307,11 @@ class AH_Docs {
 	/** A label and a value, in a column. */
 	private static function kv( AH_Pdf $p, $x, &$y, $k, $v, $w = 220 ) {
 		$p->text( $x, $y, $k, 8, false, self::SOFT );
-		$p->text( $x, $y + 12, AH_Pdf::fit( $v, 10, $w ), 10, true, self::INK );
+		$vals = AH_Pdf::lines( $v, 10, $w, true );
+		foreach ( $vals as $i => $s ) {
+			$p->text( $x, $y + 12 + $i * 12, $s, 10, true, self::INK );
+		}
+		$y += ( count( $vals ) - 1 ) * 12;
 		$y += 28;
 	}
 
@@ -319,7 +342,7 @@ class AH_Docs {
 		$no    = AH_Shape::order_no( $order );
 		$title = 'ORDER SUMMARY';
 		$date  = self::day( $s['created_at'] ?? $order->get_date_created(), true );
-		$note  = self::shop() . ' · Order ' . $no . ' · printed ' . gmdate( 'j M Y H:i', current_time( 'timestamp' ) );
+		$note  = self::shop() . ' · Order ' . $no . ' · printed ' . gmdate( 'j M Y H:i', current_time( 'timestamp' ) + self::ahead() );
 		$p     = new AH_Pdf( AH_Pdf::A4_W, AH_Pdf::A4_H, false, 'Order ' . $no );
 		self::head( $p, $title, 'Order ' . $no, $date );
 
@@ -365,8 +388,10 @@ class AH_Docs {
 		if ( $delivery ) {
 			$line( 'Delivery', self::ugx( $delivery ) );
 		}
-		$p->rect( 390, $y - 4, $p->w - 430, 24, self::LIME );
-		$p->text( 400, $y + 12, 'GRAND TOTAL', 10.5, true, self::DARK );
+		// Wide enough that a big amount never runs into the words.
+		$x = min( 390, $p->w - 46 - AH_Pdf::width( self::ugx( $total ), 11.5, true ) - AH_Pdf::width( 'GRAND TOTAL', 10.5, true ) - 26 );
+		$p->rect( $x, $y - 4, $p->w - 40 - $x, 24, self::LIME );
+		$p->text( $x + 10, $y + 12, 'GRAND TOTAL', 10.5, true, self::DARK );
 		$p->text( $p->w - 46, $y + 12, self::ugx( $total ), 11.5, true, self::DARK, 'right' );
 		$y += 36;
 		if ( ! empty( $s['on_credit'] ) ) {
@@ -452,7 +477,10 @@ class AH_Docs {
 		$y += 16;
 		$row = function ( $k, $v, $bold = false, $rgb = self::INK ) use ( $p, &$y, $w ) {
 			$p->text( 12, $y, $k, 8, false, self::SOFT );
-			$p->text( $w - 12, $y, AH_Pdf::fit( $v, $bold ? 9 : 8.5, 120, $bold ), $bold ? 9 : 8.5, $bold, $rgb, 'right' );
+			foreach ( AH_Pdf::lines( $v, $bold ? 9 : 8.5, 120, $bold ) as $i => $s ) {
+				$y += $i ? 11 : 0;
+				$p->text( $w - 12, $y, $s, $bold ? 9 : 8.5, $bold, $rgb, 'right' );
+			}
 			$y += 14;
 		};
 		$row( 'Receipt no.', $no, true );
@@ -490,7 +518,7 @@ class AH_Docs {
 		$y += 16;
 		$p->text( $c, $y, 'Thank you. Keep this receipt.', 8.5, true, self::INK, 'center' );
 		$y += 12;
-		$p->text( $c, $y, 'Printed ' . gmdate( 'j M Y H:i', current_time( 'timestamp' ) ), 7, false, self::SOFT, 'center' );
+		$p->text( $c, $y, 'Printed ' . gmdate( 'j M Y H:i', current_time( 'timestamp' ) + self::ahead() ), 7, false, self::SOFT, 'center' );
 		return array( $p->output(), 'Receipt-' . $no . '.pdf' );
 	}
 
@@ -632,16 +660,27 @@ class AH_Docs {
 			$under( $c['amt'], $y, 'Amount', 'right' );
 			$y += 18;
 			foreach ( $lines as $l ) {
-				$room( 18 );
+				// Long names go over more lines: nothing is cut.
+				$ref  = AH_Pdf::lines( $l['ref'], 9.5, 92 );
+				$who  = AH_Pdf::lines( $l['who'], 8.5, 74 );
+				$item = AH_Pdf::lines( $l['item'], 8.5, $c['qty'] - $c['item'] - 22 );
+				$more = ( max( count( $ref ), count( $who ), count( $item ) ) - 1 ) * 10.5;
+				$room( 18 + $more );
 				$q = rtrim( rtrim( number_format( $l['qty'], 2, '.', '' ), '0' ), '.' );
 				$p->text( $c['date'], $y, $l['date'], 9.5, false, $black );
-				$p->text( $c['ref'] + 44, $y, AH_Pdf::fit( $l['ref'], 9.5, 92 ), 9.5, false, $black, 'center' );
-				$p->text( $c['who'], $y, AH_Pdf::fit( $l['who'], 8.5, 74 ), 8.5, false, $black );
-				$p->text( $c['item'], $y, AH_Pdf::fit( $l['item'], 8.5, $c['qty'] - $c['item'] - 22 ), 8.5, false, $black );
+				foreach ( $ref as $i => $s ) {
+					$p->text( $c['ref'] + 44, $y + $i * 10.5, $s, 9.5, false, $black, 'center' );
+				}
+				foreach ( $who as $i => $s ) {
+					$p->text( $c['who'], $y + $i * 10.5, $s, 8.5, false, $black );
+				}
+				foreach ( $item as $i => $s ) {
+					$p->text( $c['item'], $y + $i * 10.5, $s, 8.5, false, $black );
+				}
 				$p->text( $c['qty'], $y, $q, 9.5, false, $black, 'right' );
 				$p->text( $c['price'], $y, number_format( $l['price'] ), 9.5, false, $black, 'right' );
 				$p->text( $c['amt'], $y, number_format( $l['amt'] ), 9.5, false, $black, 'right' );
-				$y += 18.5;
+				$y += 18.5 + $more;
 			}
 			if ( ! $lines ) {
 				$p->text( $L + 2, $y, 'None in this period', 9, false, array( 0.4, 0.4, 0.4 ) );
@@ -735,6 +774,7 @@ class AH_Docs {
 			return '' !== $t ? $t : AH_Shape::order_no( $o );
 		};
 		$keys = array( '' );
+		$told = AH_PayNotices::by_receipt( (int) $customer_id );
 
 		foreach ( $all as $e ) {
 			if ( substr( $e['entry_date'], 0, 10 ) < $from ) {
@@ -783,7 +823,16 @@ class AH_Docs {
 					break;
 				case 'payment':
 					$how    = self::method( $e['method'] );
-					$rows[] = array( $day, (string) ( $e['receipt_no'] ?: ( $e['ref'] ?: AH_Credit::line_ref( 'payment', (int) $e['id'] ) ) ), 'Receipt', trim( 'Payment' . ( $how ? ' - ' . $how : '' ) . ( $e['ref'] && $e['receipt_no'] ? ' ' . $e['ref'] : '' ) ), max( 0, $amt ), max( 0, -$amt ) );
+					$pay    = AH_Credit::pay_line( $e, $told );
+					// The PD number is the Ref.; a bank or Mobile Money code, and an
+					// old receipt number, go with the detail.
+					$more   = array_diff( array_filter( array( (string) $e['ref'], (string) $e['receipt_no'] ) ), array( $pay['no'] ) );
+					$amt   -= $pay['short'];
+					$rows[] = array( $day, $pay['no'], 'Receipt', trim( 'Payment' . ( $how ? ' - ' . $how : '' ) . ( $more ? ' ' . implode( ' ', array_unique( $more ) ) : '' ) ), max( 0, $amt ), max( 0, -$amt ) );
+					// Less came than the customer said: what did not come goes back.
+					if ( $pay['short'] > 0 ) {
+						$rows[] = array( $day, $pay['no'], 'Not received', AH_Credit::short_note( $e, $pay['short'] ), $pay['short'], 0 );
+					}
 					break;
 				case 'reversal':
 					$o      = $oid ? wc_get_order( $oid ) : null;
@@ -804,7 +853,7 @@ class AH_Docs {
 					$rows[] = array( $day, AH_Credit::line_ref( 'adjustment', (int) $e['id'] ), 'Journal', (string) ( $e['note'] ?: 'Correction' ), max( 0, $amt ), max( 0, -$amt ) );
 			}
 			for ( $i = $start; $i < count( $rows ); $i++ ) {
-				$rows[ $i ][6] = $their( $oid );
+				$rows[ $i ][6] = $their( $oid ) ?: ( 'payment' === $e['kind'] ? $rows[ $i ][1] : '' );
 				$keys[ $i ]    = substr( $e['entry_date'], 0, 10 ) . sprintf( '|%010d|%04d', (int) $e['id'], $i );
 			}
 		}
@@ -852,8 +901,22 @@ class AH_Docs {
 			$p->text( $L, 723, $printed, 9.5, 'times-bold' );
 			$p->text( $R, 723, 'Page {page} of {pages}', 9.5, 'times-bold', array( 0, 0, 0 ), 'right' );
 		};
+		// The words of one box over as many lines as they need: nothing is
+		// cut.
+		$lh   = 11;
+		$over = function ( $s, $w ) {
+			return AH_Pdf::lines( $s, 9.5, $w, 'times' );
+		};
+		$boxes = function ( $r ) use ( $over, $x ) {
+			return array(
+				1 => $over( $r[1], $x[2] - $x[1] - 4 ),
+				2 => $over( $r[2], $x[3] - $x[2] - 7 ),
+				3 => $over( $r[3], $x[4] - $x[3] - 8 ),
+				6 => $over( $r[6] ?? '', $x[5] - $x[4] - 8 ),
+			);
+		};
 		// One row of the ruled table; $y is its top.
-		$cell = function ( $y, $r, $head = false, $total = false ) use ( $p, $x, $R, $rh, $ink ) {
+		$cell = function ( $y, $r, $head = false, $total = false, $box = null, $h = 0 ) use ( $p, $x, $R, $rh, $lh, $ink ) {
 			$base = $y + $rh - 4.6;
 			$edge = array_merge( $x, array( $R ) );
 			if ( $head ) {
@@ -886,18 +949,22 @@ class AH_Docs {
 			}
 			$t = 'times';
 			$p->text( $x[0] + 3, $base, $r[0], 9.5, $t, $ink );
-			$p->text( ( $x[1] + $x[2] ) / 2, $base, AH_Pdf::fit( $r[1], 9.5, $x[2] - $x[1] - 4, $t ), 9.5, $t, $ink, 'center' );
-			$p->text( $x[2] + 5, $base, AH_Pdf::fit( $r[2], 9.5, $x[3] - $x[2] - 7, $t ), 9.5, $t, $ink );
-			$p->text( $x[3] + 4, $base, AH_Pdf::fit( $r[3], 9.5, $x[4] - $x[3] - 8, $t ), 9.5, $t, $ink );
-			$p->text( $x[4] + 4, $base, AH_Pdf::fit( (string) $r[6], 9.5, $x[5] - $x[4] - 8, $t ), 9.5, $t, $ink );
+			foreach ( $box[1] as $i => $s ) {
+				$p->text( ( $x[1] + $x[2] ) / 2, $base + $i * $lh, $s, 9.5, $t, $ink, 'center' );
+			}
+			foreach ( array( 2 => $x[2] + 5, 3 => $x[3] + 4, 6 => $x[4] + 4 ) as $k => $left ) {
+				foreach ( $box[ $k ] as $i => $s ) {
+					$p->text( $left, $base + $i * $lh, $s, 9.5, $t, $ink );
+				}
+			}
 			// Debit column = money paid ($r[5]), Credit column = goods taken ($r[4]).
 			$p->text( $x[6] - 5, $base, number_format( $r[5] ), 9.5, $t, $ink, 'right' );
 			$p->text( $x[7] - 4, $base, number_format( $r[4] ), 9.5, $t, $ink, 'right' );
 			$p->text( $R - 4, $base, number_format( $r[7] ), 9.5, $t, $ink, 'right' );
 			foreach ( $edge as $e ) {
-				$p->line( $e, $y, $e, $y + $rh, $ink, 0.6 );
+				$p->line( $e, $y, $e, $y + $h, $ink, 0.6 );
 			}
-			$p->line( $x[0], $y + $rh, $R, $y + $rh, $ink, 0.6 );
+			$p->line( $x[0], $y + $h, $R, $y + $h, $ink, 0.6 );
 		};
 
 		// The top of the first page.
@@ -927,7 +994,10 @@ class AH_Docs {
 		$deb = 0;
 		$cre = 0;
 		foreach ( $rows as $r ) {
-			if ( $y + $rh > 700 ) {
+			$box = $boxes( $r );
+			// The row is as high as its longest box.
+			$h   = $rh + ( max( array_map( 'count', $box ) ) - 1 ) * $lh;
+			if ( $y + $h > 700 ) {
 				$foot();
 				$p->add_page();
 				$y = 35;
@@ -939,8 +1009,8 @@ class AH_Docs {
 			$cre += $r[5];
 			$r[6] = $r[6] ?? '';
 			$r[7] = $bal;
-			$cell( $y, $r );
-			$y += $rh;
+			$cell( $y, $r, false, false, $box, $h );
+			$y += $h;
 		}
 		if ( $y + $rh + 24 > 700 ) {
 			$foot();

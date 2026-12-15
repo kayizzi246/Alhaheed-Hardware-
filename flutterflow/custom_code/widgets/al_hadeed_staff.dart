@@ -74,14 +74,14 @@ const String _apiBase = 'https://pearlfx.online';
 //  TOKENS — identical in shop, cart, orders, company and manager.
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
-const Color _bg = Color(0xFFF3F6F4);
-const Color _ink = Color(0xFF0F1B33);
-const Color _inkSoft = Color(0xFF394862);
-const Color _mid = Color(0xFF55637D);
-const Color _light = Color(0xFF626F88);
-const Color _hairline = Color(0xFFEEF2EF);
-const Color _tile = Color(0xFFF2F5F3);
-const Color _navy = Color(0xFF0E201A);
+const Color _bg = Color(0xFFF5F7F5);
+const Color _ink = Color(0xFF0C1712);
+const Color _inkSoft = Color(0xFF34423B);
+const Color _mid = Color(0xFF56655D);
+const Color _light = Color(0xFF65736C);
+const Color _hairline = Color(0xFFE6ECE8);
+const Color _tile = Color(0xFFF3F6F4);
+const Color _navy = Color(0xFF0B2018);
 const Color _navyDark = Color(0xFF081511);
 // #92D050 is the shop's green. It is light, so what sits on it is dark
 // (_onLime); green words and marks on white use the deeper _brand.
@@ -92,14 +92,14 @@ const Color _onLime = Color(0xFF102108);
 const Color _brand = Color(0xFF3F7A12);
 const Color _brandDark = Color(0xFF2F5E0C);
 const Color _brandPale = Color(0xFFF0F8E6);
-const Color _green = Color(0xFF0E7444);
-const Color _greenPale = Color(0xFFE6F6ED);
-const Color _blue = Color(0xFF0B658D);
-const Color _bluePale = Color(0xFFE3F3FB);
+const Color _green = Color(0xFF08764A);
+const Color _greenPale = Color(0xFFE3F6EC);
+const Color _blue = Color(0xFF1B5FB8);
+const Color _bluePale = Color(0xFFE8F1FD);
 const Color _amber = Color(0xFF9A5205);
-const Color _amberPale = Color(0xFFFEF3E0);
-const Color _ember = Color(0xFFC02B2B);
-const Color _emberPale = Color(0xFFFDECEC);
+const Color _amberPale = Color(0xFFFFF4DE);
+const Color _ember = Color(0xFFC62828);
+const Color _emberPale = Color(0xFFFEEDED);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 
@@ -138,7 +138,9 @@ TextStyle _font(
   double height = 1.3,
   String? family,
 }) {
-  final s = size * _ui * 0.92; // one size step smaller everywhere
+  // Small and neat, but never too small to read on a phone.
+  final small = size * _ui * 0.86;
+  final s = small < 10.5 ? 10.5 : small;
   final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
@@ -223,14 +225,22 @@ Widget _rise(Widget w, [int i = 0]) => w
 
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
-    _font(size >= 18 ? size * 1.14 : size,
+    _font(size >= 18 ? size * 1.1 : size * 1.04,
         weight: FontWeight.w900, color: color, height: 1.15, family: _display);
 
 TextStyle _txt(double size,
         {FontWeight weight = FontWeight.w400,
         Color color = _inkSoft,
-        double height = 1.3}) =>
-    _font(size, weight: weight, color: color, height: height);
+        double height = 1.35}) =>
+    _font(size, weight: _calm(weight), color: color, height: height);
+
+/// Only headings (_title) are heavy. Other words sit a step lighter
+/// than asked: Geist is a dark face.
+FontWeight _calm(FontWeight w) => w.index >= FontWeight.w700.index
+    ? FontWeight.w600
+    : w == FontWeight.w600
+        ? FontWeight.w500
+        : w;
 
 BoxDecoration _liquid({
   Color? tint,
@@ -413,7 +423,7 @@ class _PressableState extends State<_Pressable> {
       );
 }
 
-class _Skeleton extends StatefulWidget {
+class _Skeleton extends StatelessWidget {
   const _Skeleton(this.width, this.height, {this.radius = 12});
 
   final double width;
@@ -421,29 +431,12 @@ class _Skeleton extends StatefulWidget {
   final double radius;
 
   @override
-  State<_Skeleton> createState() => _SkeletonState();
-}
-
-class _SkeletonState extends State<_Skeleton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) => Container(
-        width: widget.width == 0 ? null : widget.width,
-        height: widget.height,
+        width: width == 0 ? null : width,
+        height: height,
         decoration: BoxDecoration(
           color: _tile,
-          borderRadius: BorderRadius.circular(widget.radius),
+          borderRadius: BorderRadius.circular(radius),
         ),
       )
           .animate(onPlay: (c) => c.repeat())
@@ -641,16 +634,26 @@ String _shortUgx(int amount) {
   return 'UGX $amount';
 }
 
+/// The server keeps its clock on UTC. The shop is three hours ahead,
+/// so every time is moved to the phone's own clock before it is shown.
+String _here(String stamp) {
+  final d = DateTime.tryParse(
+      '${stamp.substring(0, 16).replaceFirst(' ', 'T')}:00Z');
+  if (d == null) return stamp;
+  return d.toLocal().toIso8601String().replaceFirst('T', ' ');
+}
+
 /// "09:26" from the API's "2026-11-19 09:26:41".
 String _shortTime(String? stamp) {
   if (stamp == null || stamp.length < 16) return '';
-  return stamp.substring(11, 16);
+  return _here(stamp).substring(11, 16);
 }
 
 /// "19 Nov, 09:26" — enough to tell two orders apart without the year
 /// taking up half the row.
-String _when(String? stamp) {
-  if (stamp == null || stamp.length < 16) return '';
+String _when(String? raw) {
+  if (raw == null || raw.length < 16) return '';
+  final stamp = _here(raw);
   const months = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
@@ -1907,7 +1910,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
           const SizedBox(height: 20),
           _Pressable(
             scale: 0.97,
-            onTap: () => Navigator.of(context).pop(true),
+            onTap: () => _Shut(context).pop(true),
             child: Container(
               height: 50,
               alignment: Alignment.center,
@@ -2059,7 +2062,7 @@ class _GuideSheetState extends State<_GuideSheet> {
                     style: _txt(11.5, weight: FontWeight.w700, color: _mid)),
               ),
               GestureDetector(
-                onTap: () => Navigator.of(context).pop(),
+                onTap: () => _Shut(context).pop(),
                 child: Text('Skip',
                     style: _txt(14, weight: FontWeight.w700, color: _mid)),
               ),
@@ -2128,7 +2131,7 @@ class _GuideSheetState extends State<_GuideSheet> {
               _Pressable(
                 scale: 0.95,
                 onTap: () => last
-                    ? Navigator.of(context).pop()
+                    ? _Shut(context).pop()
                     : setState(() => _i++),
                 child: Container(
                   height: 50,
@@ -2445,11 +2448,11 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
   }
 
   Future<void> _signOut() async {
-    final navigator = Navigator.of(context);
+    final navigator = _Shut(context);
     await _Session().signOut();
     await _CartStore().clear();
     if (!mounted) return;
-    navigator.pushReplacement(PageRouteBuilder(
+    navigator.nav.pushReplacement(PageRouteBuilder(
       pageBuilder: (_, __, ___) => const AlHadeedShop(),
       transitionDuration: Duration.zero,
       reverseTransitionDuration: Duration.zero,
@@ -2790,10 +2793,10 @@ Future<bool> _bulkDelete(BuildContext context, String path, List<int> ids,
       content: Text(note, style: _txt(14, height: 1.45)),
       actions: [
         TextButton(
-            onPressed: () => Navigator.of(c).pop(false),
+            onPressed: () => _Shut(c).pop(false),
             child: Text('Keep them', style: _txt(14, weight: FontWeight.w700, color: _mid))),
         TextButton(
-            onPressed: () => Navigator.of(c).pop(true),
+            onPressed: () => _Shut(c).pop(true),
             child: Text('Delete ${ids.length}',
                 style: _txt(14, weight: FontWeight.w800, color: _ember))),
       ],
@@ -2832,20 +2835,24 @@ Widget _pickBar({
         border: Border.all(color: const Color(0xFFCFD8D2), width: 1.5),
       ),
       child: Row(children: [
-        _Pressable(
+        Expanded(child: _Pressable(
           scale: 0.96,
           onTap: onAll,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
+            child: Row(children: [
               Icon(allOn ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
                   size: 24, color: allOn ? _brand : _light),
               const SizedBox(width: 6),
-              Text('Select all', style: _txt(14.5, weight: FontWeight.w700, color: _ink)),
+              Flexible(
+                child: Text('Select all',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _txt(14.5, weight: FontWeight.w700, color: _ink)),
+              ),
             ]),
           ),
-        ),
-        const Spacer(),
+        )),
         _Pressable(
           scale: 0.95,
           onTap: onDone,
@@ -3324,16 +3331,15 @@ class _OrderCard extends StatelessWidget {
                 '${order['company_name'] ?? order['ordered_by_name'] ?? ''}',
                 style: _txt(13.5, weight: FontWeight.w600)),
             const SizedBox(height: 4),
-            Row(children: [
-              Expanded(
-                child: Text(
+            // The marks go to a second line when there is no room.
+            Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text(
                     [
                       '$items ${items == 1 ? 'item' : 'items'}',
                       _when(order['created_at']?.toString()),
                       if (order['fulfilment'] == 'delivery') 'delivery',
                     ].join(' · '),
                     style: _txt(12, color: _mid)),
-              ),
               // Asked for a discount: the order still goes on; the manager answers.
               if (order['discount'] is Map) ...[
                 switch ((order['discount'] as Map)['status']) {
@@ -3341,14 +3347,12 @@ class _OrderCard extends StatelessWidget {
                   'approved' => _Chip('${_shortUgx(_int((order['discount'] as Map)['given']))} off', bg: _greenPale, fg: _green),
                   _ => const _Chip('No discount', bg: _tile, fg: _mid),
                 },
-                const SizedBox(width: 6),
               ],
               if (order['credit_approval'] is Map &&
                   (order['credit_approval'] as Map)['status'] != 'approved') ...[
                 (order['credit_approval'] as Map)['status'] == 'pending'
                     ? const _Chip('Waiting for the owner', bg: _bluePale, fg: _blue)
                     : const _Chip('Credit refused', bg: _emberPale, fg: _ember),
-                const SizedBox(width: 6),
               ],
               if (action == null)
                 // Coloured by what the status means: cancelled in red,
@@ -3492,7 +3496,7 @@ class _OrderSheetState extends State<_OrderSheet> {
       _busy = true;
       _error = null;
     });
-    final navigator = Navigator.of(context);
+    final navigator = _Shut(context);
     try {
       await _apiPost(path, body);
       HapticFeedback.mediumImpact();
@@ -3607,7 +3611,7 @@ class _OrderSheetState extends State<_OrderSheet> {
                   'Save',
                   now.entries.any((e) => (e.value - (was[e.key] ?? 0)).abs() > 0.001) &&
                           now.values.any((v) => v > 0)
-                      ? () => Navigator.of(c).pop(true)
+                      ? () => _Shut(c).pop(true)
                       : null,
                   tint: _green,
                 ),
@@ -3798,6 +3802,7 @@ class _OrderSheetState extends State<_OrderSheet> {
       barrierDismissible: false,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
+          scrollable: true,
         elevation: 0,
           backgroundColor: _white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -3809,16 +3814,16 @@ class _OrderSheetState extends State<_OrderSheet> {
           ]),
           actions: [
             TextButton(
-                onPressed: () => Navigator.of(c).pop(),
+                onPressed: () => _Shut(c).pop(),
                 child: Text('Cancel', style: _txt(14, weight: FontWeight.w700, color: _mid))),
             TextButton(
-                onPressed: _digits(amount) > 0 ? () => Navigator.of(c).pop(_digits(amount)) : null,
+                onPressed: _digits(amount) > 0 ? () => _Shut(c).pop(_digits(amount)) : null,
                 child: Text('Give', style: _txt(14, weight: FontWeight.w800, color: _green))),
           ],
         ),
       ),
     );
-    amount.dispose();
+    _later(amount);
     if (give == null || !mounted) return;
     setState(() {
       _busy = true;
@@ -4019,13 +4024,14 @@ class _OrderSheetState extends State<_OrderSheet> {
           backgroundColor: Colors.black,
           child: Stack(children: [
             InteractiveViewer(
-              child: Image.network(url, headers: _headers(), fit: BoxFit.contain),
+              child: Image.network(url,
+                  headers: _headers(), cacheWidth: 1600, fit: BoxFit.contain),
             ),
             Positioned(
               right: 6,
               top: 6,
               child: IconButton(
-                onPressed: () => Navigator.of(c).pop(),
+                onPressed: () => _Shut(c).pop(),
                 icon: const Icon(Icons.close_rounded, color: _white),
               ),
             ),
@@ -4105,6 +4111,9 @@ class _OrderSheetState extends State<_OrderSheet> {
                     color: _brandDark),
               ],
               _kv(Icons.sticky_note_2_outlined, 'Note', o['notes']),
+              if ('${o['short_reason'] ?? ''}'.isNotEmpty)
+                _kv(Icons.info_outline_rounded, 'Store did not have it all. Why',
+                    o['short_reason'], color: _ember),
               if ('${o['cancel_reason'] ?? ''}'.isNotEmpty)
                 _kv(Icons.block_rounded, 'Why cancelled', o['cancel_reason'],
                     color: _ember),
@@ -4232,6 +4241,7 @@ class _OrderSheetState extends State<_OrderSheet> {
                             child: Image.network(
                               '$_apiBase/api/payments/${payment['id']}/proof',
                               headers: _headers(),
+                              cacheWidth: 1100,
                               fit: BoxFit.cover,
                               alignment: Alignment.topCenter,
                               errorBuilder: (_, __, ___) => Center(
@@ -4623,7 +4633,7 @@ class _PaySheetState extends State<_PaySheet> {
                 'Pay ${_ugx(_int(widget.request['amount']))}',
                 _p.proofMissing
                     ? null
-                    : () => Navigator.of(context).pop(_p.body),
+                    : () => _Shut(context).pop(_p.body),
                 tint: _green,
               ),
             ],
@@ -4667,7 +4677,7 @@ class _ReasonSheetState extends State<_ReasonSheet> {
               _BigButton(
                 'Decline',
                 _why.text.trim().length >= 3
-                    ? () => Navigator.of(context).pop(_why.text.trim())
+                    ? () => _Shut(context).pop(_why.text.trim())
                     : null,
                 tint: _ember,
               ),
@@ -4708,7 +4718,7 @@ class _RequestSheetState extends State<_RequestSheet> {
       _busy = true;
       _error = null;
     });
-    final navigator = Navigator.of(context);
+    final navigator = _Shut(context);
     try {
       await _apiPost('/api/expenses', {
         'kind': _kind,
@@ -5435,7 +5445,7 @@ class _MoveSheetState extends State<_MoveSheet> {
       _busy = true;
       _error = null;
     });
-    final navigator = Navigator.of(context);
+    final navigator = _Shut(context);
     try {
       await _apiPost('/api/manager/products/${_int(widget.p['id'])}/stock', {
         'kind': _kind,
@@ -5483,7 +5493,7 @@ class _MoveSheetState extends State<_MoveSheet> {
               Expanded(child: Text('${p['name']}', style: _title(20))),
               TextButton(
                 onPressed: () async {
-                  final navigator = Navigator.of(context);
+                  final navigator = _Shut(context);
                   final done = await showModalBottomSheet<String>(
                     context: context,
                     isScrollControlled: true,
@@ -5552,7 +5562,7 @@ class _MoveSheetState extends State<_MoveSheet> {
                   firstDate: DateTime(2020),
                   lastDate: DateTime.now(),
                 );
-                if (picked != null) setState(() => _day = picked);
+                if (picked != null && mounted) setState(() => _day = picked);
               },
               child: Container(
                 padding:
@@ -5684,7 +5694,7 @@ class _ProductSheetState extends State<_ProductSheet> {
       _busy = true;
       _error = null;
     });
-    final navigator = Navigator.of(context);
+    final navigator = _Shut(context);
     try {
       await _apiPost(
           _p == null
@@ -5716,7 +5726,7 @@ class _ProductSheetState extends State<_ProductSheet> {
 
   /// Asked first, because it takes the product out of the app.
   Future<void> _delete() async {
-    final navigator = Navigator.of(context);
+    final navigator = _Shut(context);
     final sure = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -5728,10 +5738,10 @@ class _ProductSheetState extends State<_ProductSheet> {
             style: _txt(14, height: 1.45)),
         actions: [
           TextButton(
-              onPressed: () => Navigator.of(c).pop(false),
+              onPressed: () => _Shut(c).pop(false),
               child: Text('Keep it', style: _txt(14, weight: FontWeight.w600))),
           TextButton(
-              onPressed: () => Navigator.of(c).pop(true),
+              onPressed: () => _Shut(c).pop(true),
               child: Text('Delete',
                   style: _txt(14, weight: FontWeight.w700, color: _ember))),
         ],
@@ -6049,14 +6059,14 @@ class _WorkersTabState extends State<_WorkersTab> {
             style: _txt(14, height: 1.45)),
         actions: [
           TextButton(
-              onPressed: () => Navigator.of(c).pop(),
+              onPressed: () => _Shut(c).pop(),
               child: Text('Not yet', style: _txt(14, weight: FontWeight.w600))),
           TextButton(
-              onPressed: () => Navigator.of(c).pop('cash'),
+              onPressed: () => _Shut(c).pop('cash'),
               child: Text('I paid in cash',
                   style: _txt(14, weight: FontWeight.w600, color: _brandDark))),
           TextButton(
-              onPressed: () => Navigator.of(c).pop('approve'),
+              onPressed: () => _Shut(c).pop('approve'),
               child: Text('Accounts pays',
                   style: _txt(14, weight: FontWeight.w700, color: _brand))),
         ],
@@ -6484,7 +6494,7 @@ class _WorkerSheetState extends State<_WorkerSheet> {
       _busy = true;
       _error = null;
     });
-    final navigator = Navigator.of(context);
+    final navigator = _Shut(context);
     try {
       await _apiPost(
           _w == null
@@ -6518,7 +6528,7 @@ class _WorkerSheetState extends State<_WorkerSheet> {
   }
 
   Future<void> _delete() async {
-    final navigator = Navigator.of(context);
+    final navigator = _Shut(context);
     final owes = _int(_w!['advanceOwed']);
     final sure = await showDialog<bool>(
       context: context,
@@ -6533,10 +6543,10 @@ class _WorkerSheetState extends State<_WorkerSheet> {
             style: _txt(14, height: 1.45)),
         actions: [
           TextButton(
-              onPressed: () => Navigator.of(c).pop(false),
+              onPressed: () => _Shut(c).pop(false),
               child: Text('Keep them', style: _txt(14, weight: FontWeight.w600))),
           TextButton(
-              onPressed: () => Navigator.of(c).pop(true),
+              onPressed: () => _Shut(c).pop(true),
               child: Text('Delete',
                   style: _txt(14, weight: FontWeight.w700, color: _ember))),
         ],
@@ -6667,8 +6677,7 @@ class _WorkerSheetState extends State<_WorkerSheet> {
                 scale: 0.98,
                 onTap: _busy
                     ? null
-                    : () => Navigator.of(context)
-                        .pop('advance:${_int(_w!['id'])}'),
+                    : () => _Shut(context).pop('advance:${_int(_w!['id'])}'),
                 child: Container(
                   height: 48,
                   alignment: Alignment.center,
@@ -6727,7 +6736,7 @@ class _AdvanceSheetState extends State<_AdvanceSheet> {
       _busy = true;
       _error = null;
     });
-    final navigator = Navigator.of(context);
+    final navigator = _Shut(context);
     try {
       await _apiPost('/api/manager/workers/${_int(widget.worker['id'])}/advance', {
         'amount': _digits(_amount),
@@ -6858,7 +6867,7 @@ class _SlipSheetState extends State<_SlipSheet> {
       _busy = true;
       _error = null;
     });
-    final navigator = Navigator.of(context);
+    final navigator = _Shut(context);
     try {
       await _apiPost(path, body);
       HapticFeedback.mediumImpact();
@@ -7551,7 +7560,7 @@ class _StockInSheetState extends State<_StockInSheet> {
       }
       HapticFeedback.mediumImpact();
       if (mounted) {
-        Navigator.of(context).pop(widget.store
+        _Shut(context).pop(widget.store
             ? 'Approved. It goes to Accounts now.'
             : 'Approved. The stock is updated.');
       }
@@ -8100,12 +8109,15 @@ class _DeliveryState extends State<_Delivery> {
               busy: _busy,
               tint: _green,
             ),
-            // Not on the shelf: give less, or none at all (cancel).
+            // Not on the shelf: give less, or close the order.
             Center(
               child: TextButton.icon(
                 onPressed: _busy ? null : _short,
                 icon: const Icon(Icons.remove_shopping_cart_rounded, size: 20, color: _ember),
-                label: Text('We do not have it all',
+                label: Text(
+                    _items.any((i) => _num(i['qty_released']) > 0)
+                        ? 'No more to give. Close order'
+                        : 'We do not have it all',
                     style: _txt(15, weight: FontWeight.w800, color: _ember)),
               ),
             ),
@@ -8129,7 +8141,7 @@ class _DeliveryState extends State<_Delivery> {
 }
 
 /// The store does not have it all: how many it CAN give of each item.
-/// All 0 cancels the order. Accounts and the manager are told to check
+/// All 0 closes the order. Accounts and the manager are told to check
 /// the stock; Accounts gives back the money.
 class _ShortSheet extends StatefulWidget {
   const _ShortSheet({required this.order});
@@ -8155,9 +8167,14 @@ class _ShortSheetState extends State<_ShortSheet> {
   void initState() {
     super.initState();
     for (final i in _items) {
-      _have[_int(i['id'])] = _num(i['qty_to_deliver']);
+      // Some went already: the rest is not there, so it starts at 0.
+      _have[_int(i['id'])] = _some ? 0 : _num(i['qty_to_deliver']);
     }
   }
+
+  /// Some of the order was given before.
+  bool get _some => ((widget.order['items'] as List?) ?? const [])
+      .any((i) => _num((i as Map)['qty_released']) > 0);
 
   @override
   void dispose() {
@@ -8181,8 +8198,8 @@ class _ShortSheetState extends State<_ShortSheet> {
       });
       HapticFeedback.mediumImpact();
       if (mounted) {
-        Navigator.of(context).pop(_none
-            ? 'Order cancelled. Accounts and the manager are told.'
+        _Shut(context).pop(_none
+            ? 'Order closed. Accounts and the manager are told.'
             : 'Done. Accounts and the manager are told.');
       }
     } on _ApiError catch (e) {
@@ -8202,7 +8219,7 @@ class _ShortSheetState extends State<_ShortSheet> {
               20, 4, 20, MediaQuery.paddingOf(context).bottom + 20),
           child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('How many do you have?', style: _title(22)),
+              Text(_some ? 'How many more do you have?' : 'How many do you have?', style: _title(22)),
               const SizedBox(height: 4),
               Text('Put 0 if there is none.', style: _txt(14, color: _mid)),
               const SizedBox(height: 14),
@@ -8218,7 +8235,7 @@ class _ShortSheetState extends State<_ShortSheet> {
                               _have[k] = 0;
                             }
                           }),
-                  child: Text('None at all (cancel order)',
+                  child: Text('None at all (close order)',
                       style: _txt(14.5, weight: FontWeight.w700, color: _ember)),
                 ),
               ),
@@ -8234,7 +8251,7 @@ class _ShortSheetState extends State<_ShortSheet> {
               ],
               const SizedBox(height: 14),
               _BigButton(
-                _none ? 'Cancel the order' : 'Save',
+                _none ? 'Close order' : 'Save',
                 _changed && _why.text.trim().length >= 3 ? _send : null,
                 busy: _busy,
                 tint: _ember,
@@ -8284,7 +8301,7 @@ class _ShortSheetState extends State<_ShortSheet> {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: _txt(15, weight: FontWeight.w700, color: _ink)),
-            Text('Ordered: ${_qtyText(most)}', style: _txt(12.5, color: _mid)),
+            Text('${_some ? 'Left' : 'Ordered'}: ${_qtyText(most)}', style: _txt(12.5, color: _mid)),
           ]),
         ),
         b(Icons.remove_rounded,
@@ -8368,7 +8385,7 @@ class _ReleaseSheetState extends State<_ReleaseSheet> {
           await req.send().timeout(const Duration(seconds: 60)));
       _unwrap(res);
       HapticFeedback.mediumImpact();
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) _Shut(context).pop(true);
     } on _ApiError catch (e) {
       if (mounted) {
         setState(() {
@@ -8426,7 +8443,7 @@ class _ReleaseSheetState extends State<_ReleaseSheet> {
                           ],
                         )
                       : Stack(fit: StackFit.expand, children: [
-                          Image.memory(_photo!, fit: BoxFit.cover),
+                          Image.memory(_photo!, cacheWidth: 1100, fit: BoxFit.cover),
                           Positioned(
                             right: 10,
                             bottom: 10,
@@ -8642,7 +8659,7 @@ class _ReturnSheetState extends State<_ReturnSheet> {
     try {
       await job();
       HapticFeedback.mediumImpact();
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) _Shut(context).pop(true);
     } on _ApiError catch (e) {
       if (mounted) setState(() {
         _busy = false;
@@ -8736,7 +8753,7 @@ class _ReturnSheetState extends State<_ReturnSheet> {
             Row(children: [
               Expanded(child: Text('Return ${r['orderNo']}', style: _title(22))),
               GestureDetector(
-                onTap: () => Navigator.of(context).pop(),
+                onTap: () => _Shut(context).pop(),
                 child: const Icon(Icons.close_rounded, size: 26, color: _mid),
               ),
             ]),
@@ -8762,7 +8779,7 @@ class _ReturnSheetState extends State<_ReturnSheet> {
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: Image.network('$_apiBase/api/returns/${r['id']}/photo',
-                    headers: _headers(), height: 200, fit: BoxFit.cover,
+                    headers: _headers(), height: 200, cacheWidth: 1100, fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => const SizedBox.shrink()),
               ),
             ],
@@ -8796,7 +8813,7 @@ class _ReturnSheetState extends State<_ReturnSheet> {
                           const SizedBox(height: 6),
                           Text('Take photo', style: _txt(16, weight: FontWeight.w800, color: _brandDark)),
                         ])
-                      : Image.memory(_photo!, fit: BoxFit.cover, width: double.infinity),
+                      : Image.memory(_photo!, cacheWidth: 1100, fit: BoxFit.cover, width: double.infinity),
                 ),
               ),
               const SizedBox(height: 12),
@@ -8874,13 +8891,34 @@ class _DeliverSheetState extends State<_DeliverSheet> {
                   onDone: (msg) async {
                     // Say what happened, on the screen behind.
                     _toast(context, msg);
-                    Navigator.of(context).pop(true);
+                    _Shut(context).pop(true);
                   },
                 ),
         ),
       );
 }
 
+
+/// Closes this pop-up or sheet, and nothing else. A quick second tap, or
+/// swiping the sheet away while it is still sending, used to close the
+/// page underneath: a black screen. Make it before any `await`.
+class _Shut {
+  _Shut(BuildContext context)
+      : nav = Navigator.of(context),
+        _route = ModalRoute.of(context);
+
+  final NavigatorState nav;
+  final ModalRoute<dynamic>? _route;
+
+  void pop([Object? result]) {
+    if (_route?.isCurrent ?? true) nav.pop(result);
+  }
+}
+
+/// A pop-up is still on the screen for a moment while it closes: its
+/// text box goes only after that, or the whole screen breaks.
+void _later(TextEditingController box) => Future<void>.delayed(
+    const Duration(milliseconds: 600), box.dispose);
 
 void _toast(BuildContext context, String message, {bool bad = false}) =>
     ScaffoldMessenger.of(context).showSnackBar(
@@ -9417,6 +9455,7 @@ class _PayChecksState extends State<_PayChecks> with _Live<_PayChecks> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
+          scrollable: true,
           elevation: 0,
           backgroundColor: _white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -9450,18 +9489,18 @@ class _PayChecksState extends State<_PayChecks> with _Live<_PayChecks> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(c, false),
+                onPressed: () => _Shut(c).pop(false),
                 child: Text('Not yet', style: _txt(14, weight: FontWeight.w700, color: _mid))),
             TextButton(
-                onPressed: typed() < 1 ? null : () => Navigator.pop(c, true),
+                onPressed: typed() < 1 ? null : () => _Shut(c).pop(true),
                 child: Text('Yes, it came', style: _txt(14, weight: FontWeight.w800, color: _green))),
           ],
         ),
       ),
     );
     final got = typed();
-    amount.dispose();
-    if (ok != true) return;
+    _later(amount);
+    if (ok != true || !mounted) return;
     setState(() => _busy = _bn(n['id']));
     try {
       final r = await _apiPost('/api/credit/notices/${n['id']}/confirm', {'amount': got});
@@ -9482,6 +9521,7 @@ class _PayChecksState extends State<_PayChecks> with _Live<_PayChecks> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
+          scrollable: true,
           elevation: 0,
           backgroundColor: _white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -9506,17 +9546,17 @@ class _PayChecksState extends State<_PayChecks> with _Live<_PayChecks> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(c),
+                onPressed: () => _Shut(c).pop(),
                 child: Text('Back', style: _txt(14, weight: FontWeight.w700, color: _mid))),
             TextButton(
-                onPressed: why.text.trim().length < 3 ? null : () => Navigator.pop(c, why.text.trim()),
+                onPressed: why.text.trim().length < 3 ? null : () => _Shut(c).pop(why.text.trim()),
                 child: Text('Send', style: _txt(14, weight: FontWeight.w800, color: _ember))),
           ],
         ),
       ),
     );
-    why.dispose();
-    if (reason == null) return;
+    _later(why);
+    if (reason == null || !mounted) return;
     setState(() => _busy = _bn(n['id']));
     try {
       await _apiPost('/api/credit/notices/${n['id']}/reject', {'note': reason});

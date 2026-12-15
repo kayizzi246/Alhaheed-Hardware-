@@ -68,14 +68,14 @@ const String _apiBase = 'https://pearlfx.online';
 //  TOKENS — identical in shop, cart, orders, company and manager.
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
-const Color _bg = Color(0xFFF3F6F4);
-const Color _ink = Color(0xFF0F1B33);
-const Color _inkSoft = Color(0xFF394862);
-const Color _mid = Color(0xFF55637D);
-const Color _light = Color(0xFF626F88);
-const Color _hairline = Color(0xFFEEF2EF);
-const Color _tile = Color(0xFFF2F5F3);
-const Color _navy = Color(0xFF0E201A);
+const Color _bg = Color(0xFFF5F7F5);
+const Color _ink = Color(0xFF0C1712);
+const Color _inkSoft = Color(0xFF34423B);
+const Color _mid = Color(0xFF56655D);
+const Color _light = Color(0xFF65736C);
+const Color _hairline = Color(0xFFE6ECE8);
+const Color _tile = Color(0xFFF3F6F4);
+const Color _navy = Color(0xFF0B2018);
 const Color _navyDark = Color(0xFF081511);
 // #92D050 is the shop's green. It is light, so what sits on it is dark
 // (_onLime); green words and marks on white use the deeper _brand.
@@ -86,14 +86,14 @@ const Color _onLime = Color(0xFF102108);
 const Color _brand = Color(0xFF3F7A12);
 const Color _brandDark = Color(0xFF2F5E0C);
 const Color _brandPale = Color(0xFFF0F8E6);
-const Color _green = Color(0xFF0E7444);
-const Color _greenPale = Color(0xFFE6F6ED);
-const Color _blue = Color(0xFF0B658D);
-const Color _bluePale = Color(0xFFE3F3FB);
+const Color _green = Color(0xFF08764A);
+const Color _greenPale = Color(0xFFE3F6EC);
+const Color _blue = Color(0xFF1B5FB8);
+const Color _bluePale = Color(0xFFE8F1FD);
 const Color _amber = Color(0xFF9A5205);
-const Color _amberPale = Color(0xFFFEF3E0);
-const Color _ember = Color(0xFFC02B2B);
-const Color _emberPale = Color(0xFFFDECEC);
+const Color _amberPale = Color(0xFFFFF4DE);
+const Color _ember = Color(0xFFC62828);
+const Color _emberPale = Color(0xFFFEEDED);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 
@@ -132,7 +132,9 @@ TextStyle _font(
   double height = 1.3,
   String? family,
 }) {
-  final s = size * _ui * 0.92; // one size step smaller everywhere
+  // Small and neat, but never too small to read on a phone.
+  final small = size * _ui * 0.86;
+  final s = small < 10.5 ? 10.5 : small;
   final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
@@ -217,14 +219,22 @@ Widget _rise(Widget w, [int i = 0]) => w
 
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
-    _font(size >= 18 ? size * 1.14 : size,
+    _font(size >= 18 ? size * 1.1 : size * 1.04,
         weight: FontWeight.w900, color: color, height: 1.15, family: _display);
 
 TextStyle _txt(double size,
         {FontWeight weight = FontWeight.w400,
         Color color = _inkSoft,
-        double height = 1.3}) =>
-    _font(size, weight: weight, color: color, height: height);
+        double height = 1.35}) =>
+    _font(size, weight: _calm(weight), color: color, height: height);
+
+/// Only headings (_title) are heavy. Other words sit a step lighter
+/// than asked: Geist is a dark face.
+FontWeight _calm(FontWeight w) => w.index >= FontWeight.w700.index
+    ? FontWeight.w600
+    : w == FontWeight.w600
+        ? FontWeight.w500
+        : w;
 
 BoxDecoration _liquid({
   Color? tint,
@@ -407,7 +417,7 @@ class _PressableState extends State<_Pressable> {
       );
 }
 
-class _Skeleton extends StatefulWidget {
+class _Skeleton extends StatelessWidget {
   const _Skeleton(this.width, this.height, {this.radius = 12});
 
   final double width;
@@ -415,29 +425,12 @@ class _Skeleton extends StatefulWidget {
   final double radius;
 
   @override
-  State<_Skeleton> createState() => _SkeletonState();
-}
-
-class _SkeletonState extends State<_Skeleton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) => Container(
-        width: widget.width == 0 ? null : widget.width,
-        height: widget.height,
+        width: width == 0 ? null : width,
+        height: height,
         decoration: BoxDecoration(
           color: _tile,
-          borderRadius: BorderRadius.circular(widget.radius),
+          borderRadius: BorderRadius.circular(radius),
         ),
       )
           .animate(onPlay: (c) => c.repeat())
@@ -635,16 +628,26 @@ String _shortUgx(int amount) {
   return 'UGX $amount';
 }
 
+/// The server keeps its clock on UTC. The shop is three hours ahead,
+/// so every time is moved to the phone's own clock before it is shown.
+String _here(String stamp) {
+  final d = DateTime.tryParse(
+      '${stamp.substring(0, 16).replaceFirst(' ', 'T')}:00Z');
+  if (d == null) return stamp;
+  return d.toLocal().toIso8601String().replaceFirst('T', ' ');
+}
+
 /// "09:26" from the API's "2026-11-19 09:26:41".
 String _shortTime(String? stamp) {
   if (stamp == null || stamp.length < 16) return '';
-  return stamp.substring(11, 16);
+  return _here(stamp).substring(11, 16);
 }
 
 /// "19 Nov, 09:26" — enough to tell two orders apart without the year
 /// taking up half the row.
-String _when(String? stamp) {
-  if (stamp == null || stamp.length < 16) return '';
+String _when(String? raw) {
+  if (raw == null || raw.length < 16) return '';
+  final stamp = _here(raw);
   const months = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
@@ -1901,7 +1904,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
           const SizedBox(height: 20),
           _Pressable(
             scale: 0.97,
-            onTap: () => Navigator.of(context).pop(true),
+            onTap: () => _Shut(context).pop(true),
             child: Container(
               height: 50,
               alignment: Alignment.center,
@@ -2053,7 +2056,7 @@ class _GuideSheetState extends State<_GuideSheet> {
                     style: _txt(11.5, weight: FontWeight.w700, color: _mid)),
               ),
               GestureDetector(
-                onTap: () => Navigator.of(context).pop(),
+                onTap: () => _Shut(context).pop(),
                 child: Text('Skip',
                     style: _txt(14, weight: FontWeight.w700, color: _mid)),
               ),
@@ -2122,7 +2125,7 @@ class _GuideSheetState extends State<_GuideSheet> {
               _Pressable(
                 scale: 0.95,
                 onTap: () => last
-                    ? Navigator.of(context).pop()
+                    ? _Shut(context).pop()
                     : setState(() => _i++),
                 child: Container(
                   height: 50,
@@ -2398,6 +2401,22 @@ class _Sheet extends StatelessWidget {
       ),
       ),
     );
+  }
+}
+
+/// Closes this pop-up or sheet, and nothing else. A quick second tap, or
+/// swiping the sheet away while it is still sending, used to close the
+/// page underneath: a black screen. Make it before any `await`.
+class _Shut {
+  _Shut(BuildContext context)
+      : nav = Navigator.of(context),
+        _route = ModalRoute.of(context);
+
+  final NavigatorState nav;
+  final ModalRoute<dynamic>? _route;
+
+  void pop([Object? result]) {
+    if (_route?.isCurrent ?? true) nav.pop(result);
   }
 }
 
@@ -2894,7 +2913,9 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
           Row(
             children: [
               fig('Bought', _ugx(spent), _white),
+              const SizedBox(width: 12),
               fig('Paid', _ugx(paid), _glow),
+              const SizedBox(width: 12),
               fig('Left to pay', _ugx(balance),
                   balance > 0 ? const Color(0xFFFFB74D) : _white),
             ],
@@ -3364,7 +3385,7 @@ class _TrackingSheetState extends State<_TrackingSheet> {
 
     return WillPopScope(
       onWillPop: () async {
-        Navigator.of(context).pop(_changed);
+        _Shut(context).pop(_changed);
         return false;
       },
       child: _Sheet(
@@ -3374,10 +3395,12 @@ class _TrackingSheetState extends State<_TrackingSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Text('Order ${o['order_no'] ?? ''}', style: _title(22)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
                 children: [
-                  Text('Order #${o['order_no'] ?? ''}', style: _title(20)),
-                  const Spacer(),
                   if (o['on_credit'] == true || o['wants_credit'] == true) ...[
                     _Chip(
                         (o['credit_pay_first'] as num? ?? 0) > 0
@@ -3385,24 +3408,51 @@ class _TrackingSheetState extends State<_TrackingSheet> {
                             : 'On credit',
                         bg: _amberPale,
                         fg: _amber),
-                    const SizedBox(width: 5),
                   ],
                   _Chip(_statusLabel(status), bg: bg, fg: fg),
                 ],
               ),
-              const SizedBox(height: 5),
-              Text(
-                '${items.length} '
-                '${items.length == 1 ? 'item' : 'items'} · '
-                '${_ugx((o['total'] as num?)?.toInt() ?? 0)} · '
-                '${o['fulfilment'] == 'delivery' ? 'Delivery' : 'Pick-up'}',
-                style: _txt(13, color: _mid),
+              const SizedBox(height: 14),
+              // The order in one look: the total, big, on deep green.
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF1F4A2C), _navy],
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Total',
+                        style: _txt(12.5, color: _white.withOpacity(0.75))),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(_ugx((o['total'] as num?)?.toInt() ?? 0),
+                          style: _title(26, color: _white)),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      [
+                        '${items.length} ${items.length == 1 ? 'item' : 'items'}',
+                        o['fulfilment'] == 'delivery' ? 'Delivery' : 'Pick-up',
+                        if (o['ordered_by_name'] != null)
+                          'Ordered by ${o['ordered_by_name']}',
+                      ].join(' · '),
+                      style: _txt(12.5, color: _white.withOpacity(0.85)),
+                    ),
+                  ],
+                ),
               ),
-              if (o['ordered_by_name'] != null) ...[
-                const SizedBox(height: 3),
-                Text('Ordered by ${o['ordered_by_name']}',
-                    style: _txt(12.5, color: _light)),
-              ],
+
+              // The store did not give it all: what, and why.
+              _shortBox(o, items),
 
               // Paid and waiting to collect: the store types this number.
               if (status == 'payment_verified' || status == 'paid') ...[
@@ -3425,13 +3475,21 @@ class _TrackingSheetState extends State<_TrackingSheet> {
                 ),
               ],
 
-              const SizedBox(height: 20),
-              Text('ORDER PROGRESS',
-                  style:
-                      _txt(11.5, weight: FontWeight.w700, color: _light)),
-              const SizedBox(height: 12),
-              for (var i = 0; i < _progress.length; i++)
-                _progressStep(_progress[i], last: i == _progress.length - 1),
+              const SizedBox(height: 22),
+              Text('Order progress', style: _title(16)),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                decoration: BoxDecoration(
+                  color: _white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: _hairline),
+                ),
+                child: Column(children: [
+                  for (var i = 0; i < _progress.length; i++)
+                    _progressStep(_progress[i], last: i == _progress.length - 1),
+                ]),
+              ),
 
               if (status == 'rejected') ...[
                 const SizedBox(height: 14),
@@ -3443,21 +3501,22 @@ class _TrackingSheetState extends State<_TrackingSheet> {
                   'Go to Accounts with your receipt.',
                 ),
               ],
-              if (status == 'cancelled' && o['cancel_reason'] != null) ...[
+              if (status == 'cancelled' &&
+                  o['cancel_reason'] != null &&
+                  '${o['short_reason'] ?? ''}'.isEmpty) ...[
                 const SizedBox(height: 14),
                 _banner(Icons.cancel_outlined, _emberPale, _ember,
                     o['cancel_reason'] as String),
               ],
 
               const SizedBox(height: 22),
-              Text('ITEMS',
-                  style:
-                      _txt(11.5, weight: FontWeight.w700, color: _light)),
+              Text('Items', style: _title(16)),
               const SizedBox(height: 10),
               Container(
                 decoration: BoxDecoration(
-                  color: _tile,
-                  borderRadius: BorderRadius.circular(16),
+                  color: _white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: _hairline),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Column(
@@ -3492,6 +3551,7 @@ class _TrackingSheetState extends State<_TrackingSheet> {
                                 ],
                               ),
                             ),
+                            const SizedBox(width: 10),
                             Text(
                               _ugx((items[i]['line_total'] as num?)?.toInt() ??
                                   0),
@@ -3507,8 +3567,9 @@ class _TrackingSheetState extends State<_TrackingSheet> {
                       child:
                           Divider(height: 1, thickness: 1, color: _hairline),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    Container(
+                      color: _tile,
+                      padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
                       child: Row(
                         children: [
                           Text('Total', style: _title(15)),
@@ -3589,6 +3650,63 @@ class _TrackingSheetState extends State<_TrackingSheet> {
     );
   }
 
+  /// The store did not have all of it: each item, how many were ordered
+  /// and given, and the store's reason.
+  Widget _shortBox(Map<String, dynamic> o, List<Map<String, dynamic>> items) {
+    num n(Object? v) => v is num ? v : 0;
+    String q(num v) => v == v.roundToDouble() ? '${v.toInt()}' : '$v';
+    final cut = items.where((i) => n(i['qty_not_given']) > 0).toList();
+    if (cut.isEmpty) return const SizedBox.shrink();
+    final why = '${o['short_reason'] ?? ''}';
+    final back = n(o['moneyBack']).toInt();
+    final off = n(o['short_off_credit']).toInt();
+    final none = o['status'] == 'cancelled';
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _amberPale,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF3D9A4)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.info_rounded, size: 19, color: _amber),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(none ? 'The store did not have it' : 'The store did not have it all',
+                style: _title(15)),
+          ),
+        ]),
+        for (final i in cut) ...[
+          const SizedBox(height: 8),
+          Text('${i['product_name'] ?? ''}',
+              style: _txt(13.5, weight: FontWeight.w600, color: _ink)),
+          Text(
+              'You ordered ${q(n(i['quantity']) + n(i['qty_not_given']))} · '
+              'Not given ${q(n(i['qty_not_given']))}',
+              style: _txt(13, color: _inkSoft)),
+        ],
+        if (why.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text('Reason', style: _txt(12, color: _mid)),
+          Text(why, style: _txt(14, weight: FontWeight.w700, color: _ink)),
+        ],
+        if (off > 0) ...[
+          const SizedBox(height: 8),
+          Text('${_ugx(off)} is taken off your credit.',
+              style: _txt(13, color: _inkSoft)),
+        ],
+        if (back > 0) ...[
+          const SizedBox(height: 8),
+          Text('Accounts gives you back ${_ugx(back)}.',
+              style: _txt(13, color: _inkSoft)),
+        ],
+      ]),
+    );
+  }
+
   /// One step of the five, with the rail running down to the next. Done
   /// steps carry the time they happened; the one in progress pulses.
   Widget _progressStep(Map<String, dynamic> step, {required bool last}) {
@@ -3655,7 +3773,9 @@ class _TrackingSheetState extends State<_TrackingSheet> {
                         ? _when(at)
                         : current
                             ? 'In progress'
-                            : 'Waiting',
+                            : done
+                                ? 'Done'
+                                : 'Waiting',
                     style: _txt(12,
                         color: current ? _brandDark : _light,
                         weight:
@@ -3784,7 +3904,7 @@ class _ReceiptSheet extends StatelessWidget {
             const SizedBox(height: 18),
             _Pressable(
               scale: 0.98,
-              onTap: () => Navigator.of(context).pop(),
+              onTap: () => _Shut(context).pop(),
               child: Container(
                 height: 46,
                 width: double.infinity,
@@ -3865,7 +3985,7 @@ class _ConfirmSheet extends StatelessWidget {
                 Expanded(
                   child: _Pressable(
                     scale: 0.98,
-                    onTap: () => Navigator.of(context).pop(false),
+                    onTap: () => _Shut(context).pop(false),
                     child: Container(
                       height: 46,
                       alignment: Alignment.center,
@@ -3883,7 +4003,7 @@ class _ConfirmSheet extends StatelessWidget {
                 Expanded(
                   child: _Pressable(
                     scale: 0.98,
-                    onTap: () => Navigator.of(context).pop(true),
+                    onTap: () => _Shut(context).pop(true),
                     child: Container(
                       height: 46,
                       alignment: Alignment.center,
@@ -3914,7 +4034,7 @@ class _PeriodSheet extends StatelessWidget {
 
   Future<void> _calendar(BuildContext context) async {
     final now = DateTime.now();
-    final nav = Navigator.of(context);
+    final nav = _Shut(context);
     final r = await showDateRangePicker(
       context: context,
       firstDate: DateTime(now.year - 3),
@@ -3985,7 +4105,7 @@ class _PeriodSheet extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: _Pressable(
                   scale: 0.98,
-                  onTap: () => Navigator.of(context).pop(range),
+                  onTap: () => _Shut(context).pop(range),
                   child: Container(
                     height: 58,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -4081,7 +4201,8 @@ Widget _docButton(IconData icon, String label, String note, VoidCallback onTap,
         padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
         decoration: BoxDecoration(
           color: _white,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: _hairline),
         ),
         child: Row(children: [
           Container(
@@ -4096,10 +4217,8 @@ Widget _docButton(IconData icon, String label, String note, VoidCallback onTap,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label,
                   style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
-              Text(note,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _txt(11.5, color: _mid)),
+              const SizedBox(height: 2),
+              Text(note, style: _txt(12, color: _mid)),
             ]),
           ),
           if (onPrint != null)
@@ -4319,7 +4438,7 @@ class _ReturnAskSheetState extends State<_ReturnAskSheet> {
       });
       HapticFeedback.mediumImpact();
       if (mounted) {
-        Navigator.of(context).pop(true);
+        _Shut(context).pop(true);
         _toast(context, 'Sent. Bring the goods to the store.');
       }
     } on _ApiError catch (e) {
@@ -4370,7 +4489,7 @@ class _ReturnAskSheetState extends State<_ReturnAskSheet> {
           Row(children: [
             Expanded(child: Text('Return goods', style: _title(23))),
             GestureDetector(
-              onTap: () => Navigator.of(context).pop(),
+              onTap: () => _Shut(context).pop(),
               child: const Icon(Icons.close_rounded, size: 28, color: _mid),
             ),
           ]),
@@ -4557,8 +4676,7 @@ class _DocsCardState extends State<_DocsCard> {
     final id = '${widget.orderId}';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 22),
-      Text('DOCUMENTS (PDF)',
-          style: _txt(11.5, weight: FontWeight.w700, color: _light)),
+      Text('Documents (PDF)', style: _title(16)),
       const SizedBox(height: 10),
       _docButton(Icons.description_outlined, 'Order summary',
           'Items, prices, total and status', () => _openDoc(context, 'order', id, download: true),

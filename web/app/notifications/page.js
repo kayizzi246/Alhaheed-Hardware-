@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 import { api, peek } from '@/lib/api';
 import { confirmAction } from '@/components/Confirm';
+import { StoreAlerts } from '@/components/StoreAlerts';
 import { usePoll } from '@/lib/live';
 import { dateTime, list } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -77,6 +78,7 @@ export default function NotificationsPage() {
       </PageHead>
 
       <Alert>{error}</Alert>
+      <StoreAlerts />
 
       <Card>
         <CardHead>

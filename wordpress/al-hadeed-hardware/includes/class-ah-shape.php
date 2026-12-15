@@ -223,6 +223,10 @@ class AH_Shape {
 			'collector'        => $order->get_meta( '_ah_collector' ) ?: null,
 			'theirRef'         => (string) $order->get_meta( '_ah_their_ref' ),
 			'moneyBack'        => (int) $order->get_meta( '_ah_money_back' ),
+			// The store did not have it all: its reason, and what came off
+			// the customer's credit.
+			'short_reason'     => self::short_reason( $order ),
+			'short_off_credit' => (int) $order->get_meta( '_ah_short_loan' ),
 			// What the customer must pay off first for this to go on
 			// credit. Worked out now, so it falls as they pay.
 			'credit_pay_first' => ( 'yes' === $order->get_meta( '_ah_wants_credit' ) && 'yes' !== $order->get_meta( '_ah_on_credit' ) && class_exists( 'AH_Credit' ) )
@@ -253,6 +257,28 @@ class AH_Shape {
 
 	/** "AH-10427" — the number the customer reads out at the counter. */
 	/**
+	 * Why the store did not give it all, in the store's words. An order
+	 * from before this was kept has it inside the line in History.
+	 */
+	public static function short_reason( $order ) {
+		if ( 'yes' !== $order->get_meta( '_ah_store_short' ) ) {
+			return '';
+		}
+		$kept = (string) $order->get_meta( '_ah_short_reason' );
+		if ( '' !== $kept ) {
+			return $kept;
+		}
+		global $wpdb;
+		$notes = (array) $wpdb->get_col( $wpdb->prepare( 'SELECT notes FROM ' . AH_Install::table( 'events' ) . " WHERE order_id = %d AND stage = 'store' AND notes LIKE %s ORDER BY id DESC", $order->get_id(), '%(had %' ) );
+		foreach ( $notes as $n ) {
+			if ( preg_match( '/.*\(had [^)]*\) · (.+?)(?: · Give back UGX [\d,]+)?(?: · UGX [\d,]+ off the loan)?$/u', (string) $n, $m ) ) {
+				return $m[1];
+			}
+		}
+		return '';
+	}
+
+	/**
 	 * Money in for an order. Paid at the cashier: all of it. On loan:
 	 * only the part paid on the day. Not paid yet, or cancelled: nothing.
 	 */
@@ -266,7 +292,7 @@ class AH_Shape {
 		if ( ! $me || 'store' !== AH_Roles::desk_of( $me ) ) {
 			return $row;
 		}
-		foreach ( array( 'subtotal', 'delivery_fee', 'total', 'paid_now', 'paid_now_receipt', 'paid_amount', 'balance', 'discount', 'credit_pay_first', 'credit_approval', 'payment', 'moneyBack' ) as $k ) {
+		foreach ( array( 'subtotal', 'delivery_fee', 'total', 'paid_now', 'paid_now_receipt', 'paid_amount', 'balance', 'discount', 'credit_pay_first', 'credit_approval', 'payment', 'moneyBack', 'short_off_credit' ) as $k ) {
 			unset( $row[ $k ] );
 		}
 		if ( ! empty( $row['items'] ) && is_array( $row['items'] ) ) {

@@ -68,14 +68,14 @@ const String _apiBase = 'https://pearlfx.online';
 //  TOKENS — identical in shop, cart, orders, company and manager.
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
-const Color _bg = Color(0xFFF3F6F4);
-const Color _ink = Color(0xFF0F1B33);
-const Color _inkSoft = Color(0xFF394862);
-const Color _mid = Color(0xFF55637D);
-const Color _light = Color(0xFF626F88);
-const Color _hairline = Color(0xFFEEF2EF);
-const Color _tile = Color(0xFFF2F5F3);
-const Color _navy = Color(0xFF0E201A);
+const Color _bg = Color(0xFFF5F7F5);
+const Color _ink = Color(0xFF0C1712);
+const Color _inkSoft = Color(0xFF34423B);
+const Color _mid = Color(0xFF56655D);
+const Color _light = Color(0xFF65736C);
+const Color _hairline = Color(0xFFE6ECE8);
+const Color _tile = Color(0xFFF3F6F4);
+const Color _navy = Color(0xFF0B2018);
 const Color _navyDark = Color(0xFF081511);
 // #92D050 is the shop's green. It is light, so what sits on it is dark
 // (_onLime); green words and marks on white use the deeper _brand.
@@ -86,14 +86,14 @@ const Color _onLime = Color(0xFF102108);
 const Color _brand = Color(0xFF3F7A12);
 const Color _brandDark = Color(0xFF2F5E0C);
 const Color _brandPale = Color(0xFFF0F8E6);
-const Color _green = Color(0xFF0E7444);
-const Color _greenPale = Color(0xFFE6F6ED);
-const Color _blue = Color(0xFF0B658D);
-const Color _bluePale = Color(0xFFE3F3FB);
+const Color _green = Color(0xFF08764A);
+const Color _greenPale = Color(0xFFE3F6EC);
+const Color _blue = Color(0xFF1B5FB8);
+const Color _bluePale = Color(0xFFE8F1FD);
 const Color _amber = Color(0xFF9A5205);
-const Color _amberPale = Color(0xFFFEF3E0);
-const Color _ember = Color(0xFFC02B2B);
-const Color _emberPale = Color(0xFFFDECEC);
+const Color _amberPale = Color(0xFFFFF4DE);
+const Color _ember = Color(0xFFC62828);
+const Color _emberPale = Color(0xFFFEEDED);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 
@@ -132,7 +132,9 @@ TextStyle _font(
   double height = 1.3,
   String? family,
 }) {
-  final s = size * _ui * 0.92; // one size step smaller everywhere
+  // Small and neat, but never too small to read on a phone.
+  final small = size * _ui * 0.86;
+  final s = small < 10.5 ? 10.5 : small;
   final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
@@ -217,14 +219,22 @@ Widget _rise(Widget w, [int i = 0]) => w
 
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
-    _font(size >= 18 ? size * 1.14 : size,
+    _font(size >= 18 ? size * 1.1 : size * 1.04,
         weight: FontWeight.w900, color: color, height: 1.15, family: _display);
 
 TextStyle _txt(double size,
         {FontWeight weight = FontWeight.w400,
         Color color = _inkSoft,
-        double height = 1.3}) =>
-    _font(size, weight: weight, color: color, height: height);
+        double height = 1.35}) =>
+    _font(size, weight: _calm(weight), color: color, height: height);
+
+/// Only headings (_title) are heavy. Other words sit a step lighter
+/// than asked: Geist is a dark face.
+FontWeight _calm(FontWeight w) => w.index >= FontWeight.w700.index
+    ? FontWeight.w600
+    : w == FontWeight.w600
+        ? FontWeight.w500
+        : w;
 
 BoxDecoration _liquid({
   Color? tint,
@@ -439,7 +449,7 @@ class _PressableState extends State<_Pressable> {
       );
 }
 
-class _Skeleton extends StatefulWidget {
+class _Skeleton extends StatelessWidget {
   const _Skeleton(this.width, this.height, {this.radius = 12});
 
   final double width;
@@ -447,29 +457,12 @@ class _Skeleton extends StatefulWidget {
   final double radius;
 
   @override
-  State<_Skeleton> createState() => _SkeletonState();
-}
-
-class _SkeletonState extends State<_Skeleton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) => Container(
-        width: widget.width == 0 ? null : widget.width,
-        height: widget.height,
+        width: width == 0 ? null : width,
+        height: height,
         decoration: BoxDecoration(
           color: _tile,
-          borderRadius: BorderRadius.circular(widget.radius),
+          borderRadius: BorderRadius.circular(radius),
         ),
       )
           .animate(onPlay: (c) => c.repeat())
@@ -667,16 +660,26 @@ String _shortUgx(int amount) {
   return 'UGX $amount';
 }
 
+/// The server keeps its clock on UTC. The shop is three hours ahead,
+/// so every time is moved to the phone's own clock before it is shown.
+String _here(String stamp) {
+  final d = DateTime.tryParse(
+      '${stamp.substring(0, 16).replaceFirst(' ', 'T')}:00Z');
+  if (d == null) return stamp;
+  return d.toLocal().toIso8601String().replaceFirst('T', ' ');
+}
+
 /// "09:26" from the API's "2026-11-19 09:26:41".
 String _shortTime(String? stamp) {
   if (stamp == null || stamp.length < 16) return '';
-  return stamp.substring(11, 16);
+  return _here(stamp).substring(11, 16);
 }
 
 /// "19 Nov, 09:26" — enough to tell two orders apart without the year
 /// taking up half the row.
-String _when(String? stamp) {
-  if (stamp == null || stamp.length < 16) return '';
+String _when(String? raw) {
+  if (raw == null || raw.length < 16) return '';
+  final stamp = _here(raw);
   const months = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
@@ -1933,7 +1936,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
           const SizedBox(height: 20),
           _Pressable(
             scale: 0.97,
-            onTap: () => Navigator.of(context).pop(true),
+            onTap: () => _Shut(context).pop(true),
             child: Container(
               height: 50,
               alignment: Alignment.center,
@@ -2085,7 +2088,7 @@ class _GuideSheetState extends State<_GuideSheet> {
                     style: _txt(11.5, weight: FontWeight.w700, color: _mid)),
               ),
               GestureDetector(
-                onTap: () => Navigator.of(context).pop(),
+                onTap: () => _Shut(context).pop(),
                 child: Text('Skip',
                     style: _txt(14, weight: FontWeight.w700, color: _mid)),
               ),
@@ -2154,7 +2157,7 @@ class _GuideSheetState extends State<_GuideSheet> {
               _Pressable(
                 scale: 0.95,
                 onTap: () => last
-                    ? Navigator.of(context).pop()
+                    ? _Shut(context).pop()
                     : setState(() => _i++),
                 child: Container(
                   height: 50,
@@ -2433,6 +2436,22 @@ class _Sheet extends StatelessWidget {
   }
 }
 
+/// Closes this pop-up or sheet, and nothing else. A quick second tap, or
+/// swiping the sheet away while it is still sending, used to close the
+/// page underneath: a black screen. Make it before any `await`.
+class _Shut {
+  _Shut(BuildContext context)
+      : nav = Navigator.of(context),
+        _route = ModalRoute.of(context);
+
+  final NavigatorState nav;
+  final ModalRoute<dynamic>? _route;
+
+  void pop([Object? result]) {
+    if (_route?.isCurrent ?? true) nav.pop(result);
+  }
+}
+
 void _toast(BuildContext context, String message, {bool bad = false}) =>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -2689,6 +2708,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     _whoLocked = _Details().phone.isNotEmpty && _Details().fullName.trim().length >= 2;
     _location.text = _Details().location;
     _drivers = await _Drivers.load();
+    if (!mounted) return;
     _driver = _drivers.isEmpty ? -1 : 0;
     if (_Session().signedIn) {
       try {
@@ -2698,10 +2718,12 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         // Every customer buys on their account unless they choose to
         // pay at Accounts.
         if (_creditProblem == null) _onCredit = true;
-      } on _ApiError {
+      } catch (_) {
         _credit = null;
       }
     }
+    // They may have gone to another page while it loaded.
+    if (!mounted) return;
     setState(() => _ready = true);
 
     // The number is the first thing asked for, and only once there is
@@ -3185,6 +3207,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                           onTap: () async {
                             await _Drivers.forget(_drivers[i]);
                             final all = await _Drivers.load();
+                            if (!mounted) return;
                             setState(() {
                               _drivers = all;
                               _driver = all.isEmpty ? -1 : 0;
@@ -4190,7 +4213,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
                 scale: 0.98,
                 onTap: () {
                   if (!_formKey.currentState!.validate()) return;
-                  Navigator.of(context).pop(_controller.text.trim());
+                  _Shut(context).pop(_controller.text.trim());
                 },
                 child: Container(
                   height: 52,
@@ -4361,7 +4384,7 @@ class _OrderPlacedSheet extends StatelessWidget {
             _Pressable(
               scale: 0.98,
               onTap: () {
-                Navigator.of(context).pop();
+                _Shut(context).pop();
                 Navigator.of(context).pushReplacement(PageRouteBuilder(
                   pageBuilder: (_, __, ___) => const AlHadeedOrders(),
                   transitionDuration: Duration.zero,
@@ -4380,7 +4403,7 @@ class _OrderPlacedSheet extends StatelessWidget {
             Center(
               child: TextButton(
                 onPressed: () {
-                  Navigator.of(context).pop();
+                  _Shut(context).pop();
                   Navigator.of(context).pushReplacement(PageRouteBuilder(
                     pageBuilder: (_, __, ___) => const AlHadeedShop(),
                     transitionDuration: Duration.zero,
@@ -4483,7 +4506,7 @@ class _ConfirmSheet extends StatelessWidget {
                 Expanded(
                   child: _Pressable(
                     scale: 0.98,
-                    onTap: () => Navigator.of(context).pop(false),
+                    onTap: () => _Shut(context).pop(false),
                     child: Container(
                       height: 46,
                       alignment: Alignment.center,
@@ -4501,7 +4524,7 @@ class _ConfirmSheet extends StatelessWidget {
                 Expanded(
                   child: _Pressable(
                     scale: 0.98,
-                    onTap: () => Navigator.of(context).pop(true),
+                    onTap: () => _Shut(context).pop(true),
                     child: Container(
                       height: 46,
                       alignment: Alignment.center,
@@ -4624,7 +4647,7 @@ class _SignInSheetState extends State<_SignInSheet> {
       _busy = true;
       _error = null;
     });
-    final navigator = Navigator.of(context);
+    final navigator = _Shut(context);
     try {
       if (!_usePassword && !_sent) {
         final r = await _apiPost('/api/auth/otp/request', {
@@ -4929,10 +4952,11 @@ Future<int?> _typeQty(BuildContext context, int now, {int? max}) async {
       void done() {
         final n = int.tryParse(box.text.trim());
         if (n == null || n < 0) return;
-        Navigator.of(ctx).pop(max != null && n > max ? max : n);
+        _Shut(ctx).pop(max != null && n > max ? max : n);
       }
 
       return AlertDialog(
+          scrollable: true,
         backgroundColor: _white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Text('How many?', style: _title(20)),
@@ -4963,7 +4987,7 @@ Future<int?> _typeQty(BuildContext context, int now, {int? max}) async {
         ]),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
+            onPressed: () => _Shut(ctx).pop(),
             child: Text('Cancel', style: _txt(15, color: _mid)),
           ),
           TextButton(

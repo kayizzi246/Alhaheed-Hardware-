@@ -195,12 +195,14 @@
     line-height: 1.5;
   }
 
-  /* Every heading: Geist Black (900), a real weight, not a faked one. */
+  /* Only headings are heavy: Geist Black (900). Everything else is 600
+     at most (tailwind.config.js). */
   h1, h2, h3, h4 {
     @apply font-display;
     font-weight: 900 !important;
     letter-spacing: -0.022em;
   }
+  b, strong { font-weight: 600; }
 
   /* The page title is the one thing on the screen that should be
      unmistakably the heaviest. */

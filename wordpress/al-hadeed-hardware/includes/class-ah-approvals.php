@@ -401,7 +401,7 @@ class AH_Approvals {
 				return in_array( $l['kind'], array( 'payment', 'sale' ), true );
 			} ), 0, 8 ) );
 			$out['paidIn90'] = array_sum( array_map( function ( $l ) {
-				return 'payment' === $l['kind'] && $l['date'] >= gmdate( 'Y-m-d', time() - 90 * DAY_IN_SECONDS ) ? $l['credit'] : 0;
+				return 'payment' === $l['kind'] && $l['date'] >= gmdate( 'Y-m-d', time() - 90 * DAY_IN_SECONDS ) ? $l['received'] : 0;
 			}, AH_Credit::statement( (int) $r['party_id'], 500 ) ) );
 		}
 		return $out;

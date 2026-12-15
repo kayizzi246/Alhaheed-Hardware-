@@ -368,16 +368,41 @@ class AH_Credit {
 		}
 	}
 
+	/** "Customer said 10,000,000. We received 9,000,000." */
+	public static function short_note( $e, $short ) {
+		$got = -(int) $e['amount'];
+		return sprintf( 'Customer said %s. We received %s.', number_format( $got + $short ), number_format( $got ) );
+	}
+
+	/**
+	 * A payment line's own number, and how much less came than the
+	 * customer said. $told comes from AH_PayNotices::by_receipt().
+	 */
+	public static function pay_line( $e, $told ) {
+		$n    = $told[ (string) $e['receipt_no'] ] ?? null;
+		$got  = -(int) $e['amount'];
+		$said = $n ? (int) $n['told'] : 0;
+		return array(
+			'no'    => $n ? $n['number'] : (string) ( $e['receipt_no'] ?: ( $e['ref'] ?: self::line_ref( 'payment', (int) $e['id'] ) ) ),
+			'short' => $got > 0 && $said > $got ? $said - $got : 0,
+		);
+	}
+
 	public static function statement( $customer_id, $limit = 500 ) {
 		global $wpdb;
 		$rows = $wpdb->get_results( $wpdb->prepare(
 			'SELECT * FROM ' . self::t( 'credit_entries' ) . ' WHERE customer_id = %d ORDER BY entry_date, id',
 			$customer_id
 		), ARRAY_A );
-		$bal = 0;
-		$out = array();
+		$bal  = 0;
+		$out  = array();
+		$told = AH_PayNotices::by_receipt( (int) $customer_id );
 		foreach ( (array) $rows as $r ) {
-			$a    = (int) $r['amount'];
+			$a   = (int) $r['amount'];
+			$pay = 'payment' === $r['kind'] ? self::pay_line( $r, $told ) : null;
+			// Less came than they said: the line shows what they said, and
+			// the next line puts back what did not come.
+			$a   -= $pay ? $pay['short'] : 0;
 			$bal += $a;
 			$out[] = array(
 				'id'      => (int) $r['id'],
@@ -389,16 +414,31 @@ class AH_Credit {
 				'balance' => $bal,
 				// Every line has a number. Goods on credit: the order number
 				// (AH-123). A payment: its receipt (PD-00845).
-				'ref'     => 'sale' === $r['kind'] && $r['order_id'] ? self::ref( (int) $r['order_id'], (int) $r['id'] ) : ( $r['receipt_no'] ?: ( $r['ref'] ?: self::line_ref( $r['kind'], (int) $r['id'], (int) $r['order_id'] ) ) ),
+				'ref'     => $pay ? $pay['no'] : ( 'sale' === $r['kind'] && $r['order_id'] ? self::ref( (int) $r['order_id'], (int) $r['id'] ) : ( $r['receipt_no'] ?: ( $r['ref'] ?: self::line_ref( $r['kind'], (int) $r['id'], (int) $r['order_id'] ) ) ) ),
+				// The money that really came, for adding up.
+				'received' => $pay ? -(int) $r['amount'] : 0,
 				'creditRef' => in_array( $r['kind'], array( 'payment', 'reversal' ), true ) ? '' : self::ref( (int) $r['order_id'], (int) $r['id'] ),
 				'orderNo' => $r['order_id'] ? ( ( $o = wc_get_order( (int) $r['order_id'] ) ) ? AH_Shape::order_no( $o ) : '#' . $r['order_id'] ) : null,
 				// The customer's own number (PD / LPO), else the order number.
-				'theirRef' => $r['order_id'] && ( $o = wc_get_order( (int) $r['order_id'] ) ) ? ( trim( (string) $o->get_meta( '_ah_their_ref' ) ) ?: AH_Shape::order_no( $o ) ) : '',
+				'theirRef' => $r['order_id'] && ( $o = wc_get_order( (int) $r['order_id'] ) ) ? ( trim( (string) $o->get_meta( '_ah_their_ref' ) ) ?: AH_Shape::order_no( $o ) ) : ( $pay ? $pay['no'] : '' ),
 				'method'  => $r['method'],
 				'note'    => $r['note'],
 				'due'     => $r['due_on'],
 				'by'      => $r['user_name'],
 			);
+			if ( $pay && $pay['short'] > 0 ) {
+				$bal  += $pay['short'];
+				$out[] = array_merge( $out[ count( $out ) - 1 ], array(
+					'id'       => 1000000000 + (int) $r['id'],
+					'kind'     => 'short',
+					'what'     => 'Not received',
+					'debit'    => $pay['short'],
+					'credit'   => 0,
+					'balance'  => $bal,
+					'received' => 0,
+					'note'     => self::short_note( $r, $pay['short'] ),
+				) );
+			}
 		}
 		// Orders cancelled or sent back that never touched the loan: a line
 		// with no money, so the customer sees what happened to them.

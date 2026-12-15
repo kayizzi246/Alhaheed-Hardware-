@@ -144,6 +144,7 @@ export default function ManagerOrderDetail() {
                 {order.notes && <Row k="Notes">{order.notes}</Row>}
                 {order.cancel_reason && <Row k="Cancelled because">{order.cancel_reason}</Row>}
                 {order.theirRef && <Row k="Customer's no.">{order.theirRef}</Row>}
+                {order.short_reason && <Row k="Store gave less because"><b className="text-bad">{order.short_reason}</b></Row>}
                 {order.moneyBack > 0 && <Row k="Store did not have it"><b className="text-bad">Give back {money(order.moneyBack)}</b></Row>}
               </tbody>
             </Table>

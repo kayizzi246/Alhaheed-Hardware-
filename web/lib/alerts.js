@@ -10,7 +10,7 @@
 // it does not have the goods. Not every small step.
 export const POP = [
   'placed', 'payment_received', 'loan_payment_told', 'store_short',
-  'store_cancelled', 'discount_asked', 'approval_requested', 'return_asked',
+  'store_closed', 'store_cancelled', 'discount_asked', 'approval_requested', 'return_asked',
 ];
 
 // The box on the first page shows these too.

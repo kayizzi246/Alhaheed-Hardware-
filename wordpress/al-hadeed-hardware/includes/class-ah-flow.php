@@ -598,6 +598,12 @@ class AH_Flow {
 			}
 		}
 
+		// Kept for the manager's red alert, with all the details.
+		$order->update_meta_data( '_ah_short_reason', $reason );
+		$order->update_meta_data( '_ah_short_back', (int) $order->get_meta( '_ah_short_back' ) + $back );
+		$order->update_meta_data( '_ah_short_loan', (int) $order->get_meta( '_ah_short_loan' ) + $off_loan );
+		$order->save();
+
 		$who  = get_user_by( 'id', (int) $user_id );
 		$note = $what . ' · ' . $reason . ( $back > 0 ? ' · Give back UGX ' . number_format( $back ) : '' ) . ( $off_loan > 0 ? ' · UGX ' . number_format( $off_loan ) . ' off the loan' : '' );
 
@@ -607,7 +613,8 @@ class AH_Flow {
 				$order->update_meta_data( '_order_stock_reduced', 'yes' );
 				$order->set_status( 'completed', 'Store: the rest was not there.' );
 				$order->save();
-				self::after_move( $order, 'store', 'released', 'payment_verified', 'released', $user_id, $note );
+				self::after_move( $order, 'store', 'released', 'payment_verified', 'released', $user_id, 'Closed. The rest was not there.' );
+				self::log_event( $order->get_id(), 'store', 'store_closed', 'payment_verified', 'released', $user_id, $note );
 			} else {
 				$order->update_meta_data( '_ah_cancel_reason', 'Store: ' . $reason );
 				$order->set_status( 'cancelled', 'Store: ' . $reason );
@@ -627,7 +634,7 @@ class AH_Flow {
 			$ids = array_values( array_unique( array_merge( AH_Push::desk( 'accounts' ), AH_Push::desk( 'manager' ) ) ) );
 			AH_Push::send(
 				$ids,
-				( $left <= 0 ? 'Store cancelled ' : 'Store short ' ) . $no . ' · check the stock',
+				( $left <= 0 ? '🔴 Store closed ' : '🔴 Store does not have it all: ' ) . $no,
 				$note . ( $who ? ' · ' . $who->display_name : '' ),
 				array( 'kind' => 'store_short', 'orderId' => $order->get_id() )
 			);

@@ -48,6 +48,7 @@ class AH_Rest_Desks {
 
 		// ── Accounts ──────────────────────────────────────────────────
 		$route( '/accounts/reconciliation', $get, $accounts, array( __CLASS__, 'reconciliation' ) );
+		$route( '/accounts/today', $get, $books, array( __CLASS__, 'accounts_today' ) );
 
 		// ── Reports (Accounts and the Manager both) ───────────────────
 		$route( '/reports/sales', $get, $books, array( __CLASS__, 'sales' ) );
@@ -82,6 +83,9 @@ class AH_Rest_Desks {
 		$route( '/manager/customers', $get, $manager, array( __CLASS__, 'customers' ) );
 		$route( '/customers/walk-ins', $get, AH_Rest::desk( array( 'cashier', 'accounts', 'manager' ) ), array( __CLASS__, 'walk_in_sales' ) );
 		$route( '/manager/audit', $get, $manager, array( __CLASS__, 'audit' ) );
+		// Red alerts: the store did not give all of an order.
+		$route( '/manager/store-alerts', $get, $manager, array( __CLASS__, 'store_alerts' ) );
+		$route( '/manager/store-alerts/(?P<id>\d+)/delete', $post, $manager, array( __CLASS__, 'store_alert_delete' ) );
 		// Products and their stock: AH_Stock.
 	}
 
@@ -255,6 +259,74 @@ class AH_Rest_Desks {
 			'card'         => $totals['card'],
 			'total'        => array_sum( $totals ),
 			'receipts'     => $count,
+		);
+	}
+
+	/**
+	 * Today for Accounts: what was sold, the money that came in and went
+	 * out by how it was paid, and every line of it. Only reads.
+	 */
+	public static function accounts_today() {
+		global $wpdb;
+		$cb   = AH_Install::table( 'cash_book' );
+		$date = current_time( 'Y-m-d' );
+
+		$ask = new WP_REST_Request( 'GET' );
+		$ask->set_param( 'from', $date );
+		$ask->set_param( 'to', $date );
+		$day = AH_Credit::days( $ask )['days'][0];
+
+		$methods = array();
+		foreach ( array( 'cash', 'mobile_money', 'bank', 'card', 'cheque' ) as $m ) {
+			$methods[ $m ] = array( 'method' => $m, 'in' => 0, 'out' => 0 );
+		}
+		// MTN and Airtel are both Mobile Money; a line with no method is cash.
+		$same  = array( 'mtn_momo' => 'mobile_money', 'airtel_money' => 'mobile_money', '' => 'cash' );
+		$names = array();
+		$lines = array();
+		$in    = 0;
+		$out   = 0;
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$cb} WHERE entry_date = %s ORDER BY id DESC", $date ), ARRAY_A ) as $r ) {
+			$m = (string) $r['method'];
+			$m = isset( $same[ $m ] ) ? $same[ $m ] : $m;
+			if ( ! isset( $methods[ $m ] ) ) {
+				$methods[ $m ] = array( 'method' => $m, 'in' => 0, 'out' => 0 );
+			}
+			$methods[ $m ]['in']  += (int) $r['cash_in'];
+			$methods[ $m ]['out'] += (int) $r['cash_out'];
+			$in  += (int) $r['cash_in'];
+			$out += (int) $r['cash_out'];
+
+			$order = $r['order_id'] ? wc_get_order( (int) $r['order_id'] ) : null;
+			$by    = (int) $r['recorded_by'];
+			if ( ! isset( $names[ $by ] ) ) {
+				$user         = $by ? get_user_by( 'id', $by ) : null;
+				$names[ $by ] = $user ? $user->display_name : '';
+			}
+			$lines[] = array(
+				'id'       => (int) $r['id'],
+				'at'       => $r['created_at'],
+				'details'  => $r['details'],
+				'customer' => $order ? ( $order->get_meta( '_ah_company_name' ) ?: trim( $order->get_formatted_billing_full_name() ) ) : '',
+				'method'   => $m,
+				'in'       => (int) $r['cash_in'],
+				'out'      => (int) $r['cash_out'],
+				'by'       => $names[ $by ],
+			);
+		}
+
+		return array(
+			'date'     => $date,
+			'sales'    => array(
+				'total'  => $day['totalSales'],
+				'paid'   => $day['cashSales'],
+				'credit' => $day['creditSales'],
+			),
+			'loanPaid' => $day['paidIn'],
+			'in'       => $in,
+			'out'      => $out,
+			'methods'  => array_values( $methods ),
+			'lines'    => $lines,
 		);
 	}
 
@@ -587,6 +659,94 @@ class AH_Rest_Desks {
 		return array( 'notifications' => $out, 'unread' => $unread );
 	}
 
+	const STORE_ALERTS = "('store_short','store_closed','store_cancelled')";
+
+	/**
+	 * Orders the store did not give in full, one red alert each, with all
+	 * the details. An alert stays until this manager deletes that one:
+	 * "Seen" and "Delete all" do not touch it.
+	 */
+	public static function store_alerts() {
+		global $wpdb;
+		$t    = AH_Install::table( 'events' );
+		$from = get_option( 'ah_store_alerts_from', null );
+		if ( null === $from ) {
+			// The first time: not the whole past, only the last two days.
+			$from = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(MAX(id),0) FROM {$t} WHERE created_at < %s", gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - 2 * DAY_IN_SECONDS ) ) );
+			update_option( 'ah_store_alerts_from', $from, false );
+		}
+		$done = (array) get_user_meta( AH_Auth::current()->ID, 'ah_store_alerts_done', true );
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t} WHERE id > %d AND action IN " . self::STORE_ALERTS . ' ORDER BY id DESC LIMIT 500', (int) $from ), ARRAY_A );
+
+		$out  = array();
+		$seen = array();
+		foreach ( $rows as $r ) {
+			$oid = (int) $r['order_id'];
+			if ( isset( $seen[ $oid ] ) ) {
+				continue; // the newest one says it all
+			}
+			$seen[ $oid ] = true;
+			if ( (int) $r['id'] <= (int) ( $done[ $oid ] ?? 0 ) ) {
+				continue;
+			}
+			$order  = wc_get_order( $oid );
+			$status = $order ? AH_Statuses::to_api( $order->get_status() ) : '';
+			$items  = array();
+			if ( $order ) {
+				foreach ( $order->get_items() as $item ) {
+					$product = $item->get_product();
+					$asked   = $item->get_meta( '_ah_qty_ordered' );
+					$items[] = array(
+						'name'    => AH_Shape::text( $item->get_name() ),
+						'unit'    => $product ? ( $product->get_attribute( 'unit' ) ?: 'pc' ) : 'pc',
+						'ordered' => '' !== (string) $asked ? (float) $asked : (float) $item->get_quantity(),
+						'given'   => (float) $item->get_meta( '_ah_qty_released' ),
+						'missing' => (float) $item->get_meta( '_ah_qty_not_given' ),
+					);
+				}
+			}
+			$nothing = 'cancelled' === $status || 'store_cancelled' === $r['action'];
+			$closed  = $nothing || 'released' === $status || 'store_closed' === $r['action'];
+			$out[]   = array(
+				'id'        => (int) $r['id'],
+				'orderId'   => $order ? $oid : null,
+				'orderNo'   => $order ? AH_Shape::order_no( $order ) : '',
+				'title'     => $nothing ? 'Store closed the order. Nothing was given' : ( $closed ? 'Store closed the order. Not all was given' : 'Store does not have it all' ),
+				'closed'    => $closed,
+				'customer'  => $order ? ( $order->get_meta( '_ah_company_name' ) ?: trim( $order->get_formatted_billing_full_name() ) ) : '',
+				'phone'     => $order ? (string) $order->get_billing_phone() : '',
+				'by'        => (string) $r['handler_name'],
+				'at'        => $r['created_at'],
+				'reason'    => $order ? AH_Shape::short_reason( $order ) : '',
+				'items'     => $items,
+				'moneyBack' => $order ? (int) $order->get_meta( '_ah_short_back' ) : 0,
+				'offLoan'   => $order ? (int) $order->get_meta( '_ah_short_loan' ) : 0,
+				'total'     => $order ? AH_Shape::money( $order->get_total() ) : 0,
+				'note'      => (string) $r['notes'],
+			);
+			if ( count( $out ) >= 50 ) {
+				break;
+			}
+		}
+		return array( 'alerts' => $out );
+	}
+
+	/** This manager has read one red alert. History keeps the record. */
+	public static function store_alert_delete( $req ) {
+		global $wpdb;
+		$t   = AH_Install::table( 'events' );
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT id, order_id FROM {$t} WHERE id = %d AND action IN " . self::STORE_ALERTS, (int) $req['id'] ), ARRAY_A );
+		if ( ! $row ) {
+			return new WP_Error( 'ah_not_found', 'This alert is gone.', array( 'status' => 404 ) );
+		}
+		$me   = AH_Auth::current()->ID;
+		$done = array_filter( (array) get_user_meta( $me, 'ah_store_alerts_done', true ) );
+		$oid  = (int) $row['order_id'];
+		$done[ $oid ] = max( (int) ( $done[ $oid ] ?? 0 ), (int) $row['id'] );
+		update_user_meta( $me, 'ah_store_alerts_done', $done );
+		return array( 'ok' => true );
+	}
+
 	/**
 	 * Delete alerts from this person's list: some, or all of them. The
 	 * record stays in the audit trail, so nothing that happened can be
@@ -619,7 +779,8 @@ class AH_Rest_Desks {
 		$no    = $order ? AH_Shape::order_no( $order ) : 'an order';
 		$plain = array(
 			'store_short'          => 'Store did not have it all',
-			'store_cancelled'      => 'Store cancelled the order',
+			'store_closed'         => 'Store closed the order. Not all was given',
+			'store_cancelled'      => 'Store closed the order. Nothing was given',
 			'offer_added'          => 'Offer added to the app',
 			'offer_removed'        => 'Offer removed from the app',
 			'products_deleted'     => 'Products deleted',

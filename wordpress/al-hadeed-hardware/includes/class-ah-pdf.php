@@ -127,6 +127,26 @@ class AH_Pdf {
 		return $lines;
 	}
 
+	/**
+	 * Like wrap(), and a long code with no spaces is broken where the box
+	 * ends: every letter shows, nothing is cut with "...".
+	 */
+	public static function lines( $s, $size, $max, $bold = false ) {
+		$out = array();
+		foreach ( self::wrap( $s, $size, $max, $bold ) as $line ) {
+			while ( mb_strlen( $line ) > 1 && self::width( $line, $size, $bold ) > $max ) {
+				$n = mb_strlen( $line ) - 1;
+				while ( $n > 1 && self::width( mb_substr( $line, 0, $n ), $size, $bold ) > $max ) {
+					$n--;
+				}
+				$out[] = mb_substr( $line, 0, $n );
+				$line  = mb_substr( $line, $n );
+			}
+			$out[] = $line;
+		}
+		return $out;
+	}
+
 	private function mark( $y ) {
 		$this->pages[ $this->page ]['bottom'] = max( $this->pages[ $this->page ]['bottom'], $y );
 	}

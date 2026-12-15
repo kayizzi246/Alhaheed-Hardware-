@@ -10,7 +10,7 @@ import { Button, Card, CardHead, CardTitle } from '@/components/ui';
  * recorded payment, and the loan statement. Each opens from a link that
  * works for ten minutes.
  */
-async function open(type, id, download) {
+export async function openDoc(type, id, download) {
   const r = await api(`/api/docs/link?type=${type}&id=${encodeURIComponent(id)}`);
   window.open(download ? `${r.url}&download=1` : r.url, '_blank', 'noopener');
 }
@@ -20,7 +20,7 @@ export default function DocButtons({ orderId }) {
   const [error, setError] = useState('');
   useEffect(() => { api(`/api/orders/${orderId}/documents`).then(setD).catch(() => {}); }, [orderId]);
   if (!d) return null;
-  const go = (type, id, download) => open(type, id, download).catch((e) => setError(e.message));
+  const go = (type, id, download) => openDoc(type, id, download).catch((e) => setError(e.message));
   const Row = ({ title, note, type, id }) => (
     <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5 last:border-0">
       <div className="min-w-0 flex-1">

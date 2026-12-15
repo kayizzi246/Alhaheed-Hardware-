@@ -95,6 +95,13 @@ const G = {
       ['search', 'Find one', 'Type the order number, like AH-204, or the customer name.'],
     ],
   },
+  '/accounts/today': {
+    title: 'Today',
+    steps: [
+      ['cash', 'Money in', 'All the money you took today: cash, Mobile Money, bank, card.'],
+      ['receipt', 'Every line', 'Each payment in and out today, newest on top.'],
+    ],
+  },
   '/cashier': {
     title: 'Orders',
     steps: [

@@ -77,6 +77,15 @@ export default {
         display: ['var(--font-geist-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
 
+      // Only headings are heavy (app/globals.css). Geist is darker than
+      // most faces, so the words on the page sit one step lighter than
+      // the class name says.
+      fontWeight: {
+        semibold: '500',
+        bold: '600',
+        extrabold: '600',
+      },
+
       borderRadius: {
         sm: 'var(--radius-sm)',
         DEFAULT: 'var(--radius)',
