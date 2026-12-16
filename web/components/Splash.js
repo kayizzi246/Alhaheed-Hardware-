@@ -20,7 +20,7 @@ import { MARK_PATH } from '@/components/Mark';
  * is doing, and if the panel does not start at all it goes after
  * twelve, so whatever is underneath can be seen.
  *
- * The public pages (privacy, deleting an account) are only words, so
+ * The public pages (privacy, terms, deleting an account) are only words, so
  * they open without it.
  */
 const SCRIPT = `(function(){
@@ -28,7 +28,7 @@ var d=document.getElementById('ah-splash');if(!d)return;
 var gone=false,at=0,goal=90,began=Date.now();
 function leave(){if(gone)return;gone=true;clearInterval(t);d.className+=' ah-splash-out';setTimeout(function(){d.style.display='none'},320)}
 function draw(){var n=Math.round(at);d.querySelector('b').textContent=n+'%';d.querySelector('i').style.transform='scaleX('+at/100+')';d.setAttribute('aria-valuenow',n)}
-if(/^\\/(privacy|delete-account)/.test(location.pathname)){gone=true;d.style.display='none';window.__ahReady=function(){};return}
+if(/^\\/(privacy|terms|delete-account)/.test(location.pathname)){gone=true;d.style.display='none';window.__ahReady=function(){};return}
 var t=setInterval(function(){at+=goal===100?Math.max(5,(100-at)*.3):(goal-at)*.035;if(at>=100)at=100;draw();if(at===100)leave()},40);
 window.__ahReady=function(){setTimeout(function(){goal=100},Math.max(0,400-(Date.now()-began)))};
 setTimeout(leave,12000);
