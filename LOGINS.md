@@ -117,7 +117,7 @@ They cannot receive an SMS in Kampala, so they get a password.
 
 A customer does it in the app: **Account → Delete account**. Google also
 asks for a web address that works without the app. Give it
-**https://alhaheed-hardware.vercel.app/delete-account** under
+**https://alhadeed-ug.com/delete-account** under
 **Play Console → App content → Data safety**.
 
 ### One app, two sides

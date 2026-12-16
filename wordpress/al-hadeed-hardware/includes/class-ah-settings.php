@@ -50,8 +50,9 @@ class AH_Settings {
 			// Push notifications to phones, through OneSignal.
 			'onesignal_app_id'  => '',
 			'onesignal_api_key' => '',
-			// The staff panel: a tap on a computer alert opens it.
-			'panel_url'         => 'https://kycacug.online',
+			// The staff panel: a tap on a computer alert opens it. Always read
+			// from here, never from what a site saved: that can be an old one.
+			'panel_url'         => 'https://alhadeed-ug.com',
 			// Where customers send money for their loan, shown in the app.
 			// Every customer can buy on their account up to a limit.
 			'credit_default_limit' => 10000000,
@@ -593,7 +594,7 @@ class AH_Settings {
 								name="<?php echo esc_attr( self::OPTION ); ?>[cors_origins]"
 								value="<?php echo esc_attr( $o['cors_origins'] ); ?>">
 								<p class="description">Comma-separated, e.g.
-								<code>https://kycacug.online</code>. <code>*</code> allows
+								<code>https://alhadeed-ug.com</code>. <code>*</code> allows
 								any site to call the API, fine while testing, worth narrowing once the
 								panel has its address.</p></td>
 						</tr>

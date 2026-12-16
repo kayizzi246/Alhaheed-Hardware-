@@ -4578,7 +4578,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                       )),
               const Divider(height: 1, color: _hairline),
               _link(Icons.privacy_tip_outlined, 'Privacy policy',
-                  () => launchURL('https://kycacug.online/privacy')),
+                  () => launchURL('https://alhadeed-ug.com/privacy')),
               const Divider(height: 1, color: _hairline),
               _link(Icons.settings_outlined, 'My account', widget.onProfile),
               const Divider(height: 1, color: _hairline),

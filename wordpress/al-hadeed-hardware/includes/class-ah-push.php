@@ -100,7 +100,7 @@ class AH_Push {
 			'priority'        => 10,
 		);
 		// On a computer, a click opens the panel at the alerts.
-		$panel = rtrim( (string) AH_Settings::get( 'panel_url' ), '/' );
+		$panel = rtrim( (string) AH_Settings::defaults()['panel_url'], '/' );
 		if ( '' !== $panel ) {
 			$payload['web_url'] = $panel . '/notifications';
 		}

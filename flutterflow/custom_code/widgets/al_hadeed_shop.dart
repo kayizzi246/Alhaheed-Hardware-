@@ -4587,7 +4587,7 @@ class _ProductSheetState extends State<_ProductSheet> {
 // ═══════════════════════════════════════════════════════════════
 
 /// The web pages Google Play asks every app to link to.
-const String _panelBase = 'https://kycacug.online';
+const String _panelBase = 'https://alhadeed-ug.com';
 
 /// Who is signed in, in full: contact, account, and what they have
 /// bought from the shop.
