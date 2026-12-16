@@ -25,18 +25,20 @@ import { MARK_PATH } from '@/components/Mark';
  */
 const SCRIPT = `(function(){
 var d=document.getElementById('ah-splash');if(!d)return;
-var gone=false,at=0,goal=90,began=Date.now();
-function leave(){if(gone)return;gone=true;clearInterval(t);d.className+=' ah-splash-out';setTimeout(function(){d.style.display='none'},320)}
+var stuck=false,gone=false,at=0,goal=90,began=Date.now();
+function leave(){if(gone||stuck)return;gone=true;clearInterval(t);d.className+=' ah-splash-out';setTimeout(function(){d.style.display='none'},320)}
 function draw(){var n=Math.round(at);d.querySelector('b').textContent=n+'%';d.querySelector('i').style.transform='scaleX('+at/100+')';d.setAttribute('aria-valuenow',n)}
 if(/^\\/(privacy|terms|delete-account)/.test(location.pathname)){gone=true;d.style.display='none';window.__ahReady=function(){};return}
 var t=setInterval(function(){at+=goal===100?Math.max(5,(100-at)*.3):(goal-at)*.035;if(at>=100)at=100;draw();if(at===100)leave()},40);
-window.__ahReady=function(){setTimeout(function(){goal=100},Math.max(0,400-(Date.now()-began)))};
+// Its files never came (lib/again.js): say so, with a way to try again.
+window.__ahStuck=function(){if(gone)return;stuck=true;clearInterval(t);d.querySelector('b').textContent='The page did not open';d.querySelector('.ah-splash-bar').style.display='none';d.querySelector('p').textContent='Check your internet.';d.querySelector('button').hidden=false};
+window.__ahReady=function(){if(stuck){stuck=false;leave();return}setTimeout(function(){goal=100},Math.max(0,400-(Date.now()-began)))};
 setTimeout(leave,12000);
 })();`;
 
 // The mark (components/Mark.js) on a disc that turns slowly.
 const HTML = `<div class="ah-splash-mark"><span></span><svg viewBox="0 0 64 64" aria-hidden="true"><path transform="translate(-2 0)" d="${MARK_PATH}" fill="#06120e"/></svg></div>
-<b>0%</b><div class="ah-splash-bar"><i></i></div><p>Loading Al Hadeed…</p>
+<b>0%</b><div class="ah-splash-bar"><i></i></div><button type="button" hidden onclick="location.reload()">Try again</button><p>Loading Al Hadeed…</p>
 <noscript><style>#ah-splash{display:none}</style></noscript>`;
 
 export default function Splash() {
@@ -44,6 +46,7 @@ export default function Splash() {
   const started = useRef(0);
 
   useEffect(() => {
+    window.__ahUp = true;
     if (!started.current) started.current = Date.now();
     // Signed in but still on the sign-in page: their desk comes next.
     const user = getUser();

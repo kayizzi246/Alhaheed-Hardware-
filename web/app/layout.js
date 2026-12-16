@@ -1,5 +1,6 @@
 import localFont from 'next/font/local';
 import { THEME_SCRIPT } from '@/components/Theme';
+import { AGAIN_SCRIPT } from '@/lib/again';
 import Providers from '@/components/Providers';
 import Splash from '@/components/Splash';
 import './globals.css';
@@ -26,6 +27,8 @@ export default function RootLayout({ children }) {
         {/* Sets the theme before the first paint. Anything later than
             this is a white flash in a dark room. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* Opens the page again by itself if the panel's files do not come. */}
+        <script dangerouslySetInnerHTML={{ __html: AGAIN_SCRIPT }} />
         {/* Say hello to the shop's server early: the first list waits less. */}
         <link rel="preconnect" href={SHOP} crossOrigin="anonymous" />
       </head>
