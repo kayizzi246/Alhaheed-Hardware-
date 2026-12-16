@@ -154,7 +154,7 @@ decides, and it is read at *build* time, not when the server starts:
 
 ```
 NEXT_PUBLIC_API_URL=http://localhost:8080     # the test site here
-NEXT_PUBLIC_API_URL=https://pearlfx.online    # the real shop
+NEXT_PUBLIC_API_URL=https://admin.alhadeed-ug.com    # the real shop
 ```
 
 Change it, then build again. Changing it and only restarting does

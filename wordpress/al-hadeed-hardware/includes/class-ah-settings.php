@@ -42,6 +42,8 @@ class AH_Settings {
 			'reply_email'   => '',
 			'otp_dev_mode'  => 'yes',
 			'cors_origins'  => '*',
+			// Nobody sees a website here: only the app and the panel use it.
+			'hide_site'     => 'yes',
 			// Selling prices and buy prices both include 18% VAT. Margins
 			// and zakat are worked out with it taken off.
 			'vat_included'  => 'yes',
@@ -194,6 +196,7 @@ class AH_Settings {
 		// Filling it from the default turned test mode back on at every
 		// save: it could never be switched off.
 		$out['otp_dev_mode'] = isset( $input['otp_dev_mode'] ) && 'yes' === $input['otp_dev_mode'] ? 'yes' : 'no';
+		$out['hide_site']    = isset( $input['hide_site'] ) && 'yes' === $input['hide_site'] ? 'yes' : 'no';
 
 		// A mistyped address here means every message bounces, and the
 		// bounce goes somewhere nobody is watching. Better to refuse it
@@ -570,12 +573,25 @@ class AH_Settings {
 							</td>
 						</tr>
 						<tr>
+							<th>Website</th>
+							<td>
+								<label>
+									<input type="checkbox" value="yes"
+										name="<?php echo esc_attr( self::OPTION ); ?>[hide_site]"
+										<?php checked( $o['hide_site'], 'yes' ); ?>>
+									Hide the website
+								</label>
+								<p class="description">Anyone who opens this address sees "page can't be found".
+								The app, the panel and <code>/wp-admin</code> still work.</p>
+							</td>
+						</tr>
+						<tr>
 							<th><label for="ah_cors">Allowed app addresses</label></th>
 							<td><input id="ah_cors" class="large-text" type="text"
 								name="<?php echo esc_attr( self::OPTION ); ?>[cors_origins]"
 								value="<?php echo esc_attr( $o['cors_origins'] ); ?>">
 								<p class="description">Comma-separated, e.g.
-								<code>https://panel.pearlfx.online</code>. <code>*</code> allows
+								<code>https://kycacug.online</code>. <code>*</code> allows
 								any site to call the API, fine while testing, worth narrowing once the
 								panel has its address.</p></td>
 						</tr>

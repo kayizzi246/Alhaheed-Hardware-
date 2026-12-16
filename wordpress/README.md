@@ -65,19 +65,19 @@ than deleted — the shop needs to see that it happened and was undone.
 
 ### Pointing the apps here
 
-One line each, already set in this repository for `pearlfx.online`:
+One line each, already set in this repository for `admin.alhadeed-ug.com`:
 
 | | |
 | --- | --- |
-| Web panel | `web/.env.local` → `NEXT_PUBLIC_API_URL=https://pearlfx.online` |
-| Phone app | all five files in `flutterflow/custom_code/widgets/` → `const String _apiBase = 'https://pearlfx.online';` |
-| Expo app | `mobile/.env` → `EXPO_PUBLIC_API_URL=https://pearlfx.online` |
+| Web panel | `web/.env.local` → `NEXT_PUBLIC_API_URL=https://admin.alhadeed-ug.com` |
+| Phone app | all five files in `flutterflow/custom_code/widgets/` → `const String _apiBase = 'https://admin.alhadeed-ug.com';` |
+| Expo app | `mobile/.env` → `EXPO_PUBLIC_API_URL=https://admin.alhadeed-ug.com` |
 
 **Use `https://`, not `http://`.** The domain redirects http to https,
 and a redirect can drop the body of a POST — so an order placed over
 http would arrive empty. Phones also block plain http by default.
 
-Check it: <https://pearlfx.online/api/health> should answer
+Check it: <https://admin.alhadeed-ug.com/api/health> should answer
 `{"ok":true,...}`.
 
 ---
