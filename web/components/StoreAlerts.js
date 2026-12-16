@@ -46,7 +46,7 @@ export function StoreAlerts() {
     <section aria-label="Store alerts" className="mb-6 space-y-3">
       <Alert>{error}</Alert>
       {(all ? rows : rows.slice(0, MOST)).map((a) => (
-        <article key={a.id} role="alert" className="animate-rise-in overflow-hidden rounded-[24px] border-2 border-bad bg-bad-bg">
+        <article key={a.id} role="alert" className="animate-rise-in overflow-hidden rounded-[12px] border-2 border-bad bg-bad-bg">
           <div className="flex items-start gap-3.5 px-5 pb-3 pt-4">
             <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-bad text-white"><Store className="size-5" strokeWidth={2.2} /></span>
             <div className="min-w-0 flex-1">
@@ -58,7 +58,7 @@ export function StoreAlerts() {
           </div>
 
           {list(a.items).length > 0 ? (
-            <div className="mx-5 overflow-x-auto rounded-2xl bg-surface">
+            <div className="mx-5 overflow-x-auto rounded-[10px] bg-surface">
               <table className="w-full text-[13.5px]">
                 <thead>
                   <tr className="border-b border-line text-left text-[12px] text-ink-muted">

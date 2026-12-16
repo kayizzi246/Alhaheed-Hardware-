@@ -3,7 +3,7 @@
 import { onChanged } from '@/lib/alerts';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { api } from '@/lib/api';
+import { api, peek } from '@/lib/api';
 import { money, list } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Icon } from '@/components/icons';
@@ -51,7 +51,7 @@ export default function Approvals() {
       setError(/no route/i.test(e.message) ? 'This page needs the new update. Upload the zip to the website first.' : e.message);
     }
   }, [tab]);
-  useEffect(() => { setD(null); load(); }, [load]);
+  useEffect(() => { setD(peek(`/api/approvals?status=${tab}`)); load(); }, [load, tab]);
 
   async function decide(a, approve, why = '') {
     setBusy(a.id);

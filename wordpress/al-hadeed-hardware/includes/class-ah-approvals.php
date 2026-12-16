@@ -75,6 +75,13 @@ class AH_Approvals {
 		return 'manager' === AH_Roles::desk_of( $user ) || user_can( $user, 'manage_options' );
 	}
 
+	/** Name the owners, and leave the other rules as they are. */
+	public static function set_owners( $ids ) {
+		$p           = self::policy();
+		$p['owners'] = array_values( array_unique( array_filter( array_map( 'intval', (array) $ids ) ) ) );
+		update_option( self::OPTION, $p, false );
+	}
+
 	/** One employee's loan rights. */
 	public static function rules( $user_id ) {
 		$s = self::policy()['staff'][ (string) (int) $user_id ] ?? array();

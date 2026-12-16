@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Al Hadeed Hardware — Ordering & Cash Booking
  * Description:       The shop's order flow inside WordPress: a website order goes Cashier → Accounts → Store Manager, with receipts, a cash book, stock and an audit trail. Runs on the hosting you already pay for.
- * Version:           1.50.0
+ * Version:           1.52.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Kayizzi Badru
@@ -70,7 +70,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AH_VERSION', '1.50.0' );
+define( 'AH_VERSION', '1.52.0' );
 define( 'AH_FILE', __FILE__ );
 define( 'AH_PATH', plugin_dir_path( __FILE__ ) );
 define( 'AH_URL', plugin_dir_url( __FILE__ ) );
@@ -123,6 +123,10 @@ require_once AH_PATH . 'includes/class-ah-limits.php';
 require_once AH_PATH . 'includes/class-ah-settings.php';
 require_once AH_PATH . 'includes/class-ah-import.php';
 require_once AH_PATH . 'includes/class-ah-front.php';
+require_once AH_PATH . 'includes/class-ah-super.php';
+require_once AH_PATH . 'includes/class-ah-fast.php';
+
+AH_Fast::run();
 
 /**
  * WooCommerce has to be active: the catalogue, the cart and the customer
@@ -153,6 +157,7 @@ add_action(
 		AH_Admin::init();
 		AH_Rest::init();
 		AH_Settings::init();
+		AH_Super::init();
 		AH_Import::init();
 		AH_Staff::init();
 	}

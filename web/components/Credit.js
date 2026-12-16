@@ -2,7 +2,7 @@
 
 import { onChanged } from '@/lib/alerts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api, getUser } from '@/lib/api';
+import { api, getUser, peek } from '@/lib/api';
 import { money, list, dateTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { DataTable } from '@/components/DataTable';
@@ -77,7 +77,7 @@ function Aging({ aging, total }) {
 
 export default function Credit() {
   const manager = getUser()?.role === 'manager';
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => peek('/api/credit'));
   const [days, setDays] = useState(null);
   const [error, setError] = useState('');
   const [show, setShow] = useState('owing');

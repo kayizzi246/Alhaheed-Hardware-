@@ -28,6 +28,8 @@ const ACTION_LABEL = {
   staff_suspended: 'Desk login suspended',
   staff_restored: 'Desk login let back in',
   staff_moved: 'Moved to another desk',
+  super_admin_added: 'Added a super admin',
+  super_admin_changed: 'Changed a super admin login',
   price_changed: 'Price changed',
   part_released: 'Part delivered by the store',
   looked_up: 'Order opened at the store',

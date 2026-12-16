@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { motion, animate, MotionConfig } from 'motion/react';
 import { toast } from 'sonner';
 import * as Tooltip from '@radix-ui/react-tooltip';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTip, XAxis, YAxis } from 'recharts';
 import {
   Banknote, Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, HandCoins,
   Info, PackageOpen, Receipt, ShoppingCart, Store, Wallet, X,
@@ -18,9 +18,11 @@ import { StoreAlerts } from '@/components/StoreAlerts';
 import { api, peek } from '@/lib/api';
 import { money, shortMoney, statusLabel, list } from '@/lib/format';
 import { cn } from '@/lib/cn';
-import { Alert, Card, CardBody, CardHead, CardTitle, Fresh, Segmented, Skeleton, StatusChip } from '@/components/ui';
+import { Alert, Card, CardBody, CardHead, CardTitle, Segmented, Skeleton, StatusChip } from '@/components/ui';
 import { useDismissed } from '@/lib/dismissed';
 import { usePrefs } from '@/lib/prefs';
+
+const SalesChart = dynamic(() => import('@/components/SalesChart'), { ssr: false, loading: () => <Skeleton className="h-full" /> });
 
 /**
  * The manager's Today page.
@@ -53,9 +55,6 @@ export default function ManagerConsole() {
   if (dash.isError && !d) return <Alert>{dash.error.message}</Alert>;
   if (!d) return <ConsoleSkeleton />;
 
-  const at = dash.dataUpdatedAt ? new Date(dash.dataUpdatedAt) : null;
-  const failing = dash.isError;
-
   const days = list(d.last7Days);
   const earlier = days.slice(0, -1);
   const average = earlier.length ? Math.round(earlier.reduce((s, x) => s + x.total, 0) / earlier.length) : 0;
@@ -86,7 +85,20 @@ export default function ManagerConsole() {
   return (
     <MotionConfig reducedMotion="user" transition={{ type: 'spring', duration: 0.5, bounce: 0 }}>
       <Tooltip.Provider delayDuration={250} skipDelayDuration={400}>
+        {dash.isError && <Alert kind="warn">Not updating. Check the connection. These are the last figures.</Alert>}
         {orders.isError && <Alert kind="warn">The latest orders could not be loaded. The rest is up to date.</Alert>}
+
+        {/* Today in four figures, half on the green band. */}
+        <div className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-[12px] border border-line bg-line xl:grid-cols-4">
+          <Cell href="/manager/reports" Icon={Banknote} label="Sales today" value={d.salesToday} format={shortMoney}
+            note={delta === null ? (d.salesToday ? 'First sales this week' : 'Nothing sold yet') : `${Math.abs(delta)}% ${delta >= 0 ? 'more' : 'less'} than usual`} />
+          <Cell href="/manager/orders" Icon={ShoppingCart} label="Orders today" value={d.ordersToday}
+            note={toPay + atStore ? `${toPay + atStore} not finished` : 'All finished'} />
+          <Cell href="/manager/credit" Icon={HandCoins} label="Credit not paid" value={owed} format={shortMoney} bad={late > 0}
+            note={late ? `${shortMoney(late)} is late` : 'Nothing late'} />
+          <Cell href="/manager/stock" Icon={PackageOpen} label="Low on stock" value={low.length} bad={out > 0}
+            note={out ? `${out} finished (0 left)` : low.length ? 'Order more soon' : 'All stocked'} />
+        </div>
 
         {/* Red, and they stay: orders the store did not give in full. */}
         <StoreAlerts />
@@ -95,41 +107,23 @@ export default function ManagerConsole() {
         <div id="discounts" className="scroll-mt-24"><DiscountsCard /></div>
         <ApprovalsCard />
 
-        {/* Today, and who owes the most. */}
-        <div className="mb-7 grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
-          <section className="min-w-0">
-            <SectionHead title="Today" right={<Fresh at={at} failing={failing} />} />
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 2xl:grid-cols-4">
-              <Tile i={0} href="/manager/reports" tone="blue" Icon={Banknote} label="Sales today" value={d.salesToday} format={shortMoney}
-                note={delta === null ? (d.salesToday ? 'First sales this week' : 'Nothing sold yet') : `${Math.abs(delta)}% ${delta >= 0 ? 'more' : 'less'} than usual`} />
-              <Tile i={1} href="/manager/orders" tone="pink" Icon={ShoppingCart} label="Orders today" value={d.ordersToday}
-                note={toPay + atStore ? `${toPay + atStore} not finished` : 'All finished'} />
-              <Tile i={2} href="/manager/credit" tone="orange" Icon={HandCoins} label="Loans not paid" value={owed} format={shortMoney}
-                note={late ? `${shortMoney(late)} is late` : 'Nothing late'} />
-              <Tile i={3} href="/manager/stock" tone="green" Icon={PackageOpen} label="Low on stock" value={low.length}
-                note={out ? `${out} finished (0 left)` : low.length ? 'Order more soon' : 'All stocked'} />
-            </div>
-          </section>
-          <section className="min-w-0">
-            <SectionHead title="Owes the most" link="/manager/credit" />
-            <TopDebtors rows={debtors} loading={!credit.data} />
-          </section>
+        {/* The sales line, and who owes the most. */}
+        <div className="mb-5 grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
+          <SalesCard week={days} />
+          <TopDebtors rows={debtors} loading={!credit.data} />
         </div>
 
-        {/* The sales line, and four small figures about the orders. */}
-        <div className="mb-7 grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
-          <SalesCard week={days} />
-          <div className="grid grid-cols-2 gap-4">
-            <Small i={0} tone="orange" Icon={Wallet} value={`${share(toPay)}%`} title="To pay" note={`${toPay} ${toPay === 1 ? 'order' : 'orders'} at Accounts`} href="/manager/orders" />
-            <Small i={1} tone="red" Icon={Store} value={`${share(atStore)}%`} title="At the store" note={`${atStore} to give out`} href="/manager/orders" />
-            <Small i={2} tone="blue" Icon={Receipt} value={String(payments)} title="Payments" note="In the last 7 days" href="/manager/reports" />
-            <Small i={3} tone="green" Icon={CircleCheck} value={`${share(done)}%`} title="Finished" note={`${done} given to customers`} href="/manager/orders" />
-          </div>
+        {/* Where the orders are now. */}
+        <div className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-[12px] border border-line bg-line xl:grid-cols-4">
+          <Cell href="/manager/orders" Icon={Wallet} label="To pay" value={toPay} note={`${share(toPay)}% of orders, at Accounts`} />
+          <Cell href="/manager/orders" Icon={Store} label="At the store" value={atStore} note={`${share(atStore)}% of orders, to give out`} />
+          <Cell href="/manager/orders" Icon={CircleCheck} label="Finished" value={done} note={`${share(done)}% given to customers`} />
+          <Cell href="/manager/reports" Icon={Receipt} label="Payments" value={payments} note="In the last 7 days" />
         </div>
 
         <OrdersTable rows={orders.data} />
 
-        <div className="mt-7 grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
+        <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
           <CheckThese rows={shown} remove={remove} loading={!stock.data} />
           <BarsCard title="Low on stock" link="/manager/stock" empty="All stocked." show={(n) => `${n} left`}
             rows={low.slice(0, 5).map((p) => ({ label: p.name, value: Math.max(0, p.stock_available || 0), max: Math.max(1, (p.reorder_level || 0) * 2), bad: (p.stock_available || 0) <= 0 }))} />
@@ -140,20 +134,6 @@ export default function ManagerConsole() {
 }
 
 /* ── Layout ───────────────────────────────────────────────────────── */
-
-function SectionHead({ title, link, right }) {
-  return (
-    <div className="mb-4 flex items-center justify-between gap-3">
-      <h2 className="font-display text-[19px] font-bold tracking-[-0.025em] text-ink sm:text-[21px]">{title}</h2>
-      {right}
-      {link && (
-        <Link href={link} aria-label={`Open ${title}`} className="grid size-8 place-items-center rounded-full text-ink transition-colors hover:bg-surface">
-          <ChevronRight className="size-5" strokeWidth={2.2} />
-        </Link>
-      )}
-    </div>
-  );
-}
 
 /** A number that counts up to its value, and glides when it changes. */
 function CountUp({ value, format = (n) => String(Math.round(n)) }) {
@@ -184,111 +164,55 @@ function Tip({ text, children }) {
   );
 }
 
-/* ── The coloured tiles ───────────────────────────────────────────── */
+/* ── The figures ──────────────────────────────────────────────────── */
 
-/** Soft tile colour, the stronger icon colour, and the words on it. */
-const TONES = {
-  blue: ['bg-[#4f6ef7]/[.16]', 'bg-[#4f6ef7] text-white', 'text-[#3550d4] dark:text-[#9fb0ff]'],
-  pink: ['bg-[#f2414f]/[.15]', 'bg-[#f2414f] text-white', 'text-[#cf2a37] dark:text-[#ff9aa2]'],
-  orange: ['bg-[#ff9533]/[.18]', 'bg-[#ff9533] text-white', 'text-[#c96612] dark:text-[#ffc187]'],
-  green: ['bg-[#92d050]/[.22]', 'bg-[#92d050] text-[#10210a]', 'text-[#3f7a12] dark:text-[#b6e484]'],
-  red: ['bg-[#f25454]/[.15]', 'bg-[#f25454] text-white', 'text-[#cf2a37] dark:text-[#ff9aa2]'],
-};
-
-function Tile({ i, href, tone, Icon, label, value, format, note }) {
-  const [soft, solid, words] = TONES[tone];
+/** One figure in a strip: a thin icon and its name, the number, a line. */
+function Cell({ href, Icon, label, value, format, note, bad }) {
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-      <Link
-        href={href}
-        className={cn('group flex h-full min-w-0 flex-col rounded-[18px] p-4 transition-transform duration-150 ease-out active:scale-[.98] sm:p-5 [container-type:inline-size]', soft)}
-      >
-        <span className="flex items-center gap-2.5 sm:gap-3">
-          <span className={cn('grid size-9 shrink-0 place-items-center rounded-[12px] sm:size-10', solid)}>
-            <Icon className="size-[19px]" strokeWidth={2.1} />
-          </span>
-          <span className={cn('min-w-0 flex-1 text-[13px] font-semibold leading-tight sm:text-[13.5px]', words)}>{label}</span>
-          <ChevronRight className={cn('size-4 shrink-0 max-sm:hidden transition-transform duration-200 group-hover:translate-x-0.5', words)} strokeWidth={2.4} />
-        </span>
-        <b className="tnum mt-4 block font-display text-[clamp(19px,11cqi,26px)] font-bold leading-none tracking-[-0.035em] text-ink">
+    <Link href={href} className="group flex min-w-0 flex-col justify-center gap-1 bg-surface px-4 py-4 transition-colors duration-150 hover:bg-surface-2 sm:px-6 sm:py-[18px] [container-type:inline-size]">
+      <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+        <Icon className="size-5 shrink-0 text-ink" strokeWidth={1.6} />
+        <span className="min-w-0 flex-1 truncate text-[14px] text-ink sm:text-[15px]">{label}</span>
+        <b className="tnum w-full text-[21px] 2xl:w-auto font-medium leading-none tracking-[-0.02em] text-ink sm:text-[24px]">
           <CountUp value={value} format={format} />
         </b>
-        <span className="mt-1.5 truncate text-[12.5px] text-ink-2">{note}</span>
-      </Link>
-    </motion.div>
+      </span>
+      <span className={cn('truncate text-[13px] 2xl:pl-8', bad ? 'text-bad' : 'text-ink-muted')}>{note}</span>
+    </Link>
   );
 }
 
 /** The customer who owes the most, big; the next ones in a short list. */
 function TopDebtors({ rows, loading }) {
-  if (loading) return <Skeleton className="h-[190px] rounded-[18px]" />;
-  if (!rows.length) {
-    return <div className="rounded-[18px] bg-surface px-5 py-10 text-center text-[14px] text-ink-muted">All customers have paid.</div>;
-  }
-  const [top, ...rest] = rows;
   return (
-    <div className="rounded-[18px] bg-surface p-4 sm:p-5">
-      <Link href="/manager/credit" className="flex items-center gap-3.5">
-        <Face name={top.name} big />
-        <span className="min-w-0 flex-1">
-          <b className="block truncate text-[16px] font-semibold text-ink">{top.name}</b>
-          <span className="tnum block truncate text-[13px] text-ink-muted">{top.phone}</span>
-        </span>
-        <span className="shrink-0 text-right">
-          <span className="block text-[12.5px] text-ink-muted">Owes</span>
-          <b className={cn('tnum block font-display text-[19px] font-bold tracking-[-0.03em]', top.overdue > 0 ? 'text-bad' : 'text-ink')}>{shortMoney(top.owed)}</b>
-        </span>
-      </Link>
-      {rest.length > 0 && (
-        <ul className="mt-4 space-y-2.5 border-t border-line pt-4">
-          {rest.slice(0, 3).map((x) => (
-            <li key={x.customerId} className="flex items-center gap-3 text-[13.5px]">
-              <Face name={x.name} />
-              <span className="min-w-0 flex-1 truncate text-ink-2">{x.name}</span>
-              <b className={cn('tnum shrink-0 font-semibold', x.overdue > 0 ? 'text-bad' : 'text-ink')}>{shortMoney(x.owed)}</b>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <Card className="flex flex-col">
+      <CardHead className="items-center px-6 pb-3 pt-5">
+        <CardTitle>Owes the most</CardTitle>
+        <PillLink href="/manager/credit">See all</PillLink>
+      </CardHead>
+      <div className="flex-1 space-y-2.5 px-6 pb-6">
+        {loading && [0, 1, 2, 3].map((k) => <Skeleton key={k} className="h-[62px]" />)}
+        {!loading && !rows.length && <None>All customers have paid.</None>}
+        {!loading && rows.slice(0, 5).map((x) => (
+          <Link key={x.customerId} href="/manager/credit" className="flex items-center gap-3 rounded-[10px] border border-line px-3.5 py-3 transition-colors duration-150 hover:bg-surface-2">
+            <Face name={x.name} />
+            <span className="min-w-0 flex-1">
+              <b className="block truncate text-[14.5px] font-medium text-ink">{x.name}</b>
+              <span className={cn('tnum block truncate text-[12.5px]', x.overdue > 0 ? 'text-bad' : 'text-ink-muted')}>{x.overdue > 0 ? `${shortMoney(x.overdue)} is late` : x.phone}</span>
+            </span>
+            <b className="tnum shrink-0 text-[15px] font-medium text-ink">{shortMoney(x.owed)}</b>
+          </Link>
+        ))}
+      </div>
+    </Card>
   );
 }
 
-const FACES = ['#4f6ef7', '#f2414f', '#ff9533', '#3f7a12', '#9b51e0', '#0fa3b1'];
-/** Letters in a coloured circle, the same colour every time for a name. */
-function Face({ name, big }) {
+/** The first letters of a name. */
+function Face({ name }) {
   const parts = String(name || '?').trim().split(/\s+/);
   const letters = ((parts[0]?.[0] || '?') + (parts[1]?.[0] || '')).toUpperCase();
-  let h = 0;
-  for (const c of String(name || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return (
-    <span
-      style={{ backgroundColor: FACES[h % FACES.length] }}
-      className={cn('grid shrink-0 place-items-center rounded-full font-bold text-white', big ? 'size-[52px] text-[17px]' : 'size-8 text-[12px]')}
-    >
-      {letters}
-    </span>
-  );
-}
-
-/** One of the four small cards next to the sales line. */
-function Small({ i, tone, Icon, value, title, note, href }) {
-  const [, solid] = TONES[tone];
-  return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.05 }}>
-      <Link href={href} className="group flex h-full flex-col rounded-[18px] border border-line bg-bg p-4 transition-[border-color,transform] duration-150 ease-out hover:border-line-firm active:scale-[.98] sm:p-5">
-        <span className="flex items-start justify-between">
-          <span className={cn('grid size-11 place-items-center rounded-[12px] sm:size-12', solid)}>
-            <Icon className="size-[21px]" strokeWidth={2} />
-          </span>
-          <ChevronRight className="size-4 text-ink-faint transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={2.4} />
-        </span>
-        <b className="tnum mt-5 font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">{value}</b>
-        <span className="mt-1 text-[15px] font-medium text-ink">{title}</span>
-        <span className="mt-1 text-[12.5px] leading-snug text-ink-muted">{note}</span>
-      </Link>
-    </motion.div>
-  );
+  return <span className="grid size-9 shrink-0 place-items-center rounded-[8px] bg-brand-soft text-[12.5px] font-semibold text-brand-dark">{letters}</span>;
 }
 
 /* ── Latest orders ────────────────────────────────────────────────── */
@@ -337,9 +261,8 @@ function Ring({ status }) {
 
 function PillLink({ href, children }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-2 pl-4 pr-3 text-[13.5px] font-semibold text-ink transition-colors hover:bg-fill hover:text-on-fill">
+    <Link href={href} className="inline-flex items-center gap-1 text-[14px] text-ink underline decoration-line-firm underline-offset-4 transition-colors hover:decoration-ink">
       {children}
-      <ChevronRight className="size-3.5" strokeWidth={2.4} />
     </Link>
   );
 }
@@ -352,9 +275,12 @@ function OrdersTable({ rows }) {
   const at = Math.min(page, pages - 1);
   const pick = rows ? rows.slice(at * PAGE, at * PAGE + PAGE) : [];
   return (
-    <section>
-      <SectionHead title="Latest orders" right={<PillLink href="/manager/orders">All orders</PillLink>} />
-      <div className="overflow-x-auto rounded-[18px] border border-line">
+    <Card className="pb-5">
+      <CardHead className="items-center px-6 pb-3 pt-5">
+        <CardTitle>Latest orders</CardTitle>
+        <PillLink href="/manager/orders">All orders</PillLink>
+      </CardHead>
+      <div className="mx-6 overflow-x-auto rounded-[10px] border border-line">
         {!rows ? (
           <div className="space-y-3 p-5">{[0, 1, 2, 3].map((k) => <Skeleton key={k} className="h-10" />)}</div>
         ) : !rows.length ? (
@@ -362,7 +288,7 @@ function OrdersTable({ rows }) {
         ) : (
           <table className="w-full min-w-[720px] text-[13.5px]">
             <thead>
-              <tr className="bg-surface text-left text-[13px] text-ink-2">
+              <tr className="bg-surface-2 text-left text-[13px] text-ink-muted">
                 <th className="py-3.5 pl-5 pr-3 font-semibold">Customer</th>
                 <th className="py-3.5 pr-3 font-semibold">Order</th>
                 <th className="py-3.5 pr-3 font-semibold">Date</th>
@@ -378,7 +304,7 @@ function OrdersTable({ rows }) {
                   initial={{ opacity: 0, x: -6 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.05 + k * 0.04 }}
-                  className="group border-t border-line transition-colors hover:bg-surface"
+                  className="group border-t border-line transition-colors hover:bg-surface-2"
                 >
                   <td className="py-3 pl-5 pr-3">
                     <Link href={`/manager/orders/${o.id}`} className="flex min-w-0 items-center gap-3">
@@ -401,7 +327,7 @@ function OrdersTable({ rows }) {
         )}
       </div>
       {rows && rows.length > PAGE && (
-        <div className="mt-4 flex items-center justify-end gap-2 text-[13.5px]">
+        <div className="mt-4 flex items-center justify-end gap-2 px-6 text-[13.5px]">
           <span className="mr-2 text-ink-muted">{at * PAGE + 1}–{Math.min(rows.length, at * PAGE + PAGE)} of {rows.length}</span>
           <PageBtn label="Back" disabled={at === 0} onClick={() => setPage(at - 1)}><ChevronLeft className="size-4" /></PageBtn>
           {Array.from({ length: pages }, (_, n) => (
@@ -410,7 +336,7 @@ function OrdersTable({ rows }) {
           <PageBtn label="Next" disabled={at >= pages - 1} onClick={() => setPage(at + 1)}><ChevronRight className="size-4" /></PageBtn>
         </div>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -423,8 +349,8 @@ function PageBtn({ on, disabled, label, onClick, children }) {
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'tnum grid size-9 place-items-center rounded-[10px] border font-semibold transition-colors disabled:opacity-40',
-        on ? 'border-fill bg-fill text-on-fill' : 'border-line text-ink hover:bg-surface'
+        'tnum grid size-9 place-items-center rounded-[8px] border font-medium transition-colors disabled:opacity-40',
+        on ? 'border-transparent ah-run' : 'border-line text-ink hover:bg-surface-2'
       )}
     >
       {children}
@@ -449,8 +375,8 @@ function CheckThese({ rows, remove, loading }) {
   const tabs = [['all', 'All', rows.length], ['bad', 'Fix now', bad.length], ['rest', 'Check', rest.length]];
   return (
     <Card>
-      <CardHead className="items-center px-5 pb-0 pt-5">
-        <CardTitle className="text-[15.5px]">Check these</CardTitle>
+      <CardHead className="items-center px-6 pb-0 pt-5">
+        <CardTitle>Check these</CardTitle>
         <div className="flex items-center gap-2">
           {pick.length > 0 && (
             <button type="button" onClick={() => remove(pick.map((t) => t.text))} className="rounded-full px-3 py-2 text-[13.5px] font-semibold text-ink-muted transition-colors hover:bg-bad-bg hover:text-bad">
@@ -473,7 +399,7 @@ function CheckThese({ rows, remove, loading }) {
             {label}
             <span className={cn('tnum rounded-full px-1.5 py-px text-[11.5px] font-bold', k === 'bad' && n ? 'bg-bad-bg text-bad' : 'bg-brand-soft text-brand')}>{n}</span>
             {/* The line under the open tab slides to it. */}
-            {tab === k && <motion.span layoutId="check-tab" className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-[#3f7a12] dark:bg-fill" />}
+            {tab === k && <motion.span layoutId="check-tab" className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-ink" />}
           </button>
         ))}
       </div>
@@ -521,11 +447,6 @@ const RANGES = [
   { value: 90, label: '3M' },
   { value: 365, label: '1Y' },
 ];
-const niceMax = (v) => {
-  const p = 10 ** Math.floor(Math.log10(v));
-  const m = v / p;
-  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
-};
 const ymd = (t) => {
   const x = new Date(t);
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
@@ -558,14 +479,13 @@ function SalesCard({ week }) {
   }, [range, week, more.data]);
 
   const sum = points ? points.reduce((n, p) => n + p.total, 0) : 0;
-  const fmtDay = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', range <= 7 ? { weekday: 'short' } : { day: 'numeric', month: 'short' });
 
   return (
-    <Card className="border-line bg-surface">
-      <CardHead className="flex-wrap items-start gap-3 px-5 pt-5 sm:px-6">
+    <Card>
+      <CardHead className="flex-wrap items-start gap-3 px-6 pt-5">
         <div className="min-w-0">
-          <CardTitle className="font-display text-[19px] font-semibold tracking-[-0.02em]">Sales</CardTitle>
-          <b className="tnum mt-1 block font-display text-[21px] font-bold leading-tight tracking-[-0.03em] text-ink">
+          <CardTitle>Sales</CardTitle>
+          <b className="tnum mt-1.5 block text-[25px] font-medium leading-tight tracking-[-0.02em] text-ink">
             {points ? <CountUp value={sum} format={money} /> : '…'}
           </b>
           <span className="text-[13px] text-ink-muted">Money taken in the last {range === 7 ? '7 days' : range === 365 ? 'year' : `${range} days`}</span>
@@ -579,33 +499,7 @@ function SalesCard({ week }) {
           <Skeleton className="h-[300px]" />
         ) : (
           <div className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={points} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
-                <defs>
-                  <linearGradient id="ah-sales" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#92d050" stopOpacity={0.55} />
-                    <stop offset="100%" stopColor="#92d050" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} stroke="rgb(var(--border))" strokeDasharray="4 6" />
-                <XAxis dataKey="day" tickFormatter={fmtDay} tickLine={false} axisLine={false} minTickGap={24} tick={{ fontSize: 12, fill: 'rgb(var(--faint))' }} />
-                <YAxis width={48} domain={[0, (max) => niceMax(Math.max(100000, max))]} allowDecimals={false} tickFormatter={(v) => shortMoney(v).replace('UGX ', '')} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: 'rgb(var(--faint))' }} />
-                <ChartTip
-                  cursor={{ stroke: 'rgb(var(--faint))', strokeOpacity: 0.14, strokeWidth: 34 }}
-                  content={({ active, payload }) =>
-                    active && payload?.length ? (
-                      <div className="rounded-lg bg-[#141412] px-2.5 py-1.5 text-[12.5px] text-white">
-                        <span className="block text-white/60">
-                          {new Date(payload[0].payload.day + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
-                        </span>
-                        <b className="tnum">{money(payload[0].value)}</b>
-                      </div>
-                    ) : null
-                  }
-                />
-                <Area type="monotone" dataKey="total" stroke="#3f7a12" strokeWidth={3} fill="url(#ah-sales)" activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2, fill: '#3f7a12' }} animationDuration={700} />
-              </AreaChart>
-            </ResponsiveContainer>
+            <SalesChart points={points} range={range} />
           </div>
         )}
       </CardBody>
@@ -620,13 +514,13 @@ function BarsCard({ title, link, rows, total, show, empty }) {
   const none = !rows.length || (total !== undefined && !total);
   return (
     <Card>
-      <CardHead className="items-center px-5 pt-4">
+      <CardHead className="items-center px-6 pb-3 pt-5">
         <CardTitle>{title}</CardTitle>
-        <Link href={link} className="inline-flex items-center gap-0.5 whitespace-nowrap text-[13px] font-semibold text-brand hover:underline">
-          Open <ChevronRight className="size-3.5" />
+        <Link href={link} className="whitespace-nowrap text-[14px] text-ink underline decoration-line-firm underline-offset-4 hover:decoration-ink">
+          Open
         </Link>
       </CardHead>
-      <CardBody className="space-y-3 px-5 pb-5 pt-1">
+      <CardBody className="space-y-3.5 px-6 pb-6 pt-1">
         {none ? <p className="py-3 text-[13px] text-ink-muted">{empty}</p> : rows.map((r) => (
           <div key={r.label}>
             <span className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
@@ -655,13 +549,12 @@ const None = ({ children }) => (
 function ConsoleSkeleton() {
   return (
     <>
-      <Skeleton className="mb-5 h-11 w-56" />
-      <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[180px] rounded-[20px]" />)}
+      <div className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-[12px] border border-line bg-line xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => <div key={i} className="space-y-2.5 bg-surface px-6 py-5"><Skeleton className="h-5 w-4/5" /><Skeleton className="h-3.5 w-1/2" /></div>)}
       </div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_minmax(340px,1fr)]">
-        <Skeleton className="h-[400px] rounded-[20px]" />
-        <Skeleton className="h-[400px] rounded-[20px]" />
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
+        <Skeleton className="h-[420px] rounded-[12px]" />
+        <Skeleton className="h-[420px] rounded-[12px]" />
       </div>
     </>
   );

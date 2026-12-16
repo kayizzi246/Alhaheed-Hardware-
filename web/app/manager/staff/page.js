@@ -124,7 +124,7 @@ export default function ManagerStaff() {
                         </Button>
                         <Link
                           href={`/manager/staff/${s.id}`}
-                          className="inline-flex h-8 items-center rounded-sm bg-fill px-3 text-[12.5px] font-semibold text-on-fill hover:bg-fill-dark"
+                          className="inline-flex h-8 items-center rounded-[8px] ah-run px-3 text-[12.5px] font-semibold hover:brightness-[1.04]"
                         >
                           Open
                         </Link>

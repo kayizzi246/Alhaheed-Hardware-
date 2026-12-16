@@ -53,14 +53,47 @@ export function setSession(token, user, { remember = true } = {}) {
  * it as soon as the fresh answer arrives. It is never used *instead* of
  * asking: only to fill the gap while asking.
  *
- * Memory only, and emptied on sign-out, so on a shared counter computer
+ * Emptied on sign-out, so on a shared counter computer
  * the next person never sees the last person's screen.
  */
 const lastSeen = new Map();
-export const peek = (path) => lastSeen.get(path) ?? null;
+
+/*
+ * The same answers also outlive a refresh, in this tab only: the browser
+ * drops them when the tab closes, and signing out empties them. Each is
+ * marked with the session it came from, so after a change of person it is
+ * not read even if it is still there.
+ */
+const SEEN = 'ah.seen:';
+const whose = () => (getToken() || '').slice(-16);
+function keep(path, data) {
+  lastSeen.set(path, data);
+  if (path.startsWith('/api/pulse')) return;
+  try {
+    const s = JSON.stringify({ who: whose(), data });
+    if (s.length < 400_000) sessionStorage.setItem(SEEN + path, s);
+  } catch { forget(); /* full: start again */ }
+}
+function forget() {
+  try {
+    Object.keys(sessionStorage).filter((k) => k.startsWith(SEEN)).forEach((k) => sessionStorage.removeItem(k));
+  } catch { /* blocked storage */ }
+}
+export const peek = (path) => {
+  if (lastSeen.has(path)) return lastSeen.get(path);
+  if (typeof window === 'undefined') return null;
+  try {
+    const s = JSON.parse(sessionStorage.getItem(SEEN + path) || 'null');
+    if (!s || !s.who || s.who !== whose()) return null;
+    lastSeen.set(path, s.data);
+    return s.data;
+  } catch { return null; }
+};
 
 export function clearSession() {
   lastSeen.clear();
+  asking.clear();
+  forget();
   for (const s of stores()) {
     try { s.removeItem(TOKEN_KEY); s.removeItem(USER_KEY); } catch { /* ignore */ }
   }
@@ -97,10 +130,16 @@ const TIMEOUT_MS = 25000;
 
 const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
+// How many questions the shop has not answered yet: the loading screen
+// (components/Splash.js) waits for the first ones.
+let open = 0;
+export const waiting = () => open > 0;
+
 /** Send a request; turn every way it can fail into one plain sentence. */
 async function send(path, init, { timeout = TIMEOUT_MS } = {}) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeout);
+  open += 1;
   try {
     return await fetch(BASE + path, { ...init, signal: ctrl.signal });
   } catch (e) {
@@ -119,6 +158,7 @@ async function send(path, init, { timeout = TIMEOUT_MS } = {}) {
       { kind: 'network' }
     );
   } finally {
+    open -= 1;
     clearTimeout(timer);
   }
 }
@@ -190,8 +230,25 @@ function fail(res, data) {
   });
 }
 
+/**
+ * Two parts of a screen asking the same thing at the same moment share one
+ * answer. Anything that changes the shop ends the sharing, so what is
+ * asked after a change is always asked afresh.
+ */
+const asking = new Map();
+export function api(path, opts = {}) {
+  if ((opts.method || 'GET') !== 'GET' || opts.raw) {
+    asking.clear();
+    return ask(path, opts).finally(() => asking.clear());
+  }
+  if (asking.has(path)) return asking.get(path);
+  const p = ask(path, opts).finally(() => { if (asking.get(path) === p) asking.delete(path); });
+  asking.set(path, p);
+  return p;
+}
+
 /** Attaches the token, waits a sensible time, and puts every failure into words. */
-export async function api(path, { method = 'GET', body, raw, timeout } = {}) {
+async function ask(path, { method = 'GET', body, raw, timeout } = {}) {
   const token = getToken();
   const res = await send(
     path,
@@ -222,7 +279,8 @@ export async function api(path, { method = 'GET', body, raw, timeout } = {}) {
       { status: res.status, kind: 'server' }
     );
   }
-  if (method === 'GET') lastSeen.set(path, data);
+  // Signed out while it was on its way: it is nobody's now.
+  if (method === 'GET' && token === getToken()) keep(path, data);
   return data;
 }
 

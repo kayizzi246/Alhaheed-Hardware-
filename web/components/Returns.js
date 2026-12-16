@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { api, getUser } from '@/lib/api';
+import { api, getUser, peek } from '@/lib/api';
 import { money, dateTime, list } from '@/lib/format';
 import { confirmAction } from '@/components/Confirm';
 import {
@@ -40,7 +40,7 @@ export default function Returns() {
     }
   }, [status]);
 
-  useEffect(() => { setData(null); load(); }, [load]);
+  useEffect(() => { setData(peek(`/api/returns?status=${status}`)); load(); }, [load, status]);
 
   async function approve(r) {
     const ok = await confirmAction({

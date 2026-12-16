@@ -70,16 +70,15 @@ export default {
 
       fontFamily: {
         // Set in app/layout.js.
-        sans: ['var(--font-geist-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-host)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         // One family now. 'display' stays as a name so the markup that
         // asks for it keeps working, and so a second face can be put
         // back in one line if it is ever wanted.
-        display: ['var(--font-geist-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['var(--font-host)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
 
-      // Only headings are heavy (app/globals.css). Geist is darker than
-      // most faces, so the words on the page sit one step lighter than
-      // the class name says.
+      // A calm page: the words sit one step lighter than the class name
+      // says, and headings are medium (app/globals.css).
       fontWeight: {
         semibold: '500',
         bold: '600',

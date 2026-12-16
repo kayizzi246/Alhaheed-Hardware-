@@ -19,6 +19,10 @@ import { toast } from 'sonner';
 import { ALERTS, POP, changed, countNew, nextStep } from '@/lib/alerts';
 import { AlertRow, AlertToast } from '@/components/AlertCard';
 import { startWebPush, stopWebPush, optInWebPush, webPushLive } from '@/lib/webpush';
+import { warmMenu, warmPage } from '@/lib/warm';
+import Mark from '@/components/Mark';
+
+const RAIL = 'alhadeed.rail';
 
 /**
  * The newest alert this person has already heard, kept on this computer:
@@ -69,8 +73,8 @@ async function announce(fresh) {
 }
 
 /**
- * The chrome every desk sits in: a light rail on the left, a bar across
- * the top, the work in the middle.
+ * The chrome every desk sits in: a white menu on the left, a dark green
+ * band across the top, the work under it on white.
  *
  * `allow` lists the roles that may open this section. Anyone else is
  * sent to their own desk, so a cashier cannot reach the manager's
@@ -78,10 +82,8 @@ async function announce(fresh) {
  * server-side, because a guard that only exists in the browser is not
  * a guard.
  *
- * The rail is light rather than dark. A counter screen is looked at for
- * eight hours; a slab of navy down one side of it is a lot of contrast
- * to sit beside all day, and it pushes every page into feeling like a
- * dialog. The brand lives in the mark and the one orange action.
+ * Thin grey lines part things, not shadows or grey slabs. The colour is
+ * kept for the band, the mark and the one button that matters most.
  */
 export default function Shell({ allow, children }) {
   const pathname = usePathname();
@@ -93,6 +95,7 @@ export default function Shell({ allow, children }) {
   const [unread, setUnread] = useState(() => countNew(list(peek('/api/notifications')?.notifications)));
   const [menuOpen, setMenuOpen] = useState(false); // the phone rail
   const [accountOpen, setAccountOpen] = useState(false);
+  const [small, setSmall] = useState(false); // the menu as pictures only
 
   // The first answer rings for everything missed, but only what just
   // happened (the last two minutes) also comes up as a card.
@@ -122,8 +125,10 @@ export default function Shell({ allow, children }) {
     if (!HOME[u.role]) { clearSession(); router.replace('/'); return; }
     if (allow && !allow.includes(u.role)) { router.replace(HOME[u.role]); return; }
     setUser(u);
+    try { setSmall(localStorage.getItem(RAIL) === 'small'); } catch { /* blocked storage */ }
     loadUnread();
     startWebPush(u);
+    return warmMenu(NAV[u.role] || []);
   }, [allow, router, loadUnread]);
 
   // The alert count keeps itself current the same way the desks do.
@@ -159,7 +164,7 @@ export default function Shell({ allow, children }) {
   // page is the classic mobile-nav bug.
   useEffect(() => { setMenuOpen(false); }, [pathname]);
 
-  // On a big screen the white page scrolls inside the black frame, so
+  // On a big screen the page scrolls beside the menu, so
   // a new page must start at its own top.
   const sheet = useRef(null);
   useEffect(() => { sheet.current?.scrollTo(0, 0); }, [pathname]);
@@ -189,56 +194,62 @@ export default function Shell({ allow, children }) {
 
   const title = current?.label || DESK_LABEL[user.role];
   const home = pathname === HOME[user.role];
-  const hour = new Date().getHours();
-  const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const action = items.find((i) => i.href === (user.role === 'manager' ? '/manager/stock' : '/cashier/sale'));
+  // The manager's first page starts with a card that sits half on the band.
+  const tall = pathname === '/manager';
+  const resize = () => setSmall((v) => {
+    try { localStorage.setItem(RAIL, v ? 'full' : 'small'); } catch { /* it still applies for this visit */ }
+    return !v;
+  });
   const first = String(user.fullName || '').trim().split(/\s+/)[0] || '';
 
   return (
-    <div className="min-h-dvh lg:h-dvh lg:overflow-hidden lg:bg-navy lg:py-3 lg:pl-rail print:h-auto print:overflow-visible print:bg-transparent print:p-0" data-may-export={user.role === 'manager' ? 'yes' : 'no'}>
+    <div className="min-h-dvh bg-bg lg:h-dvh lg:overflow-hidden lg:pl-rail lg:transition-[padding] lg:duration-200 print:h-auto print:overflow-visible print:p-0" data-rail={small ? 'small' : 'full'} data-may-export={user.role === 'manager' ? 'yes' : 'no'}>
       <ConfirmHost />
-      {/* ── The rail ──────────────────────────────────────────────── */}
-      {/* The rail is the shop's dark warm navy, the same slab the
-          sign-in page wears, so the brand is on screen the whole shift
-          rather than only at the door. Everything inside it is set in
-          white at varying strength — the orange is kept for the one
-          row you are standing on, which is the only thing in here that
-          needs to be found at a glance. */}
+      {/* ── The menu ──────────────────────────────────────────────── */}
       <aside
         className={cn(
-          'ah-rail fixed inset-y-0 left-0 z-40 flex w-rail flex-col bg-navy max-lg:border-r max-lg:border-white/[.06]',
-          'transition-transform duration-200 ease-out',
-          'max-lg:shadow-lg',
+          'ah-rail fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col border-r border-line bg-surface lg:w-rail',
+          'transition-[transform,width] duration-200 ease-out',
           menuOpen ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full'
         )}
       >
-        {/* Who is signed in, at the top of the rail. */}
-        <div className="flex shrink-0 items-center gap-3 px-6 pb-5 pt-7">
-          <span className="grid size-[46px] shrink-0 place-items-center rounded-full bg-fill text-[15px] font-extrabold text-on-fill ring-[3px] ring-white/90 ring-offset-2 ring-offset-navy">
-            {initials(user.fullName)}
-          </span>
-          <span className="min-w-0 leading-tight">
-            <b className="block truncate font-display text-[16px] font-semibold capitalize text-white">{user.fullName}</b>
-            <span className="block truncate text-[12.5px] text-white/55">{user.phone || DESK_LABEL[user.role]}</span>
-          </span>
-        </div>
-        <p className="px-6 pt-1 text-[11.5px] font-semibold uppercase tracking-[.1em] text-white/45">Main menu</p>
+        <Link href={HOME[user.role]} className="rail-row flex h-[72px] shrink-0 items-center gap-3 px-5">
+          <Mark className="size-9 shrink-0" />
+          <span className="rail-words text-[19px] font-semibold tracking-[-0.02em] text-ink">Al Hadeed</span>
+        </Link>
 
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden pb-6 pl-4 pr-4 pt-5 lg:pr-0">
-          {items.filter((i) => i.href && !i.more).map((item) => (
+        {/* The one thing done most, at the top; so it is not in the list again. */}
+        {action && (
+          <div className="shrink-0 px-4 pb-4 pt-1">
+            <Link
+              href={action.href}
+              title={action.label}
+              onPointerEnter={() => warmPage(action.href)}
+              className="ah-run flex h-12 items-center justify-center gap-3 rounded-[8px] text-[15px] font-semibold transition-[filter,transform] duration-150 ease-out hover:brightness-[1.04] active:scale-[.98]"
+            >
+              <svg viewBox="0 0 20 20" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M10 3.5v13M3.5 10h13" /></svg>
+              <span className="rail-words">{action.label}</span>
+            </Link>
+          </div>
+        )}
+
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden px-4 pb-5" aria-label="Menu">
+          {items.filter((i) => i.href && !i.more && i !== action).map((item) => (
             <NavLink key={item.href} item={item} on={item === current} big />
           ))}
           {items.some((i) => i.more) && (
             <>
               <button
                 type="button"
+                title="More"
                 onClick={() => setMoreOpen((m) => !m)}
                 aria-expanded={moreOpen || !!current?.more}
-                className="mt-3 flex w-full items-center gap-3.5 rounded-full px-4 py-2.5 font-display text-[13px] font-medium text-white/60 transition-colors duration-150 hover:bg-white/[.07] hover:text-white [&_svg]:size-[16px]"
+                className="rail-row mb-1 flex h-11 w-full items-center gap-3 rounded-[8px] px-3 text-[15px] font-medium text-ink transition-colors duration-150 hover:bg-surface-2"
               >
-                <span className={cn('transition-transform duration-200', moreOpen || current?.more ? 'rotate-90' : '')}>
-                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 5l5 5-5 5" /></svg>
-                </span>
-                More
+                <svg viewBox="0 0 20 20" className="size-5 shrink-0" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.5" /><circle cx="10" cy="10" r="1.5" /><circle cx="16" cy="10" r="1.5" /></svg>
+                <span className="rail-words flex-1 text-left">More</span>
+                <svg viewBox="0 0 20 20" className={cn('rail-words size-4 transition-transform duration-200', moreOpen || current?.more ? '' : 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 7.5l5 5" /></svg>
               </button>
               {(moreOpen || current?.more) &&
                 items.filter((i) => i.href && i.more).map((item) => (
@@ -248,34 +259,40 @@ export default function Shell({ allow, children }) {
           )}
         </nav>
 
-        <div className="mx-4 flex items-center justify-between gap-2 border-t border-white/[.08] px-2 py-4">
-          <span className="font-display text-[14px] font-bold tracking-[-0.02em] text-white">
-            Al Hadeed<span className="text-lime">.</span>
-          </span>
-          <span
-            title="These screens re-check the shop on their own"
-            className={cn('inline-flex items-center gap-2 text-[12.5px]', failing ? 'text-bad' : 'text-white/65')}
-          >
-            <i className={cn('size-1.5 rounded-full', failing ? 'bg-bad' : 'bg-ok')} />
-            {freshness(at, failing)}
-          </span>
+        <div
+          title="These screens check the shop by themselves"
+          className="rail-row mx-4 mb-4 flex h-11 shrink-0 items-center gap-3 rounded-[10px] border border-line bg-surface-2 px-3.5 text-[13px] text-ink-2"
+        >
+          <i className={cn('size-2 shrink-0 rounded-full ring-[3px]', failing ? 'bg-bad ring-bad/20' : 'bg-[#16a34a] ring-[#16a34a]/20')} />
+          <span className="rail-words truncate">{freshness(at, failing)}</span>
         </div>
+
+        {/* The small handle on the line: menu narrow or wide. */}
+        <button
+          type="button"
+          onClick={resize}
+          aria-label={small ? 'Make the menu wide' : 'Make the menu narrow'}
+          title={small ? 'Make the menu wide' : 'Make the menu narrow'}
+          className="absolute -right-[13px] top-1/2 hidden h-[34px] w-[26px] -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-ink transition-colors hover:bg-surface-2 lg:grid print:hidden"
+        >
+          <svg viewBox="0 0 20 20" className={cn('size-3.5 transition-transform duration-200', small && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.5 5 4.5 10l5 5M15.5 5l-5 5 5 5" /></svg>
+        </button>
       </aside>
 
-      {/* ── The page: a white sheet with round corners on the black. ── */}
-      <div ref={sheet} className="min-h-dvh bg-bg lg:-ml-[2px] lg:mr-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-[32px] print:m-0 print:h-auto print:overflow-visible print:rounded-none">
-      <header data-scrolled="no" className="group/top sticky top-0 z-30 flex h-[64px] items-center gap-2 border-b border-transparent bg-bg/90 px-3 transition-[border-color] duration-200 data-[scrolled=yes]:border-line sm:h-[76px] sm:gap-3 sm:px-4 backdrop-blur-xl backdrop-saturate-150 lg:rounded-t-[32px] lg:px-9">
-        <IconButton className="shrink-0 lg:hidden" onClick={() => setMenuOpen((m) => !m)} aria-label="Menu" aria-expanded={menuOpen}>
+      {/* ── The page ──────────────────────────────────────────────── */}
+      <div ref={sheet} className="min-h-dvh bg-bg lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain print:m-0 print:h-auto print:overflow-visible">
+      <header data-scrolled="no" className="ah-band group/top sticky top-0 z-30 flex h-[64px] items-center gap-2 px-3 text-white sm:h-[84px] sm:gap-3 sm:px-5 lg:px-12">
+        <IconButton className="shrink-0 text-white hover:border-transparent hover:bg-white/10 hover:text-white lg:hidden" onClick={() => setMenuOpen((m) => !m)} aria-label="Menu" aria-expanded={menuOpen}>
           {Icon.menu()}
         </IconButton>
 
         <div className="flex min-w-0 flex-1 items-baseline gap-x-5">
-          <h1 className="min-w-0 truncate font-display text-[20px] leading-tight tracking-[-0.032em] text-ink sm:text-[26px]">
-            {home ? <><span className="sm:hidden">Hi</span><span className="max-sm:hidden">{hello}</span>, <i className="capitalize">{first}</i> <span aria-hidden="true">👋</span></> : title}
+          <h1 className="min-w-0 truncate text-[20px] leading-tight text-white sm:text-[25px]">
+            {home ? <>Welcome, <span className="capitalize">{first}</span></> : title}
           </h1>
           {home && (
-            <Link href="/notifications" className="hidden shrink-0 text-[13px] text-ink-muted hover:text-ink md:inline">
-              {unread ? <>You have <b className="font-semibold text-brand">{unread} new {unread === 1 ? 'alert' : 'alerts'}</b></> : 'No new alerts'}
+            <Link href="/notifications" className="hidden shrink-0 text-[14px] text-white/70 hover:text-white md:inline">
+              {unread ? <><b className="font-semibold text-[#8ef67c]">{unread} new</b> {unread === 1 ? 'alert' : 'alerts'}</> : 'No new alerts'}
             </Link>
           )}
         </div>
@@ -289,52 +306,33 @@ export default function Shell({ allow, children }) {
               type="button"
               onClick={() => setAccountOpen((o) => !o)}
               aria-expanded={accountOpen}
-              className={cn(
-                'group flex h-[40px] items-center gap-2.5 rounded-full border bg-surface-2 p-0.5 sm:h-[44px] sm:py-1 sm:pl-1 sm:pr-3.5',
-                'transition-[border-color,transform] duration-150 ease-out active:scale-[.97]',
-                accountOpen ? 'border-fill' : 'border-transparent hover:border-line-firm'
-              )}
+              aria-label="Your account"
+              className="flex h-[40px] items-center gap-2.5 rounded-[8px] bg-white p-1 text-[#091411] transition-[background-color,transform] duration-150 ease-out hover:bg-[#eef3f0] active:scale-[.98] sm:h-[46px] sm:pl-1.5 sm:pr-3"
             >
-              {/* Green ring, dark letters, and a dot that says "signed in". */}
-              <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-fill text-[12.5px] font-extrabold tracking-[-0.01em] text-on-fill">
+              <span className="ah-run grid size-8 shrink-0 place-items-center rounded-[6px] text-[12.5px] font-bold">
                 {initials(user.fullName)}
-                <span className="absolute bottom-0 right-0 size-[11px] rounded-full border-2 border-surface-2 bg-[#22c55e]" />
               </span>
-              <span className="hidden min-w-0 flex-col text-left leading-[1.2] sm:flex">
-                <b className="max-w-[160px] truncate text-[13.5px] font-semibold capitalize text-ink">{user.fullName}</b>
-                <em className="flex items-center gap-1 text-[11.5px] font-medium not-italic text-ink-muted">
-                  <span className="size-[5px] rounded-full bg-fill" />
-                  {DESK_LABEL[user.role]}
-                </em>
+              <span className="hidden min-w-0 flex-col text-left leading-[1.25] sm:flex">
+                <b className="max-w-[160px] truncate text-[14px] font-semibold capitalize">{user.fullName}</b>
+                <em className="text-[12px] not-italic text-[#58645f]">{DESK_LABEL[user.role]}</em>
               </span>
               <svg
                 viewBox="0 0 16 16"
                 aria-hidden="true"
-                className={cn(
-                  'hidden size-3.5 shrink-0 text-ink-faint transition-transform duration-200 ease-out sm:block',
-                  accountOpen && 'rotate-180 text-ink'
-                )}
+                className={cn('hidden size-4 shrink-0 transition-transform duration-200 ease-out sm:block', accountOpen && 'rotate-180')}
               >
-                <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </button>
 
             {accountOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-[calc(100%+8px)] z-30 w-60 origin-top-right animate-pop-in overflow-hidden rounded-[18px] border border-line bg-surface-2 shadow-lg"
+                className="absolute right-0 top-[calc(100%+8px)] z-30 w-60 origin-top-right animate-pop-in overflow-hidden rounded-[12px] border border-line bg-surface text-ink"
               >
-                <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-fill text-[13px] font-extrabold text-on-fill">
-                    {initials(user.fullName)}
-                  </span>
-                  <span className="min-w-0">
-                    <b className="block truncate text-[13.5px] font-semibold capitalize text-ink">{user.fullName}</b>
-                    <span className="block truncate text-[12px] text-ink-muted">{user.phone || user.email}</span>
-                    <span className="mt-1 inline-block rounded-full bg-fill/20 px-2 py-px text-[11px] font-semibold text-brand-dark">
-                      {DESK_LABEL[user.role]}
-                    </span>
-                  </span>
+                <div className="border-b border-line px-4 py-3">
+                  <b className="block truncate text-[14px] font-semibold capitalize text-ink">{user.fullName}</b>
+                  <span className="block truncate text-[12.5px] text-ink-muted">{user.phone || user.email}</span>
                 </div>
 
                 <ThemeChoice />
@@ -357,15 +355,16 @@ export default function Shell({ allow, children }) {
       </header>
 
       <Offline />
-      <SoundAsleep />
-      <main className="mx-auto max-w-[1600px] px-4 pb-12 pt-3 lg:px-9">{children}</main>
+      <div className={tall ? 'ah-band' : undefined}><SoundAsleep /></div>
+      {tall && <div aria-hidden="true" className="ah-band h-[56px] print:hidden" />}
+      <main className={cn('relative mx-auto max-w-[1700px] px-4 pb-12 sm:px-5 lg:px-12', tall ? '-mt-[40px]' : 'pt-6')}>{children}</main>
       <BackToTop sheet={sheet} />
       </div>
 
       {/* The veil only exists on a phone, where the rail slides over. */}
       {menuOpen && (
         <div
-          className="fixed inset-0 z-30 bg-navy-deep/40 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-30 bg-navy-deep/50 lg:hidden"
           onClick={() => setMenuOpen(false)}
         />
       )}
@@ -446,7 +445,7 @@ function BackToTop({ sheet }) {
       aria-label="Back to the top"
       tabIndex={show ? 0 : -1}
       className={cn(
-        'fixed bottom-5 right-5 z-30 grid size-11 place-items-center rounded-full bg-fill text-on-fill lg:bottom-7 lg:right-10 print:hidden',
+        'fixed bottom-5 right-5 z-30 grid size-11 place-items-center rounded-full ah-run lg:bottom-7 lg:right-10 print:hidden',
         'transition-[opacity,transform] duration-200 ease-out hover:-translate-y-0.5 active:scale-95',
         show ? 'opacity-100' : 'pointer-events-none translate-y-3 opacity-0'
       )}
@@ -511,7 +510,7 @@ function Alerts({ unread, role, onSeen }) {
   return (
     <div className="relative" onClick={(e) => e.stopPropagation()}>
       <IconButton
-        className="size-[40px] rounded-full bg-surface-2 hover:border-line-firm hover:bg-surface-2 sm:size-[44px]"
+        className="size-[40px] rounded-[8px] bg-white/10 text-white hover:border-transparent hover:bg-white/20 hover:text-white sm:size-[46px]"
         onClick={() => (open ? setOpen(false) : openPanel())}
         aria-expanded={open}
         aria-haspopup="true"
@@ -526,7 +525,7 @@ function Alerts({ unread, role, onSeen }) {
             <span aria-hidden="true" className="pointer-events-none absolute -right-1 -top-1 size-[18px] animate-ping rounded-full bg-fill/60 [animation-duration:1.8s]" />
             <b
               aria-hidden="true"
-              className="tnum absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-surface-2 bg-fill px-1 text-[11px] font-bold text-on-fill"
+              className="tnum absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-fill px-1 text-[11px] font-bold text-on-fill"
             >
               {unread}
             </b>
@@ -538,7 +537,7 @@ function Alerts({ unread, role, onSeen }) {
         <div
           role="dialog"
           aria-label="Alerts"
-          className="absolute right-0 top-[calc(100%+8px)] z-30 w-[440px] max-w-[calc(100vw-28px)] origin-top-right animate-pop-in overflow-hidden rounded-lg border border-line bg-surface shadow-lg"
+          className="absolute right-0 top-[calc(100%+8px)] z-30 w-[440px] max-w-[calc(100vw-28px)] origin-top-right animate-pop-in overflow-hidden rounded-[12px] border border-line bg-surface text-ink"
         >
           <div className="flex items-center justify-between border-b border-line bg-surface-2 py-3 pl-4 pr-2.5">
             <div>
@@ -706,25 +705,18 @@ function NavLink({ item, on, big }) {
   return (
     <Link
       href={item.href}
+      title={item.label}
       aria-current={on ? 'page' : undefined}
+      onPointerEnter={() => warmPage(item.href)}
+      onFocus={() => warmPage(item.href)}
       className={cn(
-        'relative mb-1.5 flex items-center gap-3.5 rounded-full px-4 font-display transition-[background-color,color,transform] duration-150 ease-out active:scale-[.98]',
-        big ? 'py-[11px] text-[14px] [&_svg]:size-[17px]' : 'py-[8px] text-[13px] [&_svg]:size-[15px]',
-        on
-          // On a big screen the open row runs into the page, joined by two
-          // curved corners, as if the page reached out to it.
-          ? 'bg-white font-semibold text-[#141412] lg:rounded-r-none lg:bg-bg lg:text-ink lg:active:scale-100'
-          : 'font-medium text-white/70 hover:bg-white/[.07] hover:text-white'
+        'rail-row mb-1 flex items-center gap-3 rounded-[8px] px-3 transition-[background-color,transform] duration-150 ease-out active:scale-[.98] [&_svg]:shrink-0',
+        big ? 'h-11 text-[15px] font-medium text-ink [&_svg]:size-5' : 'h-10 text-[14px] text-ink-2 [&_svg]:size-[18px]',
+        on ? 'bg-surface-sunk text-ink' : 'hover:bg-surface-2'
       )}
     >
-      {on && (
-        <>
-          <span aria-hidden="true" className="pointer-events-none absolute -top-5 right-0 hidden size-5 bg-[radial-gradient(circle_at_0_0,transparent_19.5px,rgb(var(--bg))_20px)] lg:block" />
-          <span aria-hidden="true" className="pointer-events-none absolute -bottom-5 right-0 hidden size-5 bg-[radial-gradient(circle_at_0_100%,transparent_19.5px,rgb(var(--bg))_20px)] lg:block" />
-        </>
-      )}
-      <span className={cn('shrink-0', on ? 'text-[#3f7a12] lg:text-brand' : 'text-white/55')}>{Icon[item.icon]?.()}</span>
-      {item.label}
+      {Icon[item.icon]?.()}
+      <span className="rail-words truncate">{item.label}</span>
     </Link>
   );
 }
@@ -744,13 +736,13 @@ function SoundAsleep() {
   }, []);
   if (!asleep) return null;
   return (
-    <div className="px-4 pt-2 lg:px-9 print:hidden">
+    <div className="px-4 pt-3 sm:px-5 lg:px-12 print:hidden">
       <button
         type="button"
         className="flex w-full items-center justify-between gap-3 rounded-2xl bg-warn-bg px-4 py-3 text-left text-[14px] font-semibold text-warn transition-transform duration-150 ease-out active:scale-[.99]"
       >
         <span>The alert sound is asleep.</span>
-        <span className="shrink-0 rounded-full bg-warn px-3.5 py-1.5 text-[13px] text-white">Turn on sound</span>
+        <span className="shrink-0 rounded-full bg-warn px-3.5 py-1.5 text-[13px] text-surface">Turn on sound</span>
       </button>
     </div>
   );

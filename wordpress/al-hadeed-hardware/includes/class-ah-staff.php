@@ -308,6 +308,10 @@ class AH_Staff {
 			);
 		}
 
+		if ( AH_Approvals::is_owner( $id ) && ! AH_Approvals::is_owner( get_current_user_id() ) ) {
+			return new WP_Error( 'ah_owner', 'That is a super admin. Only a super admin can change them.', array( 'status' => 403 ) );
+		}
+
 		$status = $req->get_param( 'status' );
 		if ( null !== $status ) {
 			update_user_meta( $id, 'ah_status', 'suspended' === $status ? 'suspended' : 'active' );
@@ -356,6 +360,9 @@ class AH_Staff {
 		}
 		if ( $id === get_current_user_id() ) {
 			return new WP_Error( 'ah_self', 'You cannot delete yourself.', array( 'status' => 400 ) );
+		}
+		if ( AH_Approvals::is_owner( $id ) && ! AH_Approvals::is_owner( get_current_user_id() ) ) {
+			return new WP_Error( 'ah_owner', 'That is a super admin. Only a super admin can change them.', array( 'status' => 403 ) );
 		}
 		if ( user_can( $user, 'manage_options' ) ) {
 			return new WP_Error( 'ah_owner', 'That is the owner\'s account. It cannot be deleted from here.', array( 'status' => 403 ) );

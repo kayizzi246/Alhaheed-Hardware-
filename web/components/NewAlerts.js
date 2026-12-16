@@ -46,14 +46,11 @@ export function NewAlerts() {
   const cards = byOrder(rows);
   const todo = cards.filter((c) => c.n.todo).length;
   return (
-    <section aria-label="New alerts" className="mb-6 overflow-hidden rounded-[24px] border border-line bg-surface animate-rise-in">
+    <section aria-label="New alerts" className="ah-glow mb-6 overflow-hidden rounded-[12px] animate-rise-in">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
         <h2 className="flex items-center gap-2.5 font-display text-[18px] font-bold tracking-[-0.02em] text-ink">
-          <span className="relative flex size-2.5">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand opacity-60 motion-reduce:animate-none" />
-            <span className="relative inline-flex size-2.5 rounded-full bg-brand" />
-          </span>
-          New alerts · {cards.length}
+          <span className="ah-run rounded-[6px] px-2.5 py-1 font-sans text-[12.5px] font-bold uppercase tracking-[.03em]">New</span>
+          {cards.length} {cards.length === 1 ? 'alert' : 'alerts'}
           {todo > 0 && <span className="rounded-full bg-warn-bg px-2.5 py-1 font-sans text-[12px] font-semibold tracking-normal text-warn">{todo} to do</span>}
         </h2>
         <div className="flex items-center gap-2">

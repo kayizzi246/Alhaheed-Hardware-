@@ -146,7 +146,7 @@ export function AlertToast({ n, role, onClose }) {
     <div
       role="alert"
       className={cn(
-        'relative w-[400px] font-sans max-w-[calc(100vw-32px)] rounded-[20px] border bg-surface p-4 pr-11 shadow-lg',
+        'relative w-[400px] font-sans max-w-[calc(100vw-32px)] rounded-[12px] border bg-surface p-4 pr-11 shadow-lg',
         tone === 'bad' ? 'border-2 border-bad' : 'border-line'
       )}
     >

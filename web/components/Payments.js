@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Check, ChevronLeft, ChevronRight, Clock, Undo2, X } from 'lucide-react';
-import { api, getUser } from '@/lib/api';
+import { api, getUser, peek } from '@/lib/api';
 import { usePoll } from '@/lib/live';
 import { money, time, methodLabel, list } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -60,6 +60,8 @@ export default function Payments() {
     const n = ++asked.current;
     try {
       const p = new URLSearchParams({ page, status, q, from: since(days) });
+      const last = peek(`/api/payments?${p}`);
+      if (last) setData(last);
       const r = await api(`/api/payments?${p}`);
       if (n !== asked.current) return;
       setData(r);
@@ -150,7 +152,7 @@ function Box({ state, on, count, amount, onClick }) {
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        'flex min-w-0 flex-col rounded-[18px] border bg-surface p-4 text-left transition-[transform,border-color] duration-150 ease-out active:scale-[.98] [container-type:inline-size]',
+        'flex min-w-0 flex-col rounded-[12px] border bg-surface p-4 text-left transition-[transform,border-color] duration-150 ease-out active:scale-[.98] [container-type:inline-size]',
         on ? 'border-ink' : 'border-line hover:border-line-firm'
       )}
     >

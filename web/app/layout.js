@@ -1,15 +1,18 @@
-import { GeistSans } from 'geist/font/sans';
+import localFont from 'next/font/local';
 import { THEME_SCRIPT } from '@/components/Theme';
 import Providers from '@/components/Providers';
+import Splash from '@/components/Splash';
 import './globals.css';
 
+const host = localFont({ src: './fonts/HostGrotesk.woff2', variable: '--font-host', weight: '300 800', display: 'swap' });
+const SHOP = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+
 /**
- * One typeface: Geist, for headings, body, forms and tables.
+ * One typeface: Host Grotesk, for headings, body, forms and tables.
  *
- * One variable file carries every weight from 100 to 900, and it comes
- * with the geist package, so it is served from this site: no request
- * to Google, not even while building. GeistSans.variable sets
- * --font-geist-sans, which tailwind.config.js reads.
+ * One variable file carries every weight from 300 to 800 and is served
+ * from this site (app/fonts): no request to Google, not even while
+ * building. It sets --font-host, which tailwind.config.js reads.
  */
 export const metadata = {
   title: 'Al Hadeed Hardware - Staff Panel',
@@ -18,13 +21,16 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={GeistSans.variable} suppressHydrationWarning>
+    <html lang="en" className={host.variable} suppressHydrationWarning>
       <head>
         {/* Sets the theme before the first paint. Anything later than
             this is a white flash in a dark room. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* Say hello to the shop's server early: the first list waits less. */}
+        <link rel="preconnect" href={SHOP} crossOrigin="anonymous" />
       </head>
       <body>
+        <Splash />
         <Providers>{children}</Providers>
       </body>
     </html>

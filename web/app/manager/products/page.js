@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api, upload } from '@/lib/api';
+import { api, peek, upload } from '@/lib/api';
 import { money, list, today, dateTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { DataTable } from '@/components/DataTable';
@@ -31,8 +31,30 @@ const stamp = dateTime;
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
 const int = (v) => (v === '' || v === null || v === undefined ? 0 : Math.round(Number(v)) || 0);
 
+/** The list as this page needs it. */
+function prepare(r) {
+  // Fill in what an older plugin does not send yet.
+  r.products = list(r.products).map((p) => ({
+    tracked: true,
+    cost: 0,
+    margin: null,
+    stock_value: 0,
+    sold_30: 0,
+    days_left: null,
+    state: p.stock_available <= 0 ? 'out' : p.reorder_level > 0 && p.stock_available <= p.reorder_level ? 'low' : 'ok',
+    ...p,
+  }));
+  r.products.forEach((p) => {
+    p.status_label = p.status_label || { out: 'Out of stock', low: 'Low', ok: 'In stock', untracked: 'Not counted' }[p.state];
+  });
+  return r;
+}
+
 export default function ManagerProducts() {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => {
+    const last = peek('/api/manager/products');
+    return last ? prepare(last) : null;
+  });
   const [tab, setTab] = useState('products');
   const [search, setSearch] = useState('');
   const [show, setShow] = useState('all');
@@ -49,21 +71,7 @@ export default function ManagerProducts() {
   const load = useCallback(async () => {
     try {
       const r = await api('/api/manager/products');
-      // Fill in what an older plugin does not send yet.
-      r.products = list(r.products).map((p) => ({
-        tracked: true,
-        cost: 0,
-        margin: null,
-        stock_value: 0,
-        sold_30: 0,
-        days_left: null,
-        state: p.stock_available <= 0 ? 'out' : p.reorder_level > 0 && p.stock_available <= p.reorder_level ? 'low' : 'ok',
-        ...p,
-      }));
-      r.products.forEach((p) => {
-        p.status_label = p.status_label || { out: 'Out of stock', low: 'Low', ok: 'In stock', untracked: 'Not counted' }[p.state];
-      });
-      setData(r);
+      setData(prepare(r));
       setError('');
     } catch (e) {
       setError(e.message);

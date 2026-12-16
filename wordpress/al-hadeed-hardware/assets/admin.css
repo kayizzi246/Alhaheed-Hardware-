@@ -743,7 +743,19 @@
 
 .ah-wrap .form-table th { color: var(--ink-2); font-weight: 600; font-size: 13.5px; }
 .ah-wrap .form-table code { background: var(--sunk); border-radius: 5px; padding: 2px 6px; font-size: 12.5px; }
-.ah-wrap .form-table input[type="checkbox"] { width: auto; height: auto; }
+.ah-wrap input[type="checkbox"] { width: 18px; height: 18px; min-width: 18px; }
+.ah-wrap input[type="checkbox"]:checked::before { width: 20px; height: 20px; margin: -2px 0 0 -2px; }
+
+/* The super admin box: every field the same shape. */
+#ah-super { box-sizing: border-box; }
+#ah-super .form-table input:not([type="checkbox"]) {
+  width: 350px;
+  max-width: 100%;
+  height: 42px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-firm);
+  padding: 0 12px;
+}
 
 /* --- Phone -------------------------------------------------------------- */
 

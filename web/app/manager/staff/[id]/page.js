@@ -27,6 +27,8 @@ const ACTION_LABEL = {
   staff_suspended: 'Suspended',
   staff_restored: 'Let back in',
   staff_moved: 'Moved desk',
+  super_admin_added: 'Added a super admin',
+  super_admin_changed: 'Changed a super admin login',
   staff_password_set: 'Set a password for',
   expense_raised: 'Asked for money',
   expense_approved: 'Approved spending',

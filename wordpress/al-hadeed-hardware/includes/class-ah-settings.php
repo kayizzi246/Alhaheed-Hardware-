@@ -250,6 +250,8 @@ class AH_Settings {
 				</table>
 			</div>
 
+			<?php AH_Super::card(); ?>
+
 			<form method="post" action="options.php" style="max-width:860px">
 				<?php settings_fields( 'ah_settings_group' ); ?>
 

@@ -62,18 +62,7 @@ class AH_Rest {
 		add_filter(
 			'rest_pre_serve_request',
 			function ( $served ) {
-				$allowed = array_filter( array_map( 'trim', explode( ',', AH_Sms::option( 'cors_origins', '*' ) ) ) );
-				$origin  = isset( $_SERVER['HTTP_ORIGIN'] ) ? esc_url_raw( $_SERVER['HTTP_ORIGIN'] ) : '';
-
-				if ( in_array( '*', $allowed, true ) ) {
-					header( 'Access-Control-Allow-Origin: ' . ( $origin ? $origin : '*' ) );
-				} elseif ( $origin && in_array( $origin, $allowed, true ) ) {
-					header( 'Access-Control-Allow-Origin: ' . $origin );
-				}
-
-				header( 'Access-Control-Allow-Methods: GET, POST, PATCH, DELETE, OPTIONS' );
-				header( 'Access-Control-Allow-Headers: Authorization, Content-Type' );
-				header( 'Vary: Origin' );
+				AH_Fast::cors_headers();
 				return $served;
 			}
 		);

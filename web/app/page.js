@@ -161,8 +161,7 @@ export default function LoginPage() {
 
   const label = 'mb-2 block text-[14px] font-semibold text-ink';
   const box =
-    'h-[52px] rounded-xl border-line bg-surface text-[16px] sm:text-[16px] shadow-none ' +
-    'hover:border-line-firm focus:border-brand focus:ring-4 focus:ring-brand/15';
+    'box-solid h-[52px] rounded-xl bg-surface text-[16px] sm:text-[16px] shadow-none focus:ring-0';
 
   return (
     <div className="flex min-h-dvh bg-surface lg:p-3">
@@ -363,7 +362,7 @@ export default function LoginPage() {
       </main>
 
       {/* ── The shop: an inset, rounded panel ───────────────────── */}
-      <aside className="relative hidden w-[46%] max-w-[720px] overflow-hidden rounded-[28px] bg-gradient-to-br from-[rgb(var(--panel-from))] to-[rgb(var(--panel-to))] p-10 text-white lg:flex lg:flex-col lg:items-center lg:justify-center xl:p-14">
+      <aside className="relative hidden w-[46%] max-w-[720px] overflow-hidden rounded-[16px] bg-gradient-to-br from-[rgb(var(--panel-from))] to-[rgb(var(--panel-to))] p-10 text-white lg:flex lg:flex-col lg:items-center lg:justify-center xl:p-14">
         <div className="relative w-full max-w-[440px]">
           <OrderFlowArt />
 
@@ -384,7 +383,7 @@ export default function LoginPage() {
                 aria-current={i === slide}
                 className={[
                   'h-1.5 rounded-full transition-all duration-300 ease-out',
-                  i === slide ? 'w-6 bg-brand' : 'w-1.5 bg-white/25 hover:bg-white/40',
+                  i === slide ? 'w-6 bg-fill' : 'w-1.5 bg-white/25 hover:bg-white/40',
                 ].join(' ')}
               />
             ))}

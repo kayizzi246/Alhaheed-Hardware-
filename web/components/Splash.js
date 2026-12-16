@@ -1,0 +1,77 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
+import { getUser, waiting } from '@/lib/api';
+import { HOME } from '@/lib/roles';
+import { MARK_PATH } from '@/components/Mark';
+
+/**
+ * The loading screen: the mark, a percent and a bar, while the panel
+ * opens in the browser.
+ *
+ * It is plain HTML with a few lines of script, so it is on the screen
+ * before React has arrived, which is the part worth covering. Moving
+ * from one page to another inside the panel never shows it again.
+ *
+ * The bar creeps towards 90 while things load, and goes to 100 the
+ * moment the first screen has its numbers. It never holds anybody up:
+ * about a second after the panel has started it goes whatever the shop
+ * is doing, and if the panel does not start at all it goes after
+ * twelve, so whatever is underneath can be seen.
+ *
+ * The public pages (privacy, deleting an account) are only words, so
+ * they open without it.
+ */
+const SCRIPT = `(function(){
+var d=document.getElementById('ah-splash');if(!d)return;
+var gone=false,at=0,goal=90,began=Date.now();
+function leave(){if(gone)return;gone=true;clearInterval(t);d.className+=' ah-splash-out';setTimeout(function(){d.style.display='none'},320)}
+function draw(){var n=Math.round(at);d.querySelector('b').textContent=n+'%';d.querySelector('i').style.transform='scaleX('+at/100+')';d.setAttribute('aria-valuenow',n)}
+if(/^\\/(privacy|delete-account)/.test(location.pathname)){gone=true;d.style.display='none';window.__ahReady=function(){};return}
+var t=setInterval(function(){at+=goal===100?Math.max(5,(100-at)*.3):(goal-at)*.035;if(at>=100)at=100;draw();if(at===100)leave()},40);
+window.__ahReady=function(){setTimeout(function(){goal=100},Math.max(0,400-(Date.now()-began)))};
+setTimeout(leave,12000);
+})();`;
+
+// The mark (components/Mark.js) on a disc that turns slowly.
+const HTML = `<div class="ah-splash-mark"><span></span><svg viewBox="0 0 64 64" aria-hidden="true"><path transform="translate(-2 0)" d="${MARK_PATH}" fill="#06120e"/></svg></div>
+<b>0%</b><div class="ah-splash-bar"><i></i></div><p>Loading Al Hadeed…</p>
+<noscript><style>#ah-splash{display:none}</style></noscript>`;
+
+export default function Splash() {
+  const pathname = usePathname();
+  const started = useRef(0);
+
+  useEffect(() => {
+    if (!started.current) started.current = Date.now();
+    // Signed in but still on the sign-in page: their desk comes next.
+    const user = getUser();
+    const moving = pathname === '/' && user && HOME[user.role];
+    let quiet = 0;
+    const t = setInterval(() => {
+      // The sign-in page is ready as it is; a desk waits for its numbers.
+      quiet = !moving && (pathname === '/' || !waiting()) ? quiet + 1 : 0;
+      if (quiet >= 3 || Date.now() - started.current > 1200) {
+        clearInterval(t);
+        window.__ahReady?.();
+      }
+    }, 60);
+    return () => clearInterval(t);
+  }, [pathname]);
+
+  return (
+    <>
+      <div
+        id="ah-splash"
+        role="progressbar"
+        aria-label="Loading"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: HTML }}
+      />
+      <script dangerouslySetInnerHTML={{ __html: SCRIPT }} />
+    </>
+  );
+}

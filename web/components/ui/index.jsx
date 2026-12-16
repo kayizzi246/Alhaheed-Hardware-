@@ -30,32 +30,19 @@ import { Icon } from '@/components/icons';
 const buttonVariants = cva(
   // The press is on every variant. Without it the screen does not feel
   // like it heard you.
-  // Pill shape, bold label, a light top edge and a soft coloured glow:
-  // the button reads as something to press. The icon nudges on hover.
-  'group/btn relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-bold tracking-[-0.01em] ' +
-    'transition-[transform,background-color,border-color,color,box-shadow,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ' +
-    'active:scale-[.96] active:translate-y-0 disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none ' +
-    '[&_svg]:size-[17px] [&_svg]:shrink-0 [&_svg]:pointer-events-none ' +
-    '[&_svg]:transition-transform [&_svg]:duration-200 hover:[&_svg]:translate-x-0.5',
+  // Square-ish with soft corners, a clear label, no shadow.
+  'group/btn relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-[8px] font-semibold tracking-[-0.005em] ' +
+    'transition-[transform,background-color,border-color,color,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ' +
+    'active:scale-[.97] disabled:pointer-events-none disabled:opacity-45 ' +
+    '[&_svg]:size-[17px] [&_svg]:shrink-0 [&_svg]:pointer-events-none',
   {
     variants: {
       variant: {
-        primary:
-          'bg-[linear-gradient(180deg,rgb(164_220_104),rgb(var(--fill))_55%,rgb(var(--fill-dark)))] text-on-fill ' +
-          'shadow-[inset_0_1px_0_rgb(255_255_255/.45),inset_0_-1px_0_rgb(0_0_0/.08),0_6px_16px_-6px_rgb(var(--fill-dark)/.75)] ' +
-          'hover:-translate-y-px hover:brightness-[1.05] hover:shadow-[inset_0_1px_0_rgb(255_255_255/.5),inset_0_-1px_0_rgb(0_0_0/.08),0_10px_22px_-8px_rgb(var(--fill-dark)/.85)]',
-        outline:
-          'border-[1.5px] border-line-firm bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/.05)] ' +
-          'hover:-translate-y-px hover:border-ink/30 hover:bg-surface-2 hover:shadow-[0_6px_14px_-8px_rgb(0_0_0/.25)]',
-        ghost:
-          'text-ink-muted hover:bg-surface-2 hover:text-ink',
-        danger:
-          'border-[1.5px] border-bad/30 bg-bad-bg text-bad ' +
-          'hover:-translate-y-px hover:border-bad/50 hover:shadow-[0_8px_18px_-10px_rgb(192_43_43/.6)]',
-        good:
-          'bg-[linear-gradient(180deg,rgb(24_142_88),rgb(14_116_68))] text-white ' +
-          'shadow-[inset_0_1px_0_rgb(255_255_255/.25),0_6px_16px_-6px_rgb(14_116_68/.7)] ' +
-          'hover:-translate-y-px hover:brightness-110',
+        primary: 'ah-run hover:brightness-[1.04]',
+        outline: 'border border-line-firm bg-surface text-ink hover:bg-surface-2',
+        ghost: 'text-ink-muted hover:bg-surface-2 hover:text-ink',
+        danger: 'border border-bad/30 bg-bad-bg text-bad hover:border-bad/60',
+        good: 'bg-navy text-white hover:bg-navy-soft',
       },
       size: {
         sm: 'h-9 px-3.5 text-[13px]',
@@ -105,7 +92,7 @@ IconButton.displayName = 'IconButton';
 export const Card = React.forwardRef(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn('overflow-hidden rounded-[20px] border border-line/60 bg-surface', className)}
+    className={cn('overflow-hidden rounded-[12px] border border-line bg-surface', className)}
     {...props}
   />
 ));
@@ -124,7 +111,7 @@ export const CardHead = ({ className, children, ...props }) => (
 );
 
 export const CardTitle = ({ className, ...props }) => (
-  <h2 className={cn('text-[16.5px] tracking-[-0.022em] text-ink', className)} {...props} />
+  <h2 className={cn('text-[18px] tracking-[-0.015em] text-ink', className)} {...props} />
 );
 
 export const CardNote = ({ className, ...props }) => (
@@ -138,7 +125,7 @@ export const CardBody = ({ className, ...props }) => (
 /* ── Chip ────────────────────────────────────────────────────────── */
 
 const chipVariants = cva(
-  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-[5px] text-[12.5px] leading-none font-semibold',
+  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] px-2 py-[5px] text-[12.5px] leading-none font-semibold',
   {
     variants: {
       tone: {
@@ -185,7 +172,7 @@ export const StatusChip = ({ status, children }) => (
 // the layout sideways on every phone. 16px on a phone, back to 14px
 // from the small breakpoint up, where no browser does this.
 const fieldBase =
-  'w-full rounded-lg border border-line bg-surface-sunk px-3 text-base sm:text-[13.5px] text-ink ' +
+  'w-full rounded-[8px] border border-line-firm bg-surface px-3 text-base sm:text-[13.5px] text-ink ' +
   'placeholder:text-ink-faint transition-[border-color,box-shadow] duration-150 ease-out ' +
   'focus:border-brand focus:outline-none focus:ring-[3px] focus:ring-brand/20 ' +
   'disabled:cursor-not-allowed disabled:opacity-60';
@@ -495,8 +482,9 @@ export const PageHead = ({ title, sub, eyebrow, children }) => (
   <header className="mb-4 flex flex-wrap items-center justify-between gap-4 py-1">
     <div className="flex min-w-0 items-center gap-3.5">
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-[.12em] text-ink-faint">{eyebrow || 'Al Hadeed'}</p>
-        <h1 className="text-[26px] leading-[1.1] tracking-[-0.032em] text-ink sm:text-[30px]">{title}</h1>
+        {/* The band already names the page: only a real second name shows. */}
+        {eyebrow && <p className="text-[11px] font-semibold uppercase tracking-[.12em] text-ink-faint">{eyebrow}</p>}
+        <h1 className="text-[20px] leading-tight tracking-[-0.015em] text-ink">{title}</h1>
         {sub && <p className="mt-0.5 text-[12.5px] text-ink-muted">{sub}</p>}
       </div>
     </div>
@@ -535,10 +523,10 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
     <Box
       {...(href ? { href } : {})}
       className={cn(
-        'group relative isolate flex min-w-0 flex-col overflow-hidden rounded-xl p-3.5 [container-type:inline-size]',
+        'group relative isolate flex min-w-0 flex-col overflow-hidden rounded-[12px] p-3.5 [container-type:inline-size]',
         'transition-[transform,border-color,filter] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
         big
-          ? 'bg-[linear-gradient(135deg,rgb(var(--fill))_0%,rgb(var(--fill-dark))_100%)] text-on-fill'
+          ? 'ah-run'
           : 'border border-line bg-surface',
         href && (big
           ? 'hover:brightness-[1.06] active:scale-[0.985]'
