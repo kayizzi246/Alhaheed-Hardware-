@@ -13,6 +13,7 @@ import {
   Alert, Button, Card, Checkbox, Chip, Empty, Field, Input, Loading, Modal, PageHead, Segmented, Select,
   Stat, Table, TableWrap, Td, Textarea, Th, Tr, LoadFailed } from '@/components/ui';
 import { confirmAction } from '@/components/Confirm';
+import { showStock } from '@/components/DoneToast';
 
 /**
  * Products and their stock, as the manager keeps them.
@@ -32,6 +33,11 @@ const signed = (n) => (n > 0 ? `+${n}` : String(n));
 const int = (v) => (v === '' || v === null || v === undefined ? 0 : Math.round(Number(v)) || 0);
 
 /** The list as this page needs it. */
+const stateOf = (p) => {
+  const state = p.stock_available <= 0 ? 'out' : p.reorder_level > 0 && p.stock_available <= p.reorder_level ? 'low' : 'ok';
+  return { state, status_label: { out: 'Out of stock', low: 'Low', ok: 'In stock' }[state] };
+};
+
 function prepare(r) {
   // Fill in what an older plugin does not send yet.
   r.products = list(r.products).map((p) => ({
@@ -92,7 +98,13 @@ export default function ManagerProducts() {
   const done = (msg) => {
     setPicked(new Set());
     setDeleting(null);
-    setNotice(msg);
+    // Moving stock shows its own card, with the numbers.
+    if (typeof msg === 'string') setNotice(msg);
+    else showStock({
+      ...msg,
+      onHistory: () => setHistory(msg.product),
+      onChange: () => setMoving(msg.product),
+    });
     setForm(null);
     setMoving(null);
     load();
@@ -745,7 +757,15 @@ function StockMove({ product, suppliers, onClose, onDone }) {
           ...(kind === 'received' ? { unitCost: int(cost), supplier: supplier.trim(), ref: ref.trim() } : {}),
         },
       });
-      onDone(`${product.name}: ${after} ${product.unit} in stock.`);
+      onDone({
+        name: product.name,
+        unit: product.unit,
+        before: now,
+        after,
+        reorder: Number(product.reorder_level) || 0,
+        // Opened again from the card, it shows today's number and state.
+        product: { ...product, stock_available: after, ...stateOf({ ...product, stock_available: after }) },
+      });
     } catch (e) {
       setError(e.message);
       setBusy(false);
@@ -920,7 +940,9 @@ function History({ product, onClose, onStock, onEdit, onDelete }) {
           {s.suggestedQty > 0 && s.cost > 0 && <span className="tnum font-semibold">{money(s.suggestedQty * s.cost)}</span>}
         </div>
       )}
-      {s?.shelfMismatch !== null && s?.shelfMismatch !== undefined && (
+      {/* The server sends the shop's count in whole units and calls 64 and 64.0
+          different, so only a gap of one or more is real. */}
+      {s?.shelfMismatch != null && Math.abs(Number(s.shelfMismatch) - Number(t?.book || 0)) >= 1 && (
         <p className="mb-4 rounded-sm border border-bad/25 bg-bad-bg px-3 py-2 text-[12.5px] text-bad">
           The shop&rsquo;s own count says {s.shelfMismatch}, the stock book says {t?.book}. Count it to see which is right.
         </p>

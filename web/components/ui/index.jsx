@@ -23,7 +23,9 @@ import * as SelectPrimitive from '@radix-ui/react-select';
 import { Slot } from '@radix-ui/react-slot';
 import { cva } from 'class-variance-authority';
 import { cn } from '@/lib/cn';
+import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react';
 import { Icon } from '@/components/icons';
+import { showDone } from '@/components/DoneToast';
 
 /* ── Button ──────────────────────────────────────────────────────── */
 
@@ -436,27 +438,35 @@ export const Skeleton = ({ className }) => (
   <div className={cn('animate-shimmer rounded-sm bg-surface-sunk', className)} />
 );
 
-export function Alert({ kind = 'bad', children, onDone }) {
-  React.useEffect(() => {
-    if (kind === 'ok' && onDone) {
-      const t = setTimeout(onDone, 4000);
-      return () => clearTimeout(t);
-    }
-  }, [kind, onDone]);
+const ALERT_MARK = { bad: CircleAlert, warn: TriangleAlert, ok: CircleCheck };
 
-  if (!children) return null;
+/**
+ * A message on the page. Good news that goes away by itself (`ok` with
+ * `onDone`) floats over the page as a card instead: components/DoneToast.js.
+ */
+export function Alert({ kind = 'bad', children, onDone }) {
+  const floats = kind === 'ok' && !!onDone;
+  React.useEffect(() => {
+    if (!floats || !children) return;
+    showDone(children);
+    onDone();
+  }, [floats, children, onDone]);
+
+  if (!children || floats) return null;
+  const Mark = ALERT_MARK[kind];
 
   return (
     <div
       role={kind === 'bad' ? 'alert' : 'status'}
       className={cn(
-        'mb-4 animate-rise-in rounded-sm border px-4 py-3 text-[13px]',
+        'mb-4 flex animate-rise-in items-start gap-3 rounded-[12px] border px-4 py-3 text-[14px] font-semibold leading-relaxed',
         kind === 'bad' && 'border-bad/25 bg-bad-bg text-bad',
         kind === 'ok' && 'border-ok/25 bg-ok-bg text-ok',
         kind === 'warn' && 'border-warn/25 bg-warn-bg text-warn'
       )}
     >
-      {children}
+      <Mark className="mt-px size-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">{children}</div>
     </div>
   );
 }
