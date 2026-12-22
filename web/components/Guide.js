@@ -38,7 +38,7 @@ const G = {
     steps: [
       ['box', 'Buy now, pay later', 'Every customer can take goods and pay later, up to their limit.'],
       ['scales', 'The limit', 'You set a loan limit for each customer. Click a name, then Change.'],
-      ['phone', 'Payments to check', 'A customer says they paid by MoMo or bank. Check your phone or bank, then click Received.'],
+      ['phone', 'Payments to check', 'Check the money came, then click Received.'],
       ['lock', 'At the limit', 'They cannot buy more until they pay part back. You set the part in Settings.'],
     ],
   },
@@ -70,13 +70,13 @@ const G = {
     steps: [
       ['people', 'Who can sign in', 'Each worker who uses the panel or the app has a login here.'],
       ['plus', 'Hire someone', 'Click Hire someone. Choose their desk: Accounts, Store or Manager.'],
-      ['key', 'Open, Change, Delete', 'Open shows what they did. Change sets a new password or desk. Delete stops their login.'],
+      ['key', 'Open, Change, Delete', 'Open, Change or Delete.'],
     ],
   },
   '/manager/stock': {
     title: 'Add stock',
     steps: [
-      ['plus', 'Add stock', 'Click Add stock. Find each item, type how many came, the buying and the selling price.'],
+      ['plus', 'Add stock', 'Click Add stock. Find each item. Type how many.'],
       ['truck', 'Send to the store', 'The store counts it and says if any came less.'],
       ['box', 'Accounts approves', 'Accounts types the Venus invoice. Then the stock goes up by itself.'],
     ],

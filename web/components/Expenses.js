@@ -292,7 +292,7 @@ export default function Expenses() {
             ))}
           </ul>
           <BulkBar bulk={bulk} what="expenses" path="/api/manager/expenses/delete" onDone={load}
-            note="Only expenses not paid out. Paid ones, salaries and advances stay in the books." />
+            note="Only expenses not paid out." />
           <TableWrap className="hidden md:block">
             <Table>
               <thead>
@@ -444,7 +444,7 @@ function RaiseDialog({ who, boss, onClose, onDone }) {
       title="Add expense"
       description={boss
         ? 'You are the manager, so it is approved as you save it.'
-        : 'It goes to the manager. Nothing leaves the till until they approve it.'}
+        : 'The manager approves it first.'}
       onClose={onClose}
       footer={
         <>
@@ -574,7 +574,7 @@ function DecideDialog({ e, approve, onClose, onDone }) {
           hint={
             approve
               ? 'Anything they should know: “take the cheaper disc”.'
-              : 'They will read this. A bare “declined” just gets raised again tomorrow.'
+              : 'They will read this.'
           }
         >
           <Textarea

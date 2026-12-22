@@ -34,7 +34,7 @@ export default function OffersPage() {
       setRows(list((await api('/api/manager/banners')).banners));
       setError('');
     } catch (e) {
-      setError(/no route/i.test(e.message) ? 'Offers need the new update. Upload the zip to the website first.' : e.message);
+      setError(/no route/i.test(e.message) ? 'Upload the new plugin first.' : e.message);
       setRows((r) => r || []);
     }
   }, []);

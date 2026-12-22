@@ -19,7 +19,7 @@ const ROLE_LABEL = {
 };
 
 const REACH = [
-  ['Accounts', 'Takes the money, puts orders on loans, gives receipts and keeps the cash book. Then the order goes to the store.'],
+  ['Accounts', 'Takes money, gives receipts, keeps the cash book.'],
   ['Store Manager', 'Gives the goods to the customer after payment.'],
   ['Manager', 'Sees and controls everything: prices, stock, staff and loans.'],
 ];
@@ -86,7 +86,7 @@ export default function ManagerStaff() {
         ) : (
           <>
           <BulkBar bulk={bulk} what="logins" onDone={load}
-            note="They can no longer sign in. What they did stays in History under their name."
+            note="They cannot sign in. Their history stays."
             send={async (ids) => {
               let deleted = 0;
               for (const id of ids) {
@@ -260,7 +260,7 @@ function HireDialog({ onClose, onDone }) {
     return (
       <Modal
         title={`${hired.name} is on the ${deskName} desk`}
-        description="Give them these. They have been texted that their account is ready, not the password."
+        description="Give them these."
         onClose={finish}
         footer={
           <>
@@ -290,7 +290,7 @@ function HireDialog({ onClose, onDone }) {
   return (
     <Modal
       title="Hire someone"
-      description="Their sign-in is ready as soon as you save. You hand them the password."
+      description="Ready when you save. Give them the password."
       onClose={onClose}
       footer={
         <>
@@ -313,7 +313,7 @@ function HireDialog({ onClose, onDone }) {
           hint={
             workers === null ? 'Loading your workers…'
               : workers.length ? 'Their name and phone fill in, and the login is linked to them.'
-                : 'Everyone on the Workers list already has a login, or nobody is there yet. Type the details below.'
+                : 'Type the details below.'
           }
         >
           <Select value={form.workerId} onChange={(e) => pick(e.target.value)} disabled={!workers?.length}>
@@ -346,7 +346,7 @@ function HireDialog({ onClose, onDone }) {
         <PasswordField
           value={form.password}
           onChange={(v) => setForm((f) => ({ ...f, password: v }))}
-          hint="Already made for you. Change it if you like. You can set a new one later."
+          hint="Made for you. You can change it."
         />
       </form>
     </Modal>
@@ -456,7 +456,7 @@ function DeleteDialog({ person, onClose, onDone }) {
     >
       <div className="space-y-3 text-[12.5px] leading-relaxed text-ink">
         <Alert>{error}</Alert>
-        <p>They are signed out now and can never sign in again. This cannot be undone.</p>
+        <p>They are signed out for good.</p>
         <p className="text-ink-muted">
           Their phone number and email are free again. You can give them to someone new.
           Receipts, expenses and History still show their name.

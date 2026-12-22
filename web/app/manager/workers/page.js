@@ -63,7 +63,7 @@ export default function ManagerWorkers() {
 
   return (
     <>
-      <PageHead title="Workers & pay" sub="Everyone the shop pays, their advances and the monthly pay.">
+      <PageHead title="Workers & pay" sub="Everyone the shop pays.">
         <Segmented
           label="Show"
           value={tab}
@@ -560,7 +560,7 @@ function DeleteWorkers({ workers, onClose, onDone }) {
   return (
     <Modal
       title={one ? `Delete ${workers[0].fullName}?` : `Delete ${workers.length} workers?`}
-      description="They come off the payroll. Salaries and advances already paid stay in the books under their name."
+      description="They come off the payroll. Past pay stays."
       onClose={onClose}
       footer={
         <>
@@ -584,7 +584,7 @@ function DeleteWorkers({ workers, onClose, onDone }) {
         {workers.some((w) => w.advanceOwed > 0) && (
           <p className="text-warn">Someone here has not paid back an advance. Deleting them writes it off.</p>
         )}
-        <p className="text-ink-muted">If someone has simply left, Edit and mark them as left instead: they stay on record.</p>
+        <p className="text-ink-muted">Left the job? Mark them as left instead.</p>
       </div>
     </Modal>
   );
@@ -645,7 +645,7 @@ function PayrollTab({ workers, reload, say }) {
       <CardHead className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <CardTitle>Payroll for {monthName(period)}</CardTitle>
-          <CardNote>Make the payslips. Change days, overtime and money taken off. Then approve. Approved pay goes to Expenses for Accounts to pay.</CardNote>
+          <CardNote>Make payslips, check them, then approve.</CardNote>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Input type="month" value={period} onChange={(e) => e.target.value && setPeriod(e.target.value)} className="h-9 w-[170px]" aria-label="Month" />
@@ -897,7 +897,7 @@ function ApproveDialog({ period, drafts, onClose, onDone }) {
         <p className="text-ink-muted">
           {settle === 'cash'
             ? 'Each salary is saved as paid in cash today. It goes in Expenses and the cash book.'
-            : 'Each salary goes to Expenses, approved. Accounts pays each worker the usual way. Accounts sees it in the app.'}
+            : 'Each salary goes to Expenses. Accounts pays.'}
         </p>
         <ul className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-line bg-surface-2 px-4 py-3">
           {drafts.map((s) => (

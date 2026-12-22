@@ -138,7 +138,7 @@ export default function CounterSale() {
             {done.cancelled
               ? 'This sale is cancelled. Nothing was paid.'
               : done.waiting
-              ? 'The sale is saved in the order queue. Take the money from there when they are ready.'
+              ? 'Saved. Take the money from Orders.'
               : <>Receipt <strong className="tnum text-ink">{done.receiptNo}</strong>. The order went to the store.</>}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -175,7 +175,7 @@ export default function CounterSale() {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-[16px] font-extrabold text-ink">Till · New sale</h1>
-          <p className="text-[12.5px] text-ink-muted">Tap items to ring them up. Type or scan a code and press Enter.</p>
+          <p className="text-[12.5px] text-ink-muted">Tap items, or type a code and press Enter.</p>
         </div>
         <Link href="/accounts/orders" className="text-[12.5px] font-semibold text-brand-dark hover:underline">Order queue →</Link>
       </div>

@@ -108,7 +108,7 @@ export default function Purchasing() {
         ) : tab === 'orders' ? (
           !list(data.orders).length ? (
             <Empty title="No purchase orders yet" action={<Button onClick={() => setDialog({ kind: 'po' })}>New purchase order</Button>}>
-              Order from a supplier here. When the goods come, mark them here.
+              Order from a supplier. Mark goods when they come.
             </Empty>
           ) : (
             <TableWrap>
@@ -188,7 +188,7 @@ export default function Purchasing() {
           </>
         ) : !list(data.returns).length ? (
           <Empty title="Nothing sent back" action={<Button onClick={() => setDialog({ kind: 'return' })}>Send goods back</Button>}>
-            Send wrong or broken goods back to the supplier here. It takes money off what we must pay them.
+            Send bad goods back to the supplier.
           </Empty>
         ) : (
           <TableWrap>

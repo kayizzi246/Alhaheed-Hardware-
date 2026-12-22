@@ -65,7 +65,7 @@ export default function BackupPage() {
 
   return (
     <>
-      <PageHead title="Backup" sub="Keep a copy of everything. Put it back if something goes wrong." />
+      <PageHead title="Backup" sub="Keep a copy of everything." />
       <Alert>{error}</Alert>
       <Alert kind="ok" onDone={() => setNotice('')}>{notice}</Alert>
 
@@ -73,7 +73,7 @@ export default function BackupPage() {
         <Card>
           <CardHead><CardTitle>1. Backup</CardTitle></CardHead>
           <div className="space-y-3 p-4 text-[13.5px] text-ink-2">
-            <p>One file with everything: products, stock, customers, staff, orders, receipts, loans, the cash book and settings.</p>
+            <p>One file with everything.</p>
             <Button block disabled={!!busy} onClick={backup}>{busy === 'backup' ? 'Making the backup…' : 'Backup now'}</Button>
           </div>
         </Card>
@@ -81,7 +81,7 @@ export default function BackupPage() {
         <Card>
           <CardHead><CardTitle>2. Restore</CardTitle></CardHead>
           <div className="space-y-3 p-4 text-[13.5px] text-ink-2">
-            <p>Put a backup file back. Everything goes back to how it was in that file.</p>
+            <p>Put a backup back.</p>
             <label className="flex cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-line-firm px-4 py-5 font-semibold text-ink hover:bg-surface-2">
               <input type="file" accept=".gz" className="sr-only" onChange={(e) => e.target.files?.[0] && setRestoring({ file: e.target.files[0] })} />
               Choose a backup file

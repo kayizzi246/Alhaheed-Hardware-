@@ -30,7 +30,7 @@ export default function EcnReport() {
     try {
       setData(await api(`/api/manager/ecn-report?date=${day}`));
     } catch (e) {
-      setError(/no route/i.test(e.message) ? 'This report needs the new update. Upload the zip to the website first.' : e.message);
+      setError(/no route/i.test(e.message) ? 'Upload the new plugin first.' : e.message);
     }
   }, [day]);
   useEffect(() => { load(); }, [load]);

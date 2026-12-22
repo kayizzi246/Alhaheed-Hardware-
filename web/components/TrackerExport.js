@@ -27,7 +27,7 @@ export function TrackerExport() {
       const { exportTracker } = await import('@/lib/exports');
       setDone(`Saved ${await exportTracker({ from, to })}`);
     } catch (e) {
-      setError(/no route/i.test(e.message) ? 'This needs the new update. Upload the zip to the website first.' : e.message);
+      setError(/no route/i.test(e.message) ? 'Upload the new plugin first.' : e.message);
     }
     setBusy(false);
   }

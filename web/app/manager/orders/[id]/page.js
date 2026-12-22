@@ -244,7 +244,7 @@ export default function ManagerOrderDetail() {
             <p className="text-[13px] text-ink-muted">
               {order.status === 'pending_payment'
                 ? 'Not paid yet: the order total comes down.'
-                : 'Already paid or on the loan: it is taken off the customer’s loan.'}
+                : 'Already paid: it comes off their credit.'}
             </p>
           </div>
         </Modal>
@@ -253,7 +253,7 @@ export default function ManagerOrderDetail() {
       {cancelling && (
         <Modal
           title={`Cancel ${order.order_no}?`}
-          description="The customer sees it in the app. If money was taken, Accounts must give it back by hand."
+          description="The customer sees it. If they paid, Accounts gives the money back."
           onClose={() => setCancelling(false)}
           footer={
             <>

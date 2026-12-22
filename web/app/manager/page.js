@@ -85,8 +85,8 @@ export default function ManagerConsole() {
   return (
     <MotionConfig reducedMotion="user" transition={{ type: 'spring', duration: 0.5, bounce: 0 }}>
       <Tooltip.Provider delayDuration={250} skipDelayDuration={400}>
-        {dash.isError && <Alert kind="warn">Not updating. Check the connection. These are the last figures.</Alert>}
-        {orders.isError && <Alert kind="warn">The latest orders could not be loaded. The rest is up to date.</Alert>}
+        {dash.isError && <Alert kind="warn">Not updating. Check the internet.</Alert>}
+        {orders.isError && <Alert kind="warn">Latest orders did not load.</Alert>}
 
         {/* Today in four figures, half on the green band. */}
         <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">

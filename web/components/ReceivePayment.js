@@ -61,7 +61,7 @@ function ChangeQuantity({ order, items, onClose, onChanged }) {
     >
       <div className="space-y-3">
         <Alert>{error}</Alert>
-        <p className="text-[13px] text-ink-2">Not enough on the shelf? Give less. 0 takes the item off. The customer gets an SMS with the new price.</p>
+        <p className="text-[13px] text-ink-2">Not enough? Give less. 0 takes it off.</p>
         <ul className="divide-y divide-line rounded-sm border border-line">
           {items.map((i) => (
             <li key={i.id} className="flex items-center gap-3 px-3 py-2.5">
@@ -449,11 +449,11 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
         </Field>
 
         {order.wants_credit && !credit && (
-          <Alert kind="warn">The customer wants a loan, but has no loan. Take the money, or ask the manager.</Alert>
+          <Alert kind="warn">No credit for this customer. Take the money.</Alert>
         )}
 
         {onCredit && order.credit_approval?.status === 'pending' && (
-          <Alert kind="warn">This loan is waiting for the owner. It cannot be sent again. Take cash instead, or wait.</Alert>
+          <Alert kind="warn">Waiting for the owner. Take cash, or wait.</Alert>
         )}
         {onCredit && order.credit_approval?.status === 'rejected' && (
           <Alert>The owner refused this loan{order.credit_approval.note ? `: “${order.credit_approval.note}”` : '.'} Take the money another way.</Alert>
@@ -464,7 +464,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
             {blocked && payFirst > 0 && (
               <div className="space-y-2 rounded-lg border border-warn/30 bg-warn-bg/60 p-3">
                 <p className="text-[13px] font-bold text-ink">Take {money(payFirst)} from them first</p>
-                <p className="text-[12.5px] text-ink-2">That pays what is late and takes them under their loan limit. Then put this order on loan.</p>
+                <p className="text-[12.5px] text-ink-2">That clears what is late. Then put it on credit.</p>
                 <div className="flex flex-wrap items-end gap-2">
                   <Input className="w-[140px]" inputMode="numeric" value={first.amount} placeholder={String(payFirst)} onChange={(e) => setFirst((x) => ({ ...x, amount: e.target.value.replace(/\D/g, '') }))} />
                   <Segmented label="Paid by" value={first.method} onChange={(v) => setFirst((x) => ({ ...x, method: v }))} options={[{ value: 'cash', label: 'Cash' }, { value: 'mobile_money', label: 'MoMo' }, { value: 'bank', label: 'Bank' }]} />
@@ -551,7 +551,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
                       </>
                     ) : found?.failed || (found && !found.ref) ? (
                       <span className="block text-ink-muted">
-                        Could not read a code from this picture. Type it below. The picture is kept.
+                        No code found. Type it below.
                       </span>
                     ) : found?.ref ? (
                       <span className="block text-ink-muted">

@@ -187,7 +187,7 @@ export default function Books() {
       setData(await api('/api/manager/books'));
       setError('');
     } catch (e) {
-      setError(/no route/i.test(e.message) ? 'This page needs the new update. Upload the zip to the website first.' : e.message);
+      setError(/no route/i.test(e.message) ? 'Upload the new plugin first.' : e.message);
     }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -547,7 +547,7 @@ function SupplierStatement({ name, onClose }) {
     <Modal
       wide
       title={name}
-      description="Every bill, goods sent back and payment, with what is left to pay after each."
+      description="Bills, returns and payments."
       onClose={onClose}
       footer={<><SaveButtons title={`${name} statement`} cols={cols} rows={list(d?.lines)} file={`${name.replace(/\W+/g, '-')}-statement-${today()}`} /><Button onClick={onClose}>Close</Button></>}
     >

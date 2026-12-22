@@ -62,7 +62,7 @@ export default function ReceiptsPage() {
           error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading receipts…</Loading>
         ) : receipts.length === 0 ? (
           <Empty title="No receipts for this date">
-            Pick another day, or untick &ldquo;only mine&rdquo; to see the whole shop.
+            Pick another day.
           </Empty>
         ) : (
           <TableWrap>

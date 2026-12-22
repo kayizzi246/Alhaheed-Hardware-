@@ -124,7 +124,7 @@ function CloseTill({ onState }) {
           </div>
         ) : (
           <>
-            <p className="text-[12.5px] text-ink-2">Count all the cash in the drawer. Type the total. You cannot change it later.</p>
+            <p className="text-[12.5px] text-ink-2">Count the cash. Type the total.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Cash in the drawer (UGX)">
                 <MoneyField value={counted} onChange={setCounted} strong />

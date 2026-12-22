@@ -6,7 +6,7 @@ import { api, peek } from '@/lib/api';
 import { money, time, statusLabel, list } from '@/lib/format';
 import { openOrder } from '@/components/OrderModal';
 import {
-  Alert, Button, Card, Empty, Input, Loading, PageHead, Segmented,
+  Alert, Button, Card, Empty, Input, Loading, Modal, PageHead, Segmented,
   StatusChip, LoadFailed } from '@/components/ui';
 import { confirmAction } from '@/components/Confirm';
 
@@ -54,8 +54,6 @@ function ManagerOrders() {
   const [note, setNote] = useState('');
 
   const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
-  const allPicked = !!orders?.length && orders.every((o) => picked.includes(o.id));
-  const pickAll = () => setPicked(allPicked ? [] : list(orders).map((o) => o.id));
 
   async function removeOrders(ids) {
     const chosen = list(orders).filter((o) => ids.includes(o.id));
@@ -66,7 +64,7 @@ function ManagerOrders() {
       body: 'It goes from everywhere. You cannot get it back.',
       points: [
         'Goods taken from stock go back to stock.',
-        ...(paid ? ['Orders with money on them (paid or on a loan) are kept, so the books stay right.'] : []),
+        ...(paid ? ['Orders with money on them are kept.'] : []),
         'History keeps one line: who deleted it.',
       ],
       confirm: one ? 'Delete order' : `Delete ${ids.length}`,
@@ -79,7 +77,7 @@ function ManagerOrders() {
       setError('');
       load();
     } catch (e) {
-      setError(/no route/i.test(e.message) ? 'Deleting orders needs the new update. Upload the zip to the website first.' : e.message);
+      setError(/no route/i.test(e.message) ? 'Upload the new plugin first.' : e.message);
     }
   }
 
@@ -108,6 +106,7 @@ function ManagerOrders() {
     return () => clearTimeout(t);
   }, [load]);
 
+  const [who, setWho] = useState(null); // customer key
   const TABS = [
     { value: 'all', label: 'All' },
     { value: 'pending_payment', label: 'At Accounts' },
@@ -118,7 +117,7 @@ function ManagerOrders() {
 
   return (
     <>
-      <PageHead title="Orders" sub={orders ? `${orders.length} shown` : null} />
+      <PageHead title="Orders" sub={orders ? `${byCustomer(orders).length} customers · ${orders.length} orders` : null} />
 
       <div className="mb-3 space-y-2">
         <div className="-mx-1 overflow-x-auto px-1 pb-1 [&_button]:whitespace-nowrap">
@@ -128,7 +127,7 @@ function ManagerOrders() {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Order number or customer"
+          placeholder="Customer or order number"
           className="w-full sm:w-[300px]"
         />
       </div>
@@ -136,15 +135,6 @@ function ManagerOrders() {
       <Alert>{error}</Alert>
       {note && <Alert kind="ok" onDone={() => setNote('')}>{note}</Alert>}
 
-      {picked.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-2.5">
-          <span className="text-[13px] font-semibold text-ink">{picked.length} chosen</span>
-          <Button variant="outline" size="sm" onClick={() => setPicked([])}>Clear</Button>
-          <Button variant="danger" size="sm" className="ml-auto" onClick={() => removeOrders(picked)}>
-            Delete {picked.length === 1 ? 'order' : `${picked.length} orders`}
-          </Button>
-        </div>
-      )}
 
       {!orders ? (
         <Card>{error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading orders…</Loading>}</Card>
@@ -152,45 +142,93 @@ function ManagerOrders() {
         <Card><Empty title="No orders here">Try another tab, or clear the search box.</Empty></Card>
       ) : (
         <>
-          <label className="mb-2 flex w-fit cursor-pointer items-center gap-2 px-1 text-[12.5px] text-ink-muted">
-            <input type="checkbox" className="size-4 cursor-pointer accent-[rgb(var(--brand))]" checked={allPicked} onChange={pickAll} />
-            Choose all
-          </label>
-          {byDay(orders).map(([label, rows]) => (
-            <section key={label} className="mb-4">
-              <div className="mb-1.5 flex items-baseline justify-between px-1">
-                <h2 className="text-[14.5px] text-ink">{label}</h2>
-                <span className="tnum text-[12.5px] text-ink-muted">{rows.length} · {money(rows.reduce((n, o) => n + (Number(o.total) || 0), 0))}</span>
-              </div>
-              <Card>
-                <ul className="divide-y divide-line">
-                  {rows.map((o) => (
-                    <li key={o.id} className="flex items-center">
-                      <span className="pl-4">
-                        <input type="checkbox" className="size-4 cursor-pointer accent-[rgb(var(--brand))]" checked={picked.includes(o.id)} onChange={() => toggle(o.id)} aria-label={`Choose ${o.order_no}`} />
+          {/* One line per customer. Tap: their orders. */}
+          <Card>
+            <ul className="divide-y divide-line">
+              {byCustomer(orders).map((c) => {
+                const notPaid = c.rows.filter((o) => o.status === 'pending_payment').length;
+                return (
+                  <li key={c.key}>
+                    <button
+                      type="button"
+                      onClick={() => setWho(c.key)}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2"
+                    >
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft text-[13px] font-bold text-ink">
+                        {initials(c.name)}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => openOrder(o.id)}
-                        className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface-2"
-                      >
-                        <span className="min-w-0 flex-1">
-                          <b className="block truncate text-[14.5px] text-ink">{o.company_name || o.ordered_by_name || 'Walk-in customer'}</b>
-                          <span className="tnum block truncate text-[12.5px] text-ink-muted">
-                            {o.order_no} · {o.item_count} {Number(o.item_count) === 1 ? 'item' : 'items'} · {time(o.created_at)}
+                      <span className="min-w-0 flex-1">
+                        <b className="block truncate text-[14.5px] text-ink">{c.name}</b>
+                        <span className="tnum block truncate text-[12.5px] text-ink-muted">
+                          {c.rows.length} {c.rows.length === 1 ? 'order' : 'orders'} · last {shortDay(c.rows[0].created_at)}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 flex-col items-end gap-1">
+                        <b className="tnum text-[14.5px] text-ink">{money(c.rows.reduce((n, o) => n + (Number(o.total) || 0), 0))}</b>
+                        {notPaid > 0
+                          ? <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[11.5px] font-semibold text-warn">{notPaid} not paid</span>
+                          : <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11.5px] font-semibold text-ok">All paid</span>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+
+          {who && (() => {
+            const c = byCustomer(orders).find((x) => x.key === who);
+            if (!c) return null;
+            const ids = c.rows.map((o) => o.id);
+            const chosen = picked.filter((id) => ids.includes(id));
+            return (
+              <Modal
+                wide
+                title={c.name}
+                description={`${c.rows.length} ${c.rows.length === 1 ? 'order' : 'orders'} · ${money(c.rows.reduce((n, o) => n + (Number(o.total) || 0), 0))}`}
+                onClose={() => setWho(null)}
+                footer={<>
+                  {chosen.length > 0 && (
+                    <Button variant="danger" className="mr-auto" onClick={() => removeOrders(chosen)}>
+                      Delete {chosen.length}
+                    </Button>
+                  )}
+                  <Button variant="outline" onClick={() => setWho(null)}>Close</Button>
+                </>}
+              >
+                {byDay(c.rows).map(([label, rows]) => (
+                  <section key={label} className="mb-3">
+                    <h3 className="mb-1 px-1 text-[13.5px] text-ink">{label}</h3>
+                    <ul className="divide-y divide-line rounded-xl border border-line">
+                      {rows.map((o) => (
+                        <li key={o.id} className="flex items-center">
+                          <span className="pl-3">
+                            <input type="checkbox" className="size-4 cursor-pointer accent-[rgb(var(--brand))]" checked={picked.includes(o.id)} onChange={() => toggle(o.id)} aria-label={`Choose ${o.order_no}`} />
                           </span>
-                        </span>
-                        <span className="flex shrink-0 flex-col items-end gap-1">
-                          <b className="tnum text-[14.5px] text-ink">{money(o.total)}</b>
-                          <StatusChip status={o.status}>{statusLabel(o.status)}</StatusChip>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            </section>
-          ))}
+                          <button
+                            type="button"
+                            onClick={() => openOrder(o.id)}
+                            className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-surface-2"
+                          >
+                            <span className="min-w-0 flex-1">
+                              <b className="tnum block text-[14px] text-ink">{o.order_no}</b>
+                              <span className="tnum block text-[12.5px] text-ink-muted">
+                                {o.item_count} {Number(o.item_count) === 1 ? 'item' : 'items'} · {time(o.created_at)}
+                              </span>
+                            </span>
+                            <span className="flex shrink-0 flex-col items-end gap-1">
+                              <b className="tnum text-[14px] text-ink">{money(o.total)}</b>
+                              <StatusChip status={o.status}>{statusLabel(o.status)}</StatusChip>
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </Modal>
+            );
+          })()}
         </>
       )}
     </>
@@ -215,4 +253,24 @@ function byDay(rows) {
     else out.push([label, [o]]);
   }
   return out;
+}
+
+/** One group per customer, newest order first. */
+function byCustomer(rows) {
+  const m = new Map();
+  for (const o of rows) {
+    const name = o.company_name || o.ordered_by_name || 'Walk-in customer';
+    const key = o.customer_id ? `c${o.customer_id}` : `n${name}`;
+    if (!m.has(key)) m.set(key, { key, name, rows: [] });
+    m.get(key).rows.push(o);
+  }
+  return [...m.values()];
+}
+function initials(name) {
+  return String(name).trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
+}
+function shortDay(stamp) {
+  const label = dayName(stamp);
+  if (label === 'Today' || label === 'Yesterday') return `${label.toLowerCase()} ${time(stamp)}`;
+  return new Date(`${String(stamp).slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }

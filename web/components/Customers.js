@@ -154,7 +154,7 @@ export default function Customers({ canAdd = false, from = '/api/customers', can
               ) : null
             }
           >
-            {q ? 'Try a different name or number.' : 'Customers appear here when they order, or when you add them.'}
+            {q ? 'Try a different name or number.' : 'Customers show here when they order.'}
           </Empty>
         ) : (
           <TableWrap>
@@ -481,7 +481,7 @@ function CounterSale({ start, onClose, onAdded, onSold }) {
       description={
         known
           ? 'Tap what they are taking, then take the money.'
-          : 'For someone who has come to the shop. Their name and number, then what they are buying. Leave the basket empty to only add them.'
+          : 'Name and phone. Add items, or leave empty.'
       }
       onClose={onClose}
       footer={
@@ -1014,8 +1014,8 @@ function DeleteCustomers({ people, onClose, onDone }) {
             {people.map((p) => <li key={p.id}>{p.fullName} <span className="tnum text-ink-muted">{p.phone}</span></li>)}
           </ul>
         )}
-        <p>They come off the customer list. They cannot sign in to the app with that account any more.</p>
-        <p className="text-ink-muted">What they bought stays in the sales, the stock book and the reports. Anyone with an open order stays until it is finished.</p>
+        <p>They come off the list and cannot sign in.</p>
+        <p className="text-ink-muted">Past sales stay. Open orders stay until done.</p>
       </div>
     </Modal>
   );

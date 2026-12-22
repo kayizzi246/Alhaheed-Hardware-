@@ -97,7 +97,7 @@ export default function Suppliers() {
         ) : (
           <>
           <BulkBar bulk={bulk} what="suppliers" path="/api/manager/suppliers/delete" onDone={load}
-            note="Their contact card goes. Bills and payments stay in the books under their name." />
+            note="They go. Their bills stay." />
           <TableWrap>
             <Table>
               <thead>

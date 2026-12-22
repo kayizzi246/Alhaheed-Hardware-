@@ -48,7 +48,7 @@ export default function Approvals() {
       setD(await api(`/api/approvals?status=${tab}`));
       setError('');
     } catch (e) {
-      setError(/no route/i.test(e.message) ? 'This page needs the new update. Upload the zip to the website first.' : e.message);
+      setError(/no route/i.test(e.message) ? 'Upload the new plugin first.' : e.message);
     }
   }, [tab]);
   useEffect(() => { setD(peek(`/api/approvals?status=${tab}`)); load(); }, [load, tab]);

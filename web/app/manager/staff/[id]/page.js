@@ -341,7 +341,7 @@ function ResetPassword({ person, onClose, onDone }) {
   return (
     <Modal
       title={`New password for ${person.fullName}`}
-      description="Any screen they have open signs out straight away. Their history is not touched."
+      description="They are signed out at once."
       onClose={onClose}
       footer={
         <>

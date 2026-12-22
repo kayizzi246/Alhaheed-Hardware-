@@ -42,7 +42,7 @@ export default function SaleBlocked({ error, busy, onOverride, onCancel }) {
           </div>
         </>
       ) : (
-        <p className="text-[12.5px] text-ink-2">Only the manager can allow this. Change the sale, or ask the manager to sell it.</p>
+        <p className="text-[12.5px] text-ink-2">Only the manager can allow this.</p>
       )}
     </div>
   );

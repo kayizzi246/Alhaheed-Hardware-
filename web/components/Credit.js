@@ -96,7 +96,7 @@ export default function Credit() {
       if (manager) setDays(list((await api('/api/manager/credit/days')).days));
       setError('');
     } catch (e) {
-      setError(/no route/i.test(e.message) ? 'Loans need the new update. Upload the zip to the website first.' : e.message);
+      setError(/no route/i.test(e.message) ? 'Upload the new plugin first.' : e.message);
     }
   }, [manager]);
   useEffect(() => { load(); return onChanged(load); }, [load]);
@@ -533,7 +533,7 @@ function TakePayment({ a, onClose, onDone }) {
   return (
     <Modal
       title={`Payment from ${a.name}`}
-      description={a.owed > 0 ? `Not paid: ${money(a.owed)}. The oldest bill is paid first.` : 'Nothing left to pay. A payment now is kept for their next loan order.'}
+      description={a.owed > 0 ? `Not paid: ${money(a.owed)}. The oldest bill is paid first.` : 'Nothing to pay. Extra is kept for next time.'}
       onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy || n <= 0 || (needRef && ref.trim().length < 3)} onClick={go}>{busy ? 'Saving…' : `Receive ${money(n)}`}</Button></>}
     >
@@ -797,7 +797,7 @@ function EditAccount({ a, onClose, onDone }) {
           <Segmented label="Status" value={status} onChange={setStatus} options={[{ value: 'active', label: 'Yes' }, { value: 'hold', label: 'Stop for now' }, { value: 'closed', label: 'Close loan' }]} />
         </Field>
         <Field label="Note"><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-        <p className="text-[12.5px] text-ink-muted">Stopping or closing does not change the loan. They can still pay.</p>
+        <p className="text-[12.5px] text-ink-muted">They can still pay.</p>
       </div>
     </Modal>
   );
@@ -862,7 +862,7 @@ function DeleteLoans({ people, onClose, onDone }) {
   return (
     <Modal
       title={people.length === 1 ? `Delete ${people[0].name}'s loan account?` : `Delete ${people.length} loan accounts?`}
-      description="The loan and every line on it go. The customer stays in your customer list."
+      description="The credit goes. The customer stays."
       onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose}>Keep</Button><Button variant="danger" disabled={busy} onClick={go}>{busy ? 'Deleting…' : 'Delete'}</Button></>}
     >

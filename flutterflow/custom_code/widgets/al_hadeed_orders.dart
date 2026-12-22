@@ -2889,45 +2889,31 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
       }
     }
     if (todays.isEmpty) {
-      // Nothing yet today: a friendly card with the way to the shop.
+      // Nothing yet today: one short line, and the way to the shop.
       rows.add(_rise(
           Container(
-            margin: const EdgeInsets.only(top: 14, bottom: 4),
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+            margin: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
             decoration: BoxDecoration(
               color: _white,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFFE6ECE8)),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _hairline),
             ),
-            child: Column(children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: const BoxDecoration(color: _brandPale, shape: BoxShape.circle),
-                child: const Icon(Icons.shopping_bag_rounded, size: 32, color: _brand),
-              ),
-              const SizedBox(height: 12),
-              Text('No orders today', style: _title(18)),
-              const SizedBox(height: 4),
-              Text('What do you need?', style: _txt(14, color: _mid)),
-              const SizedBox(height: 16),
+            child: Row(children: [
+              Expanded(child: Text('No orders today', style: _txt(14.5, weight: FontWeight.w700, color: _ink))),
               _Pressable(
-                scale: 0.97,
+                scale: 0.95,
                 onTap: () => Navigator.of(context).pushReplacement(PageRouteBuilder(
                   pageBuilder: (_, __, ___) => const AlHadeedShop(),
                   transitionDuration: const Duration(milliseconds: 180),
                   transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
                 )),
                 child: Container(
-                  height: 50,
-                  padding: const EdgeInsets.symmetric(horizontal: 26),
+                  height: 40,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: _lime, borderRadius: BorderRadius.circular(25)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.storefront_rounded, size: 20, color: _onLime),
-                    const SizedBox(width: 8),
-                    Text('Go to the shop', style: _txt(15.5, weight: FontWeight.w800, color: _onLime)),
-                  ]),
+                  decoration: BoxDecoration(color: _lime, borderRadius: BorderRadius.circular(12)),
+                  child: Text('Shop', style: _txt(14, weight: FontWeight.w800, color: _onLime)),
                 ),
               ),
             ]),
@@ -2952,48 +2938,50 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
 
   int _todayCount = 0;
 
-  /// At the foot of the list: today's statement as a PDF, and earlier
-  /// statements for any days the customer picks. They look like the
-  /// shop's Venus "Cash and Credit Sales Detailed Report".
+  /// At the foot of the list: today's statement, and any other days.
   Widget _statements(String today, bool any) => Padding(
-        padding: const EdgeInsets.only(top: 14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (any)
-            _Pressable(
-              scale: 0.98,
-              onTap: () => _openSales(today, today),
-              child: Container(
-                height: 54,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: _lime,
-                  borderRadius: BorderRadius.circular(16),
+        padding: const EdgeInsets.only(top: 16),
+        child: Row(children: [
+          if (any) ...[
+            Expanded(
+              child: _Pressable(
+                scale: 0.97,
+                onTap: () => _openSales(today, today),
+                child: Container(
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                      color: _lime, borderRadius: BorderRadius.circular(14)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.picture_as_pdf_rounded, size: 18, color: _onLime),
+                    const SizedBox(width: 6),
+                    Text('Today PDF',
+                        style: _txt(14.5, weight: FontWeight.w800, color: _onLime)),
+                  ]),
                 ),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.picture_as_pdf_rounded, size: 20, color: _onLime),
-                  const SizedBox(width: 8),
-                  Text("Today's statement",
-                      style: _txt(15.5, weight: FontWeight.w800, color: _onLime)),
-                ]),
               ),
             ),
-          const SizedBox(height: 10),
-          _Pressable(
-            scale: 0.98,
-            onTap: _askPeriod,
-            child: Container(
-              height: 54,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: _white,
-                borderRadius: BorderRadius.circular(16),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: _Pressable(
+              scale: 0.97,
+              onTap: _askPeriod,
+              child: Container(
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: _hairline),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.calendar_month_rounded, size: 18, color: _brand),
+                  const SizedBox(width: 6),
+                  Text('Other days',
+                      style: _txt(14.5, weight: FontWeight.w800, color: _ink)),
+                ]),
               ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.history_rounded, size: 20, color: _brand),
-                const SizedBox(width: 8),
-                Text('Previous statements',
-                    style: _txt(15.5, weight: FontWeight.w800, color: _ink)),
-              ]),
             ),
           ),
         ]),
@@ -3028,89 +3016,60 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
   bool _gone(Map<String, dynamic> o) =>
       const ['cancelled', 'refunded'].contains(o['status']);
 
-  /// The top card: everything bought, what is paid, what is left.
+  /// The top card: today's orders, what is paid, what is left.
   Widget _summary(int spent, int paid, int balance) {
     Widget fig(String label, String value, Color tone) => Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label,
-                  style: _txt(11, color: _white.withOpacity(0.62))),
-              const SizedBox(height: 3),
+              Text(label, style: _txt(11.5, color: _mid)),
+              const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(value,
-                    style: _title(16, weight: FontWeight.w800, color: tone)),
+                    style: _txt(15, weight: FontWeight.w800, color: tone)),
               ),
             ],
           ),
         );
     return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        gradient: const _Flat(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1C3A12), _navy],
-        ),
-        borderRadius: BorderRadius.circular(22),
+        color: _white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: _glow.withOpacity(0.18),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: const Icon(Icons.receipt_long_rounded,
-                    size: 18, color: _glow),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text('Today · $_todayCount orders',
-                    style: _txt(13.5,
-                        weight: FontWeight.w700, color: _white)),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: balance == 0 ? _lime : const Color(0xFFFFB74D),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(balance == 0 ? 'All paid' : 'To pay',
-                    style: _txt(11.5,
-                        weight: FontWeight.w800, color: _onLime)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              fig('Bought', _ugx(spent), _white),
-              const SizedBox(width: 12),
-              fig('Paid', _ugx(paid), _glow),
-              const SizedBox(width: 12),
-              fig('Left to pay', _ugx(balance),
-                  balance > 0 ? const Color(0xFFFFB74D) : _white),
-            ],
-          ),
+          Row(children: [
+            Expanded(
+              child: Text('Today · $_todayCount ${_todayCount == 1 ? 'order' : 'orders'}',
+                  style: _title(16)),
+            ),
+            Text(balance == 0 ? 'All paid' : 'To pay',
+                style: _txt(12.5,
+                    weight: FontWeight.w800, color: balance == 0 ? _green : _amber)),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            fig('Bought', _ugx(spent), _ink),
+            const SizedBox(width: 10),
+            fig('Paid', _ugx(paid), _green),
+            const SizedBox(width: 10),
+            fig('Left', _ugx(balance), balance > 0 ? _amber : _ink),
+          ]),
           if (spent > 0) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
                 value: (paid / spent).clamp(0.0, 1.0),
                 minHeight: 6,
-                backgroundColor: _white.withOpacity(0.12),
-                color: _glow,
+                backgroundColor: _tile,
+                color: _lime,
               ),
             ),
           ],
@@ -3132,210 +3091,112 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
     return '${wd[d.weekday - 1]} ${d.day} ${mo[d.month - 1]}';
   }
 
-  /// One day: its name, and Paid, or the balance still to pay.
+  /// One day: its name, and Paid, or what is left.
   Widget _dayHead(String ymd, List<Map<String, dynamic>> list) {
     final live = list.where((o) => !_gone(o)).toList();
-    final total = live.fold<int>(0, (a, o) => a + _num(o['total']));
-    final paid = live.fold<int>(0, (a, o) => a + _num(o['paid_amount']));
     final left = live.fold<int>(0, (a, o) => a + _num(o['balance']));
-    final allPaid = live.isNotEmpty && left == 0;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 16, 2, 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_dayName(ymd),
-                    style: _title(16, weight: FontWeight.w800)),
-                const SizedBox(height: 1),
-                Text(
-                    live.isEmpty
-                        ? 'Cancelled'
-                        : 'Paid ${_ugx(paid)} of ${_ugx(total)}',
-                    style: _txt(11.5, color: _mid)),
-              ],
-            ),
-          ),
-          if (live.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
-              decoration: BoxDecoration(
-                color: allPaid ? _greenPale : _amberPale,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                      allPaid
-                          ? Icons.check_circle_rounded
-                          : Icons.schedule_rounded,
-                      size: 14,
-                      color: allPaid ? _green : _amber),
-                  const SizedBox(width: 4),
-                  Text(allPaid ? 'Paid' : 'Left to pay ${_ugx(left)}',
-                      style: _txt(11.5,
-                          weight: FontWeight.w800,
-                          color: allPaid ? _green : _amber)),
-                ],
-              ),
-            ),
-        ],
-      ),
+      padding: const EdgeInsets.fromLTRB(4, 16, 4, 6),
+      child: Row(children: [
+        Expanded(child: Text(_dayName(ymd), style: _title(15))),
+        if (live.isNotEmpty)
+          Text(left == 0 ? 'Paid ✓' : 'Left ${_ugx(left)}',
+              style: _txt(12.5,
+                  weight: FontWeight.w800, color: left == 0 ? _green : _amber)),
+      ]),
     );
   }
 
+  /// One order, one short row. Tap it for the steps and the receipt.
   Widget _orderCard(Map<String, dynamic> o) {
     final status = o['status'] as String? ?? '';
     final (bg, fg) = _statusColours(status);
     final showWho = _scope == 'company';
     final total = _num(o['total']);
-    final paid = _num(o['paid_amount']);
     final left = _num(o['balance']);
     final gone = _gone(o);
     final d = (o['discount'] as Map?)?.cast<String, dynamic>();
     final loan = o['on_credit'] == true || o['wants_credit'] == true;
+    final disc = d == null
+        ? null
+        : d['status'] == 'approved'
+            ? ('${_shortUgx(_num(d['given']))} off', _green)
+            : d['status'] == 'rejected'
+                ? ('No discount', _ember)
+                : ('Discount asked', _amber);
 
     return _Pressable(
       scale: 0.98,
       onTap: () => _openOrder((o['id'] as num).toInt()),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
         decoration: BoxDecoration(
           color: _white,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _hairline),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Row(
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: bg,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(
-                      gone
-                          ? Icons.close_rounded
-                          : left == 0
-                              ? Icons.check_rounded
-                              : loan
-                                  ? Icons.account_balance_wallet_rounded
-                                  : Icons.shopping_bag_rounded,
-                      size: 20,
-                      color: fg),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('#${o['order_no'] ?? ''}',
-                          style: _title(17, weight: FontWeight.w800)),
-                      const SizedBox(height: 2),
-                      Text(
-                        [
-                          _shortTime(o['created_at'] as String?),
-                          '${o['item_count'] ?? 0} '
-                              '${(o['item_count'] as num?)?.toInt() == 1 ? 'item' : 'items'}',
-                          if (showWho) '${o['ordered_by_name'] ?? ''}',
-                        ].where((s) => s.isNotEmpty).join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _txt(12, color: _mid),
-                      ),
-                    ],
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(_ugx(total),
-                        style: _title(16.5,
-                            weight: FontWeight.w800,
-                            color: gone ? _light : _ink)),
-                    const SizedBox(height: 4),
-                    _Chip(_statusLabel(status), bg: bg, fg: fg),
-                  ],
-                ),
-              ],
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+              child: Icon(
+                  gone
+                      ? Icons.close_rounded
+                      : left == 0
+                          ? Icons.check_rounded
+                          : loan
+                              ? Icons.account_balance_wallet_rounded
+                              : Icons.shopping_bag_rounded,
+                  size: 19,
+                  color: fg),
             ),
-            if (!gone) ...[
-              const SizedBox(height: 12),
-              _where(status),
-              const SizedBox(height: 10),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                decoration: BoxDecoration(
-                  color: _tile,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text.rich(
-                        TextSpan(children: [
-                          TextSpan(
-                              text: 'Paid ',
-                              style: _txt(12, color: _mid)),
-                          TextSpan(
-                              text: _ugx(paid),
-                              style: _txt(12.5,
-                                  weight: FontWeight.w800, color: _green)),
-                        ]),
-                      ),
-                    ),
-                    if (left == 0)
-                      Row(children: [
-                        const Icon(Icons.verified_rounded,
-                            size: 15, color: _green),
-                        const SizedBox(width: 4),
-                        Text('Paid',
-                            style: _txt(12.5,
-                                weight: FontWeight.w800, color: _green)),
-                      ])
-                    else
-                      Text.rich(TextSpan(children: [
-                        TextSpan(
-                            text: loan ? 'On credit ' : 'Left to pay ',
-                            style: _txt(12, color: _mid)),
-                        TextSpan(
-                            text: _ugx(left),
-                            style: _txt(12.5,
-                                weight: FontWeight.w800, color: _amber)),
-                      ])),
-                  ],
-                ),
-              ),
-            ],
-            if (d != null) ...[
-              const SizedBox(height: 8),
-              _discountLine(d),
-            ],
-            if (status == 'pending_payment' &&
-                !(d != null && d['status'] == 'pending')) ...[
-              const SizedBox(height: 8),
-              Row(
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.storefront_rounded,
-                      size: 15, color: _brandDark),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Waiting for Accounts. Show #${o['order_no'] ?? ''}.',
-                      style: _txt(12, color: _brandDark),
-                    ),
+                  Text('#${o['order_no'] ?? ''}', style: _title(15.5)),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      _shortTime(o['created_at'] as String?),
+                      '${o['item_count'] ?? 0} ${(o['item_count'] as num?)?.toInt() == 1 ? 'item' : 'items'}',
+                      if (showWho) '${o['ordered_by_name'] ?? ''}',
+                    ].where((s) => s.isNotEmpty).join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _txt(12, color: _mid),
                   ),
+                  if (!gone && left > 0 || disc != null) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      [
+                        if (!gone && left > 0) 'Left ${_ugx(left)}',
+                        if (disc != null) disc.$1,
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _txt(12,
+                          weight: FontWeight.w700,
+                          color: !gone && left > 0 ? _amber : disc!.$2),
+                    ),
+                  ],
                 ],
               ),
-            ],
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(_ugx(total),
+                    style: _txt(15, weight: FontWeight.w800, color: gone ? _light : _ink)),
+                const SizedBox(height: 4),
+                _Chip(_statusLabel(status), bg: bg, fg: fg),
+              ],
+            ),
           ],
         ),
       ),

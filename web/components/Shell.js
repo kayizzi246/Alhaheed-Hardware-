@@ -701,7 +701,7 @@ function Offline() {
       )}
     >
       {down
-        ? 'You are offline. Nothing you do now will save. It will work again once the internet is back.'
+        ? 'Offline. Nothing saves until the internet is back.'
         : 'Back online.'}
     </div>
   );

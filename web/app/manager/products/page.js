@@ -536,7 +536,7 @@ function ProductForm({ product, categories, suppliers, onClose, onDone, onDelete
     <Modal
       wide
       title={editing ? product.name : 'Add a product'}
-      description={editing ? `${product.code}. Stock changes with a purchase, a count or Stock, so it goes in the stock book.` : 'Stock is added with Receive once it is saved. For a long list, use Import instead.'}
+      description={editing ? `${product.code}. Stock changes with a purchase, a count or Stock, so it goes in the stock book.` : 'Add stock with Receive after saving.'}
       onClose={onClose}
       footer={
         <>
@@ -549,7 +549,7 @@ function ProductForm({ product, categories, suppliers, onClose, onDone, onDelete
                 variant="ghost"
                 disabled={busy}
                 onClick={() => save({ active: !product.active })}
-                title={product.active ? 'Off sale and out of the app, but kept. Put it back any time.' : undefined}
+                title={product.active ? 'Hidden from the app. Put it back any time.' : undefined}
               >
                 {product.active ? 'Retire' : 'Put back on sale'}
               </Button>
@@ -977,7 +977,7 @@ function History({ product, onClose, onStock, onEdit, onDelete }) {
       ) : !data ? (
         <Loading>Reading the stock book…</Loading>
       ) : lines.length === 0 ? (
-        <p className="py-4 text-center text-[12.5px] text-ink-muted">Nothing here yet. Purchases, sales and counts show here.</p>
+        <p className="py-4 text-center text-[12.5px] text-ink-muted">Nothing yet.</p>
       ) : (
         <TableWrap className="rounded-xl border border-line">
           <Table className="text-[12.5px]">
@@ -1115,7 +1115,7 @@ function StockBook({ kinds }) {
         ) : !data ? (
           <Loading>Reading the stock book…</Loading>
         ) : !list(data.moves).length ? (
-          <Empty title="Nothing in these dates">Stock received, sold, counted or written off shows here.</Empty>
+          <Empty title="Nothing in these dates">Every stock move shows here.</Empty>
         ) : (
           <MovesTable moves={list(data.moves)} withProduct />
         )}
@@ -1315,7 +1315,7 @@ function ProductPicture({ product }) {
       setGone(true);
       setSaved(false);
     } catch (err) {
-      setError(/no route/i.test(err.message) ? 'This needs the new update. Upload the zip to the website first.' : err.message);
+      setError(/no route/i.test(err.message) ? 'Upload the new plugin first.' : err.message);
     } finally {
       setBusy(false);
     }

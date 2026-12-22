@@ -170,7 +170,7 @@ export default function NotificationsPage() {
           </Card>
         </section>
       ))}
-      <p className="text-[12.5px] text-ink-muted">Deleting an alert only takes it off your list. History keeps everything.</p>
+      <p className="text-[12.5px] text-ink-muted">It only leaves your list.</p>
     </>
   );
 }
