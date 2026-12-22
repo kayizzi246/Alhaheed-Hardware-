@@ -169,6 +169,28 @@ class AH_Auth {
 		return $user;
 	}
 
+	/**
+	 * Every account with this phone, however it was written (+256…, 256…,
+	 * 0…), in the app's field or the WooCommerce billing field. Two
+	 * accounts can share a number (added at the counter, then signed up in
+	 * the app): the password decides which one is meant.
+	 */
+	public static function users_by_phone( $phone ) {
+		$phone = AH_Sms::normalise_phone( $phone );
+		if ( ! $phone || 0 !== strpos( $phone, '+' ) ) {
+			return array();
+		}
+		$local    = 0 === strpos( $phone, '+256' ) ? '0' . substr( $phone, 4 ) : '';
+		$spelling = array_values( array_filter( array_unique( array( $phone, substr( $phone, 1 ), $local ) ) ) );
+		$found    = array();
+		foreach ( array( 'ah_phone', 'billing_phone' ) as $key ) {
+			foreach ( get_users( array( 'meta_key' => $key, 'meta_value' => $spelling, 'meta_compare' => 'IN', 'number' => 20, 'fields' => 'all' ) ) as $u ) {
+				$found[ $u->ID ] = $u;
+			}
+		}
+		return array_values( $found );
+	}
+
 	/** Find a customer by phone, however either side wrote the number. */
 	public static function user_by_phone( $phone ) {
 		$phone = AH_Sms::normalise_phone( $phone );

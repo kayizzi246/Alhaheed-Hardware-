@@ -540,17 +540,46 @@ class AH_Rest {
 			}
 		}
 
-		$user = is_email( $identifier )
-			? get_user_by( 'email', $identifier )
-			: AH_Auth::user_by_phone( $identifier );
+		// The Google Play reviewer: their number with 123456 opens the
+		// review account on the Password tab too, as the code does. Never
+		// a staff account.
+		if ( ! $staff_only && AH_Auth::is_review( $identifier ) && AH_Auth::REVIEW_CODE === trim( $password ) ) {
+			$user = AH_Auth::user_by_phone( AH_Auth::REVIEW_PHONE );
+			if ( ! $user ) {
+				$user = self::new_customer( AH_Auth::REVIEW_PHONE, AH_Auth::REVIEW_NAME );
+				if ( is_wp_error( $user ) ) {
+					return $user;
+				}
+			}
+			if ( ! AH_Roles::desk_of( $user ) ) {
+				AH_Limits::clear( 'login_account', $who );
+				return array(
+					'user'  => AH_Shape::user( $user ),
+					'token' => AH_Auth::issue( $user->ID ),
+				);
+			}
+		}
 
-		if ( ! $user ) {
-			$user = get_user_by( 'login', $identifier );
+		// Everyone it could be: by email, by every spelling of the phone,
+		// or by login name. The one whose password matches signs in.
+		$maybe = is_email( $identifier )
+			? array_filter( array( get_user_by( 'email', $identifier ) ) )
+			: AH_Auth::users_by_phone( $identifier );
+		$named = get_user_by( 'login', $identifier );
+		if ( $named ) {
+			$maybe[] = $named;
+		}
+		$user = null;
+		foreach ( $maybe as $u ) {
+			if ( ( ! $staff_only || AH_Roles::desk_of( $u ) ) && wp_check_password( $password, $u->user_pass, $u->ID ) ) {
+				$user = $u;
+				break;
+			}
 		}
 		// The same answer whether the account does not exist or the
 		// password is wrong, so the form cannot be used to discover who
 		// works here.
-		if ( ! $user || ! wp_check_password( $password, $user->user_pass, $user->ID ) || ( $staff_only && ! AH_Roles::desk_of( $user ) ) ) {
+		if ( ! $user ) {
 			return self::wrong_login( $who, $ip );
 		}
 		if ( 'suspended' === get_user_meta( $user->ID, 'ah_status', true ) ) {

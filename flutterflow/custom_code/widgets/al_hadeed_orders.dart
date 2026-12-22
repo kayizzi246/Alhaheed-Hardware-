@@ -184,8 +184,10 @@ TextStyle _font(
   );
   // Each weight is its own font file, with its own name: that way bold
   // is the real bold and not a faked one.
-  // Host Grotesk everywhere: the same as the web panel.
-  return base.copyWith(fontFamily: _host(weight));
+  // Headings in Inter, everything else in Host Grotesk: like the web panel.
+  return base.copyWith(
+      fontFamily: family == _display ? _inter(weight) : _host(weight),
+      fontFamilyFallback: family == _display ? [_host(weight)] : null);
 }
 
 // ── The Host Grotesk font ──────────────────────────────────────
@@ -244,7 +246,56 @@ Future<void> _loadHost(int w) async {
   }
 }
 
-/// Headings: Host Grotesk Bold (700).
+// ── Inter, for headings ────────────────────────────────────────
+// Page titles and headings: Inter Black (900), like the web panel's
+// headings. Fetched and kept on the phone the same way as Host Grotesk.
+const Map<int, String> _interFiles = {
+  700: 'UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYMZg',
+  800: 'UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuDyYMZg',
+  900: 'UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuBWYMZg',
+};
+final Set<int> _interAsked = {};
+
+String _inter(FontWeight weight) {
+  var w = (weight.index + 1) * 100;
+  if (w < 700) w = 700;
+  if (_interAsked.add(w)) _loadInter(w);
+  return 'Inter$w';
+}
+
+Future<void> _loadInter(int w) async {
+  final key = 'alhadeed.font.inter$w';
+  try {
+    Uint8List? file;
+    SharedPreferences? prefs;
+    if (!kIsWeb) {
+      prefs = await SharedPreferences.getInstance();
+      final kept = prefs.getString(key);
+      if (kept != null) file = base64Decode(kept);
+    }
+    final fresh = file == null;
+    if (file == null) {
+      final res = await http
+          .get(Uri.parse(
+              'https://fonts.gstatic.com/s/inter/v21/${_interFiles[w]}.ttf'))
+          .timeout(const Duration(seconds: 30));
+      if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
+        throw Exception('No font');
+      }
+      file = res.bodyBytes;
+    }
+    final loader = FontLoader('Inter$w')
+      ..addFont(Future.value(ByteData.sublistView(file)));
+    await loader.load();
+    if (fresh) await prefs?.setString(key, base64Encode(file));
+  } catch (_) {
+    // No internet: Host Grotesk or the phone's font for now.
+    await Future<void>.delayed(const Duration(seconds: 20));
+    _interAsked.remove(w);
+  }
+}
+
+/// Headings: Inter Black (900).
 const String _display = 'display';
 
 /// Cards and rows rise into place, one after another.
@@ -255,7 +306,7 @@ Widget _rise(Widget w, [int i = 0]) => w
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
     _font(size >= 18 ? size * 1.04 : size,
-        weight: FontWeight.w700, color: color, height: 1.15, family: _display);
+        weight: FontWeight.w900, color: color, height: 1.15, family: _display);
 
 TextStyle _txt(double size,
         {FontWeight weight = FontWeight.w400,
