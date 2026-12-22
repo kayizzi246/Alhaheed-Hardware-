@@ -1627,7 +1627,11 @@ class _BottomBar extends StatelessWidget {
 
 /// The header every screen wears: the brand's blue, rounded at its foot.
 class _Header extends StatelessWidget {
-  const _Header({required this.subtitle, this.trailing, this.guide});
+  const _Header(
+      {required this.subtitle, this.trailing, this.guide, this.loan = true});
+
+  /// Show the credit strip. Off where the page shows the credit itself.
+  final bool loan;
 
   final String subtitle;
   final Widget? trailing;
@@ -1669,7 +1673,7 @@ class _Header extends StatelessWidget {
                 ],
               ),
               // A customer sees their loan here, with the way to pay it.
-              const _LoanStrip(),
+              if (loan) const _LoanStrip(),
               // An app the shop no longer allows stops here.
               const _UpdateCheck(),
               ]),
@@ -1832,10 +1836,12 @@ class _LoanStripState extends State<_LoanStrip> {
           if (!_Session().signedIn || _Session().isStaff || a == null) {
             return const SizedBox.shrink();
           }
-          // Orders taken but not yet booked at Accounts are owed too.
-          final owed = _n(a['owed']) + _n(a['waiting']);
+          // The same number as the statement, the Account page and the
+          // panel: what is booked. Orders still at Accounts show apart.
+          final owed = _n(a['owed']);
+          final atAccounts = _n(a['waiting']);
           final limit = _n(a['limit']);
-          if (limit <= 0 && owed <= 0) return const SizedBox.shrink();
+          if (limit <= 0 && owed <= 0 && atAccounts <= 0) return const SizedBox.shrink();
           final share = limit > 0 ? (owed / limit).clamp(0.0, 1.0) : 1.0;
           final full = store.payFirst > 0;
           final fill = full
@@ -1867,7 +1873,7 @@ class _LoanStripState extends State<_LoanStrip> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('PREVIOUS CREDIT',
+                        Text('NOT PAID',
                             style: _txt(10.5,
                                 weight: FontWeight.w800,
                                 color: _onLime.withOpacity(0.62))),
@@ -1885,6 +1891,13 @@ class _LoanStripState extends State<_LoanStrip> {
                             style: _txt(11.5,
                                 weight: FontWeight.w600,
                                 color: _onLime.withOpacity(0.7))),
+                        if (atAccounts > 0)
+                          Text('+ ${_ugx(atAccounts)} waiting at Accounts',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _txt(11.5,
+                                  weight: FontWeight.w700,
+                                  color: _onLime.withOpacity(0.85))),
                         const SizedBox(height: 8),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(4),
@@ -2125,10 +2138,8 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
   Widget _choose() {
     final s = _LoanStore();
     final a = s.account ?? const {};
-    // The same total as the loan card: booked, plus loan orders waiting
-    // at Accounts.
-    final owed = ((a['owed'] as num?)?.toInt() ?? 0) +
-        ((a['waiting'] as num?)?.toInt() ?? 0);
+    // The same number as the credit card and the statement: what is booked.
+    final owed = (a['owed'] as num?)?.toInt() ?? 0;
     return Column(
       key: const ValueKey('choose'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2136,7 +2147,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
         _head(
             'Make a payment',
             s.payFirst > 0
-                ? 'Not paid: ${_ugx(owed)}. Pay ${_ugx(s.payFirst)} or more to order on credit again.'
+                ? 'Not paid: ${_ugx(owed)}. Pay ${_ugx(s.payFirst)} to order again.'
                 : '${owed < 0 ? 'Paid extra: ${_ugx(-owed)}' : 'Not paid: ${_ugx(owed)}'}. How will you pay?'),
         const SizedBox(height: 16),
         _wayTile(0, 'mobile', Icons.phone_iphone_rounded, 'Mobile Money',
@@ -2340,7 +2351,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                  'They pay at Accounts and get a receipt for you.',
+                  'They pay at Accounts.',
                   style: _txt(12.5, color: _inkSoft, height: 1.4)),
             ),
           if (missing)
@@ -2448,7 +2459,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
           ),
         ),
         const SizedBox(height: 8),
-        Text('The shop checks it, then takes it off your credit.',
+        Text('The shop checks it.',
             textAlign: TextAlign.center,
             style: _txt(11.5, color: _light, height: 1.4)),
       ],
@@ -2481,8 +2492,8 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
           const SizedBox(height: 6),
           Text(
               _way == 'someone'
-                  ? 'When they pay at the shop, it comes off your credit.'
-                  : 'The shop will check it and take it off your credit.',
+                  ? 'It comes off your credit when they pay.'
+                  : 'The shop will check it.',
               textAlign: TextAlign.center,
               style: _txt(13.5, color: _mid, height: 1.45)),
           const SizedBox(height: 20),
@@ -2509,24 +2520,24 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
 
 const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   'shop': ('The shop', [
-    (Icons.search_rounded, 'Find what you need', 'Type in the search box, or tap a group like Cement.'),
+    (Icons.search_rounded, 'Find what you need', 'Search, or tap a group.'),
     (Icons.add_circle_rounded, 'Add to your order', 'Tap + on an item. It goes in your Cart.'),
-    (Icons.account_balance_wallet_rounded, 'Your credit', 'At the top you see what is not paid and your limit. Tap Make a payment to pay.'),
+    (Icons.account_balance_wallet_rounded, 'Your credit', 'At the top: what you owe. Tap Pay to pay.'),
   ]),
   'cart': ('Your order', [
     (Icons.shopping_cart_rounded, 'Check your items', 'Change how many with − and +.'),
     (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Your order goes on your credit.'),
-    (Icons.local_offer_rounded, 'Want a discount?', 'Switch on Ask for a discount and type how much. The manager answers.'),
+    (Icons.local_offer_rounded, 'Want a discount?', 'Turn on Ask for a discount. The manager answers.'),
     (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an order number.'),
   ]),
   'orders': ('Your orders', [
-    (Icons.today_rounded, 'Day by day', 'Orders are shown by day. Each day says Paid, or what is left to pay.'),
-    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you have not paid yet.'),
-    (Icons.touch_app_rounded, 'See one order', 'Tap an order to follow it and get the receipt.'),
+    (Icons.today_rounded, 'Day by day', 'Your orders, day by day.'),
+    (Icons.payments_rounded, 'Paid and left to pay', 'Paid: money you gave. Left: still to pay.'),
+    (Icons.touch_app_rounded, 'See one order', 'Tap an order to see it and its receipt.'),
   ]),
   'account': ('Your account', [
-    (Icons.person_rounded, 'Your details', 'Your name and phone. The shop uses them to reach you.'),
-    (Icons.receipt_long_rounded, 'Statement', 'Download a statement of everything you took and paid.'),
+    (Icons.person_rounded, 'Your details', 'Your name and phone.'),
+    (Icons.receipt_long_rounded, 'Statement', 'Download what you took and paid.'),
   ]),
   'cashier': ('Accounts', [
     (Icons.people_alt_rounded, 'Orders', 'Each card is an order. Tap it, take the money or put it on credit.'),
@@ -2831,7 +2842,7 @@ class _UpdateScreen extends StatelessWidget {
                       textAlign: TextAlign.center, style: _title(28)),
                   const SizedBox(height: 10),
                   Text(
-                      'A new Al Hadeed app is ready. Update it to keep using the shop.',
+                      'A new app is ready. Please update.',
                       textAlign: TextAlign.center,
                       style: _txt(16.5, color: _inkSoft, height: 1.5)),
                   const Spacer(),
@@ -4244,12 +4255,10 @@ class _SignInSheetState extends State<_SignInSheet> {
     final help = _usePassword
         ? 'Phone and password.'
         : _sent
-            ? 'We sent a 6-digit code to ${_phone.text.trim()}. It expires in '
-                '5 minutes.'
+            ? 'Code sent to ${_phone.text.trim()}.'
             : _askName
-                ? 'That number is new here. Add your name and we will text a '
-                    'code to create your account.'
-                : 'Enter your phone number and we will text you a code.';
+                ? 'New number. Type your name.'
+                : 'Type your phone. We send a code.';
 
     return _Sheet(
       child: Padding(

@@ -1216,7 +1216,11 @@ class _BottomBar extends StatelessWidget {
 
 /// The header every screen wears: the brand's blue, rounded at its foot.
 class _Header extends StatelessWidget {
-  const _Header({required this.subtitle, this.trailing, this.guide});
+  const _Header(
+      {required this.subtitle, this.trailing, this.guide, this.loan = true});
+
+  /// Show the credit strip. Off where the page shows the credit itself.
+  final bool loan;
 
   final String subtitle;
   final Widget? trailing;
@@ -1258,7 +1262,7 @@ class _Header extends StatelessWidget {
                 ],
               ),
               // A customer sees their loan here, with the way to pay it.
-              const _LoanStrip(),
+              if (loan) const _LoanStrip(),
               // An app the shop no longer allows stops here.
               const _UpdateCheck(),
               ]),
@@ -1421,10 +1425,12 @@ class _LoanStripState extends State<_LoanStrip> {
           if (!_Session().signedIn || _Session().isStaff || a == null) {
             return const SizedBox.shrink();
           }
-          // Orders taken but not yet booked at Accounts are owed too.
-          final owed = _n(a['owed']) + _n(a['waiting']);
+          // The same number as the statement, the Account page and the
+          // panel: what is booked. Orders still at Accounts show apart.
+          final owed = _n(a['owed']);
+          final atAccounts = _n(a['waiting']);
           final limit = _n(a['limit']);
-          if (limit <= 0 && owed <= 0) return const SizedBox.shrink();
+          if (limit <= 0 && owed <= 0 && atAccounts <= 0) return const SizedBox.shrink();
           final share = limit > 0 ? (owed / limit).clamp(0.0, 1.0) : 1.0;
           final full = store.payFirst > 0;
           final fill = full
@@ -1456,7 +1462,7 @@ class _LoanStripState extends State<_LoanStrip> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('PREVIOUS CREDIT',
+                        Text('NOT PAID',
                             style: _txt(10.5,
                                 weight: FontWeight.w800,
                                 color: _onLime.withOpacity(0.62))),
@@ -1474,6 +1480,13 @@ class _LoanStripState extends State<_LoanStrip> {
                             style: _txt(11.5,
                                 weight: FontWeight.w600,
                                 color: _onLime.withOpacity(0.7))),
+                        if (atAccounts > 0)
+                          Text('+ ${_ugx(atAccounts)} waiting at Accounts',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _txt(11.5,
+                                  weight: FontWeight.w700,
+                                  color: _onLime.withOpacity(0.85))),
                         const SizedBox(height: 8),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(4),
@@ -1714,10 +1727,8 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
   Widget _choose() {
     final s = _LoanStore();
     final a = s.account ?? const {};
-    // The same total as the loan card: booked, plus loan orders waiting
-    // at Accounts.
-    final owed = ((a['owed'] as num?)?.toInt() ?? 0) +
-        ((a['waiting'] as num?)?.toInt() ?? 0);
+    // The same number as the credit card and the statement: what is booked.
+    final owed = (a['owed'] as num?)?.toInt() ?? 0;
     return Column(
       key: const ValueKey('choose'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1725,7 +1736,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
         _head(
             'Make a payment',
             s.payFirst > 0
-                ? 'Not paid: ${_ugx(owed)}. Pay ${_ugx(s.payFirst)} or more to order on credit again.'
+                ? 'Not paid: ${_ugx(owed)}. Pay ${_ugx(s.payFirst)} to order again.'
                 : '${owed < 0 ? 'Paid extra: ${_ugx(-owed)}' : 'Not paid: ${_ugx(owed)}'}. How will you pay?'),
         const SizedBox(height: 16),
         _wayTile(0, 'mobile', Icons.phone_iphone_rounded, 'Mobile Money',
@@ -1929,7 +1940,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                  'They pay at Accounts and get a receipt for you.',
+                  'They pay at Accounts.',
                   style: _txt(12.5, color: _inkSoft, height: 1.4)),
             ),
           if (missing)
@@ -2037,7 +2048,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
           ),
         ),
         const SizedBox(height: 8),
-        Text('The shop checks it, then takes it off your credit.',
+        Text('The shop checks it.',
             textAlign: TextAlign.center,
             style: _txt(11.5, color: _light, height: 1.4)),
       ],
@@ -2070,8 +2081,8 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
           const SizedBox(height: 6),
           Text(
               _way == 'someone'
-                  ? 'When they pay at the shop, it comes off your credit.'
-                  : 'The shop will check it and take it off your credit.',
+                  ? 'It comes off your credit when they pay.'
+                  : 'The shop will check it.',
               textAlign: TextAlign.center,
               style: _txt(13.5, color: _mid, height: 1.45)),
           const SizedBox(height: 20),
@@ -2098,24 +2109,24 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
 
 const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   'shop': ('The shop', [
-    (Icons.search_rounded, 'Find what you need', 'Type in the search box, or tap a group like Cement.'),
+    (Icons.search_rounded, 'Find what you need', 'Search, or tap a group.'),
     (Icons.add_circle_rounded, 'Add to your order', 'Tap + on an item. It goes in your Cart.'),
-    (Icons.account_balance_wallet_rounded, 'Your credit', 'At the top you see what is not paid and your limit. Tap Make a payment to pay.'),
+    (Icons.account_balance_wallet_rounded, 'Your credit', 'At the top: what you owe. Tap Pay to pay.'),
   ]),
   'cart': ('Your order', [
     (Icons.shopping_cart_rounded, 'Check your items', 'Change how many with − and +.'),
     (Icons.account_balance_wallet_rounded, 'Take now, pay later', 'Your order goes on your credit.'),
-    (Icons.local_offer_rounded, 'Want a discount?', 'Switch on Ask for a discount and type how much. The manager answers.'),
+    (Icons.local_offer_rounded, 'Want a discount?', 'Turn on Ask for a discount. The manager answers.'),
     (Icons.check_circle_rounded, 'Place the order', 'Tap Place order. You get an order number.'),
   ]),
   'orders': ('Your orders', [
-    (Icons.today_rounded, 'Day by day', 'Orders are shown by day. Each day says Paid, or what is left to pay.'),
-    (Icons.payments_rounded, 'Paid and left to pay', 'Paid is what you gave. Left to pay is what you have not paid yet.'),
-    (Icons.touch_app_rounded, 'See one order', 'Tap an order to follow it and get the receipt.'),
+    (Icons.today_rounded, 'Day by day', 'Your orders, day by day.'),
+    (Icons.payments_rounded, 'Paid and left to pay', 'Paid: money you gave. Left: still to pay.'),
+    (Icons.touch_app_rounded, 'See one order', 'Tap an order to see it and its receipt.'),
   ]),
   'account': ('Your account', [
-    (Icons.person_rounded, 'Your details', 'Your name and phone. The shop uses them to reach you.'),
-    (Icons.receipt_long_rounded, 'Statement', 'Download a statement of everything you took and paid.'),
+    (Icons.person_rounded, 'Your details', 'Your name and phone.'),
+    (Icons.receipt_long_rounded, 'Statement', 'Download what you took and paid.'),
   ]),
   'cashier': ('Accounts', [
     (Icons.people_alt_rounded, 'Orders', 'Each card is an order. Tap it, take the money or put it on credit.'),
@@ -2419,7 +2430,7 @@ class _UpdateScreen extends StatelessWidget {
                       textAlign: TextAlign.center, style: _title(28)),
                   const SizedBox(height: 10),
                   Text(
-                      'A new Al Hadeed app is ready. Update it to keep using the shop.',
+                      'A new app is ready. Please update.',
                       textAlign: TextAlign.center,
                       style: _txt(16.5, color: _inkSoft, height: 1.5)),
                   const Spacer(),
@@ -2765,6 +2776,8 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
               children: [
                 _Header(
                   guide: 'account',
+                  // This page shows the credit in its own card.
+                  loan: false,
                   subtitle: owner
                       ? '${_Session().companyName} · Owner view'
                       : 'Your account',
@@ -2885,8 +2898,7 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Text(
-                'Nobody yet. Add your buyer or site supervisor and they can '
-                'order in the company name, up to the limit you set.',
+                'Nobody yet. Add a buyer.',
                 style: _txt(13.5, color: _mid, height: 1.5),
               ),
             )
@@ -3061,8 +3073,7 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
       return _Empty(
         icon: Icons.lock_outline_rounded,
         title: 'Not signed in',
-        line: 'Sign in to order and follow your orders. Staff sign in here '
-            'too and go straight to their desk.',
+        line: 'Sign in to order.',
         action: 'Sign in',
         onAction: _openSignIn,
       );
@@ -3220,8 +3231,7 @@ class _StaffSheetState extends State<_StaffSheet> {
       builder: (_) => _ConfirmSheet(
         icon: Icons.person_remove_outlined,
         title: 'Remove ${_name.text.trim()}?',
-        line: 'They can no longer order in the company name. Orders they '
-            'have already placed stay on the record.',
+        line: 'They can no longer order. Old orders stay.',
         confirm: 'Remove',
       ),
     );
@@ -3260,10 +3270,8 @@ class _StaffSheetState extends State<_StaffSheet> {
               const SizedBox(height: 4),
               Text(
                 _editing
-                    ? 'They sign in with their own phone number. Change what '
-                        'they may spend, or stop them ordering.'
-                    : 'They order in the company name, on their own phone, up '
-                        'to the limit you set here.',
+                    ? 'Change their limit, or stop them.'
+                    : 'They order for the company, up to this limit.',
                 style: _txt(13, color: _mid, height: 1.45),
               ),
               const SizedBox(height: 18),
@@ -3959,15 +3967,12 @@ class _SignInSheetState extends State<_SignInSheet> {
     final mq = MediaQuery.of(context);
     final again = (_) => setState(() {});
     final help = _usePassword
-        ? 'Use your email or phone number and your password. Staff sign in '
-            'here too.'
+        ? 'Phone or email, and your password.'
         : _sent
-            ? 'We sent a 6-digit code to ${_phone.text.trim()}. It expires in '
-                '5 minutes.'
+            ? 'Code sent to ${_phone.text.trim()}.'
             : _askName
-                ? 'That number is new here. Add your name and we will text a '
-                    'code to create your account.'
-                : 'Enter your phone number and we will text you a code.';
+                ? 'New number. Type your name.'
+                : 'Type your phone. We send a code.';
 
     return _Sheet(
       child: Padding(
@@ -4460,14 +4465,14 @@ class _CreditSheet extends StatelessWidget {
                         children: [
                           Text(
                               _ci(lines[i]['credit']) > 0
-                                  ? 'Debit ${_ugx(_ci(lines[i]['credit']))}'
-                                  : 'Credit ${_ugx(_ci(lines[i]['debit']))}',
+                                  ? '− ${_ugx(_ci(lines[i]['credit']))}'
+                                  : '+ ${_ugx(_ci(lines[i]['debit']))}',
                               style: _txt(12.5,
                                   weight: FontWeight.w800,
                                   color: _ci(lines[i]['credit']) > 0
                                       ? _green
                                       : _ink)),
-                          Text('Balance ${_shortUgx(_ci(lines[i]['balance']))}',
+                          Text('Owes ${_shortUgx(_ci(lines[i]['balance']))}',
                               style: _txt(10.5, color: _light)),
                         ],
                       ),
@@ -4775,6 +4780,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
     final owed = _ci(a['owed']);
     final limit = _ci(a['limit']);
     final late = _ci(a['overdue']);
+    final atAccounts = _ci(a['waiting']);
     final over = owed - limit;
     final used = limit > 0 ? owed / limit : 1.0;
     final status = '${a['status']}';
@@ -4796,132 +4802,108 @@ class _CustomerHomeState extends State<_CustomerHome> {
     final bought = thisMonth.fold<int>(0, (n, l) => n + _ci(l['debit']));
     final paid = thisMonth.fold<int>(0, (n, l) => n + _ci(l['credit']));
 
+    // One line: what to do now, in its colour.
+    final (IconData, Color, Color, String)? todo = stopped
+        ? (Icons.block_rounded, _ember, _emberPale, 'Credit is stopped. Please see the shop.')
+        : payNow > 0
+            ? (Icons.priority_high_rounded, _ember, _emberPale,
+                'Pay ${_ugx(payNow)} to take more.${late > 0 ? ' ${_ugx(late)} is late.' : ''}')
+            : a['nextDue'] != null
+                ? (Icons.event_rounded, _green, _greenPale,
+                    'All good. Next bill is due ${_creditDay('${a['nextDue']}')}.')
+                : null;
+
+    Widget fig(String k, String v, Color c) => Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(k, style: _txt(11.5, color: _mid)),
+            const SizedBox(height: 2),
+            Text(v,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _txt(14.5, weight: FontWeight.w800, color: c)),
+          ]),
+        );
+
     return [
       _heading('MY CREDIT', action: 'See all', onAction: _openCredit),
-      // The statement first: easy to find, one tap to download.
-      const _StatementCard(),
-      const SizedBox(height: 10),
-      // The big card: what they owe against the limit.
+      // One card: what is not paid, against the limit. The same number
+      // as the statement and the shop's books.
       _Pressable(
         scale: 0.99,
         onTap: _openCredit,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-          decoration: BoxDecoration(
-            color: _navy,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: _glow.withOpacity(0.18),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: const Icon(Icons.account_balance_wallet_rounded, size: 17, color: _glow),
-                ),
-                const SizedBox(width: 9),
-                Text('Credit account',
-                    style: _txt(13, weight: FontWeight.w700, color: _white)),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(color: pale, borderRadius: BorderRadius.circular(20)),
-                  child: Text(label, style: _txt(11, weight: FontWeight.w800, color: tone)),
-                ),
-              ]),
-              const SizedBox(height: 14),
-              Text(owed < 0 ? 'Paid in advance' : 'Left to pay',
-                  style: _txt(12, color: _white.withOpacity(0.65))),
-              const SizedBox(height: 2),
-              Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed),
-                  style: _title(28, weight: FontWeight.w800, color: _white)),
-              const SizedBox(height: 14),
-              // Used of the limit; the part past it shows red.
-              LayoutBuilder(builder: (_, c) {
-                final w = c.maxWidth;
-                final inLimit = (used.clamp(0.0, 1.0)) * w;
-                return Stack(children: [
-                  Container(
-                    height: 9,
-                    decoration: BoxDecoration(
-                      color: _white.withOpacity(0.14),
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                  ),
-                  Container(
-                    width: inLimit,
-                    height: 9,
-                    decoration: BoxDecoration(
-                      color: over > 0 ? _ember : (used >= 0.8 ? const Color(0xFFE0A030) : _glow),
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                  ),
-                ]);
-              }),
-              const SizedBox(height: 7),
-              Row(children: [
-                Text('${(used * 100).clamp(0, 999).round()}% of your limit',
-                    style: _txt(11.5, color: _white.withOpacity(0.7))),
-                const Spacer(),
-                Text('Limit ${_ugx(limit)}',
-                    style: _txt(11.5, weight: FontWeight.w700, color: _white.withOpacity(0.85))),
-              ]),
-              const SizedBox(height: 14),
-              Row(children: [
-                _darkFigure('You can still take', _shortUgx(_ci(a['available'])),
-                    _ci(a['available']) > 0 ? _glow : _white.withOpacity(0.5)),
-                _darkFigure('Late', late > 0 ? _shortUgx(late) : 'Nothing',
-                    late > 0 ? const Color(0xFFFF8A80) : _glow),
-                _darkFigure('Pay within', '${_ci(a['termsDays'])} days', _white),
-              ]),
+        child: _box(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Text(owed < 0 ? 'Paid in advance' : 'Not paid',
+                  style: _txt(13, weight: FontWeight.w700, color: _mid)),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(color: pale, borderRadius: BorderRadius.circular(20)),
+                child: Text(label, style: _txt(11, weight: FontWeight.w800, color: tone)),
+              ),
+            ]),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(owed < 0 ? '- ${_ugx(-owed)}' : _ugx(owed), style: _title(28)),
+            ),
+            if (atAccounts > 0)
+              Text('+ ${_ugx(atAccounts)} waiting at Accounts',
+                  style: _txt(12, weight: FontWeight.w700, color: _amber)),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(5),
+              child: LinearProgressIndicator(
+                value: used.clamp(0.0, 1.0).toDouble(),
+                minHeight: 8,
+                backgroundColor: _tile,
+                color: over > 0 ? _ember : (used >= 0.8 ? _amber : _lime),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Row(children: [
+              Text('${(used * 100).clamp(0, 999).round()}% used',
+                  style: _txt(11.5, color: _mid)),
+              const Spacer(),
+              Text('Limit ${_ugx(limit)}',
+                  style: _txt(11.5, weight: FontWeight.w700, color: _inkSoft)),
+            ]),
+            const SizedBox(height: 12),
+            Row(children: [
+              fig('Can still take', _shortUgx(_ci(a['available'])),
+                  _ci(a['available']) > 0 ? _brand : _mid),
+              fig('Late', late > 0 ? _shortUgx(late) : 'Nothing', late > 0 ? _ember : _green),
+              fig('Pay within', '${_ci(a['termsDays'])} days', _ink),
+            ]),
+            if (todo != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(color: todo.$3, borderRadius: BorderRadius.circular(12)),
+                child: Row(children: [
+                  Icon(todo.$1, size: 17, color: todo.$2),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text(todo.$4,
+                          style: _txt(12.5, weight: FontWeight.w700, color: todo.$2))),
+                ]),
+              ),
             ],
-          ),
+            const SizedBox(height: 10),
+            Text('This month: took ${_shortUgx(bought)} · paid ${_shortUgx(paid)}',
+                style: _txt(12, color: _mid)),
+          ]),
         ),
       ),
-
-      // What to do about it.
-      if (stopped) ...[
-        const SizedBox(height: 10),
-        _alert(Icons.block_rounded, _ember, _emberPale,
-            'Credit is stopped', 'You cannot take goods on credit now. Please see the shop.'),
-      ] else if (payNow > 0) ...[
-        const SizedBox(height: 10),
-        _alert(
-          Icons.priority_high_rounded,
-          _ember,
-          _emberPale,
-          'Pay ${_ugx(payNow)} to take more on credit',
-          [
-            if (over > 0) 'You are ${_ugx(over)} over your limit.',
-            if (late > 0) '${_ugx(late)} is late. You had ${_ci(a['termsDays'])} days.',
-            'Tap Pay, or pay at Accounts.',
-          ].join(' '),
-        ),
-      ] else if (a['nextDue'] != null) ...[
-        const SizedBox(height: 10),
-        _alert(Icons.event_rounded, _green, _greenPale, 'All good',
-            'Next bill is due ${_creditDay('${a['nextDue']}')}.'),
-      ],
-
-      // This month: what went on credit, what was paid.
       const SizedBox(height: 10),
-      Row(children: [
-        Expanded(
-          child: _flow('Taken on credit this month', '', bought, Icons.north_east_rounded, _amber, _amberPale),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _flow('Paid back this month', '', paid, Icons.south_west_rounded, _green, _greenPale),
-        ),
-      ]),
+      // The statement: pick the days, then Download or Print.
+      const _StatementCard(),
 
       // The latest lines.
-      _heading('LATEST', action: lines.length > 4 ? 'See all' : null, onAction: _openCredit),
+      _heading('LATEST', action: lines.length > 3 ? 'See all' : null, onAction: _openCredit),
       _box(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
         child: lines.isEmpty
@@ -4930,7 +4912,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                 child: Text('Nothing yet.', style: _txt(12.5, color: _mid)),
               )
             : Column(children: [
-                for (var i = 0; i < lines.length && i < 4; i++) ...[
+                for (var i = 0; i < lines.length && i < 3; i++) ...[
                   if (i > 0) const Divider(height: 1, color: _hairline),
                   _line(lines[i]),
                 ],
@@ -4996,7 +4978,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
         ),
         const SizedBox(height: 10),
         _alert(Icons.info_outline_rounded, _blue, _bluePale, 'No credit yet',
-            'Want to take goods now and pay later? Ask the shop to open credit for you.'),
+            'Want to pay later? Ask the shop.'),
       ];
 
   Widget _darkFigure(String k, String v, Color c) => Expanded(
@@ -5093,9 +5075,9 @@ class _CustomerHomeState extends State<_CustomerHome> {
           ),
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(paid ? 'Debit ${_ugx(_ci(l['credit']))}' : 'Credit ${_ugx(_ci(l['debit']))}',
+          Text(paid ? '− ${_ugx(_ci(l['credit']))}' : '+ ${_ugx(_ci(l['debit']))}',
               style: _txt(13, weight: FontWeight.w800, color: paid ? _green : _ink)),
-          Text('Balance ${_shortUgx(_ci(l['balance']))}', style: _txt(10.5, color: _light)),
+          Text('Owes ${_shortUgx(_ci(l['balance']))}', style: _txt(10.5, color: _light)),
         ]),
       ]),
     );
@@ -5239,24 +5221,24 @@ class _StatementCardState extends State<_StatementCard> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _brandPale,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _lime, width: 1.5),
+        color: _white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _hairline),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-                color: _lime, borderRadius: BorderRadius.circular(13)),
-            child: const Icon(Icons.description_rounded, size: 24, color: _onLime),
+                color: _brandPale, borderRadius: BorderRadius.circular(11)),
+            child: const Icon(Icons.description_rounded, size: 19, color: _brand),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('My statement', style: _title(18, weight: FontWeight.w800)),
-              Text('Goods you took and money you paid',
+              Text('My statement', style: _title(16)),
+              Text('What you took and paid',
                   style: _txt(12.5, color: _mid)),
             ]),
           ),
@@ -5265,7 +5247,7 @@ class _StatementCardState extends State<_StatementCard> {
         Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-              color: _lime.withOpacity(0.25),
+              color: _tile,
               borderRadius: BorderRadius.circular(13)),
           child: Row(children: [
             pick('today', 'Today'),
@@ -5280,7 +5262,7 @@ class _StatementCardState extends State<_StatementCard> {
               scale: 0.97,
               onTap: () => _go(true),
               child: Container(
-                height: 52,
+                height: 46,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                     color: _lime, borderRadius: BorderRadius.circular(16)),
@@ -5304,7 +5286,7 @@ class _StatementCardState extends State<_StatementCard> {
             scale: 0.95,
             onTap: () => _go(false),
             child: Container(
-              height: 52,
+              height: 46,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               alignment: Alignment.center,
               decoration: BoxDecoration(
