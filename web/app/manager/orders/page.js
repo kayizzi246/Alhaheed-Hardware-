@@ -1,16 +1,14 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { api, peek } from '@/lib/api';
-import { money, dateTime, statusLabel, methodLabel, list } from '@/lib/format';
-import { ordered } from '@/components/OrderLine';
+import { money, time, statusLabel, list } from '@/lib/format';
+import { openOrder } from '@/components/OrderModal';
 import {
-  Alert, Button, Card, Empty, Input, Loading, Modal, PageHead, Select,
-  StatusChip, Table, TableWrap, Td, Th, Tr, LoadFailed } from '@/components/ui';
+  Alert, Button, Card, Empty, Input, Loading, PageHead, Segmented,
+  StatusChip, LoadFailed } from '@/components/ui';
 import { confirmAction } from '@/components/Confirm';
-import { DataTable } from '@/components/DataTable';
 
 const STATUSES = [
   ['all', 'All'],
@@ -51,7 +49,6 @@ function ManagerOrders() {
     const r = peek(`/api/orders?limit=100${status !== 'all' ? `&status=${status}` : ''}`);
     return r ? list(r.orders) : null;
   });
-  const [openId, setOpenId] = useState(null);
   const [error, setError] = useState('');
   const [picked, setPicked] = useState([]);
   const [note, setNote] = useState('');
@@ -78,7 +75,6 @@ function ManagerOrders() {
     try {
       const r = await api('/api/manager/orders/delete', { method: 'POST', body: { ids } });
       setPicked((p) => p.filter((x) => !ids.includes(x)));
-      setOpenId(null);
       setNote((r.deleted === 1 ? 'Order deleted.' : `${r.deleted} orders deleted.`) + (r.kept ? ` ${r.why}.` : ''));
       setError('');
       load();
@@ -112,23 +108,33 @@ function ManagerOrders() {
     return () => clearTimeout(t);
   }, [load]);
 
+  const TABS = [
+    { value: 'all', label: 'All' },
+    { value: 'pending_payment', label: 'At Accounts' },
+    { value: 'payment_verified', label: 'At Store' },
+    { value: 'released', label: 'Completed' },
+    { value: 'cancelled', label: 'Cancelled' },
+  ];
+
   return (
     <>
-      <PageHead title="All orders" sub={orders ? `${orders.length} shown` : null}>
-        <Select value={status} onChange={(e) => setStatus(e.target.value)} className="w-[170px]">
-          {STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </Select>
+      <PageHead title="Orders" sub={orders ? `${orders.length} shown` : null} />
+
+      <div className="mb-3 space-y-2">
+        <div className="-mx-1 overflow-x-auto px-1 pb-1 [&_button]:whitespace-nowrap">
+          <Segmented label="Show" value={status} onChange={setStatus} options={TABS} />
+        </div>
         <Input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Order no, customer or company"
-          className="w-[260px]"
+          placeholder="Order number or customer"
+          className="w-full sm:w-[300px]"
         />
-      </PageHead>
+      </div>
 
       <Alert>{error}</Alert>
-      {note && <Alert kind="ok" onDone={() => setNote("")}>{note}</Alert>}
+      {note && <Alert kind="ok" onDone={() => setNote('')}>{note}</Alert>}
 
       {picked.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-2.5">
@@ -140,200 +146,73 @@ function ManagerOrders() {
         </div>
       )}
 
-      <Card>
-        {!orders ? (
-          error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading orders…</Loading>
-        ) : orders.length === 0 ? (
-          <Empty title="No orders match">
-            Try a different status, or clear the search box.
-          </Empty>
-        ) : (
-          <>
-          {/* On a phone: one tap-able row per order, everything that
-              matters in view, no sideways scrolling to find "Open". */}
-          <ul className="divide-y divide-line md:hidden">
-            <li className="flex items-center gap-3 bg-surface-2 px-4 py-2 text-[12.5px] font-semibold text-ink-2">
-              <input type="checkbox" className="size-5 cursor-pointer accent-[rgb(var(--brand))]" checked={allPicked} onChange={pickAll} aria-label="Choose all" />
-              Choose all
-            </li>
-            {orders.map((o) => (
-              <li key={o.id} className="flex items-start">
-                <span className="pl-4 pt-3.5">
-                  <input type="checkbox" className="size-5 cursor-pointer accent-[rgb(var(--brand))]" checked={picked.includes(o.id)} onChange={() => toggle(o.id)} aria-label={`Choose ${o.order_no}`} />
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setOpenId(o.id)}
-                  className="block min-w-0 flex-1 px-3 py-3 pr-4 text-left active:bg-surface-2"
-                >
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="tnum text-[13.5px] font-bold text-ink">{o.order_no}</span>
-                    <span className="tnum text-[13.5px] font-bold text-ink">{money(o.total)}</span>
-                  </span>
-                  <span className="mt-1 flex items-center justify-between gap-3">
-                    <span className="min-w-0 truncate text-[13px] text-ink-2">{o.company_name || o.ordered_by_name}</span>
-                    <StatusChip status={o.status}>{statusLabel(o.status)}</StatusChip>
-                  </span>
-                  <span className="tnum mt-1 block text-[12.5px] text-ink-muted">
-                    {o.item_count} {o.item_count === 1 ? 'item' : 'items'} · {dateTime(o.created_at)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {/* On a computer: tap a heading to sort; 25 a page. */}
-          <DataTable
-            className="hidden md:block"
-            data={orders}
-            onRow={(o) => setOpenId(o.id)}
-            columns={[
-              {
-                id: "pick",
-                header: <input type="checkbox" className="size-4 cursor-pointer accent-[rgb(var(--brand))]" checked={allPicked} onChange={pickAll} aria-label="Choose all" />,
-                headClassName: "w-10",
-                cell: (o) => (
-                  <span onClick={(e) => e.stopPropagation()}>
-                    <input type="checkbox" className="size-4 cursor-pointer accent-[rgb(var(--brand))]" checked={picked.includes(o.id)} onChange={() => toggle(o.id)} aria-label={`Choose ${o.order_no}`} />
-                  </span>
-                ),
-              },
-              { id: "no", header: "Order", sort: (o) => o.id, className: "tnum font-bold text-ink", cell: (o) => o.order_no },
-              { id: "who", header: "Customer", sort: (o) => (o.company_name || o.ordered_by_name || "").toLowerCase(), className: "font-medium text-ink", cell: (o) => o.company_name || o.ordered_by_name },
-              { id: "status", header: "Status", sort: (o) => statusLabel(o.status), cell: (o) => <StatusChip status={o.status}>{statusLabel(o.status)}</StatusChip> },
-              { id: "items", header: "Items", num: true, sort: (o) => Number(o.item_count) || 0, cell: (o) => o.item_count },
-              { id: "total", header: "Total", num: true, sort: (o) => Number(o.total) || 0, className: "font-semibold text-ink", cell: (o) => money(o.total) },
-              { id: "placed", header: "Placed", sort: (o) => o.created_at || "", className: "tnum whitespace-nowrap text-ink-muted", cell: (o) => dateTime(o.created_at) },
-              {
-                id: "open", header: "", className: "text-right",
-                cell: (o) => (
-                  <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setOpenId(o.id); }}>Open</Button>
-                ),
-              },
-            ]}
-          />
-          </>
-        )}
-      </Card>
-
-      {openId && (
-        <OrderDialog id={openId} onClose={() => setOpenId(null)} onChanged={load} onDelete={() => removeOrders([openId])} />
+      {!orders ? (
+        <Card>{error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading orders…</Loading>}</Card>
+      ) : orders.length === 0 ? (
+        <Card><Empty title="No orders here">Try another tab, or clear the search box.</Empty></Card>
+      ) : (
+        <>
+          <label className="mb-2 flex w-fit cursor-pointer items-center gap-2 px-1 text-[13px] text-ink-muted">
+            <input type="checkbox" className="size-4 cursor-pointer accent-[rgb(var(--brand))]" checked={allPicked} onChange={pickAll} />
+            Choose all
+          </label>
+          {byDay(orders).map(([label, rows]) => (
+            <section key={label} className="mb-4">
+              <div className="mb-1.5 flex items-baseline justify-between px-1">
+                <h2 className="text-[15px] text-ink">{label}</h2>
+                <span className="tnum text-[13px] text-ink-muted">{rows.length} · {money(rows.reduce((n, o) => n + (Number(o.total) || 0), 0))}</span>
+              </div>
+              <Card>
+                <ul className="divide-y divide-line">
+                  {rows.map((o) => (
+                    <li key={o.id} className="flex items-center">
+                      <span className="pl-4">
+                        <input type="checkbox" className="size-4 cursor-pointer accent-[rgb(var(--brand))]" checked={picked.includes(o.id)} onChange={() => toggle(o.id)} aria-label={`Choose ${o.order_no}`} />
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openOrder(o.id)}
+                        className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface-2"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <b className="block truncate text-[15px] text-ink">{o.company_name || o.ordered_by_name || 'Walk-in customer'}</b>
+                          <span className="tnum block truncate text-[12.5px] text-ink-muted">
+                            {o.order_no} · {o.item_count} {Number(o.item_count) === 1 ? 'item' : 'items'} · {time(o.created_at)}
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 flex-col items-end gap-1">
+                          <b className="tnum text-[15px] text-ink">{money(o.total)}</b>
+                          <StatusChip status={o.status}>{statusLabel(o.status)}</StatusChip>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            </section>
+          ))}
+        </>
       )}
     </>
   );
 }
 
-/**
- * One order, over the list rather than instead of it.
- *
- * The detail used to be its own page, which meant going back to find
- * where you were in a list of a hundred — losing the scroll position,
- * the filter and the search each time. A manager checking three orders
- * in a row was navigating six times.
- *
- * The page still exists and still works: a link to an order from the
- * alerts panel or the audit trail has to land somewhere.
- */
-function OrderDialog({ id, onClose, onChanged, onDelete }) {
-  const [order, setOrder] = useState(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let alive = true;
-    api(`/api/orders/${id}`)
-      .then((r) => { if (alive) setOrder(r.order); })
-      .catch((e) => { if (alive) setError(e.message); });
-    return () => { alive = false; };
-  }, [id]);
-
-  const items = list(order?.items);
-
-  return (
-    <Modal
-      title={order ? `Order ${order.order_no}` : 'Order'}
-      description={order ? `${order.company_name || order.ordered_by_name} · ${dateTime(order.created_at)}` : null}
-      onClose={onClose}
-      footer={
-        <>
-          {order && onDelete && (
-            <Button variant="danger" className="mr-auto" onClick={onDelete}>Delete</Button>
-          )}
-          <Button variant="outline" onClick={onClose}>Close</Button>
-          {order && (
-            <Button asChild>
-              <Link href={`/manager/orders/${order.id}`}>Open the full record</Link>
-            </Button>
-          )}
-        </>
-      }
-    >
-      {error && <Alert>{error}</Alert>}
-      {!order && !error && <Loading>Fetching the order…</Loading>}
-
-      {order && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <StatusChip status={order.status}>{statusLabel(order.status)}</StatusChip>
-            <span className="text-[12.5px] text-ink-muted">
-              {order.fulfilment === 'delivery' ? 'For delivery' : 'For collection'}
-              {order.ordered_by_phone ? ` · ${order.ordered_by_phone}` : ''}
-            </span>
-            <span className="tnum ml-auto font-display text-[17px] font-extrabold text-ink">
-              {money(order.total)}
-            </span>
-          </div>
-
-          {items.length > 0 && (
-            <TableWrap className="rounded-sm border border-line">
-              <Table className="text-[12.5px]">
-                <thead>
-                  <tr><Th>Item</Th><Th num>Qty</Th><Th num>Total</Th></tr>
-                </thead>
-                <tbody>
-                  {items.map((i) => (
-                    <Tr key={i.id}>
-                      <Td>
-                        <span className="text-ink">{i.product_name}</span>
-                        {i.code && <span className="tnum ml-2 text-ink-muted">{i.code}</span>}
-                      </Td>
-                      <Td num>
-                        {Number(ordered(i))} {i.unit}
-                        {Number(i.qty_not_given) > 0 && <span className="block text-[12px] font-semibold text-warn">Not given {Number(i.qty_not_given)}</span>}
-                      </Td>
-                      <Td num className="font-semibold text-ink">{money(i.line_total)}</Td>
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
-            </TableWrap>
-          )}
-
-          {order.delivery_address && (
-            <p className="rounded-sm border border-line bg-surface-2 px-3.5 py-2.5 text-[12.5px]">
-              <span className="font-semibold text-ink">Deliver to:</span>{' '}
-              <span className="text-ink-2">{order.delivery_address}</span>
-            </p>
-          )}
-
-          {order.collector && (
-            <p className="rounded-lg border border-info/25 bg-info-bg px-3.5 py-2.5 text-[13px]">
-              <span className="font-semibold text-ink">Their delivery man:</span>{' '}
-              <span className="text-ink-2">
-                {order.collector.name} · {order.collector.phone} · {order.collector.vehicle} <b className="text-ink">{order.collector.plate}</b>
-              </span>
-            </p>
-          )}
-
-          {order.payment && (
-            <p className="text-[12.5px] text-ink-muted">
-              <span className="font-semibold text-ink">{order.payment.receipt_no}</span>
-              {' · '}{methodLabel(order.payment.method)}
-              {' · '}taken by {order.payment.cashier_name}
-              {order.payment.verified === 1 && <span className="text-ok"> · checked</span>}
-              {order.payment.verified === -1 && <span className="text-bad"> · sent back</span>}
-            </p>
-          )}
-        </div>
-      )}
-    </Modal>
-  );
+const local = (d) => d.toLocaleDateString('en-CA');
+function dayName(stamp) {
+  const day = String(stamp || '').slice(0, 10);
+  const d = new Date();
+  if (day === local(d)) return 'Today';
+  d.setDate(d.getDate() - 1);
+  if (day === local(d)) return 'Yesterday';
+  return new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+function byDay(rows) {
+  const out = [];
+  for (const o of rows) {
+    const label = dayName(o.created_at);
+    const last = out[out.length - 1];
+    if (last && last[0] === label) last[1].push(o);
+    else out.push([label, [o]]);
+  }
+  return out;
 }

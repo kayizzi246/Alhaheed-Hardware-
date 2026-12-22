@@ -72,6 +72,13 @@ class AH_Staff {
 			'permission_callback' => $manager,
 			'callback'            => array( __CLASS__, 'set_password' ),
 		) );
+
+		// A new password for a customer who forgot theirs. Manager only.
+		register_rest_route( $ns, '/manager/customers/(?P<id>\d+)/password', array(
+			'methods'             => $post,
+			'permission_callback' => $manager,
+			'callback'            => array( __CLASS__, 'set_customer_password' ),
+		) );
 	}
 
 	// -----------------------------------------------------------------
@@ -445,6 +452,31 @@ class AH_Staff {
 		self::audit( 'staff_password_set', $user->display_name );
 
 		return array( 'ok' => true, 'signInWith' => get_user_meta( $id, 'ah_phone', true ) );
+	}
+
+	/**
+	 * A new password for a customer, set by the manager: for the customer
+	 * who forgot theirs. They sign in to the app with their phone and this
+	 * password. Every session they had open ends at once.
+	 *
+	 * Only for customers: staff passwords have their own screen, and the
+	 * site owner's account is never touched from here.
+	 */
+	public static function set_customer_password( $req ) {
+		$id   = (int) $req['id'];
+		$user = get_user_by( 'id', $id );
+		if ( ! $user || ! AH_Roles::is_customer( $user ) || user_can( $user, 'manage_options' ) ) {
+			return new WP_Error( 'ah_not_found', 'That is not a customer', array( 'status' => 404 ) );
+		}
+		$password = (string) $req->get_param( 'password' );
+		$ok       = self::check_password( $password );
+		if ( is_wp_error( $ok ) ) {
+			return $ok;
+		}
+		wp_set_password( $password, $id );
+		AH_Auth::end_sessions( $id );
+		self::audit( 'customer_password_set', $user->display_name );
+		return array( 'ok' => true, 'signInWith' => get_user_meta( $id, 'billing_phone', true ) ?: $user->user_email );
 	}
 
 	/**

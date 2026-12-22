@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PosShelf, PosTicket } from '@/components/Pos';
 import { CreditAccount } from '@/components/Credit';
-import { api, peek } from '@/lib/api';
+import { api, getUser, peek } from '@/lib/api';
 import { money, list, dateTime, statusLabel } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { DataTable } from '@/components/DataTable';
@@ -615,6 +615,8 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
   }, [customer.id]);
   useEffect(loadCredit, [loadCredit]);
   const [tab, setTab] = useState('summary');
+  const [pwOpen, setPwOpen] = useState(false);
+  const manager = getUser()?.role === 'manager';
 
   return (
     <Modal
@@ -625,6 +627,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose}>Close</Button>
+          {manager && <Button type="button" variant="outline" onClick={() => setPwOpen(true)}>New password</Button>}
           {canSell && <Button type="button" onClick={() => onSell(c)}>New sale for them</Button>}
         </>
       }
@@ -669,7 +672,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
 
           {tab === 'summary' && <div className="grid grid-cols-3 gap-2">
             <Figure label="Paid for" value={money(data.spent)} />
-            <Figure label="Not paid yet" value={money(data.unpaid)} warn={data.unpaid > 0} />
+            <Figure label="Orders not paid" value={money(data.unpaid)} warn={data.unpaid > 0} />
             <Figure label="Sales" value={orders.length} />
           </div>}
 
@@ -699,6 +702,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
         </div>
       )}
       {showCredit && <CreditAccount customerId={customer.id} onClose={() => setShowCredit(false)} onChanged={loadCredit} />}
+      {pwOpen && <CustomerPassword customer={c} onClose={() => setPwOpen(false)} />}
     </Modal>
   );
 }
@@ -805,6 +809,66 @@ function CustomerStatement({ customerId }) {
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * The manager sets a new password for a customer who forgot theirs.
+ * They sign in to the app with their phone and this password.
+ */
+function CustomerPassword({ customer, onClose }) {
+  const [pw, setPw] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(null);
+  const make = () => setPw(`Shop${Math.floor(1000 + Math.random() * 9000)}`);
+  const ok = pw.length >= 8 && /[A-Za-z]/.test(pw) && /\d/.test(pw);
+
+  async function save() {
+    setBusy(true);
+    setError('');
+    try {
+      const r = await api(`/api/manager/customers/${customer.id}/password`, { method: 'POST', body: { password: pw } });
+      setDone(r.signInWith || customer.phone || '');
+    } catch (e) {
+      setError(/no route/i.test(e.message) ? 'Upload the new plugin zip first.' : e.message);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <Modal
+      title={`New password · ${customer.fullName}`}
+      onClose={onClose}
+      footer={done !== null
+        ? <Button onClick={onClose}>Done</Button>
+        : <>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button disabled={!ok || busy} onClick={save}>{busy ? 'Saving…' : 'Save password'}</Button>
+        </>}
+    >
+      {done !== null ? (
+        <div className="space-y-2 text-[14px]">
+          <p className="font-semibold text-ok">✓ The new password is set.</p>
+          <p className="text-ink-2">Tell the customer. In the app they sign in with:</p>
+          <div className="rounded-xl bg-surface-2 px-3 py-2">
+            <p className="tnum text-ink">Phone: <b>{done}</b></p>
+            <p className="tnum text-ink">Password: <b>{pw}</b></p>
+          </div>
+          <p className="text-[12.5px] text-ink-muted">They are signed out on every phone until they use it.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <Alert>{error}</Alert>
+          <Field label="New password" hint="8 or more, with a letter and a number.">
+            <div className="flex gap-2">
+              <Input value={pw} onChange={(e) => setPw(e.target.value.trim())} placeholder="Shop2026" autoFocus className="tnum" />
+              <Button type="button" variant="outline" onClick={make}>Make one</Button>
+            </div>
+          </Field>
+        </div>
+      )}
+    </Modal>
   );
 }
 
