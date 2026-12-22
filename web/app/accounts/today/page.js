@@ -5,11 +5,9 @@ import Link from 'next/link';
 import { api, peek } from '@/lib/api';
 import { usePoll } from '@/lib/live';
 import { money, time, methodLabel, list } from '@/lib/format';
-import { Icon } from '@/components/icons';
 import { NewAlerts } from '@/components/NewAlerts';
 import {
-  Alert, Button, Card, CardHead, CardTitle, Empty, Fresh, Loading, LoadFailed,
-  PageHead, Stat, Stats, Table, TableWrap, Td, Th, Tr,
+  Alert, Button, Card, CardHead, CardTitle, Empty, Loading, LoadFailed, PageHead,
 } from '@/components/ui';
 
 const PATH = '/api/accounts/today';
@@ -48,45 +46,32 @@ export default function AccountsToday() {
         title="Today"
         sub={new Date(`${data.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
       >
-        <Fresh at={at} failing={failing} />
         <Button asChild variant="outline"><Link href="/accounts/cash-book">Other days</Link></Button>
       </PageHead>
 
       <Alert>{error}</Alert>
 
-      <Stats>
-        <Stat label="Money in" value={money(data.in)} note="All money you got today" lead icon={Icon.cash()} />
-        <Stat label="Money out" value={money(data.out)} note="Expenses and money given back" tone={data.out ? 'warn' : 'ok'} icon={Icon.receipt()} />
-        <Stat label="Sold today" value={money(sales.total)} note={`${money(sales.paid)} paid · ${money(sales.credit)} on credit`} icon={Icon.box()} />
-        <Stat label="Credit paid back" value={money(data.loanPaid)} note="Customers paying what they owe" tone="ok" icon={Icon.people()} href="/accounts/credit" />
-      </Stats>
-
-      <NewAlerts />
-
-      <Card className="mb-4">
-        <CardHead><CardTitle>How they paid</CardTitle></CardHead>
-        <TableWrap>
-          <Table>
-            <thead><tr><Th>Paid by</Th><Th num>Money in</Th><Th num>Money out</Th></tr></thead>
-            <tbody>
-              {methods.map((m) => (
-                <Tr key={m.method}>
-                  <Td className="font-medium text-ink">{methodLabel(m.method)}</Td>
-                  <Td num className={m.in ? 'font-semibold text-ok' : 'text-ink-faint'}>{money(m.in)}</Td>
-                  <Td num className={m.out ? 'font-semibold text-bad' : 'text-ink-faint'}>{money(m.out)}</Td>
-                </Tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="bg-surface-2">
-                <Td className="font-bold text-ink">Total</Td>
-                <Td num className="font-bold text-ok">{money(data.in)}</Td>
-                <Td num className="font-bold text-bad">{money(data.out)}</Td>
-              </tr>
-            </tfoot>
-          </Table>
-        </TableWrap>
+      {/* One card: money in and out, and how it came. */}
+      <Card className="mb-3 p-4">
+        <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
+          <div>
+            <p className="text-[13px] text-ink-muted">Money in</p>
+            <p className="tnum font-display text-[26px] font-extrabold leading-none text-ok">{money(data.in)}</p>
+          </div>
+          <div>
+            <p className="text-[13px] text-ink-muted">Money out</p>
+            <p className={`tnum font-display text-[26px] font-extrabold leading-none ${data.out ? 'text-bad' : 'text-ink'}`}>{money(data.out)}</p>
+          </div>
+        </div>
+        <p className="tnum mt-3 text-[13px] text-ink-2">
+          {methods.map((m) => `${methodLabel(m.method)} ${money(m.in)}`).join(' · ')}
+        </p>
+        <p className="tnum mt-1 text-[13px] text-ink-muted">
+          Sold {money(sales.total)} · on credit {money(sales.credit)} · credit paid back {money(data.loanPaid)}
+        </p>
       </Card>
+
+      <NewAlerts folded />
 
       <Card>
         <CardHead>

@@ -103,10 +103,16 @@ export default function ManagerConsole() {
         {/* Red, and they stay: orders the store did not give in full. */}
         <StoreAlerts />
         {/* New orders, payments and store problems, as they come. */}
-        <NewAlerts />
+        <NewAlerts folded />
         <div id="discounts" className="scroll-mt-24"><DiscountsCard /></div>
         <ApprovalsCard />
 
+        {/* Everything else, folded: open when needed. */}
+        <details className="group mt-2">
+          <summary className="mb-3 flex cursor-pointer list-none items-center justify-between rounded-2xl border border-line bg-surface px-5 py-3.5 text-[14px] font-semibold text-ink">
+            More: sales, credit, latest orders, stock
+            <span className="text-ink-muted transition-transform group-open:rotate-180">▾</span>
+          </summary>
         {/* The sales line, and who owes the most. */}
         <div className="mb-4 grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
           <SalesCard week={days} />
@@ -128,6 +134,7 @@ export default function ManagerConsole() {
           <BarsCard title="Low on stock" link="/manager/stock" empty="All stocked." show={(n) => `${n} left`}
             rows={low.slice(0, 5).map((p) => ({ label: p.name, value: Math.max(0, p.stock_available || 0), max: Math.max(1, (p.reorder_level || 0) * 2), bad: (p.stock_available || 0) <= 0 }))} />
         </div>
+        </details>
       </Tooltip.Provider>
     </MotionConfig>
   );

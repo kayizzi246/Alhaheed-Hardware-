@@ -94,7 +94,6 @@ function CashierQueue() {
   return (
     <>
       <PageHead title="Orders" sub={user?.fullName ?? ''}>
-        <Fresh at={at} failing={failing} />
         {/* Somebody at the counter rather than on the app. */}
         <Button asChild><Link href="/accounts/sale">New sale</Link></Button>
       </PageHead>
@@ -153,34 +152,6 @@ function CashierQueue() {
           </ul>
         )}
       </Card>
-
-      {recent.length > 0 && (
-        <section>
-          <div className="mb-1.5 flex items-baseline justify-between px-1">
-            <h2 className="text-[14.5px] text-ink">Receipts today</h2>
-            <Link href="/accounts/receipts" className="text-[12.5px] font-semibold text-brand hover:underline">All receipts</Link>
-          </div>
-          <Card>
-            <ul className="divide-y divide-line">
-              {recent.slice(0, 5).map((r) => (
-                <li key={r.id}>
-                  <button
-                    type="button"
-                    onClick={() => r.order_id && openOrder(r.order_id)}
-                    className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-2"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <b className="block truncate text-[13.5px] text-ink">{r.customer_name || r.company_name || 'Walk-in customer'}</b>
-                      <span className="tnum block truncate text-[12.5px] text-ink-muted">{r.receipt_no} · {methodLabel(r.method)} · {r.order_no}</span>
-                    </span>
-                    <b className="tnum shrink-0 text-[13.5px] text-ink">{money(r.amount_paid)}</b>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </section>
-      )}
 
       {paying && (
         <ReceivePayment
