@@ -89,7 +89,7 @@ export default function ManagerConsole() {
         {orders.isError && <Alert kind="warn">The latest orders could not be loaded. The rest is up to date.</Alert>}
 
         {/* Today in four figures, half on the green band. */}
-        <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
           <Cell href="/manager/reports" Icon={Banknote} label="Sales today" value={d.salesToday} format={shortMoney}
             note={delta === null ? (d.salesToday ? 'First sales this week' : 'Nothing sold yet') : `${Math.abs(delta)}% ${delta >= 0 ? 'more' : 'less'} than usual`} />
           <Cell href="/manager/orders" Icon={ShoppingCart} label="Orders today" value={d.ordersToday}
@@ -108,13 +108,13 @@ export default function ManagerConsole() {
         <ApprovalsCard />
 
         {/* The sales line, and who owes the most. */}
-        <div className="mb-5 grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
+        <div className="mb-4 grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
           <SalesCard week={days} />
           <TopDebtors rows={debtors} loading={!credit.data} />
         </div>
 
         {/* Where the orders are now. */}
-        <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
           <Cell plain href="/manager/orders" Icon={Wallet} label="To pay" value={toPay} note={`${share(toPay)}% of orders, at Accounts`} />
           <Cell plain href="/manager/orders" Icon={Store} label="At the store" value={atStore} note={`${share(atStore)}% of orders, to give out`} />
           <Cell plain href="/manager/orders" Icon={CircleCheck} label="Finished" value={done} note={`${share(done)}% given to customers`} />
@@ -172,7 +172,7 @@ function Cell({ href, Icon, label, value, format, note, bad, plain }) {
   // white card with only the picture in colour.
   return (
     <Link href={href} {...(bad ? { 'data-tone': 'bad' } : {})}
-      className={cn('ah-tile group flex min-w-0 flex-col gap-3 rounded-[18px] p-4 transition-[filter,transform] duration-150 hover:brightness-[.97] active:scale-[.985] sm:p-5 [container-type:inline-size]', plain && 'ah-plain')}>
+      className={cn('ah-tile group flex min-w-0 flex-col gap-3 rounded-[16px] p-3.5 transition-[filter,transform] duration-150 hover:brightness-[.97] active:scale-[.985] sm:p-4 [container-type:inline-size]', plain && 'ah-plain')}>
       <span className="flex min-w-0 items-center gap-3">
         <span className="ah-tile-ico grid size-9 shrink-0 place-items-center rounded-[12px] sm:size-10"><Icon className="size-[18px] sm:size-5" strokeWidth={1.8} /></span>
         <span className={cn('min-w-0 flex-1 text-[13.5px] font-medium leading-tight sm:truncate sm:text-[15px]', plain ? 'text-ink' : 'ah-tile-word')}>{label}</span>
@@ -555,7 +555,7 @@ const None = ({ children }) => (
 function ConsoleSkeleton() {
   return (
     <>
-      <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => <div key={i} className="space-y-2.5 rounded-[18px] bg-surface-2 px-5 py-5"><Skeleton className="h-5 w-4/5" /><Skeleton className="h-3.5 w-1/2" /></div>)}
       </div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">

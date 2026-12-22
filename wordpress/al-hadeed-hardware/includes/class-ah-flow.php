@@ -746,6 +746,7 @@ class AH_Flow {
 		), ARRAY_A );
 		// Money already given back when the store was short: not twice.
 		$already = (int) $order->get_meta( '_ah_money_back' );
+		$gave    = 0;
 		foreach ( $rows as $p ) {
 			$amount  = min( (int) $p['amount_paid'], (int) $p['amount_due'] );
 			$less    = min( $already, max( 0, $amount ) );
@@ -767,6 +768,12 @@ class AH_Flow {
 				'recorded_by' => (int) $user_id,
 				'created_at'  => current_time( 'mysql' ),
 			) );
+			$gave += $amount;
+		}
+		// Kept on the order too, so the order shows what went back.
+		if ( $gave > 0 ) {
+			$order->update_meta_data( '_ah_money_back', (int) $order->get_meta( '_ah_money_back' ) + $gave );
+			$order->save();
 		}
 		if ( $rows && class_exists( 'AH_Books' ) ) {
 			AH_Books::sync();

@@ -527,7 +527,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
       {...(href ? { href } : {})}
       {...(!big && ['ok', 'warn', 'bad'].includes(tone) ? { 'data-tone': tone } : {})}
       className={cn(
-        'group relative isolate flex min-w-0 flex-col overflow-hidden rounded-[18px] p-4 [container-type:inline-size]',
+        'group relative isolate flex min-w-0 flex-col overflow-hidden rounded-[16px] p-3.5 [container-type:inline-size]',
         'transition-[transform,border-color,filter] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
         big
           ? 'ah-run'

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import Link from 'next/link';
+import OrderModal from '@/components/OrderModal';
 import { Store } from 'lucide-react';
 import { api, getUser, peek } from '@/lib/api';
 import { usePoll } from '@/lib/live';
@@ -21,6 +21,7 @@ export function StoreAlerts() {
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState('');
   const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(0);
 
   const load = useCallback(async () => {
     if (getUser()?.role !== 'manager') return;
@@ -93,7 +94,7 @@ export function StoreAlerts() {
           </dl>
 
           <div className="flex flex-wrap items-center justify-end gap-2 px-5 pb-4 pt-3">
-            {a.orderId && <Button asChild variant="outline" size="sm"><Link href={`/manager/orders/${a.orderId}`}>Open the order</Link></Button>}
+            {a.orderId && <Button variant="outline" size="sm" onClick={() => setOpen(a.orderId)}>Open the order</Button>}
             <Button size="sm" variant="danger" disabled={!!busy} onClick={() => remove(a.id)}>{busy === a.id ? 'Deleting…' : 'Delete this alert'}</Button>
           </div>
         </article>
@@ -101,6 +102,7 @@ export function StoreAlerts() {
       {!all && rows.length > MOST && (
         <Button variant="outline" className="w-full text-bad" onClick={() => setAll(true)}>Show {rows.length - MOST} more red alerts</Button>
       )}
+      {open > 0 && <OrderModal id={open} onClose={() => setOpen(0)} />}
     </section>
   );
 }

@@ -202,7 +202,7 @@ export default function Shell({ allow, children }) {
   const first = String(user.fullName || '').trim().split(/\s+/)[0] || '';
 
   return (
-    <div className="ah-frame min-h-dvh bg-bg lg:h-dvh lg:overflow-hidden lg:py-4 lg:pl-rail lg:pr-4 lg:transition-[padding] lg:duration-200 print:h-auto print:overflow-visible print:bg-white print:p-0" data-rail={small ? 'small' : 'full'} data-may-export={user.role === 'manager' ? 'yes' : 'no'}>
+    <div className="ah-frame min-h-dvh bg-bg lg:h-dvh lg:overflow-hidden lg:py-2.5 lg:pl-rail lg:pr-2.5 lg:transition-[padding] lg:duration-200 print:h-auto print:overflow-visible print:bg-white print:p-0" data-rail={small ? 'small' : 'full'} data-may-export={user.role === 'manager' ? 'yes' : 'no'}>
       <ConfirmHost />
       {/* ── The menu ──────────────────────────────────────────────── */}
       <aside
@@ -286,7 +286,7 @@ export default function Shell({ allow, children }) {
 
       {/* ── The page ──────────────────────────────────────────────── */}
       <div ref={sheet} className="ah-sheet min-h-dvh bg-bg lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-[32px] print:m-0 print:h-auto print:overflow-visible print:rounded-none">
-      <header data-scrolled="no" className="group/top sticky top-0 z-30 flex h-[64px] items-center gap-2 border-b border-line bg-bg/90 px-3 text-ink backdrop-blur-md sm:h-[96px] sm:gap-3 sm:px-5 lg:px-12">
+      <header data-scrolled="no" className="group/top sticky top-0 z-30 flex h-[64px] items-center gap-2 border-b border-line bg-bg/90 px-3 text-ink backdrop-blur-md sm:h-[72px] sm:gap-3 sm:px-5 lg:px-7">
         {/* Phone: opens the menu. Big screen: the menu narrow or wide. */}
         <IconButton className="shrink-0 border-transparent text-ink hover:bg-surface-2" onClick={() => (window.matchMedia('(min-width: 1024px)').matches ? resize() : setMenuOpen((m) => !m))} aria-label="Menu" aria-expanded={menuOpen}>
           {Icon.menu()}
@@ -362,7 +362,7 @@ export default function Shell({ allow, children }) {
 
       <Offline />
       <SoundAsleep />
-      <main className="relative mx-auto max-w-[1700px] px-4 pb-12 pt-6 sm:px-5 lg:px-12 lg:pt-8">{children}</main>
+      <main className="relative mx-auto max-w-[1700px] px-3 pb-8 pt-4 sm:px-4 lg:px-7 lg:pt-5">{children}</main>
       <BackToTop sheet={sheet} />
       </div>
 
@@ -747,7 +747,7 @@ function SoundAsleep() {
   }, []);
   if (!asleep) return null;
   return (
-    <div className="px-4 pt-3 sm:px-5 lg:px-12 print:hidden">
+    <div className="px-4 pt-3 sm:px-5 lg:px-7 print:hidden">
       <button
         type="button"
         className="flex w-full items-center justify-between gap-3 rounded-2xl bg-warn-bg px-4 py-3 text-left text-[14px] font-semibold text-warn transition-transform duration-150 ease-out active:scale-[.99]"

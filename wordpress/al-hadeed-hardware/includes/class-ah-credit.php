@@ -415,7 +415,8 @@ class AH_Credit {
 				'id'      => (int) $r['id'],
 				'date'    => $r['entry_date'],
 				'kind'    => $r['kind'],
-				'what'    => self::KINDS[ $r['kind'] ] ?? $r['kind'],
+				// The store or Accounts did not have it: say so, not "cancelled".
+				'what'    => 'reversal' === $r['kind'] && 0 === stripos( (string) $r['note'], 'Not given' ) ? 'Not given' : ( self::KINDS[ $r['kind'] ] ?? $r['kind'] ),
 				'debit'   => $a > 0 ? $a : 0,
 				'credit'  => $a < 0 ? -$a : 0,
 				'balance' => $bal,
