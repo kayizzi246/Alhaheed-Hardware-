@@ -60,6 +60,7 @@ class AH_Rest_Desks {
 		// ── Notifications ─────────────────────────────────────────────
 		$route( '/notifications', $get, AH_Rest::class . '::signed_in', array( __CLASS__, 'notifications' ) );
 		$route( '/notifications/read-all', $post, AH_Rest::class . '::signed_in', array( __CLASS__, 'read_all' ) );
+		$route( '/notifications/read', $post, AH_Rest::class . '::signed_in', array( __CLASS__, 'read_some' ) );
 		$route( '/notifications/delete', $post, AH_Rest::class . '::signed_in', array( __CLASS__, 'delete_alerts' ) );
 		// One small number: the newest thing that happened. The panel asks
 		// every few seconds and reloads its lists only when it changes.
@@ -636,6 +637,8 @@ class AH_Rest_Desks {
 		}
 
 		$seen = (int) get_user_meta( $user->ID, 'ah_notifications_seen', true );
+		// Alerts marked seen one by one (Seen on a page clears only what it shows).
+		$read = array_map( 'intval', (array) get_user_meta( $user->ID, 'ah_notifications_read', true ) );
 		// ?full=1 adds the goods, the reason and how it stands now. Only for
 		// staff, and not for the small check every few seconds.
 		$full = $desk && $req && $req->get_param( 'full' );
@@ -654,7 +657,7 @@ class AH_Rest_Desks {
 				'mine'       => (int) $r['handled_by'] === (int) $user->ID ? 1 : 0,
 				'order_id'   => $order ? $order->get_id() : null,
 				'order_no'   => $order ? AH_Shape::order_no( $order ) : null,
-				'read'       => (int) $r['id'] <= $seen ? 1 : 0,
+				'read'       => ( (int) $r['id'] <= $seen || in_array( (int) $r['id'], $read, true ) ) ? 1 : 0,
 				'created_at' => $r['created_at'],
 			);
 			$out[] = $full ? $one + AH_Alerts::detail( $r, $order, $desk ) : $one;
@@ -899,7 +902,23 @@ class AH_Rest_Desks {
 		$user = AH_Auth::current();
 		$max  = (int) $wpdb->get_var( "SELECT COALESCE(MAX(id),0) FROM {$t}" );
 		update_user_meta( $user->ID, 'ah_notifications_seen', $max );
+		delete_user_meta( $user->ID, 'ah_notifications_read' );
 		return array( 'ok' => true );
+	}
+
+	/** Mark some alerts seen: only the ones the page showed. */
+	public static function read_some( $req ) {
+		$user = AH_Auth::current();
+		$ids  = array_filter( array_map( 'intval', (array) $req->get_param( 'ids' ) ) );
+		if ( ! $ids ) {
+			return new WP_Error( 'ah_nothing_chosen', 'Choose the alerts', array( 'status' => 400 ) );
+		}
+		$seen = (int) get_user_meta( $user->ID, 'ah_notifications_seen', true );
+		$read = array_map( 'intval', (array) get_user_meta( $user->ID, 'ah_notifications_read', true ) );
+		// Anything already below the "all seen" line need not be kept.
+		$read = array_values( array_filter( array_unique( array_merge( $read, $ids ) ), function ( $id ) use ( $seen ) { return $id > $seen; } ) );
+		update_user_meta( $user->ID, 'ah_notifications_read', array_slice( $read, -2000 ) );
+		return array( 'ok' => true, 'read' => count( $ids ) );
 	}
 
 	// -----------------------------------------------------------------

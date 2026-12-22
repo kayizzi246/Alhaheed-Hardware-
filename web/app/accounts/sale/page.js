@@ -7,6 +7,7 @@ import { money, list } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Button, Card } from '@/components/ui';
 import ReceivePayment from '@/components/ReceivePayment';
+import { CustomerPick } from '@/components/CustomerPick';
 import SaleBlocked from '@/components/SaleBlocked';
 import { PosShelf, PosTicket } from '@/components/Pos';
 
@@ -35,9 +36,9 @@ export default function CounterSale() {
   const [attempt, setAttempt] = useState(0);
   const [basket, setBasket] = useState([]); // [{ product, qty }]
 
-  const [phone, setPhone] = useState('');
-  const [name, setName] = useState('');
-  const [match, setMatch] = useState(null); // null | 'looking' | 'none' | customer
+  // Who it is for: null (walk-in), a customer picked from the list, or
+  // { isNew, name, phone } for somebody new.
+  const [who, setWho] = useState(null);
   const [how, setHow] = useState('pickup');
   const [address, setAddress] = useState('');
 
@@ -56,24 +57,6 @@ export default function CounterSale() {
   }, [attempt]);
 
   useEffect(() => { search.current?.focus(); }, []);
-
-  // Who is it for? Looked up as the number is typed.
-  useEffect(() => {
-    const digits = phone.replace(/\D/g, '');
-    if (digits.length < 9) { setMatch(null); return undefined; }
-    setMatch('looking');
-    let live = true;
-    const t = setTimeout(() => {
-      api(`/api/customers?q=${encodeURIComponent(digits.slice(-9))}`)
-        .then((r) => {
-          if (!live) return;
-          const found = list(r.customers).find((c) => (c.phone || '').replace(/\D/g, '').endsWith(digits.slice(-9)));
-          setMatch(found || 'none');
-        })
-        .catch(() => live && setMatch('none'));
-    }, 300);
-    return () => { live = false; clearTimeout(t); };
-  }, [phone]);
 
   function add(p) {
     setProblem('');
@@ -99,9 +82,7 @@ export default function CounterSale() {
 
   function reset() {
     setBasket([]);
-    setPhone('');
-    setName('');
-    setMatch(null);
+    setWho(null);
     setHow('pickup');
     setAddress('');
     setProblem('');
@@ -109,14 +90,14 @@ export default function CounterSale() {
     search.current?.focus();
   }
 
-  const known = match && typeof match === 'object' ? match : null;
-  const isNew = match === 'none';
+  const known = who && !who.isNew ? who : null;
+  const isNew = !!who?.isNew;
+  const name = isNew ? who.name : '';
   const total = basket.reduce((s, l) => s + l.qty * Number(l.product.price || 0), 0);
   const ready =
     basket.length > 0 &&
     !busy &&
-    match !== 'looking' &&
-    (!isNew || name.trim().length >= 2) &&
+    (!isNew || (name.trim().length >= 2 && who.phone.replace(/\D/g, '').length >= 9)) &&
     (how !== 'delivery' || address.trim().length > 0);
 
   async function ring(method, override) {
@@ -133,7 +114,7 @@ export default function CounterSale() {
         ...(typeof override === 'string' ? { override } : {}),
       };
       if (known) body.customerId = known.id;
-      else if (phone.trim()) { body.phone = phone.trim(); body.name = name.trim(); body.welcome = true; }
+      else if (isNew) { body.phone = who.phone.trim(); body.name = name.trim(); body.welcome = true; }
       const r = await api('/api/cashier/orders', { method: 'POST', body });
       setPaying({ order: r.order, method });
     } catch (e) {
@@ -158,11 +139,11 @@ export default function CounterSale() {
               ? 'This sale is cancelled. Nothing was paid.'
               : done.waiting
               ? 'The sale is saved in the order queue. Take the money from there when they are ready.'
-              : <>Receipt <strong className="tnum text-ink">{done.receiptNo}</strong>. The payment is with Accounts.</>}
+              : <>Receipt <strong className="tnum text-ink">{done.receiptNo}</strong>. The order went to the store.</>}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Button size="lg" onClick={() => { setDone(null); reset(); }}>Next sale</Button>
-            <Link href={done.waiting || done.cancelled ? '/cashier' : '/cashier/receipts'} className="inline-flex h-11 items-center rounded-sm border border-line px-4 text-[13.5px] font-semibold text-ink hover:bg-surface-2">
+            <Link href={done.waiting || done.cancelled ? '/accounts/orders' : '/accounts/receipts'} className="inline-flex h-11 items-center rounded-sm border border-line px-4 text-[13.5px] font-semibold text-ink hover:bg-surface-2">
               {done.waiting || done.cancelled ? 'Order queue' : 'Receipts'}
             </Link>
           </div>
@@ -174,30 +155,15 @@ export default function CounterSale() {
   // Who it is for, compact, at the top of the ticket.
   const customer = (
     <div className="space-y-2 border-b border-line bg-surface-2 px-3 py-2.5">
-      <div className="flex gap-2">
-        <input
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          placeholder="Customer phone (optional)"
-          inputMode="tel"
-          className="tnum h-9 min-w-0 flex-1 rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand"
-        />
-        <div className="flex shrink-0 overflow-hidden rounded-md border border-line text-[12.5px] font-semibold">
-          {[['pickup', 'Takes now'], ['delivery', 'Deliver']].map(([k, l]) => (
-            <button key={k} type="button" onClick={() => setHow(k)} className={cn('px-2.5', how === k ? 'bg-navy text-lime' : 'bg-surface text-ink-2')}>{l}</button>
-          ))}
-        </div>
+      {/* Pick a customer from the list, add a new one, or leave it: walk-in. */}
+      <div className="flex">
+        <CustomerPick value={who} onChange={setWho} />
       </div>
-      {match === 'looking' && <p className="text-[12.5px] text-ink-muted">Looking them up…</p>}
-      {known && (
-        <p className="flex items-center gap-1.5 rounded-md bg-ok-bg px-2.5 py-1.5 text-[12.5px] text-ok">
-          <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 shrink-0"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          <b>{known.fullName}</b>{known.orderCount ? ` · ${known.orderCount} orders before` : ''}
-        </p>
-      )}
-      {isNew && (
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="New customer: their name" autoFocus className="h-9 w-full rounded-md border border-warn/40 bg-surface px-2.5 text-[13px] outline-none focus:border-brand" />
-      )}
+      <div className="flex h-8 overflow-hidden rounded-md border border-line text-[12.5px] font-semibold">
+        {[['pickup', 'Takes now'], ['delivery', 'Deliver']].map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setHow(k)} className={cn('flex-1', how === k ? 'bg-navy text-lime' : 'bg-surface text-ink-2')}>{l}</button>
+        ))}
+      </div>
       {how === 'delivery' && (
         <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Deliver to: Ntinda, behind the church" className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand" />
       )}
@@ -211,7 +177,7 @@ export default function CounterSale() {
           <h1 className="text-[17px] font-extrabold text-ink">Till · New sale</h1>
           <p className="text-[13px] text-ink-muted">Tap items to ring them up. Type or scan a code and press Enter.</p>
         </div>
-        <Link href="/cashier" className="text-[13px] font-semibold text-brand-dark hover:underline">Order queue →</Link>
+        <Link href="/accounts/orders" className="text-[13px] font-semibold text-brand-dark hover:underline">Order queue →</Link>
       </div>
 
       {blocked && (

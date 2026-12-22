@@ -45,6 +45,25 @@ export function NewAlerts({ skip = [] }) {
     setBusy(false);
   }
 
+  // Seen clears only the alerts in this box, not the ones this page leaves out.
+  async function seen() {
+    const ids = rows.map((x) => x.id);
+    setBusy(true);
+    setError('');
+    try {
+      try {
+        await api('/api/notifications/read', { method: 'POST', body: { ids } });
+      } catch (e) {
+        // The shop has the old plugin: clear them all, as before.
+        if (!/no route|not found|404/i.test(e.message)) throw e;
+        await api('/api/notifications/read-all', { method: 'POST' });
+      }
+      setRows([]);
+      changed(); // the bell too
+    } catch (e) { setError(e.message); }
+    setBusy(false);
+  }
+
   if (!rows.length) return null;
   const cards = byOrder(rows);
   const todo = cards.filter((c) => c.n.todo).length;
@@ -57,7 +76,7 @@ export function NewAlerts({ skip = [] }) {
           {todo > 0 && <span className="rounded-full bg-warn-bg px-2.5 py-1 font-sans text-[12px] font-semibold tracking-normal text-warn">{todo} to do</span>}
         </h2>
         <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" onClick={() => send('/api/notifications/read-all', undefined, () => true)} disabled={busy}>Seen</Button>
+          <Button size="sm" variant="outline" onClick={seen} disabled={busy}>Seen</Button>
           <Link href="/notifications" className="hidden items-center gap-1 text-[13px] font-semibold text-ink hover:text-brand sm:inline-flex">
             All alerts <ChevronRight className="size-4" />
           </Link>

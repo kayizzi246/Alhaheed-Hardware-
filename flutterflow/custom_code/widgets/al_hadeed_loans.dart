@@ -805,30 +805,46 @@ class _CartStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  int get count => lines.fold(0, (n, l) => n + (l['quantity'] as int));
+  /// A quantity: whole or half (steel is sold by the half sheet).
+  static num q(Object? v) {
+    final n = v is num ? v : num.tryParse('${v ?? ''}') ?? 0;
+    final h = (n * 2).round() / 2;
+    return h == h.roundToDouble() ? h.round() : h;
+  }
 
-  int get subtotal =>
-      lines.fold(0, (n, l) => n + (l['price'] as int) * (l['quantity'] as int));
+  /// 1.5 → "1.5", 2.0 → "2".
+  static String text(num n) {
+    final v = q(n);
+    return v is int ? '$v' : v.toStringAsFixed(1);
+  }
 
-  int quantityOf(int productId) {
+  /// One line's money: quantity × price, in whole shillings.
+  static int lineTotal(Map<String, dynamic> l) =>
+      ((l['price'] as num) * q(l['quantity'])).round();
+
+  num get count => q(lines.fold<num>(0, (n, l) => n + q(l['quantity'])));
+
+  int get subtotal => lines.fold(0, (n, l) => n + lineTotal(l));
+
+  num quantityOf(int productId) {
     for (final l in lines) {
-      if (l['productId'] == productId) return l['quantity'] as int;
+      if (l['productId'] == productId) return q(l['quantity']);
     }
     return 0;
   }
 
   /// How many more can go in the cart: never more than the shelf has.
-  int roomFor(Map<String, dynamic> product) {
-    final shelf = (product['stock_available'] as num?)?.toInt();
+  num roomFor(Map<String, dynamic> product) {
+    final shelf = product['stock_available'] as num?;
     if (shelf == null) return 1 << 30;
     final have = quantityOf((product['id'] as num).toInt());
-    return shelf - have < 0 ? 0 : shelf - have;
+    return shelf - have < 0 ? 0 : q(shelf - have);
   }
 
   /// The most this line may have, or null when the stock is not known.
-  int? maxOf(int productId) {
+  num? maxOf(int productId) {
     for (final l in lines) {
-      if (l['productId'] == productId) return l['stock'] as int?;
+      if (l['productId'] == productId) return l['stock'] as num?;
     }
     return null;
   }
@@ -840,7 +856,7 @@ class _CartStore extends ChangeNotifier {
     final said = <String>[];
     for (final p in products) {
       final id = (p['id'] as num?)?.toInt();
-      final shelf = (p['stock_available'] as num?)?.toInt();
+      final shelf = p['stock_available'] as num?;
       if (id == null || shelf == null) continue;
       final i = lines.indexWhere((l) => l['productId'] == id);
       if (i < 0) continue;
@@ -848,14 +864,14 @@ class _CartStore extends ChangeNotifier {
         lines[i]['stock'] = shelf;
         changed = true;
       }
-      if ((lines[i]['quantity'] as int) > shelf) {
+      if (q(lines[i]['quantity']) > shelf) {
         final name = '${lines[i]['name'] ?? 'An item'}';
         if (shelf <= 0) {
           lines.removeAt(i);
           said.add('$name is out of stock. We took it out of your cart.');
         } else {
-          lines[i]['quantity'] = shelf;
-          said.add('Only $shelf of $name left. Your cart now has $shelf.');
+          lines[i]['quantity'] = q(shelf);
+          said.add('Only ${text(shelf)} of $name left. Your cart now has ${text(shelf)}.');
         }
         changed = true;
       }
@@ -875,11 +891,11 @@ class _CartStore extends ChangeNotifier {
   }
 
   /// Adds up to what the shelf has. Gives back how many went in.
-  Future<int> add(Map<String, dynamic> product, int quantity) async {
+  Future<num> add(Map<String, dynamic> product, num quantity) async {
     final id = (product['id'] as num).toInt();
-    final shelf = (product['stock_available'] as num?)?.toInt();
+    final shelf = product['stock_available'] as num?;
     final have = quantityOf(id);
-    var want = have + quantity;
+    var want = q(have + quantity);
     if (shelf != null && want > shelf) want = shelf;
     if (want <= have) return 0;
     final existing = lines.indexWhere((l) => l['productId'] == id);
@@ -899,14 +915,15 @@ class _CartStore extends ChangeNotifier {
       });
     }
     await _save();
-    return want - have;
+    return q(want - have);
   }
 
-  Future<void> setQuantity(int productId, int quantity) async {
+  Future<void> setQuantity(int productId, num quantity) async {
     final i = lines.indexWhere((l) => l['productId'] == productId);
     if (i < 0) return;
+    quantity = q(quantity);
     final shelf = lines[i]['stock'];
-    if (shelf is int && quantity > shelf) quantity = shelf;
+    if (shelf is num && quantity > shelf) quantity = q(shelf);
     if (quantity <= 0) {
       lines.removeAt(i);
     } else {
@@ -2879,6 +2896,19 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
           amount: _n(s['debit']),
           chip: 'Not paid',
           kind: 'Credit',
+        ), i++));
+      } else if (s['kind'] == 'not_given' ||
+          (s['kind'] == 'reversal' && '${s['note'] ?? ''}'.startsWith('Not given'))) {
+        // The shop did not have all the goods: that much comes off.
+        rows.add(_rise(_row(
+          icon: Icons.remove_circle_outline_rounded,
+          tone: _amber,
+          pale: _amberPale,
+          title: s['orderNo'] != null ? 'Not given · ${s['orderNo']}' : 'Not given',
+          line: '${s['note'] ?? ''}'.replaceFirst(RegExp(r'^Not given:\s*'), ''),
+          amount: _n(s['credit']),
+          chip: 'Taken off',
+          kind: 'Debit',
         ), i++));
       } else if (s['kind'] == 'payment' || _n(s['credit']) > 0) {
         final pay = s['kind'] == 'payment';

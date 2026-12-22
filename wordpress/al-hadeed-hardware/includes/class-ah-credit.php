@@ -403,6 +403,13 @@ class AH_Credit {
 			// Less came than they said: the line shows what they said, and
 			// the next line puts back what did not come.
 			$a   -= $pay ? $pay['short'] : 0;
+			// Goods on credit that Accounts gave less of (not enough stock):
+			// the line shows the order as made, the next takes off the gap.
+			$cut = 0;
+			if ( 'sale' === $r['kind'] && $r['order_id'] && ( $co = wc_get_order( (int) $r['order_id'] ) ) ) {
+				$cut = (int) $co->get_meta( '_ah_desk_cut' );
+				$a  += $cut;
+			}
 			$bal += $a;
 			$out[] = array(
 				'id'      => (int) $r['id'],
@@ -426,6 +433,19 @@ class AH_Credit {
 				'due'     => $r['due_on'],
 				'by'      => $r['user_name'],
 			);
+			if ( $cut > 0 ) {
+				$bal  -= $cut;
+				$out[] = array_merge( $out[ count( $out ) - 1 ], array(
+					'id'       => 2000000000 + (int) $r['id'],
+					'kind'     => 'not_given',
+					'what'     => 'Not given',
+					'debit'    => 0,
+					'credit'   => $cut,
+					'balance'  => $bal,
+					'received' => 0,
+					'note'     => 'Not given: ' . ( (string) $co->get_meta( '_ah_desk_cut_what' ) ?: 'not enough stock' ),
+				) );
+			}
 			if ( $pay && $pay['short'] > 0 ) {
 				$bal  += $pay['short'];
 				$out[] = array_merge( $out[ count( $out ) - 1 ], array(

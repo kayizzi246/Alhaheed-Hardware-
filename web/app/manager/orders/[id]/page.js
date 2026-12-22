@@ -8,6 +8,7 @@ import DocButtons from '@/components/DocButtons';
 import ReleasePhoto from '@/components/ReleasePhoto';
 import { api, peek } from '@/lib/api';
 import { money, dateTime, statusLabel, methodLabel, list } from '@/lib/format';
+import { ordered } from '@/components/OrderLine';
 import {
   Alert, Button, Card, CardHead, CardTitle, Field, Input, Loading, Modal,
   StatusChip, Table, TableWrap, Td, Th, Tr,
@@ -203,7 +204,7 @@ export default function ManagerOrderDetail() {
           <Table>
             <thead>
               <tr>
-                <Th>Product</Th><Th num>Qty</Th><Th num>Unit price</Th><Th num>Line total</Th>
+                <Th>Product</Th><Th num>Ordered</Th><Th num>Unit price</Th><Th num>To pay</Th>
               </tr>
             </thead>
             <tbody>
@@ -213,15 +214,24 @@ export default function ManagerOrderDetail() {
                     <span className="font-medium text-ink">{i.product_name}</span>
                     {i.code && <span className="tnum ml-2 text-ink-muted">{i.code}</span>}
                   </Td>
-                  <Td num>{i.quantity} {i.unit}</Td>
+                  <Td num>
+                    {Number(ordered(i))} {i.unit}
+                    {Number(i.qty_not_given) > 0 && <span className="block text-[12px] font-semibold text-warn">Not given {Number(i.qty_not_given)}</span>}
+                  </Td>
                   <Td num>{money(i.unit_price)}</Td>
                   <Td num className="font-semibold text-ink">{money(i.line_total)}</Td>
                 </Tr>
               ))}
             </tbody>
             <tfoot>
+              {Number(order.not_given_total) > 0 && (
+                <>
+                  <tr><Td colSpan={3} className="text-ink-2">Ordered</Td><Td num className="font-semibold text-ink">{money(order.ordered_total)}</Td></tr>
+                  <tr><Td colSpan={3} className="text-warn">Not given</Td><Td num className="font-semibold text-warn">− {money(order.not_given_total)}</Td></tr>
+                </>
+              )}
               <tr className="bg-surface-2">
-                <Td colSpan={3} className="font-bold text-ink">Total</Td>
+                <Td colSpan={3} className="font-bold text-ink">{Number(order.not_given_total) > 0 ? 'To pay' : 'Total'}</Td>
                 <Td num className="font-display text-[13.5px] font-extrabold text-ink">{money(order.total)}</Td>
               </tr>
             </tfoot>

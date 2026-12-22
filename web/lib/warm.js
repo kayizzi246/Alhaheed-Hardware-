@@ -22,9 +22,9 @@ const DATA = {
   '/manager/credit': ['/api/credit'],
   '/manager/staff': ['/api/manager/staff'],
   '/accounts/today': ['/api/accounts/today'],
-  '/cashier': ['/api/cashier/queue', '/api/cashier/receipts'],
-  '/cashier/sale': ['/api/products'],
-  '/cashier/credit': ['/api/credit'],
+  '/accounts/orders': ['/api/cashier/queue', '/api/cashier/receipts'],
+  '/accounts/sale': ['/api/products'],
+  '/accounts/credit': ['/api/credit'],
 };
 
 const get = async (path) => {

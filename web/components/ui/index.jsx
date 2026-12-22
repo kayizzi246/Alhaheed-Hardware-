@@ -518,13 +518,6 @@ export const PageHead = ({ title, sub, eyebrow, children }) => (
  * `lead` and `hero` mean the same. Without an icon, `tone` colours the
  * number instead (cash in green, cash out red), as it always has.
  */
-const STAT_TONES = {
-  brand: 'bg-brand-soft text-brand',
-  neutral: 'bg-surface-sunk text-ink-muted',
-  ok: 'bg-ok-bg text-ok',
-  warn: 'bg-warn-bg text-warn',
-  bad: 'bg-bad-bg text-bad',
-};
 
 export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, className }) {
   const big = !!(hero || lead);
@@ -532,15 +525,16 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
   return (
     <Box
       {...(href ? { href } : {})}
+      {...(!big && ['ok', 'warn', 'bad'].includes(tone) ? { 'data-tone': tone } : {})}
       className={cn(
-        'group relative isolate flex min-w-0 flex-col overflow-hidden rounded-[12px] p-3.5 [container-type:inline-size]',
+        'group relative isolate flex min-w-0 flex-col overflow-hidden rounded-[18px] p-4 [container-type:inline-size]',
         'transition-[transform,border-color,filter] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
         big
           ? 'ah-run'
-          : 'border border-line bg-surface',
+          : 'ah-tile',
         href && (big
           ? 'hover:brightness-[1.06] active:scale-[0.985]'
-          : 'hover:border-line-firm hover:bg-surface-2 active:scale-[0.985]'),
+          : 'hover:brightness-[.97] active:scale-[0.985]'),
         'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand/30',
         className
       )}
@@ -554,8 +548,8 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
         {icon && (
           <span
             className={cn(
-              'grid size-7 shrink-0 place-items-center rounded-lg [&>svg]:size-4',
-              big ? 'bg-black/10 text-on-fill ring-1 ring-inset ring-black/10' : STAT_TONES[tone] || STAT_TONES.brand
+              'grid size-9 shrink-0 place-items-center rounded-[10px] [&>svg]:size-[18px]',
+              big ? 'bg-black/10 text-on-fill ring-1 ring-inset ring-black/10' : 'ah-tile-ico'
             )}
           >
             {icon}
@@ -565,7 +559,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
           className={cn(
             'min-w-0 flex-1 text-[12.5px] font-semibold leading-tight [overflow-wrap:anywhere]',
             
-            big ? 'text-on-fill/80' : 'text-ink-muted'
+            big ? 'text-on-fill/80' : 'ah-tile-word text-[13.5px]'
           )}
         >
           {label}
@@ -575,12 +569,12 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
             viewBox="0 0 16 16"
             aria-hidden="true"
             className={cn(
-              'size-4 shrink-0 -translate-x-1 opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100',
+              'size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5',
               
-              big ? 'text-on-fill/80' : 'text-ink-faint'
+              big ? 'text-on-fill/80' : 'ah-tile-word'
             )}
           >
-            <path d="M5 11l6-6M6 5h5v5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         )}
       </div>

@@ -432,3 +432,42 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
   [data-rail="small"] .rail-words { display: none; }
   [data-rail="small"] .rail-row { justify-content: center; padding-left: 0; padding-right: 0; }
 }
+
+/* ---------- The frame: a dark edge round one big white sheet ---------- */
+@media (min-width: 1024px) {
+  .ah-frame { background: #101312; }
+  .ah-sheet { box-shadow: 0 0 0 1px rgb(255 255 255 / .04); }
+  /* The menu row you are on: a white tab that runs into the sheet,
+     with soft inside curves above and below it. */
+  .ah-tab-on { border-radius: 999px 0 0 999px; }
+  .ah-tab-on::before,
+  .ah-tab-on::after {
+    content: ''; position: absolute; right: 0; width: 24px; height: 24px; pointer-events: none;
+  }
+  .ah-tab-on::before { top: -24px; background: radial-gradient(circle at 0 0, transparent 23.5px, rgb(var(--bg)) 24px); }
+  .ah-tab-on::after { bottom: -24px; background: radial-gradient(circle at 0 100%, transparent 23.5px, rgb(var(--bg)) 24px); }
+  [data-rail="small"] .ah-tab-on { margin-left: 10px; }
+}
+:root[data-theme="dark"] .ah-tab-on { color: #9fb0ff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ah-tab-on { color: #9fb0ff; } }
+@media (max-width: 1023px) { .ah-tab-on { background: rgb(255 255 255); color: #3442c8; } }
+
+/* ---------- Number tiles: soft colours, in turn blue, pink, orange, green ---------- */
+.ah-tile { --t: 74 92 240; background: rgb(var(--t) / .12); }
+.ah-tile:nth-child(4n+2) { --t: 236 72 120; }
+.ah-tile:nth-child(4n+3) { --t: 240 138 44; }
+.ah-tile:nth-child(4n+4) { --t: 34 170 90; }
+.ah-tile[data-tone="bad"] { --t: 226 60 60; }
+.ah-tile[data-tone="warn"] { --t: 240 138 44; }
+.ah-tile[data-tone="ok"] { --t: 34 170 90; }
+.ah-tile .ah-tile-ico { background: rgb(var(--t)); color: #fff; }
+.ah-tile .ah-tile-word { color: rgb(var(--t)); }
+:root[data-theme="dark"] .ah-tile { background: rgb(var(--t) / .16); }
+:root[data-theme="dark"] .ah-tile .ah-tile-word { filter: brightness(1.35); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ah-tile { background: rgb(var(--t) / .16); }
+  :root:not([data-theme="light"]) .ah-tile .ah-tile-word { filter: brightness(1.35); }
+}
+/* The white card kind: only the picture keeps the colour. */
+html:root .ah-tile.ah-plain { background: rgb(var(--surface)); box-shadow: inset 0 0 0 1px rgb(var(--border)); }
+html:root .ah-tile.ah-plain:hover { filter: none; background: rgb(var(--surface-2)); }

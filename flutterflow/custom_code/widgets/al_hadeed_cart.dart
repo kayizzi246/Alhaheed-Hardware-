@@ -835,30 +835,46 @@ class _CartStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  int get count => lines.fold(0, (n, l) => n + (l['quantity'] as int));
+  /// A quantity: whole or half (steel is sold by the half sheet).
+  static num q(Object? v) {
+    final n = v is num ? v : num.tryParse('${v ?? ''}') ?? 0;
+    final h = (n * 2).round() / 2;
+    return h == h.roundToDouble() ? h.round() : h;
+  }
 
-  int get subtotal =>
-      lines.fold(0, (n, l) => n + (l['price'] as int) * (l['quantity'] as int));
+  /// 1.5 → "1.5", 2.0 → "2".
+  static String text(num n) {
+    final v = q(n);
+    return v is int ? '$v' : v.toStringAsFixed(1);
+  }
 
-  int quantityOf(int productId) {
+  /// One line's money: quantity × price, in whole shillings.
+  static int lineTotal(Map<String, dynamic> l) =>
+      ((l['price'] as num) * q(l['quantity'])).round();
+
+  num get count => q(lines.fold<num>(0, (n, l) => n + q(l['quantity'])));
+
+  int get subtotal => lines.fold(0, (n, l) => n + lineTotal(l));
+
+  num quantityOf(int productId) {
     for (final l in lines) {
-      if (l['productId'] == productId) return l['quantity'] as int;
+      if (l['productId'] == productId) return q(l['quantity']);
     }
     return 0;
   }
 
   /// How many more can go in the cart: never more than the shelf has.
-  int roomFor(Map<String, dynamic> product) {
-    final shelf = (product['stock_available'] as num?)?.toInt();
+  num roomFor(Map<String, dynamic> product) {
+    final shelf = product['stock_available'] as num?;
     if (shelf == null) return 1 << 30;
     final have = quantityOf((product['id'] as num).toInt());
-    return shelf - have < 0 ? 0 : shelf - have;
+    return shelf - have < 0 ? 0 : q(shelf - have);
   }
 
   /// The most this line may have, or null when the stock is not known.
-  int? maxOf(int productId) {
+  num? maxOf(int productId) {
     for (final l in lines) {
-      if (l['productId'] == productId) return l['stock'] as int?;
+      if (l['productId'] == productId) return l['stock'] as num?;
     }
     return null;
   }
@@ -870,7 +886,7 @@ class _CartStore extends ChangeNotifier {
     final said = <String>[];
     for (final p in products) {
       final id = (p['id'] as num?)?.toInt();
-      final shelf = (p['stock_available'] as num?)?.toInt();
+      final shelf = p['stock_available'] as num?;
       if (id == null || shelf == null) continue;
       final i = lines.indexWhere((l) => l['productId'] == id);
       if (i < 0) continue;
@@ -878,14 +894,14 @@ class _CartStore extends ChangeNotifier {
         lines[i]['stock'] = shelf;
         changed = true;
       }
-      if ((lines[i]['quantity'] as int) > shelf) {
+      if (q(lines[i]['quantity']) > shelf) {
         final name = '${lines[i]['name'] ?? 'An item'}';
         if (shelf <= 0) {
           lines.removeAt(i);
           said.add('$name is out of stock. We took it out of your cart.');
         } else {
-          lines[i]['quantity'] = shelf;
-          said.add('Only $shelf of $name left. Your cart now has $shelf.');
+          lines[i]['quantity'] = q(shelf);
+          said.add('Only ${text(shelf)} of $name left. Your cart now has ${text(shelf)}.');
         }
         changed = true;
       }
@@ -905,11 +921,11 @@ class _CartStore extends ChangeNotifier {
   }
 
   /// Adds up to what the shelf has. Gives back how many went in.
-  Future<int> add(Map<String, dynamic> product, int quantity) async {
+  Future<num> add(Map<String, dynamic> product, num quantity) async {
     final id = (product['id'] as num).toInt();
-    final shelf = (product['stock_available'] as num?)?.toInt();
+    final shelf = product['stock_available'] as num?;
     final have = quantityOf(id);
-    var want = have + quantity;
+    var want = q(have + quantity);
     if (shelf != null && want > shelf) want = shelf;
     if (want <= have) return 0;
     final existing = lines.indexWhere((l) => l['productId'] == id);
@@ -929,14 +945,15 @@ class _CartStore extends ChangeNotifier {
       });
     }
     await _save();
-    return want - have;
+    return q(want - have);
   }
 
-  Future<void> setQuantity(int productId, int quantity) async {
+  Future<void> setQuantity(int productId, num quantity) async {
     final i = lines.indexWhere((l) => l['productId'] == productId);
     if (i < 0) return;
+    quantity = q(quantity);
     final shelf = lines[i]['stock'];
-    if (shelf is int && quantity > shelf) quantity = shelf;
+    if (shelf is num && quantity > shelf) quantity = q(shelf);
     if (quantity <= 0) {
       lines.removeAt(i);
     } else {
@@ -3687,7 +3704,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   Widget _cartLine(Map<String, dynamic> line) {
     final id = line['productId'] as int;
     final price = line['price'] as int;
-    final qty = line['quantity'] as int;
+    final qty = _CartStore.q(line['quantity']);
     final colour = _categoryColour(line['category'] as String?);
 
     return Container(
@@ -3744,13 +3761,14 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text('${_ugx(price)} · per ${line['unit'] ?? 'unit'}',
+                // The sum in full: 1.5 sheet × UGX 230,000.
+                Text('${_CartStore.text(qty)} ${line['unit'] ?? 'unit'} × ${_ugx(price)}',
                     style: _txt(12, color: _mid)),
                 // At the most the shelf has: say so, so + being grey makes sense.
                 if (_CartStore().maxOf(id) != null && qty >= _CartStore().maxOf(id)!)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text('Only ${_CartStore().maxOf(id)} left',
+                    child: Text('Only ${_CartStore.text(_CartStore().maxOf(id)!)} left',
                         style: _txt(12, weight: FontWeight.w700, color: _amber)),
                   ),
                 const SizedBox(height: 8),
@@ -3770,7 +3788,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                       },
                       child: SizedBox(
                         width: 52,
-                        child: Text('$qty',
+                        child: Text(_CartStore.text(qty),
                             textAlign: TextAlign.center,
                             style: _title(21, weight: FontWeight.w800)),
                       ),
@@ -3785,7 +3803,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerRight,
-                        child: Text(_ugx(price * qty),
+                        child: Text(_ugx(_CartStore.lineTotal(line)),
                             style: _title(15, weight: FontWeight.w800)),
                       ),
                     ),
@@ -3973,7 +3991,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   /// What the discount must stay under: that item's cost, or the order.
   int get _discBase {
     final l = _discLine;
-    return l == null ? _CartStore().subtotal : (l['price'] as int) * (l['quantity'] as int);
+    return l == null ? _CartStore().subtotal : _CartStore.lineTotal(l);
   }
 
   bool get _discountOk =>
@@ -5038,18 +5056,46 @@ IconData _categoryIcon(String name) {
   return Icons.inventory_2_rounded;
 }
 
-/// Tap the number to type how many, not only + and −.
-Future<int?> _typeQty(BuildContext context, int now, {int? max}) async {
-  final box = TextEditingController(text: '$now');
+/// Tap the number to type how many, not only + and −. A half is fine:
+/// steel is sold by the half sheet and the half length (1.5, 2.5).
+Future<num?> _typeQty(BuildContext context, num now, {num? max}) async {
+  final box = TextEditingController(text: _CartStore.text(now));
   box.selection = TextSelection(baseOffset: 0, extentOffset: box.text.length);
-  final got = await showDialog<int>(
+  num? read() => num.tryParse(box.text.trim().replaceAll(',', '.'));
+  final got = await showDialog<num>(
     context: context,
     builder: (ctx) {
       void done() {
-        final n = int.tryParse(box.text.trim());
+        final n = read();
         if (n == null || n < 0) return;
-        _Shut(ctx).pop(max != null && n > max ? max : n);
+        final v = _CartStore.q(n);
+        _Shut(ctx).pop(max != null && v > max ? _CartStore.q(max) : v);
       }
+
+      // ½ more or ½ less, for people who do not type a dot.
+      void half(num by) {
+        final v = _CartStore.q((read() ?? 0) + by);
+        if (v < 0 || (max != null && v > max)) return;
+        box.text = _CartStore.text(v);
+        box.selection = TextSelection.collapsed(offset: box.text.length);
+      }
+
+      Widget chip(String label, num by) => Expanded(
+            child: _Pressable(
+              scale: 0.94,
+              onTap: () => half(by),
+              child: Container(
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _brandPale,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(label,
+                    style: _txt(15, weight: FontWeight.w800, color: _brandDark)),
+              ),
+            ),
+          );
 
       return AlertDialog(
           scrollable: true,
@@ -5060,10 +5106,10 @@ Future<int?> _typeQty(BuildContext context, int now, {int? max}) async {
           TextField(
             controller: box,
             autofocus: true,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(6),
+              FilteringTextInputFormatter.allow(RegExp(r'^\d*[.,]?\d?')),
+              LengthLimitingTextInputFormatter(7),
             ],
             textAlign: TextAlign.center,
             style: _title(30),
@@ -5076,9 +5122,17 @@ Future<int?> _typeQty(BuildContext context, int now, {int? max}) async {
                   borderSide: BorderSide.none),
             ),
           ),
+          const SizedBox(height: 10),
+          Row(children: [
+            chip('− ½', -0.5),
+            const SizedBox(width: 8),
+            chip('+ ½', 0.5),
+          ]),
+          const SizedBox(height: 8),
+          Text('Half? Type 1.5', style: _txt(13, color: _mid)),
           if (max != null) ...[
-            const SizedBox(height: 8),
-            Text('Most: $max', style: _txt(13, color: _mid)),
+            const SizedBox(height: 4),
+            Text('Most: ${_CartStore.text(max)}', style: _txt(13, color: _mid)),
           ],
         ]),
         actions: [

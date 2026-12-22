@@ -8,6 +8,7 @@ import { money } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Alert, Button, Field, Input, Modal, Segmented } from '@/components/ui';
 import { MoneyField } from '@/components/Fields';
+import { GapSum, LineSum } from '@/components/OrderLine';
 
 /**
  * Taking the money for one order.
@@ -397,9 +398,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
                 <li key={i.id} className={`flex items-center gap-3 px-4 py-2.5 text-[14px] ${on ? 'bg-warn-bg' : ''}`}>
                   <span className="min-w-0 flex-1">
                     <b className="block truncate font-semibold text-ink">{i.product_name}</b>
-                    <span className="tnum text-[13.5px] text-ink-muted">
-                      {Number(i.quantity)} {i.unit || ''} × {money(i.unit_price)}
-                    </span>
+                    <LineSum i={i} />
                     {on && (
                       <span className="mt-1 inline-block rounded-sm bg-white px-2 py-0.5 text-[12.5px] font-bold text-warn">
                         {d.status === 'approved' ? `Discount given: −${money(d.given)}` : `Discount asked: −${money(d.asked)}`}
@@ -430,6 +429,8 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
               )}
             </ul>
           )}
+          {/* Less than was ordered: ordered − not given = to pay. */}
+          {full && <div className="border-t border-line px-4 py-2.5"><GapSum order={full} /></div>}
           <div className="flex items-center justify-between border-t border-line bg-surface-2 px-4 py-3">
             <span className="text-[14px] font-bold text-ink">Total to pay</span>
             <strong className="tnum font-display text-[18px] font-extrabold leading-none text-ink">

@@ -378,7 +378,7 @@ class AH_Ledger {
 		$month_value = 0;
 		$value_90    = 0;
 		foreach ( (array) $rows as $r ) {
-			$v = (int) $r['qty'] * (int) $r['unit_cost'];
+			$v = (int) round( (float) $r['qty'] * (int) $r['unit_cost'] );
 			$value_90 += $v;
 			if ( substr( $r['day'], 0, 7 ) === $month ) {
 				$month_value += $v;

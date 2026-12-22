@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { api, peek } from '@/lib/api';
 import { money, dateTime, statusLabel, methodLabel, list } from '@/lib/format';
+import { ordered } from '@/components/OrderLine';
 import {
   Alert, Button, Card, Empty, Input, Loading, Modal, PageHead, Select,
   StatusChip, Table, TableWrap, Td, Th, Tr, LoadFailed } from '@/components/ui';
@@ -294,7 +295,10 @@ function OrderDialog({ id, onClose, onChanged, onDelete }) {
                         <span className="text-ink">{i.product_name}</span>
                         {i.code && <span className="tnum ml-2 text-ink-muted">{i.code}</span>}
                       </Td>
-                      <Td num>{i.quantity} {i.unit}</Td>
+                      <Td num>
+                        {Number(ordered(i))} {i.unit}
+                        {Number(i.qty_not_given) > 0 && <span className="block text-[12px] font-semibold text-warn">Not given {Number(i.qty_not_given)}</span>}
+                      </Td>
                       <Td num className="font-semibold text-ink">{money(i.line_total)}</Td>
                     </Tr>
                   ))}

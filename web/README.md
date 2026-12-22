@@ -1,11 +1,11 @@
-# Web App — Cashier & Accounts panel
+﻿# Web App â€” Cashier & Accounts panel
 
 Next.js 15 (App Router). The two counter desks in the browser; each desk sees
 only its own side.
 
 > **Cashier and Accounts only**, as the concept paper's Platform Access table
 > specifies. Customers, the Store Manager and the Manager all work in the
-> mobile app and have no web side here — no pages, no sign-in, no nav. The
+> mobile app and have no web side here â€” no pages, no sign-in, no nav. The
 > only login is the staff login, and an account that is not a cashier or
 > accounts is turned away.
 
@@ -23,15 +23,15 @@ The API must be running on `NEXT_PUBLIC_API_URL` (default `http://localhost:4000
 ### Sign in
 | Route | What it does |
 | --- | --- |
-| `/` | Staff sign in — phone or email, plus password |
+| `/` | Staff sign in â€” phone or email, plus password |
 
 ### Cashier
 | Route | What it does |
 | --- | --- |
-| `/cashier` | Live payment queue, receive payment, recent receipts |
-| `/cashier/receipts` | Receipts issued, with a printable receipt |
-| `/cashier/cash-book` | The cash book, read-only |
-| `/cashier/end-of-day` | Till hand-over summary |
+| `/accounts/orders` | Live payment queue, receive payment, recent receipts |
+| `/accounts/receipts` | Receipts issued, with a printable receipt |
+| `/accounts/cash-book` | The cash book, read-only |
+| `/accounts/end-of-day` | Till hand-over summary |
 
 ### Accounts
 | Route | What it does |
@@ -48,7 +48,7 @@ The API must be running on `NEXT_PUBLIC_API_URL` (default `http://localhost:4000
   `layout.js` passes `allow={[...roles]}`; anyone else is redirected to their own
   home page. The API enforces the same rules server side, so the guard is
   convenience, not security.
-- **`lib/roles.js`** holds the navigation and landing page for each role — one
+- **`lib/roles.js`** holds the navigation and landing page for each role â€” one
   place to change what a side can reach.
 - **`lib/cart.js`** keeps the customer's cart in `localStorage`, so a refresh
   does not lose it. Staff pages get a safe empty cart.

@@ -22,7 +22,7 @@ export const SHOW = [...POP, 'return_received', 'cancelled', 'rejected'];
  */
 export function orderHref(home, orderId) {
   if (!orderId) return home || '/notifications';
-  return home === '/manager' ? `/manager/orders/${orderId}` : `${home || '/cashier'}?order=${orderId}`;
+  return home === '/manager' ? `/manager/orders/${orderId}` : `${home || '/accounts/orders'}?order=${orderId}`;
 }
 
 /** The list with the goods, the reason and how each one stands now. */
@@ -48,14 +48,14 @@ export function nextStep(n, role) {
     // Opens the "Did the money come?" window for that payment at once.
     if (n.todo) {
       const pay = n.number ? `?pay=${encodeURIComponent(n.number)}` : '';
-      return { href: `${manager ? '/manager/credit' : '/cashier'}${pay}`, label: 'Check the payment' };
+      return { href: `${manager ? '/manager/credit' : '/accounts/credit'}${pay}`, label: 'Check the payment' };
     }
     return { href: manager ? '/manager/payments' : '/accounts/payments', label: 'See payments' };
   }
   if (n.action === 'approval_requested' && manager) return { href: '/manager/approvals', label: n.todo ? 'Answer' : 'See it' };
   if (n.action === 'discount_asked' && manager && n.todo) return { href: '/manager#discounts', label: 'Answer' };
   if (!n.order_id) return null;
-  return { href: orderHref(manager ? '/manager' : '/cashier', n.order_id), label: 'Open order' };
+  return { href: orderHref(manager ? '/manager' : '/accounts/orders', n.order_id), label: 'Open order' };
 }
 
 /**

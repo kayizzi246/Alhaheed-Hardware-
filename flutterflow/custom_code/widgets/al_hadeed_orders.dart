@@ -804,30 +804,46 @@ class _CartStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  int get count => lines.fold(0, (n, l) => n + (l['quantity'] as int));
+  /// A quantity: whole or half (steel is sold by the half sheet).
+  static num q(Object? v) {
+    final n = v is num ? v : num.tryParse('${v ?? ''}') ?? 0;
+    final h = (n * 2).round() / 2;
+    return h == h.roundToDouble() ? h.round() : h;
+  }
 
-  int get subtotal =>
-      lines.fold(0, (n, l) => n + (l['price'] as int) * (l['quantity'] as int));
+  /// 1.5 → "1.5", 2.0 → "2".
+  static String text(num n) {
+    final v = q(n);
+    return v is int ? '$v' : v.toStringAsFixed(1);
+  }
 
-  int quantityOf(int productId) {
+  /// One line's money: quantity × price, in whole shillings.
+  static int lineTotal(Map<String, dynamic> l) =>
+      ((l['price'] as num) * q(l['quantity'])).round();
+
+  num get count => q(lines.fold<num>(0, (n, l) => n + q(l['quantity'])));
+
+  int get subtotal => lines.fold(0, (n, l) => n + lineTotal(l));
+
+  num quantityOf(int productId) {
     for (final l in lines) {
-      if (l['productId'] == productId) return l['quantity'] as int;
+      if (l['productId'] == productId) return q(l['quantity']);
     }
     return 0;
   }
 
   /// How many more can go in the cart: never more than the shelf has.
-  int roomFor(Map<String, dynamic> product) {
-    final shelf = (product['stock_available'] as num?)?.toInt();
+  num roomFor(Map<String, dynamic> product) {
+    final shelf = product['stock_available'] as num?;
     if (shelf == null) return 1 << 30;
     final have = quantityOf((product['id'] as num).toInt());
-    return shelf - have < 0 ? 0 : shelf - have;
+    return shelf - have < 0 ? 0 : q(shelf - have);
   }
 
   /// The most this line may have, or null when the stock is not known.
-  int? maxOf(int productId) {
+  num? maxOf(int productId) {
     for (final l in lines) {
-      if (l['productId'] == productId) return l['stock'] as int?;
+      if (l['productId'] == productId) return l['stock'] as num?;
     }
     return null;
   }
@@ -839,7 +855,7 @@ class _CartStore extends ChangeNotifier {
     final said = <String>[];
     for (final p in products) {
       final id = (p['id'] as num?)?.toInt();
-      final shelf = (p['stock_available'] as num?)?.toInt();
+      final shelf = p['stock_available'] as num?;
       if (id == null || shelf == null) continue;
       final i = lines.indexWhere((l) => l['productId'] == id);
       if (i < 0) continue;
@@ -847,14 +863,14 @@ class _CartStore extends ChangeNotifier {
         lines[i]['stock'] = shelf;
         changed = true;
       }
-      if ((lines[i]['quantity'] as int) > shelf) {
+      if (q(lines[i]['quantity']) > shelf) {
         final name = '${lines[i]['name'] ?? 'An item'}';
         if (shelf <= 0) {
           lines.removeAt(i);
           said.add('$name is out of stock. We took it out of your cart.');
         } else {
-          lines[i]['quantity'] = shelf;
-          said.add('Only $shelf of $name left. Your cart now has $shelf.');
+          lines[i]['quantity'] = q(shelf);
+          said.add('Only ${text(shelf)} of $name left. Your cart now has ${text(shelf)}.');
         }
         changed = true;
       }
@@ -874,11 +890,11 @@ class _CartStore extends ChangeNotifier {
   }
 
   /// Adds up to what the shelf has. Gives back how many went in.
-  Future<int> add(Map<String, dynamic> product, int quantity) async {
+  Future<num> add(Map<String, dynamic> product, num quantity) async {
     final id = (product['id'] as num).toInt();
-    final shelf = (product['stock_available'] as num?)?.toInt();
+    final shelf = product['stock_available'] as num?;
     final have = quantityOf(id);
-    var want = have + quantity;
+    var want = q(have + quantity);
     if (shelf != null && want > shelf) want = shelf;
     if (want <= have) return 0;
     final existing = lines.indexWhere((l) => l['productId'] == id);
@@ -898,14 +914,15 @@ class _CartStore extends ChangeNotifier {
       });
     }
     await _save();
-    return want - have;
+    return q(want - have);
   }
 
-  Future<void> setQuantity(int productId, int quantity) async {
+  Future<void> setQuantity(int productId, num quantity) async {
     final i = lines.indexWhere((l) => l['productId'] == productId);
     if (i < 0) return;
+    quantity = q(quantity);
     final shelf = lines[i]['stock'];
-    if (shelf is int && quantity > shelf) quantity = shelf;
+    if (shelf is num && quantity > shelf) quantity = q(shelf);
     if (quantity <= 0) {
       lines.removeAt(i);
     } else {
@@ -3512,7 +3529,7 @@ class _TrackingSheetState extends State<_TrackingSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Total',
+                    Text(_gap(o, items).notGiven > 0 ? 'To pay' : 'Total',
                         style: _txt(12.5, color: _white.withOpacity(0.75))),
                     const SizedBox(height: 4),
                     FittedBox(
@@ -3521,10 +3538,17 @@ class _TrackingSheetState extends State<_TrackingSheet> {
                       child: Text(_ugx((o['total'] as num?)?.toInt() ?? 0),
                           style: _title(26, color: _white)),
                     ),
+                    // The store gave less: the sum in full, so nothing
+                    // the customer ordered is hidden.
+                    if (_gap(o, items).notGiven > 0) ...[
+                      const SizedBox(height: 10),
+                      _sumRow('Ordered', _ugx(_gap(o, items).ordered)),
+                      _sumRow('Not given', '− ${_ugx(_gap(o, items).notGiven)}'),
+                    ],
                     const SizedBox(height: 10),
                     Text(
                       [
-                        '${items.length} ${items.length == 1 ? 'item' : 'items'}',
+                        '${_CartStore.text(_gap(o, items).count)} ${_gap(o, items).count == 1 ? 'item' : 'items'} ordered',
                         o['fulfilment'] == 'delivery' ? 'Delivery' : 'Pick-up',
                         if (o['ordered_by_name'] != null)
                           'Ordered by ${o['ordered_by_name']}',
@@ -3627,11 +3651,18 @@ class _TrackingSheetState extends State<_TrackingSheet> {
                                           weight: FontWeight.w600,
                                           color: _ink)),
                                   const SizedBox(height: 2),
+                                  // What was ordered, never changed.
                                   Text(
-                                    '${items[i]['quantity']} × '
+                                    '${_CartStore.text(_asked(items[i]))} ${items[i]['unit'] ?? ''} × '
                                     '${_ugx((items[i]['unit_price'] as num?)?.toInt() ?? 0)}',
                                     style: _txt(12, color: _mid),
                                   ),
+                                  if (_num(items[i]['qty_not_given']) > 0)
+                                    Text(
+                                      'Not given ${_CartStore.text(_num(items[i]['qty_not_given']))} · '
+                                      '− ${_ugx((_num(items[i]['qty_not_given']) * _num(items[i]['unit_price'])).round())}',
+                                      style: _txt(12, weight: FontWeight.w700, color: _amber),
+                                    ),
                                 ],
                               ),
                             ),
@@ -3654,12 +3685,33 @@ class _TrackingSheetState extends State<_TrackingSheet> {
                     Container(
                       color: _tile,
                       padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
-                      child: Row(
+                      child: Column(
                         children: [
-                          Text('Total', style: _title(15)),
-                          const Spacer(),
-                          Text(_ugx((o['total'] as num?)?.toInt() ?? 0),
-                              style: _title(17, weight: FontWeight.w800)),
+                          if (_gap(o, items).notGiven > 0) ...[
+                            Row(children: [
+                              Text('Ordered', style: _txt(13.5, color: _inkSoft)),
+                              const Spacer(),
+                              Text(_ugx(_gap(o, items).ordered),
+                                  style: _txt(13.5, weight: FontWeight.w600, color: _ink)),
+                            ]),
+                            const SizedBox(height: 4),
+                            Row(children: [
+                              Text('Not given', style: _txt(13.5, color: _amber)),
+                              const Spacer(),
+                              Text('− ${_ugx(_gap(o, items).notGiven)}',
+                                  style: _txt(13.5, weight: FontWeight.w700, color: _amber)),
+                            ]),
+                            const SizedBox(height: 6),
+                          ],
+                          Row(
+                            children: [
+                              Text(_gap(o, items).notGiven > 0 ? 'To pay' : 'Total',
+                                  style: _title(15)),
+                              const Spacer(),
+                              Text(_ugx((o['total'] as num?)?.toInt() ?? 0),
+                                  style: _title(17, weight: FontWeight.w800)),
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -3734,6 +3786,40 @@ class _TrackingSheetState extends State<_TrackingSheet> {
     );
   }
 
+  static num _num(Object? v) => v is num ? v : num.tryParse('${v ?? ''}') ?? 0;
+
+  /// How many of a line the customer ordered. The store giving less
+  /// never changes it. An older shop only sends what is left and what
+  /// was not given.
+  static num _asked(Map<String, dynamic> i) => i['qty_ordered'] != null
+      ? _num(i['qty_ordered'])
+      : _num(i['quantity']) + _num(i['qty_not_given']);
+
+  /// The order as made, what the store did not have, and the count.
+  ({int ordered, int notGiven, num count}) _gap(
+      Map<String, dynamic> o, List<Map<String, dynamic>> items) {
+    final total = _num(o['total']).round();
+    num count = 0;
+    var gone = 0;
+    for (final i in items) {
+      count += _asked(i);
+      gone += (_num(i['qty_not_given']) * _num(i['unit_price'])).round();
+    }
+    final notGiven = o['not_given_total'] != null ? _num(o['not_given_total']).round() : gone;
+    final ordered = o['ordered_total'] != null ? _num(o['ordered_total']).round() : total + notGiven;
+    return (ordered: ordered, notGiven: notGiven, count: _CartStore.q(count));
+  }
+
+  Widget _sumRow(String label, String value) => Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Row(children: [
+          Text(label, style: _txt(12.5, color: _white.withOpacity(0.75))),
+          const Spacer(),
+          Text(value,
+              style: _txt(13, weight: FontWeight.w700, color: _white)),
+        ]),
+      );
+
   /// The store did not have all of it: each item, how many were ordered
   /// and given, and the store's reason.
   Widget _shortBox(Map<String, dynamic> o, List<Map<String, dynamic>> items) {
@@ -3768,7 +3854,7 @@ class _TrackingSheetState extends State<_TrackingSheet> {
           Text('${i['product_name'] ?? ''}',
               style: _txt(13.5, weight: FontWeight.w600, color: _ink)),
           Text(
-              'You ordered ${q(n(i['quantity']) + n(i['qty_not_given']))} · '
+              'You ordered ${q(_asked(i))} · Given ${q(n(i['quantity']))} · '
               'Not given ${q(n(i['qty_not_given']))}',
               style: _txt(13, color: _inkSoft)),
         ],

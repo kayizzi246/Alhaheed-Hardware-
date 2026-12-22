@@ -42,7 +42,7 @@ const G = {
       ['lock', 'At the limit', 'They cannot buy more until they pay part back. You set the part in Settings.'],
     ],
   },
-  '/cashier/credit': {
+  '/accounts/credit': {
     title: 'Loans',
     steps: [
       ['phone', 'Payments to check', 'A customer says they paid. Check the money came, then click Received.'],
@@ -102,7 +102,7 @@ const G = {
       ['receipt', 'Every line', 'Each payment in and out today, newest on top.'],
     ],
   },
-  '/cashier': {
+  '/accounts/orders': {
     title: 'Orders',
     steps: [
       ['people', 'Customers waiting', 'Each line is an order waiting to be paid.'],
@@ -112,7 +112,7 @@ const G = {
       ['tag', 'Discount waiting', 'If it says wait for manager, the manager must answer first.'],
     ],
   },
-  '/cashier/sale': {
+  '/accounts/sale': {
     title: 'New sale',
     steps: [
       ['search', 'Add items', 'Type or click items to put them on the sale.'],
@@ -217,7 +217,7 @@ export function GuideButton() {
         onClick={() => { setI(0); setOpen(true); }}
         aria-label="How this page works"
         title="How this page works"
-        className="grid size-[40px] shrink-0 place-items-center rounded-[8px] bg-white/10 text-[17px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-white/20 active:scale-95 sm:size-[46px]"
+        className="grid size-[40px] shrink-0 place-items-center rounded-full border border-line bg-surface text-[17px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-surface-2 active:scale-95 sm:size-[48px]"
       >
         ?
       </button>

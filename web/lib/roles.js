@@ -15,16 +15,16 @@ export const NAV = {
   // waits under More, closed, so the menu is short to read.
   accounts: [
     { href: '/accounts/today', label: 'Today', icon: 'home' },
-    { href: '/cashier', label: 'Orders', icon: 'queue' },
-    { href: '/cashier/sale', label: 'New sale', icon: 'box' },
+    { href: '/accounts/orders', label: 'Orders', icon: 'queue' },
+    { href: '/accounts/sale', label: 'New sale', icon: 'box' },
     { href: '/accounts/payments', label: 'Payments', icon: 'receipt' },
-    { href: '/cashier/credit', label: 'Credit', icon: 'cash' },
+    { href: '/accounts/credit', label: 'Credit', icon: 'cash' },
     { href: '/accounts/cash-book', label: 'Cash book', icon: 'receipt' },
-    { href: '/cashier/end-of-day', label: 'Close the day', icon: 'clock' },
+    { href: '/accounts/end-of-day', label: 'Close the day', icon: 'clock' },
     { href: '/accounts/returns', label: 'Returns', icon: 'box' },
 
-    { href: '/cashier/receipts', label: 'Receipts', icon: 'receipt', more: true },
-    { href: '/cashier/customers', label: 'Customers', icon: 'people', more: true },
+    { href: '/accounts/receipts', label: 'Receipts', icon: 'receipt', more: true },
+    { href: '/accounts/customers', label: 'Customers', icon: 'people', more: true },
     { href: '/accounts/expenses', label: 'Expenses', icon: 'cash', more: true },
     { href: '/accounts/reconciliation', label: 'Check the money', icon: 'scales', more: true },
     { href: '/accounts/reports', label: 'Reports', icon: 'chart', more: true },
@@ -62,8 +62,8 @@ export const NAV = {
 
 /** Where each desk lands after signing in. Also the list of who may sign in. */
 export const HOME = {
-  cashier: '/cashier', // an old cashier login: treated as Accounts
-  accounts: '/cashier',
+  cashier: '/accounts/orders', // an old cashier login: treated as Accounts
+  accounts: '/accounts/orders',
   manager: '/manager',
 };
 

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api, getUser, peek } from '@/lib/api';
 import ReceivePayment from '@/components/ReceivePayment';
-import { PayChecks } from '@/components/Credit';
+import { GapSum, LineSum } from '@/components/OrderLine';
 import { StockInChecks } from '@/components/StockIn';
 import { usePoll } from '@/lib/live';
 import { money, shortMoney, time, methodLabel, list } from '@/lib/format';
@@ -63,7 +63,7 @@ function CashierQueue() {
 
   const { at, failing } = usePoll(load, 10000);
 
-  // Opened from an alert: /cashier?order=123. Waiting for money: the
+  // Opened from an alert: /accounts/orders?order=123. Waiting for money: the
   // usual Open order screen. Anything else: a short look at the order.
   const router = useRouter();
   const want = useSearchParams().get('order');
@@ -72,7 +72,7 @@ function CashierQueue() {
   useEffect(() => {
     if (!want || !data || !fresh || done.current === want) return;
     done.current = want;
-    router.replace('/cashier');
+    router.replace('/accounts/orders');
     const inQueue = list(data.orders).find((o) => String(o.id) === String(want));
     if (inQueue) { setPaying(inQueue); return; }
     api(`/api/orders/${want}`)
@@ -97,7 +97,7 @@ function CashierQueue() {
       >
         <Fresh at={at} failing={failing} />
         {/* Somebody at the counter rather than on the app. */}
-        <Button asChild><Link href="/cashier/sale">New sale</Link></Button>
+        <Button asChild><Link href="/accounts/sale">New sale</Link></Button>
       </PageHead>
 
       {/* New orders and store problems, as they come. "Customer says
@@ -105,9 +105,9 @@ function CashierQueue() {
       <NewAlerts skip={['loan_payment_told']} />
       <Alert>{error}</Alert>
       <Alert kind="ok" onDone={() => setNotice('')}>{notice}</Alert>
-      {/* Money customers say they sent for their credit: check it first. */}
+      {/* Money customers say they sent for a loan (PD-…) is checked on the
+          Loans page, not here: this page is for orders. */}
       <StockInChecks onDone={setNotice} />
-      <PayChecks onDone={setNotice} />
 
       <Stats>
         {/* Blue when somebody is waiting to pay — the one thing on this
@@ -120,9 +120,9 @@ function CashierQueue() {
           icon={Icon.clock()}
           tone={orders.length ? 'warn' : 'ok'}
         />
-        <Stat label="Paid today" value={s.paid_today ?? 0} note="receipts issued" icon={Icon.receipt()} href="/cashier/receipts" />
-        <Stat label="Cash received" value={shortMoney(s.cash_today)} note={money(s.cash_today)} icon={Icon.cash()} tone="ok" href="/cashier/cash-book" />
-        <Stat label="Mobile Money received" value={shortMoney(s.momo_today)} note={money(s.momo_today)} icon={Icon.phone()} href="/cashier/receipts" />
+        <Stat label="Paid today" value={s.paid_today ?? 0} note="receipts issued" icon={Icon.receipt()} href="/accounts/receipts" />
+        <Stat label="Cash received" value={shortMoney(s.cash_today)} note={money(s.cash_today)} icon={Icon.cash()} tone="ok" href="/accounts/cash-book" />
+        <Stat label="Mobile Money received" value={shortMoney(s.momo_today)} note={money(s.momo_today)} icon={Icon.phone()} href="/accounts/receipts" />
       </Stats>
 
       <Card className="mb-4">
@@ -180,7 +180,7 @@ function CashierQueue() {
       <Card>
         <CardHead>
           <CardTitle>Receipts issued today</CardTitle>
-          <Button asChild variant="ghost" size="sm"><Link href="/cashier/receipts">All receipts</Link></Button>
+          <Button asChild variant="ghost" size="sm"><Link href="/accounts/receipts">All receipts</Link></Button>
         </CardHead>
 
         {recent.length === 0 ? (
@@ -199,7 +199,7 @@ function CashierQueue() {
                 ) : r.verified === -1 ? (
                   <Chip tone="bad">Sent back</Chip>
                 ) : (
-                  <Chip tone="info">With accounts</Chip>
+                  <Chip tone="info">Not checked yet</Chip>
                 )}
               </li>
             ))}
@@ -222,15 +222,16 @@ function CashierQueue() {
             <ul className="divide-y divide-line rounded-lg border border-line">
               {list(looking.items).map((i) => (
                 <li key={i.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                  <span className="min-w-0 truncate">
-                    {i.quantity} × {i.product_name}
-                    {i.qty_not_given > 0 && <span className="ml-1 text-bad">({i.qty_not_given} not given)</span>}
+                  <span className="min-w-0">
+                    <span className="block truncate">{i.product_name}</span>
+                    <LineSum i={i} />
                   </span>
                   <span className="tnum shrink-0 font-semibold">{money(i.line_total)}</span>
                 </li>
               ))}
             </ul>
-            <p className="flex justify-between font-bold"><span>Total</span><span className="tnum">{money(looking.total)}</span></p>
+            <GapSum order={looking} />
+            <p className="flex justify-between font-bold"><span>{Number(looking.not_given_total) > 0 ? 'To pay' : 'Total'}</span><span className="tnum">{money(looking.total)}</span></p>
             {looking.cancel_reason && <p><b>Why cancelled:</b> {looking.cancel_reason}</p>}
             {looking.short_reason && <p><b>Store gave less because:</b> {looking.short_reason}</p>}
             {looking.moneyBack > 0 && <Alert kind="bad">The store did not have it all. Give back {money(looking.moneyBack)}.</Alert>}
@@ -244,7 +245,7 @@ function CashierQueue() {
           onClose={() => setPaying(null)}
           onDone={(receiptNo) => {
             setPaying(null);
-            setNotice(`Payment recorded. Receipt ${receiptNo} sent to Accounts.`);
+            setNotice(`Payment saved. Receipt ${receiptNo}. The order went to the store.`);
             load();
           }}
           onCancelled={(orderNo) => {

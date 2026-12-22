@@ -210,7 +210,7 @@ function One({ p, onClose }) {
         <>
           <Button variant="outline" onClick={onClose}>Close</Button>
           {p.status === 'waiting' && p.for === 'credit' && (
-            <Button asChild><Link href={manager ? '/manager/credit' : '/cashier/credit'}>Check this payment</Link></Button>
+            <Button asChild><Link href={`${manager ? '/manager/credit' : '/accounts/credit'}${/^PD-/.test(p.number || '') ? `?pay=${encodeURIComponent(p.number)}` : ''}`}>Check this payment</Link></Button>
           )}
           {p.receipt && <Button onClick={() => openDoc('receipt', p.receipt, false).catch((e) => setError(e.message))}>Open receipt</Button>}
         </>

@@ -89,7 +89,7 @@ export default function ManagerConsole() {
         {orders.isError && <Alert kind="warn">The latest orders could not be loaded. The rest is up to date.</Alert>}
 
         {/* Today in four figures, half on the green band. */}
-        <div className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-[12px] border border-line bg-line xl:grid-cols-4">
+        <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <Cell href="/manager/reports" Icon={Banknote} label="Sales today" value={d.salesToday} format={shortMoney}
             note={delta === null ? (d.salesToday ? 'First sales this week' : 'Nothing sold yet') : `${Math.abs(delta)}% ${delta >= 0 ? 'more' : 'less'} than usual`} />
           <Cell href="/manager/orders" Icon={ShoppingCart} label="Orders today" value={d.ordersToday}
@@ -114,11 +114,11 @@ export default function ManagerConsole() {
         </div>
 
         {/* Where the orders are now. */}
-        <div className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-[12px] border border-line bg-line xl:grid-cols-4">
-          <Cell href="/manager/orders" Icon={Wallet} label="To pay" value={toPay} note={`${share(toPay)}% of orders, at Accounts`} />
-          <Cell href="/manager/orders" Icon={Store} label="At the store" value={atStore} note={`${share(atStore)}% of orders, to give out`} />
-          <Cell href="/manager/orders" Icon={CircleCheck} label="Finished" value={done} note={`${share(done)}% given to customers`} />
-          <Cell href="/manager/reports" Icon={Receipt} label="Payments" value={payments} note="In the last 7 days" />
+        <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <Cell plain href="/manager/orders" Icon={Wallet} label="To pay" value={toPay} note={`${share(toPay)}% of orders, at Accounts`} />
+          <Cell plain href="/manager/orders" Icon={Store} label="At the store" value={atStore} note={`${share(atStore)}% of orders, to give out`} />
+          <Cell plain href="/manager/orders" Icon={CircleCheck} label="Finished" value={done} note={`${share(done)}% given to customers`} />
+          <Cell plain href="/manager/reports" Icon={Receipt} label="Payments" value={payments} note="In the last 7 days" />
         </div>
 
         <OrdersTable rows={orders.data} />
@@ -167,17 +167,23 @@ function Tip({ text, children }) {
 /* ── The figures ──────────────────────────────────────────────────── */
 
 /** One figure in a strip: a thin icon and its name, the number, a line. */
-function Cell({ href, Icon, label, value, format, note, bad }) {
+function Cell({ href, Icon, label, value, format, note, bad, plain }) {
+  // A soft coloured tile (blue, pink, orange, green in turn); `plain` is a
+  // white card with only the picture in colour.
   return (
-    <Link href={href} className="group flex min-w-0 flex-col justify-center gap-1 bg-surface px-4 py-4 transition-colors duration-150 hover:bg-surface-2 sm:px-6 sm:py-[18px] [container-type:inline-size]">
-      <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-        <Icon className="size-5 shrink-0 text-ink" strokeWidth={1.6} />
-        <span className="min-w-0 flex-1 truncate text-[14px] text-ink sm:text-[15px]">{label}</span>
-        <b className="tnum w-full text-[21px] 2xl:w-auto font-medium leading-none tracking-[-0.02em] text-ink sm:text-[24px]">
+    <Link href={href} {...(bad ? { 'data-tone': 'bad' } : {})}
+      className={cn('ah-tile group flex min-w-0 flex-col gap-3 rounded-[18px] p-4 transition-[filter,transform] duration-150 hover:brightness-[.97] active:scale-[.985] sm:p-5 [container-type:inline-size]', plain && 'ah-plain')}>
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="ah-tile-ico grid size-9 shrink-0 place-items-center rounded-[12px] sm:size-10"><Icon className="size-[18px] sm:size-5" strokeWidth={1.8} /></span>
+        <span className={cn('min-w-0 flex-1 text-[13.5px] font-medium leading-tight sm:truncate sm:text-[15px]', plain ? 'text-ink' : 'ah-tile-word')}>{label}</span>
+        <ChevronRight className={cn('hidden size-5 shrink-0 sm:block transition-transform duration-150 group-hover:translate-x-0.5', plain ? 'text-ink-faint' : 'ah-tile-word')} strokeWidth={2} />
+      </span>
+      <span className="min-w-0">
+        <b className="tnum block text-[24px] font-semibold leading-none tracking-[-0.02em] text-ink sm:text-[28px]">
           <CountUp value={value} format={format} />
         </b>
+        <span className={cn('mt-1.5 block truncate text-[13px]', bad ? 'text-bad' : 'text-ink-muted')}>{note}</span>
       </span>
-      <span className={cn('truncate text-[13px] 2xl:pl-8', bad ? 'text-bad' : 'text-ink-muted')}>{note}</span>
     </Link>
   );
 }
@@ -549,8 +555,8 @@ const None = ({ children }) => (
 function ConsoleSkeleton() {
   return (
     <>
-      <div className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-[12px] border border-line bg-line xl:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => <div key={i} className="space-y-2.5 bg-surface px-6 py-5"><Skeleton className="h-5 w-4/5" /><Skeleton className="h-3.5 w-1/2" /></div>)}
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => <div key={i} className="space-y-2.5 rounded-[18px] bg-surface-2 px-5 py-5"><Skeleton className="h-5 w-4/5" /><Skeleton className="h-3.5 w-1/2" /></div>)}
       </div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
         <Skeleton className="h-[420px] rounded-[12px]" />

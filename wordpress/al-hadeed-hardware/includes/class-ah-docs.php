@@ -814,6 +814,13 @@ class AH_Docs {
 						$sum += $fee;
 						$rows[] = array( $day, $ref, 'Invoice', 'Delivery', $fee, 0 );
 					}
+					// Accounts gave less than was ordered (not enough stock)
+					// before the sale went on credit: its own Not given line.
+					$desk_cut = (int) $o->get_meta( '_ah_desk_cut' );
+					if ( $desk_cut > 0 ) {
+						$sum   -= $desk_cut;
+						$rows[] = array( $day, $ref, 'Credit Note', 'Not given: ' . ( (string) $o->get_meta( '_ah_desk_cut_what' ) ?: 'not enough stock' ), 0, $desk_cut );
+					}
 					// Part paid on the day: only the rest went on credit.
 					if ( $sum > $amt ) {
 						$rows[] = array( $day, (string) ( $o->get_meta( '_ah_paid_now_receipt' ) ?: $ref ), 'Receipt', 'Paid on the day', 0, $sum - $amt );

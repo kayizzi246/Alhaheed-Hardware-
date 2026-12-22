@@ -495,8 +495,8 @@ class AH_Admin {
 			echo '<ul class="ah-lines">';
 			foreach ( $items as $i ) {
 				printf(
-					'<li><span class="ah-qty">%d</span> %s <span class="ah-code">%s</span><span class="ah-line-total">%s</span></li>',
-					(int) $i['quantity'],
+					'<li><span class="ah-qty">%s</span> %s <span class="ah-code">%s</span><span class="ah-line-total">%s</span></li>',
+					AH_Stock::qty_text( $i['quantity'] ),
 					esc_html( $i['product_name'] ),
 					esc_html( $i['code'] ),
 					self::money( $i['line_total'] )
@@ -724,8 +724,8 @@ class AH_Admin {
 			echo '<ul class="ah-picklist">';
 			foreach ( $full['items'] as $i ) {
 				printf(
-					'<li><span class="ah-qty">%d</span><span class="ah-pick-name">%s</span><span class="ah-code">%s</span></li>',
-					(int) $i['quantity'],
+					'<li><span class="ah-qty">%s</span><span class="ah-pick-name">%s</span><span class="ah-code">%s</span></li>',
+					AH_Stock::qty_text( $i['quantity'] ),
 					esc_html( $i['product_name'] ),
 					esc_html( $i['code'] )
 				);

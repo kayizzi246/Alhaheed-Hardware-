@@ -20,6 +20,15 @@ const nextConfig = {
     // Only the parts of these packages a page uses go into it.
     optimizePackageImports: ['@radix-ui/react-dialog', '@radix-ui/react-select', '@radix-ui/react-tabs', '@radix-ui/react-slot'],
   },
+  // The desk is called Accounts now: old /cashier links and bookmarks
+  // (and alerts already on phones) still land on the right page.
+  async redirects() {
+    return [
+      { source: '/cashier', destination: '/accounts/orders', permanent: false },
+      { source: '/cashier/suppliers', destination: '/accounts/orders', permanent: false },
+      { source: '/cashier/:path*', destination: '/accounts/:path*', permanent: false },
+    ];
+  },
   async headers() {
     // Pictures, fonts and built code never change under the same name:
     // the browser keeps them a year instead of asking again.

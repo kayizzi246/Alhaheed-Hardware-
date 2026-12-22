@@ -913,7 +913,7 @@ class AH_Stock {
 				'after'        => (float) $r['stock_after'],
 				'unit_cost'    => (int) $r['unit_cost'],
 				'unit_price'   => (int) $r['unit_price'],
-				'value'        => abs( (int) $r['qty'] ) * (int) $r['unit_cost'],
+				'value'        => (int) round( abs( (float) $r['qty'] ) * (int) $r['unit_cost'] ),
 				'order_id'     => (int) $r['order_id'] ?: null,
 				'ref'          => $r['ref'],
 				'supplier'     => AH_Shape::text( $r['supplier'] ),

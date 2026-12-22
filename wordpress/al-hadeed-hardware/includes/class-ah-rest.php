@@ -149,7 +149,7 @@ class AH_Rest {
 		};
 	}
 
-	private static function err( $code, $message, $status ) {
+	private static function err( $code, $message, $status = 400 ) {
 		return new WP_Error( $code, $message, array( 'status' => $status ) );
 	}
 
@@ -1430,7 +1430,7 @@ class AH_Rest {
 					'productId' => $id,
 					'name'      => $product->get_name(),
 					'detail'    => 'negative_stock' === $rule
-						? sprintf( '%d %s wanted, %d in stock%s', $w['qty'], $unit, $free, $reserved ? " ({$reserved} more sold, waiting to be released)" : '' )
+						? sprintf( '%s %s wanted, %s in stock%s', AH_Stock::qty_text( $w['qty'] ), $unit, AH_Stock::qty_text( $free ), $reserved ? ' (' . AH_Stock::qty_text( $reserved ) . ' more sold, waiting to be released)' : '' )
 						: sprintf( 'Price UGX %s is below the buy price UGX %s', number_format( $price ), number_format( $cost ) ),
 				);
 			}
@@ -1619,8 +1619,15 @@ class AH_Rest {
 		if ( 0 === $left ) {
 			return self::err( 'ah_empty', 'At least one item must stay. To stop the whole order, cancel it.' );
 		}
+		foreach ( $said as $id => $qty ) {
+			if ( $qty > (float) $items[ $id ]->get_quantity() + 0.001 ) {
+				return self::err( 'ah_more', sprintf( '%s: you can only lower it, not raise it.', $items[ $id ]->get_name() ) );
+			}
+		}
 
 		$changes = array();
+		$cut     = 0;  // money of what Accounts took off, for the statement
+		$cuts    = array();
 		foreach ( $said as $id => $qty ) {
 			$it  = $items[ $id ];
 			$was = (float) $it->get_quantity();
@@ -1628,21 +1635,33 @@ class AH_Rest {
 				continue;
 			}
 			$each = $was > 0 ? (float) $it->get_total() / $was : 0;
+			// What the customer ordered is kept as it was: the gap is "not
+			// given", the same as when the store does not have it.
+			if ( '' === (string) $it->get_meta( '_ah_qty_ordered' ) ) {
+				$it->update_meta_data( '_ah_qty_ordered', $was );
+				$it->update_meta_data( '_ah_total_ordered', (float) $it->get_total() );
+			}
+			$it->update_meta_data( '_ah_qty_not_given', max( 0, (float) $it->get_meta( '_ah_qty_not_given' ) + ( $was - $qty ) ) );
+			$cut   += (int) round( $each * ( $was - $qty ) );
+			$cuts[] = AH_Stock::qty_text( $was - $qty ) . ' ' . $it->get_name();
 			if ( $qty <= 0 ) {
-				$order->remove_item( $id );
-				$changes[] = sprintf( '%s taken off (was %s)', $it->get_name(), AH_Stock::qty_text( $was ) );
-				continue;
+				$changes[] = sprintf( '%s none (ordered %s)', $it->get_name(), AH_Stock::qty_text( $was ) );
+			} else {
+				$changes[] = sprintf( '%s %s → %s', $it->get_name(), AH_Stock::qty_text( $was ), AH_Stock::qty_text( $qty ) );
 			}
 			$it->set_quantity( $qty );
 			$it->set_subtotal( round( $each * $qty ) );
 			$it->set_total( round( $each * $qty ) );
 			$it->save();
-			$changes[] = sprintf( '%s %s → %s', $it->get_name(), AH_Stock::qty_text( $was ), AH_Stock::qty_text( $qty ) );
 		}
 		if ( ! $changes ) {
 			return self::err( 'ah_nothing', 'Nothing changed.' );
 		}
 		$order->calculate_totals( false );
+		// Kept on the order: the statement shows it as "Not given", so the
+		// order still reads as the customer made it.
+		$order->update_meta_data( '_ah_desk_cut', (int) $order->get_meta( '_ah_desk_cut' ) + $cut );
+		$order->update_meta_data( '_ah_desk_cut_what', trim( (string) $order->get_meta( '_ah_desk_cut_what' ) . '; ' . implode( '; ', $cuts ), '; ' ) );
 		$note = 'Changed by ' . $user->display_name . ' (not enough stock): ' . implode( '; ', $changes );
 		$order->add_order_note( $note );
 		$order->save();

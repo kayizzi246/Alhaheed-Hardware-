@@ -58,7 +58,7 @@ export default function AccountsToday() {
         <Stat label="Money in" value={money(data.in)} note="All money you got today" lead icon={Icon.cash()} />
         <Stat label="Money out" value={money(data.out)} note="Expenses and money given back" tone={data.out ? 'warn' : 'ok'} icon={Icon.receipt()} />
         <Stat label="Sold today" value={money(sales.total)} note={`${money(sales.paid)} paid · ${money(sales.credit)} on credit`} icon={Icon.box()} />
-        <Stat label="Credit paid back" value={money(data.loanPaid)} note="Customers paying what they owe" tone="ok" icon={Icon.people()} href="/cashier/credit" />
+        <Stat label="Credit paid back" value={money(data.loanPaid)} note="Customers paying what they owe" tone="ok" icon={Icon.people()} href="/accounts/credit" />
       </Stats>
 
       <NewAlerts />

@@ -232,7 +232,7 @@ class AH_Monthly {
 				if ( ! isset( $sold[ $name ] ) ) {
 					$sold[ $name ] = array( 'name' => $name, 'qty' => 0, 'revenue' => 0 );
 				}
-				$sold[ $name ]['qty']     += (int) $item->get_quantity();
+				$sold[ $name ]['qty']     += (float) $item->get_quantity();
 				$sold[ $name ]['revenue'] += AH_Shape::money( $item->get_total() );
 			}
 		}

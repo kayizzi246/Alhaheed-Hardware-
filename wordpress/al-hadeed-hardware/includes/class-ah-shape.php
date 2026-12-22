@@ -241,6 +241,19 @@ class AH_Shape {
 		}
 
 		$row['items']   = self::items( $order );
+		// The order as the customer made it, and what the store did not
+		// have: ordered − not given = total to pay.
+		$asked = 0;
+		$given = 0;
+		$count = 0;
+		foreach ( $row['items'] as $it ) {
+			$asked += $it['ordered_total'];
+			$given += $it['line_total'];
+			$count += $it['qty_ordered'];
+		}
+		$row['ordered_total']   = $asked + (int) ( $row['delivery_fee'] ?? 0 );
+		$row['not_given_total'] = max( 0, $asked - $given );
+		$row['ordered_count']   = $count;
 		$row['payment'] = AH_Flow::payment_for( $order->get_id() );
 
 		// Where the screenshot sits on disk is nobody's business —
@@ -292,12 +305,12 @@ class AH_Shape {
 		if ( ! $me || 'store' !== AH_Roles::desk_of( $me ) ) {
 			return $row;
 		}
-		foreach ( array( 'subtotal', 'delivery_fee', 'total', 'paid_now', 'paid_now_receipt', 'paid_amount', 'balance', 'discount', 'credit_pay_first', 'credit_approval', 'payment', 'moneyBack', 'short_off_credit' ) as $k ) {
+		foreach ( array( 'subtotal', 'delivery_fee', 'total', 'ordered_total', 'not_given_total', 'paid_now', 'paid_now_receipt', 'paid_amount', 'balance', 'discount', 'credit_pay_first', 'credit_approval', 'payment', 'moneyBack', 'short_off_credit' ) as $k ) {
 			unset( $row[ $k ] );
 		}
 		if ( ! empty( $row['items'] ) && is_array( $row['items'] ) ) {
 			foreach ( $row['items'] as &$it ) {
-				unset( $it['unit_price'], $it['line_total'], $it['price'], $it['total'] );
+				unset( $it['unit_price'], $it['line_total'], $it['ordered_total'], $it['price'], $it['total'] );
 			}
 			unset( $it );
 		}
@@ -346,6 +359,11 @@ class AH_Shape {
 			$product = $item->get_product();
 			$qty     = (float) $item->get_quantity();
 			$total   = self::money( $item->get_total() );
+			// What the customer first asked for. The store giving less
+			// never changes this: it is what was ordered.
+			$asked     = '' !== (string) $item->get_meta( '_ah_qty_ordered' ) ? (float) $item->get_meta( '_ah_qty_ordered' ) : $qty;
+			$asked_sum = '' !== (string) $item->get_meta( '_ah_total_ordered' ) ? self::money( $item->get_meta( '_ah_total_ordered' ) ) : $total;
+			$each      = $asked > 0 ? (int) round( $asked_sum / $asked ) : ( $qty > 0 ? (int) round( $total / $qty ) : $total );
 
 			$out[] = array(
 				'id'           => $item->get_id(),
@@ -353,9 +371,13 @@ class AH_Shape {
 				'product_name' => self::text( $item->get_name() ),
 				'code'         => $product ? $product->get_sku() : null,
 				'unit'         => $product ? ( $product->get_attribute( 'unit' ) ?: 'pc' ) : 'pc',
+				// What is given and paid for (the ordered amount less what
+				// the store did not have).
 				'quantity'     => $qty,
-				'unit_price'   => $qty > 0 ? (int) round( $total / $qty ) : $total,
+				'unit_price'   => $each,
 				'line_total'   => $total,
+				'qty_ordered'  => $asked,
+				'ordered_total' => $asked_sum,
 				'qty_released' => (float) $item->get_meta( '_ah_qty_released' ),
 				// What the store did not have (taken off the order).
 				'qty_not_given' => (float) $item->get_meta( '_ah_qty_not_given' ),

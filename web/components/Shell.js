@@ -20,7 +20,6 @@ import { ALERTS, POP, changed, countNew, nextStep } from '@/lib/alerts';
 import { AlertRow, AlertToast } from '@/components/AlertCard';
 import { startWebPush, stopWebPush, optInWebPush, webPushLive } from '@/lib/webpush';
 import { warmMenu, warmPage } from '@/lib/warm';
-import Mark from '@/components/Mark';
 
 const RAIL = 'alhadeed.rail';
 
@@ -194,9 +193,8 @@ export default function Shell({ allow, children }) {
 
   const title = current?.label || DESK_LABEL[user.role];
   const home = pathname === HOME[user.role];
-  const action = items.find((i) => i.href === (user.role === 'manager' ? '/manager/stock' : '/cashier/sale'));
+  const action = items.find((i) => i.href === (user.role === 'manager' ? '/manager/stock' : '/accounts/sale'));
   // The manager's first page starts with a card that sits half on the band.
-  const tall = pathname === '/manager';
   const resize = () => setSmall((v) => {
     try { localStorage.setItem(RAIL, v ? 'full' : 'small'); } catch { /* it still applies for this visit */ }
     return !v;
@@ -204,20 +202,27 @@ export default function Shell({ allow, children }) {
   const first = String(user.fullName || '').trim().split(/\s+/)[0] || '';
 
   return (
-    <div className="min-h-dvh bg-bg lg:h-dvh lg:overflow-hidden lg:pl-rail lg:transition-[padding] lg:duration-200 print:h-auto print:overflow-visible print:p-0" data-rail={small ? 'small' : 'full'} data-may-export={user.role === 'manager' ? 'yes' : 'no'}>
+    <div className="ah-frame min-h-dvh bg-bg lg:h-dvh lg:overflow-hidden lg:py-4 lg:pl-rail lg:pr-4 lg:transition-[padding] lg:duration-200 print:h-auto print:overflow-visible print:bg-white print:p-0" data-rail={small ? 'small' : 'full'} data-may-export={user.role === 'manager' ? 'yes' : 'no'}>
       <ConfirmHost />
       {/* ── The menu ──────────────────────────────────────────────── */}
       <aside
         className={cn(
-          'ah-rail fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col border-r border-line bg-surface lg:w-rail',
+          'ah-rail fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col bg-[#101312] text-white lg:w-rail',
           'transition-[transform,width] duration-200 ease-out',
           menuOpen ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full'
         )}
       >
-        <Link href={HOME[user.role]} className="rail-row flex h-[72px] shrink-0 items-center gap-3 px-5">
-          <Mark className="size-9 shrink-0" />
-          <span className="rail-words text-[19px] font-semibold tracking-[-0.02em] text-ink">Al Hadeed</span>
+        {/* Who is signed in, at the top of the menu. */}
+        <Link href={HOME[user.role]} className="rail-row flex h-[92px] shrink-0 items-center gap-3 px-5">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white/10 ring-2 ring-white/80 ring-offset-2 ring-offset-[#101312]">
+            <span className="ah-run grid size-10 place-items-center rounded-full text-[14px] font-bold">{initials(user.fullName)}</span>
+          </span>
+          <span className="rail-words min-w-0 leading-tight">
+            <b className="block truncate text-[17px] font-semibold capitalize text-white">{user.fullName}</b>
+            <span className="block truncate text-[13px] text-white/55">{user.phone || DESK_LABEL[user.role]}</span>
+          </span>
         </Link>
+        <p className="rail-words shrink-0 px-6 pb-2 text-[12px] font-semibold uppercase tracking-[.08em] text-white/45">Main menu</p>
 
         {/* The one thing done most, at the top; so it is not in the list again. */}
         {action && (
@@ -226,7 +231,7 @@ export default function Shell({ allow, children }) {
               href={action.href}
               title={action.label}
               onPointerEnter={() => warmPage(action.href)}
-              className="ah-run flex h-12 items-center justify-center gap-3 rounded-[8px] text-[15px] font-semibold transition-[filter,transform] duration-150 ease-out hover:brightness-[1.04] active:scale-[.98]"
+              className="ah-run flex h-12 items-center justify-center gap-3 rounded-full text-[15px] font-semibold transition-[filter,transform] duration-150 ease-out hover:brightness-[1.04] active:scale-[.98]"
             >
               <svg viewBox="0 0 20 20" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M10 3.5v13M3.5 10h13" /></svg>
               <span className="rail-words">{action.label}</span>
@@ -234,7 +239,7 @@ export default function Shell({ allow, children }) {
           </div>
         )}
 
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden px-4 pb-5" aria-label="Menu">
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden py-6 pb-5 pl-3 lg:pr-0 max-lg:pr-3" aria-label="Menu">
           {items.filter((i) => i.href && !i.more && i !== action).map((item) => (
             <NavLink key={item.href} item={item} on={item === current} big />
           ))}
@@ -245,7 +250,7 @@ export default function Shell({ allow, children }) {
                 title="More"
                 onClick={() => setMoreOpen((m) => !m)}
                 aria-expanded={moreOpen || !!current?.more}
-                className="rail-row mb-1 flex h-11 w-full items-center gap-3 rounded-[8px] px-3 text-[15px] font-medium text-ink transition-colors duration-150 hover:bg-surface-2"
+                className="rail-row mb-1 flex h-12 w-full items-center gap-3 rounded-l-full px-4 text-[15px] font-medium text-white/75 transition-colors duration-150 hover:bg-white/[.06] hover:text-white"
               >
                 <svg viewBox="0 0 20 20" className="size-5 shrink-0" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.5" /><circle cx="10" cy="10" r="1.5" /><circle cx="16" cy="10" r="1.5" /></svg>
                 <span className="rail-words flex-1 text-left">More</span>
@@ -261,7 +266,7 @@ export default function Shell({ allow, children }) {
 
         <div
           title="These screens check the shop by themselves"
-          className="rail-row mx-4 mb-4 flex h-11 shrink-0 items-center gap-3 rounded-[10px] border border-line bg-surface-2 px-3.5 text-[13px] text-ink-2"
+          className="rail-row mx-4 mb-4 flex h-11 shrink-0 items-center gap-3 rounded-[10px] border border-white/10 bg-white/[.04] px-3.5 text-[13px] text-white/70"
         >
           <i className={cn('size-2 shrink-0 rounded-full ring-[3px]', failing ? 'bg-bad ring-bad/20' : 'bg-[#16a34a] ring-[#16a34a]/20')} />
           <span className="rail-words truncate">{freshness(at, failing)}</span>
@@ -273,26 +278,27 @@ export default function Shell({ allow, children }) {
           onClick={resize}
           aria-label={small ? 'Make the menu wide' : 'Make the menu narrow'}
           title={small ? 'Make the menu wide' : 'Make the menu narrow'}
-          className="absolute -right-[13px] top-1/2 hidden h-[34px] w-[26px] -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-ink transition-colors hover:bg-surface-2 lg:grid print:hidden"
+          className="absolute bottom-[76px] right-3 hidden size-8 place-items-center rounded-full border border-white/15 text-white/70 transition-colors hover:bg-white/10 hover:text-white lg:grid print:hidden"
         >
           <svg viewBox="0 0 20 20" className={cn('size-3.5 transition-transform duration-200', small && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.5 5 4.5 10l5 5M15.5 5l-5 5 5 5" /></svg>
         </button>
       </aside>
 
       {/* ── The page ──────────────────────────────────────────────── */}
-      <div ref={sheet} className="min-h-dvh bg-bg lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain print:m-0 print:h-auto print:overflow-visible">
-      <header data-scrolled="no" className="ah-band group/top sticky top-0 z-30 flex h-[64px] items-center gap-2 px-3 text-white sm:h-[84px] sm:gap-3 sm:px-5 lg:px-12">
-        <IconButton className="shrink-0 text-white hover:border-transparent hover:bg-white/10 hover:text-white lg:hidden" onClick={() => setMenuOpen((m) => !m)} aria-label="Menu" aria-expanded={menuOpen}>
+      <div ref={sheet} className="ah-sheet min-h-dvh bg-bg lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-[32px] print:m-0 print:h-auto print:overflow-visible print:rounded-none">
+      <header data-scrolled="no" className="group/top sticky top-0 z-30 flex h-[64px] items-center gap-2 border-b border-line bg-bg/90 px-3 text-ink backdrop-blur-md sm:h-[96px] sm:gap-3 sm:px-5 lg:px-12">
+        {/* Phone: opens the menu. Big screen: the menu narrow or wide. */}
+        <IconButton className="shrink-0 border-transparent text-ink hover:bg-surface-2" onClick={() => (window.matchMedia('(min-width: 1024px)').matches ? resize() : setMenuOpen((m) => !m))} aria-label="Menu" aria-expanded={menuOpen}>
           {Icon.menu()}
         </IconButton>
 
         <div className="flex min-w-0 flex-1 items-baseline gap-x-5">
-          <h1 className="min-w-0 truncate text-[20px] leading-tight text-white sm:text-[25px]">
-            {home ? <>Welcome, <span className="capitalize">{first}</span></> : title}
+          <h1 className="min-w-0 truncate text-[20px] font-normal leading-tight tracking-[-0.02em] text-ink sm:text-[30px]">
+            {home ? <><span className="sm:hidden">Hi</span><span className="hidden sm:inline">{greeting()}</span>, <em className="capitalize">{first}</em> <span aria-hidden="true">👋</span></> : title}
           </h1>
           {home && (
-            <Link href="/notifications" className="hidden shrink-0 text-[14px] text-white/70 hover:text-white md:inline">
-              {unread ? <><b className="font-semibold text-[#8ef67c]">{unread} new</b> {unread === 1 ? 'alert' : 'alerts'}</> : 'No new alerts'}
+            <Link href="/notifications" className="hidden shrink-0 text-[15px] text-ink-2 hover:text-ink md:inline">
+              {unread ? <>you have <b className="font-medium text-[#4a5cf0]">{unread} new {unread === 1 ? 'alert' : 'alerts'}</b></> : 'No new alerts'}
             </Link>
           )}
         </div>
@@ -307,14 +313,14 @@ export default function Shell({ allow, children }) {
               onClick={() => setAccountOpen((o) => !o)}
               aria-expanded={accountOpen}
               aria-label="Your account"
-              className="flex h-[40px] items-center gap-2.5 rounded-[8px] bg-white p-1 text-[#091411] transition-[background-color,transform] duration-150 ease-out hover:bg-[#eef3f0] active:scale-[.98] sm:h-[46px] sm:pl-1.5 sm:pr-3"
+              className="flex h-[40px] items-center gap-2.5 rounded-full border border-line bg-surface p-1 text-ink transition-[background-color,transform] duration-150 ease-out hover:bg-surface-2 active:scale-[.98] sm:h-[48px] sm:pl-1 sm:pr-3"
             >
-              <span className="ah-run grid size-8 shrink-0 place-items-center rounded-[6px] text-[12.5px] font-bold">
+              <span className="ah-run grid size-8 shrink-0 place-items-center rounded-full text-[12.5px] font-bold sm:size-10">
                 {initials(user.fullName)}
               </span>
               <span className="hidden min-w-0 flex-col text-left leading-[1.25] sm:flex">
                 <b className="max-w-[160px] truncate text-[14px] font-semibold capitalize">{user.fullName}</b>
-                <em className="text-[12px] not-italic text-[#58645f]">{DESK_LABEL[user.role]}</em>
+                <em className="text-[12px] not-italic text-ink-muted">{DESK_LABEL[user.role]}</em>
               </span>
               <svg
                 viewBox="0 0 16 16"
@@ -355,9 +361,8 @@ export default function Shell({ allow, children }) {
       </header>
 
       <Offline />
-      <div className={tall ? 'ah-band' : undefined}><SoundAsleep /></div>
-      {tall && <div aria-hidden="true" className="ah-band h-[56px] print:hidden" />}
-      <main className={cn('relative mx-auto max-w-[1700px] px-4 pb-12 sm:px-5 lg:px-12', tall ? '-mt-[40px]' : 'pt-6')}>{children}</main>
+      <SoundAsleep />
+      <main className="relative mx-auto max-w-[1700px] px-4 pb-12 pt-6 sm:px-5 lg:px-12 lg:pt-8">{children}</main>
       <BackToTop sheet={sheet} />
       </div>
 
@@ -510,7 +515,7 @@ function Alerts({ unread, role, onSeen }) {
   return (
     <div className="relative" onClick={(e) => e.stopPropagation()}>
       <IconButton
-        className="size-[40px] rounded-[8px] bg-white/10 text-white hover:border-transparent hover:bg-white/20 hover:text-white sm:size-[46px]"
+        className="size-[40px] rounded-full border-line bg-surface text-ink hover:bg-surface-2 sm:size-[48px]"
         onClick={() => (open ? setOpen(false) : openPanel())}
         aria-expanded={open}
         aria-haspopup="true"
@@ -700,6 +705,12 @@ function Offline() {
   );
 }
 
+/** Good morning / afternoon / evening, by the clock on this computer. */
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
 /** One row of the menu. The everyday ones are bigger. */
 function NavLink({ item, on, big }) {
   return (
@@ -710,9 +721,9 @@ function NavLink({ item, on, big }) {
       onPointerEnter={() => warmPage(item.href)}
       onFocus={() => warmPage(item.href)}
       className={cn(
-        'rail-row mb-1 flex items-center gap-3 rounded-[8px] px-3 transition-[background-color,transform] duration-150 ease-out active:scale-[.98] [&_svg]:shrink-0',
-        big ? 'h-11 text-[15px] font-medium text-ink [&_svg]:size-5' : 'h-10 text-[14px] text-ink-2 [&_svg]:size-[18px]',
-        on ? 'bg-surface-sunk text-ink' : 'hover:bg-surface-2'
+        'rail-row relative mb-1.5 flex items-center gap-3.5 rounded-l-full px-4 transition-[background-color,color] duration-150 ease-out [&_svg]:shrink-0',
+        big ? 'h-12 text-[16px] font-medium [&_svg]:size-[22px]' : 'h-11 text-[14.5px] [&_svg]:size-5',
+        on ? 'ah-tab-on bg-bg font-semibold text-[#4a5cf0] max-lg:rounded-full' : 'text-white/75 hover:bg-white/[.06] hover:text-white max-lg:rounded-full'
       )}
     >
       {Icon[item.icon]?.()}

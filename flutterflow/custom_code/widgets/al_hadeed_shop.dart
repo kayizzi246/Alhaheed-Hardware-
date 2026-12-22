@@ -838,30 +838,46 @@ class _CartStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  int get count => lines.fold(0, (n, l) => n + (l['quantity'] as int));
+  /// A quantity: whole or half (steel is sold by the half sheet).
+  static num q(Object? v) {
+    final n = v is num ? v : num.tryParse('${v ?? ''}') ?? 0;
+    final h = (n * 2).round() / 2;
+    return h == h.roundToDouble() ? h.round() : h;
+  }
 
-  int get subtotal =>
-      lines.fold(0, (n, l) => n + (l['price'] as int) * (l['quantity'] as int));
+  /// 1.5 → "1.5", 2.0 → "2".
+  static String text(num n) {
+    final v = q(n);
+    return v is int ? '$v' : v.toStringAsFixed(1);
+  }
 
-  int quantityOf(int productId) {
+  /// One line's money: quantity × price, in whole shillings.
+  static int lineTotal(Map<String, dynamic> l) =>
+      ((l['price'] as num) * q(l['quantity'])).round();
+
+  num get count => q(lines.fold<num>(0, (n, l) => n + q(l['quantity'])));
+
+  int get subtotal => lines.fold(0, (n, l) => n + lineTotal(l));
+
+  num quantityOf(int productId) {
     for (final l in lines) {
-      if (l['productId'] == productId) return l['quantity'] as int;
+      if (l['productId'] == productId) return q(l['quantity']);
     }
     return 0;
   }
 
   /// How many more can go in the cart: never more than the shelf has.
-  int roomFor(Map<String, dynamic> product) {
-    final shelf = (product['stock_available'] as num?)?.toInt();
+  num roomFor(Map<String, dynamic> product) {
+    final shelf = product['stock_available'] as num?;
     if (shelf == null) return 1 << 30;
     final have = quantityOf((product['id'] as num).toInt());
-    return shelf - have < 0 ? 0 : shelf - have;
+    return shelf - have < 0 ? 0 : q(shelf - have);
   }
 
   /// The most this line may have, or null when the stock is not known.
-  int? maxOf(int productId) {
+  num? maxOf(int productId) {
     for (final l in lines) {
-      if (l['productId'] == productId) return l['stock'] as int?;
+      if (l['productId'] == productId) return l['stock'] as num?;
     }
     return null;
   }
@@ -873,7 +889,7 @@ class _CartStore extends ChangeNotifier {
     final said = <String>[];
     for (final p in products) {
       final id = (p['id'] as num?)?.toInt();
-      final shelf = (p['stock_available'] as num?)?.toInt();
+      final shelf = p['stock_available'] as num?;
       if (id == null || shelf == null) continue;
       final i = lines.indexWhere((l) => l['productId'] == id);
       if (i < 0) continue;
@@ -881,14 +897,14 @@ class _CartStore extends ChangeNotifier {
         lines[i]['stock'] = shelf;
         changed = true;
       }
-      if ((lines[i]['quantity'] as int) > shelf) {
+      if (q(lines[i]['quantity']) > shelf) {
         final name = '${lines[i]['name'] ?? 'An item'}';
         if (shelf <= 0) {
           lines.removeAt(i);
           said.add('$name is out of stock. We took it out of your cart.');
         } else {
-          lines[i]['quantity'] = shelf;
-          said.add('Only $shelf of $name left. Your cart now has $shelf.');
+          lines[i]['quantity'] = q(shelf);
+          said.add('Only ${text(shelf)} of $name left. Your cart now has ${text(shelf)}.');
         }
         changed = true;
       }
@@ -908,11 +924,11 @@ class _CartStore extends ChangeNotifier {
   }
 
   /// Adds up to what the shelf has. Gives back how many went in.
-  Future<int> add(Map<String, dynamic> product, int quantity) async {
+  Future<num> add(Map<String, dynamic> product, num quantity) async {
     final id = (product['id'] as num).toInt();
-    final shelf = (product['stock_available'] as num?)?.toInt();
+    final shelf = product['stock_available'] as num?;
     final have = quantityOf(id);
-    var want = have + quantity;
+    var want = q(have + quantity);
     if (shelf != null && want > shelf) want = shelf;
     if (want <= have) return 0;
     final existing = lines.indexWhere((l) => l['productId'] == id);
@@ -932,14 +948,15 @@ class _CartStore extends ChangeNotifier {
       });
     }
     await _save();
-    return want - have;
+    return q(want - have);
   }
 
-  Future<void> setQuantity(int productId, int quantity) async {
+  Future<void> setQuantity(int productId, num quantity) async {
     final i = lines.indexWhere((l) => l['productId'] == productId);
     if (i < 0) return;
+    quantity = q(quantity);
     final shelf = lines[i]['stock'];
-    if (shelf is int && quantity > shelf) quantity = shelf;
+    if (shelf is num && quantity > shelf) quantity = q(shelf);
     if (quantity <= 0) {
       lines.removeAt(i);
     } else {
@@ -3746,7 +3763,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
   Widget _productTile(Map<String, dynamic> p) {
     final priced = ((p['price'] as num?) ?? 0) > 0;
     // No price yet: shown, but nothing to add.
-    final stock = priced ? (p['stock_available'] as num?)?.toInt() ?? 0 : 0;
+    final stock = priced ? (p['stock_available'] as num?) ?? 0 : 0;
     final inCart = _CartStore().quantityOf((p['id'] as num).toInt());
     // Nothing more to add once the cart holds all that is left.
     final full = stock <= 0 || inCart >= stock;
@@ -3793,7 +3810,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                     Positioned(
                       left: 8,
                       top: 8,
-                      child: _Chip('$inCart in cart',
+                      child: _Chip('${_CartStore.text(inCart)} in cart',
                           bg: _white.withOpacity(0.92), fg: _brandDark),
                     )
                   else if (stock <= 5)
@@ -3886,7 +3903,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
   }
 
   /// − 3 +  under a product that is in the cart.
-  Widget _stepper(Map<String, dynamic> p, int inCart, bool full) {
+  Widget _stepper(Map<String, dynamic> p, num inCart, bool full) {
     final id = (p['id'] as num).toInt();
     Widget btn(IconData icon, VoidCallback? onTap) => _Pressable(
           scale: 0.86,
@@ -3910,8 +3927,9 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
       ),
       child: Row(
         children: [
-          btn(inCart == 1 ? Icons.delete_outline_rounded : Icons.remove_rounded, () async {
-            await _CartStore().setQuantity(id, inCart - 1);
+          // A half on its own (0.5) goes with the bin, like a single one.
+          btn(inCart <= 1 ? Icons.delete_outline_rounded : Icons.remove_rounded, () async {
+            await _CartStore().setQuantity(id, inCart <= 1 ? 0 : inCart - 1);
             if (!mounted) return;
             setState(() {});
             HapticFeedback.selectionClick();
@@ -3921,12 +3939,12 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
               behavior: HitTestBehavior.opaque,
               onTap: () async {
                 final n = await _typeQty(context, inCart,
-                    max: (p['stock_available'] as num?)?.toInt());
+                    max: p['stock_available'] as num?);
                 if (n == null || n == inCart) return;
                 await _CartStore().setQuantity(id, n);
                 if (mounted) setState(() {});
               },
-              child: Text('$inCart',
+              child: Text(_CartStore.text(inCart),
                   textAlign: TextAlign.center,
                   style: _title(17, weight: FontWeight.w900, color: _brandDark)),
             ),
@@ -4337,7 +4355,7 @@ class _ProductSheet extends StatefulWidget {
 }
 
 class _ProductSheetState extends State<_ProductSheet> {
-  int _qty = 1;
+  num _qty = 1;
 
   /// The newest copy of this product (stock changes while it is open).
   Map<String, dynamic> get _p =>
@@ -4347,7 +4365,7 @@ class _ProductSheetState extends State<_ProductSheet> {
     if (!mounted) return;
     setState(() {
       // Never ask for more than is left now.
-      if (_qty > _stock) _qty = _stock < 1 ? 1 : _stock;
+      if (_qty > _stock) _qty = _stock <= 0 ? 1 : _CartStore.q(_stock);
     });
   }
 
@@ -4364,14 +4382,14 @@ class _ProductSheetState extends State<_ProductSheet> {
   }
 
   bool get _priced => _price > 0;
-  int get _shelf => _priced
-      ? (_p['stock_available'] as num?)?.toInt() ?? 0
+  num get _shelf => _priced
+      ? _CartStore.q(_p['stock_available'] as num? ?? 0)
       : 0;
 
   /// How many more can go in the cart.
-  int get _stock {
+  num get _stock {
     final room = _shelf - _CartStore().quantityOf((widget.product['id'] as num).toInt());
-    return room < 0 ? 0 : room;
+    return room < 0 ? 0 : _CartStore.q(room);
   }
   int get _price => ((_p['price'] as num?) ?? 0).toInt();
 
@@ -4478,8 +4496,8 @@ class _ProductSheetState extends State<_ProductSheet> {
             else
               _Chip(
                 low
-                    ? 'Only $_shelf left'
-                    : '$_shelf ${p['unit'] ?? 'unit'} in stock',
+                    ? 'Only ${_CartStore.text(_shelf)} left'
+                    : '${_CartStore.text(_shelf)} ${p['unit'] ?? 'unit'} in stock',
                 bg: low ? _amberPale : _greenPale,
                 fg: low ? _amber : _green,
               ),
@@ -4526,16 +4544,19 @@ class _ProductSheetState extends State<_ProductSheet> {
                     style: _txt(14.5, weight: FontWeight.w600, color: _ink)),
                 const Spacer(),
                 _stepButton(Icons.remove_rounded,
-                    onTap: _qty > 1 ? () => setState(() => _qty--) : null),
+                    // Down by one, but never under a half.
+                    onTap: _qty > 0.5
+                        ? () => setState(() => _qty = _qty > 1 ? _CartStore.q(_qty - 1) : 0.5)
+                        : null),
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () async {
                     final n = await _typeQty(context, _qty, max: _stock);
-                    if (n != null && n >= 1 && mounted) setState(() => _qty = n);
+                    if (n != null && n > 0 && mounted) setState(() => _qty = n);
                   },
                   child: SizedBox(
                     width: 62,
-                    child: Text('$_qty',
+                    child: Text(_CartStore.text(_qty),
                         textAlign: TextAlign.center,
                         style: _title(24, weight: FontWeight.w800)),
                   ),
@@ -4544,7 +4565,9 @@ class _ProductSheetState extends State<_ProductSheet> {
                 // refuses an over-stock order anyway, and finding that
                 // out at Accounts's desk is too late.
                 _stepButton(Icons.add_rounded,
-                    onTap: _qty < _stock ? () => setState(() => _qty++) : null),
+                    onTap: _qty + 1 <= _stock
+                        ? () => setState(() => _qty = _CartStore.q(_qty + 1))
+                        : null),
               ],
             ),
             const SizedBox(height: 14),
@@ -4554,11 +4577,23 @@ class _ProductSheetState extends State<_ProductSheet> {
                 color: _tile,
                 borderRadius: BorderRadius.circular(14),
               ),
+              // The sum in full, so a half is plain to see:
+              // 1.5 sheet × UGX 230,000 = UGX 345,000.
               child: Row(
                 children: [
-                  Text('Total', style: _txt(13.5, color: _inkSoft)),
-                  const Spacer(),
-                  Text(_ugx(_price * _qty),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Total', style: _txt(13.5, color: _inkSoft)),
+                        const SizedBox(height: 2),
+                        Text(
+                            '${_CartStore.text(_qty)} ${_p['unit'] ?? 'unit'} × ${_ugx(_price)}',
+                            style: _txt(12.5, color: _mid)),
+                      ],
+                    ),
+                  ),
+                  Text(_ugx((_price * _qty).round()),
                       style: _title(17, weight: FontWeight.w800)),
                 ],
               ),
@@ -4619,7 +4654,7 @@ class _ProductSheetState extends State<_ProductSheet> {
   Future<void> _order({required bool straightToCart}) async {
     final navigator = _Shut(context);
     final messenger = ScaffoldMessenger.of(context);
-    if (_qty > _stock) _qty = _stock;
+    if (_qty > _stock) _qty = _CartStore.q(_stock);
     if (_qty <= 0) return;
     final added = await _CartStore().add(_p, _qty);
     if (added <= 0) return;
@@ -4642,7 +4677,7 @@ class _ProductSheetState extends State<_ProductSheet> {
         elevation: 0,
         backgroundColor: _ink,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        content: Text('$_qty added to your order.',
+        content: Text('${_CartStore.text(_qty)} added to your order.',
             style: _txt(13.5, color: _white)),
       ),
     );
@@ -4992,18 +5027,46 @@ class _PoweredBy extends StatelessWidget {
       );
 }
 
-/// Tap the number to type how many, not only + and −.
-Future<int?> _typeQty(BuildContext context, int now, {int? max}) async {
-  final box = TextEditingController(text: '$now');
+/// Tap the number to type how many, not only + and −. A half is fine:
+/// steel is sold by the half sheet and the half length (1.5, 2.5).
+Future<num?> _typeQty(BuildContext context, num now, {num? max}) async {
+  final box = TextEditingController(text: _CartStore.text(now));
   box.selection = TextSelection(baseOffset: 0, extentOffset: box.text.length);
-  final got = await showDialog<int>(
+  num? read() => num.tryParse(box.text.trim().replaceAll(',', '.'));
+  final got = await showDialog<num>(
     context: context,
     builder: (ctx) {
       void done() {
-        final n = int.tryParse(box.text.trim());
+        final n = read();
         if (n == null || n < 0) return;
-        _Shut(ctx).pop(max != null && n > max ? max : n);
+        final v = _CartStore.q(n);
+        _Shut(ctx).pop(max != null && v > max ? _CartStore.q(max) : v);
       }
+
+      // ½ more or ½ less, for people who do not type a dot.
+      void half(num by) {
+        final v = _CartStore.q((read() ?? 0) + by);
+        if (v < 0 || (max != null && v > max)) return;
+        box.text = _CartStore.text(v);
+        box.selection = TextSelection.collapsed(offset: box.text.length);
+      }
+
+      Widget chip(String label, num by) => Expanded(
+            child: _Pressable(
+              scale: 0.94,
+              onTap: () => half(by),
+              child: Container(
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _brandPale,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(label,
+                    style: _txt(15, weight: FontWeight.w800, color: _brandDark)),
+              ),
+            ),
+          );
 
       return AlertDialog(
           scrollable: true,
@@ -5014,10 +5077,10 @@ Future<int?> _typeQty(BuildContext context, int now, {int? max}) async {
           TextField(
             controller: box,
             autofocus: true,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(6),
+              FilteringTextInputFormatter.allow(RegExp(r'^\d*[.,]?\d?')),
+              LengthLimitingTextInputFormatter(7),
             ],
             textAlign: TextAlign.center,
             style: _title(30),
@@ -5030,9 +5093,17 @@ Future<int?> _typeQty(BuildContext context, int now, {int? max}) async {
                   borderSide: BorderSide.none),
             ),
           ),
+          const SizedBox(height: 10),
+          Row(children: [
+            chip('− ½', -0.5),
+            const SizedBox(width: 8),
+            chip('+ ½', 0.5),
+          ]),
+          const SizedBox(height: 8),
+          Text('Half? Type 1.5', style: _txt(13, color: _mid)),
           if (max != null) ...[
-            const SizedBox(height: 8),
-            Text('Most: $max', style: _txt(13, color: _mid)),
+            const SizedBox(height: 4),
+            Text('Most: ${_CartStore.text(max)}', style: _txt(13, color: _mid)),
           ],
         ]),
         actions: [
