@@ -1,7 +1,8 @@
 'use client';
 
 import { onChanged } from '@/lib/alerts';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { api, getUser, peek } from '@/lib/api';
 import { money, list, dateTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -585,6 +586,10 @@ export function PayChecks({ onDone, always = false }) {
   const [refusing, setRefusing] = useState(null);
   const [why, setWhy] = useState('');
   const [error, setError] = useState('');
+  // Opened from an alert (?pay=PD-00802): the payment to open at once.
+  const [want, setWant] = useState('');
+  const [loaded, setLoaded] = useState('');
+  const box = useRef(null);
 
   const load = useCallback(async () => {
     try {
@@ -592,8 +597,27 @@ export function PayChecks({ onDone, always = false }) {
       setRows(list(r.notices));
       setWaiting(Number(r.pending) || 0);
     } catch { setRows([]); }
+    setLoaded(show);
   }, [show]);
   useEffect(() => { load(); return onChanged(load); }, [load]);
+
+  const pick = useCallback((number) => {
+    setWant(number);
+    setLoaded('');
+    if (show === 'pending') load();
+    else setShow('pending');
+  }, [show, load]);
+
+  useEffect(() => {
+    if (!want || loaded !== 'pending' || show !== 'pending') return;
+    setWant('');
+    const n = rows.find((x) => x.number === want);
+    if (!n) { onDone(`${want} was already checked.`); return; }
+    setTaking(n);
+    setGot(String(n.amount));
+    setError('');
+    box.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [want, loaded, show, rows, onDone]);
 
   async function received() {
     const n = taking;
@@ -623,11 +647,14 @@ export function PayChecks({ onDone, always = false }) {
     setBusy(0);
   }
 
+  const asked = <Suspense fallback={null}><PayAsked onPick={pick} /></Suspense>;
   // Nothing waiting and nothing to look back at: stay out of the way.
-  if (!always && show === 'pending' && !rows.length) return null;
+  if (!always && show === 'pending' && !rows.length) return asked;
   const v = Number(got) || 0;
   return (
-    <Card className="mb-3">
+    <>
+    {asked}
+    <Card className="mb-3" ref={box}>
       <CardHead>
         <CardTitle>Payments customers sent</CardTitle>
         <Segmented
@@ -703,7 +730,24 @@ export function PayChecks({ onDone, always = false }) {
         </Modal>
       )}
     </Card>
+    </>
   );
+}
+
+/** Reads ?pay=PD-00802 from the address, hands it on once, then clears it. */
+function PayAsked({ onPick }) {
+  const pay = useSearchParams().get('pay');
+  const router = useRouter();
+  const path = usePathname();
+  const had = useRef('');
+  useEffect(() => {
+    if (!pay) { had.current = ''; return; }
+    if (had.current === pay) return;
+    had.current = pay;
+    onPick(pay);
+    router.replace(path, { scroll: false });
+  }, [pay, onPick, router, path]);
+  return null;
 }
 
 function EditAccount({ a, onClose, onDone }) {

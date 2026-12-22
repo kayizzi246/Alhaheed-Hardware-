@@ -45,7 +45,11 @@ export function nextStep(n, role) {
     if (manager) return { href: '/manager/returns', label: 'See the return' };
   }
   if (n.action === 'loan_payment_told') {
-    if (n.todo) return { href: '/cashier', label: 'Check the payment' };
+    // Opens the "Did the money come?" window for that payment at once.
+    if (n.todo) {
+      const pay = n.number ? `?pay=${encodeURIComponent(n.number)}` : '';
+      return { href: `${manager ? '/manager/credit' : '/cashier'}${pay}`, label: 'Check the payment' };
+    }
     return { href: manager ? '/manager/payments' : '/accounts/payments', label: 'See payments' };
   }
   if (n.action === 'approval_requested' && manager) return { href: '/manager/approvals', label: n.todo ? 'Answer' : 'See it' };
