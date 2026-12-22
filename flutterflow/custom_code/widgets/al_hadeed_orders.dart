@@ -4205,40 +4205,11 @@ class _PeriodSheet extends StatelessWidget {
   Future<void> _calendar(BuildContext context) async {
     final now = DateTime.now();
     final nav = _Shut(context);
-    final r = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(now.year - 3),
-      lastDate: now,
-      helpText: 'Choose the days',
-      saveText: 'Show',
-      builder: (c, child) => Theme(
-        data: ThemeData(
-          useMaterial3: true,
-          brightness: Brightness.light,
-          scaffoldBackgroundColor: _bg,
-          colorScheme: const ColorScheme.light(
-            primary: _brand,
-            onPrimary: _white,
-            secondary: _lime,
-            onSecondary: _onLime,
-            surface: _white,
-            onSurface: _ink,
-          ),
-          datePickerTheme: DatePickerThemeData(
-            backgroundColor: _white,
-            headerBackgroundColor: _lime,
-            headerForegroundColor: _onLime,
-            rangeSelectionBackgroundColor: _brandPale,
-            rangePickerBackgroundColor: _white,
-            rangePickerHeaderBackgroundColor: _lime,
-            rangePickerHeaderForegroundColor: _onLime,
-            todayForegroundColor: WidgetStatePropertyAll(_brand),
-            dayStyle: _txt(15, weight: FontWeight.w600),
-            rangePickerHeaderHeadlineStyle: _title(24, color: _onLime),
-          ),
-        ),
-        child: child!,
-      ),
+    final r = await _pickDays(
+      context,
+      first: DateTime(now.year - 3),
+      last: now,
+      title: 'Choose the days',
     );
     if (r != null) nav.pop(r);
   }
@@ -4874,5 +4845,549 @@ class _DocsCardState extends State<_DocsCard> {
             () => _openDoc(context, 'statement', '${d['statement']}', download: true),
             onPrint: () => _openDoc(context, 'statement', '${d['statement']}')),
     ]);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CALENDAR — pick one day, or from one day to another.
+//  The same look as the panel: Monday first, Sundays red, today
+//  ringed, the chosen day green. Tap the title for months, again
+//  for years. Swipe left or right to change the month.
+// ═══════════════════════════════════════════════════════════════
+
+const List<String> _calMonths = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+const List<String> _calMonthsLong = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+const List<String> _calDays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+const List<String> _calWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+DateTime _calDay(DateTime t) => DateTime(t.year, t.month, t.day);
+
+String _calSay(DateTime d) =>
+    '${_calWeek[d.weekday - 1]}, ${d.day} ${_calMonths[d.month - 1]} ${d.year}';
+
+/// One day. Gives null if the sheet is closed without a pick.
+Future<DateTime?> _pickDay(
+  BuildContext context, {
+  DateTime? initial,
+  DateTime? first,
+  DateTime? last,
+  String title = 'Pick a day',
+}) =>
+    showModalBottomSheet<DateTime>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (_) => _Calendar(
+        title: title,
+        range: false,
+        initial: initial,
+        first: first ?? DateTime(2020),
+        last: last ?? DateTime.now(),
+      ),
+    );
+
+/// From one day to another. Gives null if closed without a pick.
+Future<DateTimeRange?> _pickDays(
+  BuildContext context, {
+  DateTimeRange? initial,
+  DateTime? first,
+  DateTime? last,
+  String title = 'Pick the days',
+}) =>
+    showModalBottomSheet<DateTimeRange>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (_) => _Calendar(
+        title: title,
+        range: true,
+        initial: initial?.start,
+        initialEnd: initial?.end,
+        first: first ?? DateTime(2020),
+        last: last ?? DateTime.now(),
+      ),
+    );
+
+class _Calendar extends StatefulWidget {
+  const _Calendar({
+    required this.title,
+    required this.range,
+    required this.first,
+    required this.last,
+    this.initial,
+    this.initialEnd,
+  });
+
+  final String title;
+  final bool range;
+  final DateTime first;
+  final DateTime last;
+  final DateTime? initial;
+  final DateTime? initialEnd;
+
+  @override
+  State<_Calendar> createState() => _CalendarState();
+}
+
+class _CalendarState extends State<_Calendar> {
+  late final DateTime _first = _calDay(widget.first);
+  late final DateTime _last = _calDay(widget.last);
+  final DateTime _today = _calDay(DateTime.now());
+  DateTime? _a;
+  DateTime? _b;
+  late DateTime _month;
+  int _view = 0; // 0 days, 1 months, 2 years
+  int _dir = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _a = widget.initial == null ? null : _calDay(widget.initial!);
+    _b = widget.initialEnd == null ? null : _calDay(widget.initialEnd!);
+    if (_a != null && _b == _a) _b = null;
+    final DateTime start =
+        _a ?? (_today.isAfter(_last) ? _last : (_today.isBefore(_first) ? _first : _today));
+    _month = DateTime(start.year, start.month);
+  }
+
+  bool _ok(DateTime d) => !d.isBefore(_first) && !d.isAfter(_last);
+
+  int get _yearsFrom => _month.year - (_month.year % 12);
+
+  bool get _canBack {
+    if (_view == 0) {
+      return DateTime(_month.year, _month.month)
+          .isAfter(DateTime(_first.year, _first.month));
+    }
+    if (_view == 1) return _month.year > _first.year;
+    return _yearsFrom > _first.year;
+  }
+
+  bool get _canNext {
+    if (_view == 0) {
+      return DateTime(_month.year, _month.month + 1)
+          .isBefore(DateTime(_last.year, _last.month + 1));
+    }
+    if (_view == 1) return _month.year < _last.year;
+    return _yearsFrom + 11 < _last.year;
+  }
+
+  void _move(int step) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _dir = step;
+      if (_view == 0) {
+        _month = DateTime(_month.year, _month.month + step);
+      } else if (_view == 1) {
+        _month = DateTime(_month.year + step, _month.month);
+      } else {
+        _month = DateTime(_month.year + 12 * step, _month.month);
+      }
+    });
+  }
+
+  void _tap(DateTime d) {
+    HapticFeedback.selectionClick();
+    if (!widget.range) {
+      _Shut(context).pop(d);
+      return;
+    }
+    setState(() {
+      if (_a == null || _b != null || d.isBefore(_a!)) {
+        _a = d;
+        _b = null;
+      } else if (d != _a) {
+        _b = d;
+      }
+    });
+  }
+
+  void _quick(DateTime a, [DateTime? b]) {
+    if (a.isBefore(_first)) a = _first;
+    if (b != null && b.isAfter(_last)) b = _last;
+    if (!widget.range) {
+      _Shut(context).pop(a);
+    } else {
+      _Shut(context).pop(DateTimeRange(start: a, end: b ?? a));
+    }
+  }
+
+  void _done() {
+    if (_a == null) return;
+    _Shut(context).pop(DateTimeRange(start: _a!, end: _b ?? _a!));
+  }
+
+  String get _hint {
+    if (!widget.range) {
+      return _a == null ? 'Tap a day.' : 'Now: ${_calSay(_a!)}';
+    }
+    if (_a == null) return 'Tap the first day, then the last day.';
+    if (_b == null) return 'From ${_calSay(_a!)}. Now tap the last day.';
+    return '${_calSay(_a!)}  →  ${_calSay(_b!)}';
+  }
+
+  Widget _arrow(IconData icon, VoidCallback? onTap) => _Pressable(
+        scale: 0.9,
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: _tile,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Icon(icon,
+              size: 26, color: onTap == null ? _light.withOpacity(0.35) : _ink),
+        ),
+      );
+
+  Widget _cell(DateTime d, int col) {
+    final inMonth = d.month == _month.month;
+    final ok = _ok(d);
+    final picked = d == _a || d == _b;
+    final isToday = d == _today;
+    final band = widget.range &&
+        _a != null &&
+        _b != null &&
+        !d.isBefore(_a!) &&
+        !d.isAfter(_b!);
+    final Color fg = !ok
+        ? _light.withOpacity(0.3)
+        : picked
+            ? _onLime
+            : !inMonth
+                ? _light.withOpacity(0.6)
+                : col == 6
+                    ? _ember
+                    : _ink;
+    return Semantics(
+      button: true,
+      selected: picked,
+      label: _calSay(d),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: ok ? () => _tap(d) : null,
+        child: SizedBox(
+          height: 46,
+          child: Stack(alignment: Alignment.center, children: [
+            if (band)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 4,
+                bottom: 4,
+                child: Row(children: [
+                  Expanded(
+                      child: ColoredBox(
+                          color: d == _a ? Colors.transparent : _brandPale)),
+                  Expanded(
+                      child: ColoredBox(
+                          color: d == _b ? Colors.transparent : _brandPale)),
+                ]),
+              ),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              curve: Curves.easeOut,
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: picked ? _lime : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+                border: isToday && !picked
+                    ? Border.all(color: _brand, width: 1.6)
+                    : null,
+              ),
+              child: Text(
+                '${d.day}',
+                style: _txt(15.5,
+                    weight: picked || isToday ? FontWeight.w700 : FontWeight.w500,
+                    color: fg),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _days() {
+    final lead = DateTime(_month.year, _month.month, 1).weekday - 1;
+    final cells = [
+      for (var i = 0; i < 42; i++)
+        DateTime(_month.year, _month.month, 1 - lead + i),
+    ];
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Row(children: [
+        for (var i = 0; i < 7; i++)
+          Expanded(
+            child: Center(
+              child: Text(_calDays[i],
+                  style: _txt(12.5,
+                      weight: FontWeight.w600,
+                      color: i == 6 ? _ember : _mid)),
+            ),
+          ),
+      ]),
+      const SizedBox(height: 4),
+      for (var r = 0; r < 6; r++)
+        Row(children: [
+          for (var c = 0; c < 7; c++)
+            Expanded(child: _cell(cells[r * 7 + c], c)),
+        ]),
+    ]);
+  }
+
+  Widget _box(String label,
+          {required bool picked,
+          required bool now,
+          required bool ok,
+          required VoidCallback onTap}) =>
+      Padding(
+        padding: const EdgeInsets.all(4),
+        child: _Pressable(
+          scale: 0.96,
+          onTap: ok ? onTap : null,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            height: 52,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: picked ? _lime : _tile,
+              borderRadius: BorderRadius.circular(14),
+              border: now && !picked
+                  ? Border.all(color: _brand, width: 1.6)
+                  : null,
+            ),
+            child: Text(label,
+                style: _txt(15.5,
+                    weight: FontWeight.w600,
+                    color: !ok
+                        ? _light.withOpacity(0.4)
+                        : picked
+                            ? _onLime
+                            : _ink)),
+          ),
+        ),
+      );
+
+  Widget _months() => Column(mainAxisSize: MainAxisSize.min, children: [
+        for (var r = 0; r < 4; r++)
+          Row(children: [
+            for (var c = 0; c < 3; c++)
+              Expanded(
+                child: _box(
+                  _calMonths[r * 3 + c],
+                  picked: _a != null &&
+                      _a!.year == _month.year &&
+                      _a!.month == r * 3 + c + 1,
+                  now: _today.year == _month.year &&
+                      _today.month == r * 3 + c + 1,
+                  ok: !DateTime(_month.year, r * 3 + c + 2, 0)
+                          .isBefore(_first) &&
+                      !DateTime(_month.year, r * 3 + c + 1).isAfter(_last),
+                  onTap: () => setState(() {
+                    _dir = 1;
+                    _month = DateTime(_month.year, r * 3 + c + 1);
+                    _view = 0;
+                  }),
+                ),
+              ),
+          ]),
+      ]);
+
+  Widget _years() {
+    final from = _yearsFrom;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      for (var r = 0; r < 4; r++)
+        Row(children: [
+          for (var c = 0; c < 3; c++)
+            Expanded(
+              child: _box(
+                '${from + r * 3 + c}',
+                picked: _a != null && _a!.year == from + r * 3 + c,
+                now: _today.year == from + r * 3 + c,
+                ok: from + r * 3 + c >= _first.year &&
+                    from + r * 3 + c <= _last.year,
+                onTap: () => setState(() {
+                  _dir = 1;
+                  _month = DateTime(from + r * 3 + c, _month.month);
+                  _view = 1;
+                }),
+              ),
+            ),
+        ]),
+    ]);
+  }
+
+  Widget _chip(String label, VoidCallback onTap) => _Pressable(
+        scale: 0.95,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            color: _brandPale,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(label,
+              style: _txt(14, weight: FontWeight.w600, color: _brand)),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final head = _view == 0
+        ? '${_calMonthsLong[_month.month - 1]} ${_month.year}'
+        : _view == 1
+            ? '${_month.year}'
+            : '$_yearsFrom – ${_yearsFrom + 11}';
+    final yest = _today.subtract(const Duration(days: 1));
+    final chips = <Widget>[
+      if (_ok(_today))
+        _chip('Today', () => _quick(_today)),
+      if (!widget.range && _ok(yest))
+        _chip('Yesterday', () => _quick(yest)),
+      if (!widget.range && _ok(DateTime(_today.year, _today.month, 1)))
+        _chip('1st of month',
+            () => _quick(DateTime(_today.year, _today.month, 1))),
+      if (widget.range)
+        _chip('Last 7 days',
+            () => _quick(_today.subtract(const Duration(days: 6)), _today)),
+      if (widget.range)
+        _chip('This month',
+            () => _quick(DateTime(_today.year, _today.month, 1), _today)),
+    ];
+    return _Sheet(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+            16, 2, 16, MediaQuery.paddingOf(context).bottom + 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(widget.title, style: _title(22)),
+            ),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(_hint, style: _txt(14, color: _mid)),
+            ),
+            const SizedBox(height: 14),
+            Row(children: [
+              _arrow(Icons.chevron_left_rounded,
+                  _canBack ? () => _move(-1) : null),
+              Expanded(
+                child: Center(
+                  child: _Pressable(
+                    scale: 0.96,
+                    onTap: () => setState(() => _view = (_view + 1) % 3),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: _tile,
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text(head,
+                            style: _txt(16,
+                                weight: FontWeight.w700, color: _ink)),
+                        const SizedBox(width: 4),
+                        Icon(
+                            _view == 2
+                                ? Icons.expand_less_rounded
+                                : Icons.expand_more_rounded,
+                            size: 20,
+                            color: _mid),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+              _arrow(Icons.chevron_right_rounded,
+                  _canNext ? () => _move(1) : null),
+            ]),
+            const SizedBox(height: 12),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragEnd: (e) {
+                final v = e.primaryVelocity ?? 0;
+                if (v < -200 && _canNext) {
+                  _move(1);
+                } else if (v > 200 && _canBack) {
+                  _move(-1);
+                }
+              },
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeOut,
+                layoutBuilder: (cur, prev) => Stack(
+                  alignment: Alignment.topCenter,
+                  children: [...prev, if (cur != null) cur],
+                ),
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                            begin: Offset(0.05 * _dir, 0), end: Offset.zero)
+                        .animate(anim),
+                    child: child,
+                  ),
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey('$_view-${_month.year}-${_month.month}'),
+                  child: _view == 0
+                      ? _days()
+                      : _view == 1
+                          ? _months()
+                          : _years(),
+                ),
+              ),
+            ),
+            if (chips.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Divider(height: 1, color: _hairline),
+              const SizedBox(height: 12),
+              Wrap(spacing: 8, runSpacing: 8, children: chips),
+            ],
+            if (widget.range) ...[
+              const SizedBox(height: 14),
+              _Pressable(
+                scale: 0.98,
+                onTap: _a == null ? null : _done,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  height: 54,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: _a == null ? _tile : _lime,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    _a == null ? 'Pick the days' : 'Show these days',
+                    style: _txt(15.5,
+                        weight: FontWeight.w800,
+                        color: _a == null ? _light : _onLime),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }
