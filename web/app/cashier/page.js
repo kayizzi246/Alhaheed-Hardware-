@@ -100,8 +100,9 @@ function CashierQueue() {
         <Button asChild><Link href="/cashier/sale">New sale</Link></Button>
       </PageHead>
 
-      {/* New orders, payments and store problems, as they come. */}
-      <NewAlerts />
+      {/* New orders and store problems, as they come. "Customer says
+          they paid" is not here: the bell has it, and the list below. */}
+      <NewAlerts skip={['loan_payment_told']} />
       <Alert>{error}</Alert>
       <Alert kind="ok" onDone={() => setNotice('')}>{notice}</Alert>
       {/* Money customers say they sent for their credit: check it first. */}

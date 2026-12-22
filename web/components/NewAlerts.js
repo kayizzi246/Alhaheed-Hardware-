@@ -17,7 +17,8 @@ const MOST = 5;
  * come in by themselves. Alerts about one order are one card, and what
  * still needs this person comes first. "Seen" clears the box.
  */
-export function NewAlerts() {
+export function NewAlerts({ skip = [] }) {
+  const hide = skip.join(',');
   const [rows, setRows] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -27,8 +28,10 @@ export function NewAlerts() {
     const r = await api(ALERTS);
     setRows(list(r.notifications).filter((x) => !Number(x.read) && !Number(x.mine) && SHOW.includes(x.action)
       // The manager has these in red, above (StoreAlerts).
-      && !(getUser()?.role === 'manager' && x.action.startsWith('store_'))));
-  }, []);
+      && !(getUser()?.role === 'manager' && x.action.startsWith('store_'))
+      // A page can leave some kinds out (the Orders page: payments).
+      && !hide.split(',').includes(x.action)));
+  }, [hide]);
   usePoll(load, 20000);
 
   async function send(path, body, gone) {

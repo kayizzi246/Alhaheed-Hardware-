@@ -55,7 +55,7 @@ export function nextStep(n, role) {
   if (n.action === 'approval_requested' && manager) return { href: '/manager/approvals', label: n.todo ? 'Answer' : 'See it' };
   if (n.action === 'discount_asked' && manager && n.todo) return { href: '/manager#discounts', label: 'Answer' };
   if (!n.order_id) return null;
-  return { href: orderHref(manager ? '/manager' : '/cashier', n.order_id), label: n.todo ? 'Take the money' : 'Open the order' };
+  return { href: orderHref(manager ? '/manager' : '/cashier', n.order_id), label: 'Open order' };
 }
 
 /**
