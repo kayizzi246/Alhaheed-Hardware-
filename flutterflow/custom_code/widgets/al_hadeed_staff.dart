@@ -2147,8 +2147,8 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
   'store': ('Store', [
     (Icons.move_to_inbox_rounded, 'Approve stock', 'New stock came? Count it. If less, type how many came. Then approve.'),
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
-    (Icons.check_circle_rounded, 'View the order', 'Tap View the order to see what to give.'),
-    (Icons.photo_camera_rounded, 'Photo, then Issued', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
+    (Icons.outbox_rounded, 'Give out', 'Tap Give. Choose how many go now.'),
+    (Icons.photo_camera_rounded, 'Take a photo', 'Take a photo of the goods on the truck. Then it is done.'),
   ]),
   'manager': ('Your shop today', [
     (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales.'),
@@ -2688,24 +2688,26 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
 
     return switch (desk) {
       'store' => [
+          // One page to give out goods: find by number, or tap one waiting.
           (
-            'Find order',
-            Icons.qr_code_scanner_rounded,
-            Icons.qr_code_scanner_rounded,
+            'Give out',
+            Icons.outbox_outlined,
+            Icons.outbox_rounded,
             _FindOrderTab(onExpired: out)
           ),
           (
-            'To issue',
-            Icons.inventory_2_outlined,
-            Icons.inventory_2_rounded,
-            orders('To release', '/api/store/queue', 'Nothing to release',
-                action: 'release')
-          ),
-          (
-            'Issued',
+            'Given',
             Icons.task_alt_outlined,
             Icons.task_alt_rounded,
-            orders('Released', '/api/orders/queue/done', 'Nothing released yet')
+            _ListTab(
+              title: 'Given',
+              path: '/api/orders/queue/done',
+              listKey: 'orders',
+              empty: 'Nothing given yet',
+              onExpired: out,
+              newestFirst: true,
+              row: (o, _) => _GivenRow(o),
+            )
           ),
           (
             'Expenses',
@@ -3112,11 +3114,15 @@ class _ListTab extends StatefulWidget {
     this.canDelete,
     this.banner,
     this.deleteWhat = 'items',
+    this.newestFirst = false,
     this.deleteNote = 'This cannot be undone. History keeps who deleted them.',
   });
 
   /// Shown under the title, e.g. returns waiting.
   final Widget? banner;
+
+  /// The newest at the top.
+  final bool newestFirst;
 
   /// Where Select all and Delete send the ids. The manager only.
   final String? deletePath;
@@ -3191,6 +3197,9 @@ class _ListTabState extends State<_ListTab> with _Live<_ListTab> {
     final rows = ((_data?[widget.listKey] as List?) ?? const [])
         .map((x) => (x as Map).cast<String, dynamic>())
         .toList();
+    if (widget.newestFirst) {
+      rows.sort((a, b) => '${b['created_at'] ?? ''}'.compareTo('${a['created_at'] ?? ''}'));
+    }
 
     return Column(
       children: [
@@ -3465,6 +3474,58 @@ class _PlainCard extends StatelessWidget {
       );
 }
 
+/// One order the store gave out: a short line, tap to see it.
+class _GivenRow extends StatelessWidget {
+  const _GivenRow(this.order);
+  final Map<String, dynamic> order;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _int(order['item_count']);
+    return _Pressable(
+      scale: 0.98,
+      onTap: () => showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        builder: (_) => _OrderSheet(order: order),
+      ),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
+        decoration: _cardBox(),
+        child: Row(children: [
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(color: _greenPale, shape: BoxShape.circle),
+            child: const Icon(Icons.check_rounded, size: 20, color: _green),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${order['order_no']}', style: _title(15.5)),
+              Text(
+                  [
+                    '${order['company_name'] ?? order['ordered_by_name'] ?? ''}',
+                    '$items ${items == 1 ? 'item' : 'items'}',
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _txt(13, color: _inkSoft)),
+            ]),
+          ),
+          Text(_when(order['created_at']?.toString()), style: _txt(12, color: _mid)),
+          const Icon(Icons.chevron_right_rounded, size: 22, color: _light),
+        ]),
+      ),
+    );
+  }
+}
+
 class _OrderCard extends StatelessWidget {
   const _OrderCard(this.order, {this.action, required this.done});
   final Map<String, dynamic> order;
@@ -3568,7 +3629,7 @@ class _OrderCard extends StatelessWidget {
                       switch (action) {
                         'pay' => 'Take money',
                         'verify' => 'Check payment',
-                        'release' => 'Issue goods',
+                        'release' => 'Give out',
                         _ => 'Open',
                       },
                       style: _txt(15, weight: FontWeight.w800, color: _onLime)),
@@ -3841,7 +3902,7 @@ class _OrderSheetState extends State<_OrderSheet> {
           ),
           const SizedBox(height: 12),
           _BigButton(
-            all ? 'Issue the goods' : 'Tick every item first',
+            all ? 'Give out the goods' : 'Tick every item first',
             all
                 ? () => _send('/api/store/orders/$_id/release',
                     {'collectedBy': _text.text.trim()})
@@ -7509,14 +7570,7 @@ class _FindOrderTabState extends State<_FindOrderTab> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
               children: [
-                const _StockInBox(),
-                const _ReturnsBox(),
-                Text('Find an order',
-                    style: _title(20, weight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text('Type the order number from the receipt.',
-                    style: _txt(13, color: _mid)),
-                const SizedBox(height: 14),
+                // First: find an order by its number.
                 Row(children: [
                   Expanded(
                     child: _Field(
@@ -7528,6 +7582,19 @@ class _FindOrderTabState extends State<_FindOrderTab> {
                   const SizedBox(width: 10),
                   _SmallButton('Find', () => _find()),
                 ]),
+                if (_order != null && !_busy)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => setState(() {
+                        _order = null;
+                        _error = null;
+                        _no.clear();
+                      }),
+                      child: Text('Back to the list',
+                          style: _txt(14, weight: FontWeight.w700, color: _brand)),
+                    ),
+                  ),
                 if (_busy)
                   const Padding(
                     padding: EdgeInsets.all(24),
@@ -7551,8 +7618,11 @@ class _FindOrderTabState extends State<_FindOrderTab> {
                 // The orders waiting to be given out, right here: no
                 // need to know the number or open another tab.
                 if (_order == null) ...[
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 18),
+                  const _StockInBox(),
                   const _StoreQueue(),
+                  const SizedBox(height: 8),
+                  const _ReturnsBox(),
                 ],
               ],
             ),
@@ -7634,11 +7704,11 @@ class _StockInBoxState extends State<_StockInBox> with _Live<_StockInBox> {
                 scale: 0.98,
                 onTap: () => _open(l),
                 child: Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(16),
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                   decoration: BoxDecoration(
                     color: _white,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: _lime, width: 2),
                   ),
                   child: Row(children: [
@@ -7936,7 +8006,7 @@ class _StoreQueueState extends State<_StoreQueue> with _Live<_StoreQueue> {
     final list = _list;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        Expanded(child: Text('Orders to give out', style: _title(19))),
+        Expanded(child: Text('To give out', style: _title(19))),
         if (list != null)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -7992,31 +8062,41 @@ class _StoreQueueState extends State<_StoreQueue> with _Live<_StoreQueue> {
                   ),
                   child: Row(children: [
                     Container(
-                      width: 46,
-                      height: 46,
+                      width: 40,
+                      height: 40,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                          color: _brandPale, borderRadius: BorderRadius.circular(14)),
-                      child: const Icon(Icons.inventory_2_rounded, color: _brand, size: 24),
+                          color: _brandPale, borderRadius: BorderRadius.circular(12)),
+                      child: const Icon(Icons.inventory_2_rounded, color: _brand, size: 21),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${o['order_no']}', style: _title(18)),
-                        Text('${o['company_name'] ?? o['ordered_by_name'] ?? ''}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _txt(14.5, weight: FontWeight.w600, color: _ink)),
+                        Row(children: [
+                          Text('${o['order_no']}', style: _title(17)),
+                          if (o['store_received'] == null) ...[
+                            const SizedBox(width: 6),
+                            const _Chip('New', bg: _lime, fg: _onLime),
+                          ],
+                        ]),
                         Text(
                             [
-                              '${_int(o['item_count'])} items',
-                              _when(o['created_at']?.toString()),
-                              if (o['store_received'] == null) 'New',
+                              '${o['company_name'] ?? o['ordered_by_name'] ?? ''}',
+                              '${_int(o['item_count'])} ${_int(o['item_count']) == 1 ? 'item' : 'items'}',
                             ].join(' · '),
-                            style: _txt(13, color: _mid)),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _txt(13.5, weight: FontWeight.w600, color: _inkSoft)),
                       ]),
                     ),
-                    const Icon(Icons.chevron_right_rounded, size: 28, color: _brand),
+                    const SizedBox(width: 8),
+                    Container(
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: _lime, borderRadius: BorderRadius.circular(18)),
+                      child: Text('Give', style: _txt(14, weight: FontWeight.w800, color: _onLime)),
+                    ),
                   ]),
                 ),
               ),
@@ -8052,6 +8132,10 @@ class _DeliveryState extends State<_Delivery> {
     super.initState();
     for (final i in _items) {
       _now[_int(i['id'])] = _num(i['qty_to_deliver']);
+    }
+    // Opening the order is seeing it: no extra button to tap.
+    if (widget.order['canRelease'] == true && !_received) {
+      Future.microtask(_markReceived);
     }
   }
 
@@ -8118,7 +8202,7 @@ class _DeliveryState extends State<_Delivery> {
       ),
     );
     if (done == true) {
-      await widget.onDone('Issued. The manager has been told.');
+      await widget.onDone('Given. The manager has been told.');
     }
   }
 
@@ -8268,10 +8352,12 @@ class _DeliveryState extends State<_Delivery> {
               Text(_error!, style: _txt(13, color: _ember, height: 1.4)),
               const SizedBox(height: 8),
             ],
-            _BigButton('View the order', _markReceived, busy: _busy, tint: _green),
-            const SizedBox(height: 6),
-            Text('Tap View the order. Then choose what to give and tap Issue.',
-                textAlign: TextAlign.center, style: _txt(12, color: _mid)),
+            _error != null
+                ? _BigButton('Try again', _markReceived, busy: _busy, tint: _green)
+                : const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Center(child: CircularProgressIndicator(color: _brand)),
+                  ),
           ],
           if (can && _received) ...[
             const SizedBox(height: 8),
@@ -8288,7 +8374,7 @@ class _DeliveryState extends State<_Delivery> {
             _BigButton(
               _going == 0
                   ? 'Choose what goes now'
-                  : 'Issue',
+                  : 'Give out',
               _going == 0 ? null : _confirm,
               busy: _busy,
               tint: _green,
@@ -8595,7 +8681,7 @@ class _ReleaseSheetState extends State<_ReleaseSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Issue ${widget.orderNo}', style: _title(22)),
+              Text('Give out ${widget.orderNo}', style: _title(22)),
               const SizedBox(height: 4),
               Text(widget.going, style: _txt(13.5, color: _mid, height: 1.4)),
               const SizedBox(height: 16),
@@ -8671,7 +8757,7 @@ class _ReleaseSheetState extends State<_ReleaseSheet> {
               ],
               const SizedBox(height: 16),
               _BigButton(
-                _photo == null ? 'Take the photo first' : 'Issued',
+                _photo == null ? 'Take the photo first' : 'Done',
                 _photo == null ? null : _release,
                 busy: _busy,
                 tint: _green,
@@ -8740,19 +8826,26 @@ class _ReturnsBoxState extends State<_ReturnsBox> with _Live<_ReturnsBox> {
   Widget build(BuildContext context) {
     if (_list.isEmpty) return const SizedBox.shrink();
     final store = _Session().role == 'store';
+    // Three at a time, so the list never hides the rest of the page.
+    final shown = _all ? _list : _list.take(3).toList();
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(store ? 'Returns to receive' : 'Returns to approve',
-            style: _title(17)),
+        Row(children: [
+          Expanded(
+            child: Text(store ? 'Returns to take in' : 'Returns to approve',
+                style: _title(17)),
+          ),
+          _Chip('${_list.length}', bg: _amberPale, fg: _amber),
+        ]),
         const SizedBox(height: 8),
-        for (final r in _list)
+        for (final r in shown)
           _Pressable(
             scale: 0.98,
             onTap: () => _open(r),
             child: Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(14),
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               decoration: BoxDecoration(
                 color: _amberPale,
                 borderRadius: BorderRadius.circular(16),
@@ -8780,9 +8873,22 @@ class _ReturnsBoxState extends State<_ReturnsBox> with _Live<_ReturnsBox> {
               ]),
             ),
           ),
+        if (_list.length > 3)
+          _Pressable(
+            scale: 0.97,
+            onTap: () => setState(() => _all = !_all),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(_all ? 'Show less' : 'Show ${_list.length - 3} more',
+                  textAlign: TextAlign.center,
+                  style: _txt(14, weight: FontWeight.w800, color: _amber)),
+            ),
+          ),
       ]),
     );
   }
+
+  bool _all = false;
 }
 
 /// One return: the store receives it with a photo; Accounts approves.
