@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import {
   Alert, Card, CardHead, CardTitle, Empty, Field, Input, Loading, LoadFailed, PageHead,
   Table, TableWrap, Td, Th, Tr } from '@/components/ui';
+import DateInput from '@/components/DateInput';
 
 const back = (days) => new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
 const DESK = { cashier: 'Accounts', accounts: 'Accounts', store: 'Store', manager: 'Manager', customer: 'Customer', left: 'Left' };
@@ -45,8 +46,8 @@ export default function Exceptions() {
   return (
     <>
       <PageHead title="Staff checks" sub="What each person did that you should check.">
-        <Field label="From"><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field label="To"><Input type="date" value={to} min={from} max={today()} onChange={(e) => setTo(e.target.value)} /></Field>
+        <Field label="From"><DateInput value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field label="To"><DateInput value={to} min={from} max={today()} onChange={(e) => setTo(e.target.value)} /></Field>
       </PageHead>
       <Alert>{error}</Alert>
 

@@ -14,6 +14,7 @@ import {
   Stat, Table, TableWrap, Td, Textarea, Th, Tr, LoadFailed } from '@/components/ui';
 import { confirmAction } from '@/components/Confirm';
 import { showStock } from '@/components/DoneToast';
+import DateInput from '@/components/DateInput';
 
 /**
  * Products and their stock, as the manager keeps them.
@@ -827,7 +828,7 @@ function StockMove({ product, suppliers, onClose, onDone }) {
             <Input type="number" step="any" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} onFocus={(e) => e.target.select()} className="tnum text-[15px] font-semibold" autoFocus />
           </Field>
           <Field label={kind === 'received' ? 'Delivery date' : 'Date'}>
-            <Input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
+            <DateInput value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
           </Field>
         </div>
 
@@ -1084,8 +1085,8 @@ function StockBook({ kinds }) {
   return (
     <Card>
       <div className="flex flex-wrap items-end gap-3 border-b border-line px-4 py-3 sm:px-4">
-        <Field label="From"><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field label="To"><Input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></Field>
+        <Field label="From"><DateInput value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field label="To"><DateInput value={to} min={from} onChange={(e) => setTo(e.target.value)} /></Field>
         <Field label="What" className="w-full sm:w-[220px]">
           <Select value={kind} onChange={(e) => setKind(e.target.value)}>
             <option value="">Everything</option>

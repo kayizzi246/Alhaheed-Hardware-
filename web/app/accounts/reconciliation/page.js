@@ -8,6 +8,7 @@ import {
   PageHead, Stat, Stats, Table, TableWrap, Td, Th, Tr,
 } from '@/components/ui';
 import { Icon } from '@/components/icons';
+import DateInput from '@/components/DateInput';
 
 /** What was collected, against what the cash book shows. */
 export default function ReconciliationPage() {
@@ -31,11 +32,10 @@ export default function ReconciliationPage() {
   return (
     <>
       <PageHead title="Reconciliation" sub="Payments and the cash book, for one day.">
-        <Input
-          type="date"
+        <DateInput
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="tnum w-[170px]"
+          className="w-full sm:w-[250px]"
         />
       </PageHead>
 

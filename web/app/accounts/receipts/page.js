@@ -8,6 +8,8 @@ import { money, dateTime, today, methodLabel, list } from '@/lib/format';
 import {
   Alert, Button, Card, CardHead, CardTitle, Checkbox, Empty, Input, Loading,
   Modal, PageHead, Table, TableWrap, Td, Th, Tr, LoadFailed } from '@/components/ui';
+import DateInput from '@/components/DateInput';
+import { openOrder } from '@/components/OrderModal';
 
 /** Receipts issued at this desk, with a printable view. */
 export default function ReceiptsPage() {
@@ -40,11 +42,10 @@ export default function ReceiptsPage() {
         title="Receipts"
         sub={receipts && `${rows.length} ${rows.length === 1 ? 'receipt' : 'receipts'} · ${money(total)}`}
       >
-        <Input
-          type="date"
+        <DateInput
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="tnum w-[170px]"
+          className="w-full sm:w-[250px]"
         />
         <Checkbox label="Only mine" checked={mine} onChange={(e) => setMine(e.target.checked)} />
       </PageHead>
@@ -76,7 +77,11 @@ export default function ReceiptsPage() {
                 {receipts.map((r) => (
                   <Tr key={r.id}>
                     <Td className="tnum font-bold text-ink">{r.receipt_no}</Td>
-                    <Td className="tnum">{r.order_no}</Td>
+                    <Td className="tnum">
+                      {r.order_id ? (
+                        <button type="button" onClick={() => openOrder(r.order_id)} className="font-semibold text-brand underline-offset-2 hover:underline">{r.order_no}</button>
+                      ) : r.order_no}
+                    </Td>
                     <Td>{r.company_name || r.customer_name}</Td>
                     <Td>{methodLabel(r.method)}</Td>
                     <Td className="text-ink-muted">{r.transaction_ref || ''}</Td>

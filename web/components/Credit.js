@@ -14,6 +14,7 @@ import {
   Alert, Button, Card, Checkbox, CardHead, CardTitle, Empty, Field, Input, Loading, LoadFailed, Modal, PageHead,
   Segmented, Select, Stat, Table, TableWrap, Td, Th, Tr,
 } from '@/components/ui';
+import DateInput from '@/components/DateInput';
 
 /**
  * Customers who buy on credit.
@@ -999,8 +1000,8 @@ function StatementBox({ a, customerId, onClose }) {
     >
       <Alert>{error}</Alert>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="From"><Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); if (e.target.value > to) setTo(e.target.value); }} /></Field>
-        <Field label="To"><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+        <Field label="From"><DateInput value={from} onChange={(e) => { setFrom(e.target.value); if (e.target.value > to) setTo(e.target.value); }} /></Field>
+        <Field label="To"><DateInput value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
       <p className="mt-2 text-[13px] text-ink-muted">The first line is what they owed before this day (B/F).</p>
     </Modal>
@@ -1058,8 +1059,8 @@ function SalesReportButton() {
         >
           <Alert>{error}</Alert>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="From"><Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setSeen(null); }} /></Field>
-            <Field label="To"><Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setSeen(null); }} /></Field>
+            <Field label="From"><DateInput value={from} onChange={(e) => { setFrom(e.target.value); setSeen(null); }} /></Field>
+            <Field label="To"><DateInput value={to} onChange={(e) => { setTo(e.target.value); setSeen(null); }} /></Field>
           </div>
           {seen && <SalesReportView d={seen} part={part} setPart={setPart} />}
         </Modal>

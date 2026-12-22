@@ -10,6 +10,7 @@ import {
 } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import { Field, Textarea } from '@/components/ui';
+import DateInput from '@/components/DateInput';
 
 /** What this cashier took in today, for handing over the till. */
 export default function EndOfDayPage() {
@@ -30,11 +31,10 @@ export default function EndOfDayPage() {
   return (
     <>
       <PageHead title="End of day" sub="Count the cash, then hand over.">
-        <Input
-          type="date"
+        <DateInput
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="tnum w-[170px]"
+          className="w-full sm:w-[250px]"
         />
       </PageHead>
 

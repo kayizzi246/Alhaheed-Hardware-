@@ -11,6 +11,7 @@ import {
   Alert, Button, Card, CardHead, CardTitle, Empty, Field, Input, Loading, Modal, PageHead,
   Segmented, Select, Stat, Table, TableWrap, Td, Th, Tr,
 } from '@/components/ui';
+import DateInput from '@/components/DateInput';
 
 /**
  * Debts & books: who owes the shop, whom the shop owes, and the
@@ -423,8 +424,8 @@ function Reports() {
               {Object.entries(REPORTS).map(([k, r]) => <option key={k} value={k}>{r.label}</option>)}
             </Select>
           </Field>
-          <Field label="From"><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} disabled={!def.dated} /></Field>
-          <Field label="To"><Input type="date" value={to} min={from} max={today()} onChange={(e) => setTo(e.target.value)} disabled={!def.dated} /></Field>
+          <Field label="From"><DateInput value={from} max={to} onChange={(e) => setFrom(e.target.value)} disabled={!def.dated} /></Field>
+          <Field label="To"><DateInput value={to} min={from} max={today()} onChange={(e) => setTo(e.target.value)} disabled={!def.dated} /></Field>
           {def.periods ? (
             <Field label="Add up by">
               <Segmented label="Period" value={period} onChange={setPeriod} options={[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]} />
@@ -475,8 +476,8 @@ function Journal() {
           <Segmented label="Show" value={view} onChange={setView} options={[{ value: 'entries', label: 'Entries' }, { value: 'trial', label: 'Trial balance' }]} />
           {view === 'entries' && (
             <>
-              <Field label="From"><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
-              <Field label="To"><Input type="date" value={to} min={from} max={today()} onChange={(e) => setTo(e.target.value)} /></Field>
+              <Field label="From"><DateInput value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
+              <Field label="To"><DateInput value={to} min={from} max={today()} onChange={(e) => setTo(e.target.value)} /></Field>
               <Field label="Account">
                 <Select value={account} onChange={(e) => setAccount(e.target.value)}>
                   <option value="">Every account</option>
@@ -485,7 +486,7 @@ function Journal() {
               </Field>
             </>
           )}
-          {view === 'trial' && <Field label="Up to"><Input type="date" value={to} max={today()} onChange={(e) => setTo(e.target.value)} /></Field>}
+          {view === 'trial' && <Field label="Up to"><DateInput value={to} max={today()} onChange={(e) => setTo(e.target.value)} /></Field>}
           <div className="ml-auto">
             {view === 'entries'
               ? <SaveButtons title={`Journal, ${day(from)} to ${day(to)}`} cols={flatCols} rows={flat} file={`journal-${from}-to-${to}`} />

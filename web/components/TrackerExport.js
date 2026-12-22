@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Alert, Button, Field, Input, Modal } from '@/components/ui';
+import DateInput from '@/components/DateInput';
 
 const iso = (d) => d.toISOString().slice(0, 10);
 
@@ -51,10 +52,10 @@ export function TrackerExport() {
             {done && <Alert kind="ok">{done}</Alert>}
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="From">
-                <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+                <DateInput value={from} onChange={(e) => setFrom(e.target.value)} />
               </Field>
               <Field label="To">
-                <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+                <DateInput value={to} onChange={(e) => setTo(e.target.value)} />
               </Field>
             </div>
             <p className="text-[13px] text-ink-muted">

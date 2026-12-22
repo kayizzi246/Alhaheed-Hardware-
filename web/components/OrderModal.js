@@ -258,3 +258,19 @@ const Line = ({ k, v, strong, bad, ok, soft }) => (
     <b className={`tnum whitespace-nowrap ${bad ? 'text-bad' : ok ? 'text-ok' : soft ? 'font-medium text-ink-muted' : 'text-ink'}`}>{v}</b>
   </p>
 );
+
+/** Opens the order pop-up from anywhere on the page. */
+export function openOrder(id) {
+  if (id) window.dispatchEvent(new CustomEvent('ah:open-order', { detail: Number(id) }));
+}
+
+/** Sits once in the frame and shows the pop-up when asked. */
+export function OrderModalHost() {
+  const [id, setId] = useState(0);
+  useEffect(() => {
+    const on = (e) => setId(e.detail || 0);
+    window.addEventListener('ah:open-order', on);
+    return () => window.removeEventListener('ah:open-order', on);
+  }, []);
+  return id ? <OrderModal key={id} id={id} onClose={() => setId(0)} /> : null;
+}

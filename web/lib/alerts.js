@@ -55,7 +55,11 @@ export function nextStep(n, role) {
   if (n.action === 'approval_requested' && manager) return { href: '/manager/approvals', label: n.todo ? 'Answer' : 'See it' };
   if (n.action === 'discount_asked' && manager && n.todo) return { href: '/manager#discounts', label: 'Answer' };
   if (!n.order_id) return null;
-  return { href: orderHref(manager ? '/manager' : '/accounts/orders', n.order_id), label: 'Open order' };
+  const href = orderHref(manager ? '/manager' : '/accounts/orders', n.order_id);
+  // Accounts still has to take the money: its desk, with the order on top.
+  // Anything else is to look at: the order pop-up, with the money checked.
+  if (!manager && n.todo && !/^store_/.test(n.action || '')) return { href, label: 'Open order' };
+  return { href, order: n.order_id, label: 'Open order' };
 }
 
 /**

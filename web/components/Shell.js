@@ -12,6 +12,7 @@ import { list, money } from '@/lib/format';
 import { ThemeChoice } from '@/components/Theme';
 import { cn } from '@/lib/cn';
 import { ConfirmHost } from '@/components/Confirm';
+import { OrderModalHost } from '@/components/OrderModal';
 import { Button, IconButton, Spinner } from '@/components/ui';
 import { play, soundOn, setSound, soundReady, onSoundReady } from '@/lib/sound';
 import { pop, popOn, askPop, canPop } from '@/lib/desktop';
@@ -204,6 +205,7 @@ export default function Shell({ allow, children }) {
   return (
     <div className="ah-frame min-h-dvh bg-bg lg:h-dvh lg:overflow-hidden lg:py-2.5 lg:pl-rail lg:pr-2.5 lg:transition-[padding] lg:duration-200 print:h-auto print:overflow-visible print:bg-white print:p-0" data-rail={small ? 'small' : 'full'} data-may-export={user.role === 'manager' ? 'yes' : 'no'}>
       <ConfirmHost />
+      <OrderModalHost />
       {/* ── The menu ──────────────────────────────────────────────── */}
       <aside
         className={cn(

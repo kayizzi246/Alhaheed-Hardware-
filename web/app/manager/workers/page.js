@@ -9,6 +9,7 @@ import {
   LoadFailed, Modal, PageHead, Segmented, Select, Stat, Stats, Table, TableWrap, Td, Textarea, Th, Tr,
 } from '@/components/ui';
 import { Icon } from '@/components/icons';
+import DateInput from '@/components/DateInput';
 
 const OLD_PLUGIN = 'Workers and salaries need the new update. Upload al-hadeed-hardware.zip (1.10.0) to the website first.';
 const plain = (e) => (/no route/i.test(e?.message || '') ? OLD_PLUGIN : e?.message || 'Something went wrong.');
@@ -348,7 +349,7 @@ function WorkerForm({ worker, desks, onClose, onDone, onDelete, onAdvance }) {
             <Field label="Job"><Input value={f.job} onChange={set('job')} placeholder="Loader, driver, guard…" maxLength={120} /></Field>
             <Field label="Phone"><Input value={f.phone} onChange={set('phone')} inputMode="tel" placeholder="0772 123 456" maxLength={32} /></Field>
             <Field label="National ID number"><Input value={f.idNumber} onChange={set('idNumber')} maxLength={64} /></Field>
-            <Field label="Started on"><Input type="date" value={f.startedOn} onChange={set('startedOn')} /></Field>
+            <Field label="Started on"><DateInput value={f.startedOn} onChange={set('startedOn')} /></Field>
             <Field label="Where they live"><Input value={f.address} onChange={set('address')} maxLength={255} /></Field>
           </div>
         </Section>
@@ -411,7 +412,7 @@ function WorkerForm({ worker, desks, onClose, onDone, onDelete, onAdvance }) {
               />
             </Field>
             {f.status === 'left' && (
-              <Field label="Left on"><Input type="date" value={f.leftOn} onChange={set('leftOn')} /></Field>
+              <Field label="Left on"><DateInput clearable value={f.leftOn} onChange={set('leftOn')} /></Field>
             )}
           </div>
           <Field label="Notes"><Textarea rows={2} value={f.notes} onChange={set('notes')} /></Field>

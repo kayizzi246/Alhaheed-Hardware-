@@ -166,6 +166,7 @@ class AH_Rest_Desks {
 			$out[]   = array(
 				'id'              => (int) $r['id'],
 				'receipt_no'      => $r['receipt_no'],
+				'order_id'        => (int) $r['order_id'],
 				'order_no'        => $order ? AH_Shape::order_no( $order ) : '',
 				'customer_name'   => $order ? trim( $order->get_formatted_billing_full_name() ) : '',
 				'company_name'    => $order ? ( $order->get_meta( '_ah_company_name' ) ?: null ) : null,

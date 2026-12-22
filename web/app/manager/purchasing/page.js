@@ -9,6 +9,7 @@ import { MoneyField } from '@/components/Fields';
 import {
   Alert, Button, Card, CardHead, CardTitle, Checkbox, Chip, Empty, Field, Input, Loading, LoadFailed, Modal,
   PageHead, Segmented, Select, Table, TableWrap, Td, Textarea, Th, Tr } from '@/components/ui';
+import DateInput from '@/components/DateInput';
 
 const STATUS = {
   open: ['Ordered', 'info'],
@@ -303,7 +304,7 @@ function NewPo({ suppliers, products, onClose, onDone }) {
         <Alert>{error}</Alert>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Supplier"><SupplierField suppliers={suppliers} value={supplier} onChange={pickSupplier} /></Field>
-          <Field label="Expected on (optional)"><Input type="date" value={expected} onChange={(e) => setExpected(e.target.value)} /></Field>
+          <Field label="Expected on (optional)"><DateInput clearable value={expected} onChange={(e) => setExpected(e.target.value)} /></Field>
         </div>
         {supplier && (
           <p className="rounded-lg bg-surface-2 px-3 py-2 text-[13px] text-ink-2">
@@ -429,7 +430,7 @@ function ShowPo({ id, onClose, onBill }) {
           {open && (
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Delivery note (FDN) no."><Input value={fdn} onChange={(e) => setFdn(e.target.value)} placeholder="FDN 10422" /></Field>
-              <Field label="Delivery date"><Input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
+              <Field label="Delivery date"><DateInput value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
             </div>
           )}
           <TableWrap className="rounded-xl border border-line">
@@ -508,8 +509,8 @@ function NewBill({ po, suppliers, orders, onClose, onDone }) {
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Their bill no."><Input value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} /></Field>
           <Field label="Amount on the bill (UGX)"><MoneyField value={amount} onChange={setAmount} /></Field>
-          <Field label="Bill date"><Input type="date" value={billDate} max={today()} onChange={(e) => setBillDate(e.target.value)} /></Field>
-          <Field label="Pay by (optional)"><Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></Field>
+          <Field label="Bill date"><DateInput value={billDate} max={today()} onChange={(e) => setBillDate(e.target.value)} /></Field>
+          <Field label="Pay by (optional)"><DateInput clearable value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></Field>
         </div>
         {diff !== null && diff !== 0 && (
           <p className={cn('rounded-sm px-3 py-2 text-[12.5px]', diff > 0 ? 'bg-bad-bg text-bad' : 'bg-warn-bg text-warn')}>
@@ -555,7 +556,7 @@ function PayBill({ bill, onClose, onDone }) {
         {overPay && <p className="rounded-sm bg-bad-bg px-3 py-2 text-[12.5px] text-bad">This bill charges {money(bill.match.diff)} more than was delivered. Pay only for what came.</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Amount (UGX)"><MoneyField value={amount} onChange={setAmount} invalid={Number(amount) > bill.owed} /></Field>
-          <Field label="Date paid"><Input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label="Date paid"><DateInput value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
           <Field label="How">
             <Select value={method} onChange={(e) => setMethod(e.target.value)}>
               <option value="bank">Bank transfer</option><option value="cheque">Cheque</option><option value="mtn_momo">MTN Mobile Money</option><option value="airtel_money">Airtel Money</option><option value="cash">Cash</option>
@@ -600,7 +601,7 @@ function ReturnGoods({ suppliers, products, onClose, onDone }) {
         <Field label="Item"><ProductPick products={products} value={productId} onChange={setProductId} /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={`How many${p ? ` ${p.unit}` : ''}`} hint={p ? `${p.stock_available ?? 0} in stock` : undefined}><Input type="number" min="0" step="any" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} className="tnum" /></Field>
-          <Field label="Date"><Input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label="Date"><DateInput value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
           <Field label="Supplier"><SupplierField suppliers={suppliers} value={supplier} onChange={setSupplier} /></Field>
           <Field label="Return note no. (optional)"><Input value={ref} onChange={(e) => setRef(e.target.value)} /></Field>
         </div>

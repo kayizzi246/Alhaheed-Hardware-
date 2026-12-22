@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import {
   Alert, Button, Card, CardHead, CardTitle, Chip, Empty, Field, Input, Loading, LoadFailed, Modal,
   PageHead, Table, TableWrap, Td, Th, Tr } from '@/components/ui';
+import DateInput from '@/components/DateInput';
 
 const nice = (d) => (d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : '');
 
@@ -129,7 +130,7 @@ export default function StockTake() {
               <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Month-end count, plates store" />
             </Field>
             {otherDay ? (
-              <Field label="Day of the count"><Input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
+              <Field label="Day of the count"><DateInput value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
             ) : (
               <button type="button" onClick={() => setOtherDay(true)} className="pb-2 text-[12.5px] font-semibold text-brand hover:underline">
                 Counting for an earlier day?

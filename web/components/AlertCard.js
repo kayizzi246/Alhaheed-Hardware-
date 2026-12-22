@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { ago, money, list } from '@/lib/format';
 import { nextStep } from '@/lib/alerts';
+import { openOrder } from '@/components/OrderModal';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui';
 
@@ -127,7 +128,12 @@ export function AlertRow({ n, role, earlier = [], onRemove, onOpen, busy, childr
                 Delete
               </button>
             )}
-            {go && (
+            {go?.order && (
+              <Button size="sm" variant={n.todo ? undefined : 'outline'} onClick={() => { onOpen?.(); openOrder(go.order); }}>
+                {go.label} <ChevronRight className="size-4" />
+              </Button>
+            )}
+            {go && !go.order && (
               <Button asChild size="sm" variant={n.todo ? undefined : 'outline'}>
                 <Link href={go.href} onClick={onOpen}>{go.label} <ChevronRight className="size-4" /></Link>
               </Button>

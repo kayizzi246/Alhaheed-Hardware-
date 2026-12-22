@@ -8,6 +8,7 @@ import {
   Alert, Button, Card, CardHead, CardTitle, Field, Input, Modal, PageHead, Segmented, Select,
 } from '@/components/ui';
 import CashBookTable from '@/components/CashBookTable';
+import DateInput from '@/components/DateInput';
 
 const DIRECTIONS = [
   { value: 'in', label: 'Cash in' },
@@ -33,11 +34,10 @@ export default function CashBook({ readOnly, title = 'Cash book' }) {
         title={title}
         sub={readOnly ? 'Accounts keeps this. You can read it and count against it.' : null}
       >
-        <Input
-          type="date"
+        <DateInput
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="tnum w-[170px]"
+          className="w-full sm:w-[250px]"
         />
         {!readOnly && <Button onClick={() => setAdding(true)}>Add entry</Button>}
       </PageHead>

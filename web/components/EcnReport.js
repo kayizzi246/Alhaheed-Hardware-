@@ -8,6 +8,7 @@ import { Icon } from '@/components/icons';
 import {
   Alert, Button, Card, CardHead, CardTitle, Empty, Input, Loading, PageHead, Stat, Table, TableWrap, Td, Th, Tr,
 } from '@/components/ui';
+import DateInput from '@/components/DateInput';
 
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const METHOD = { cash: 'Cash', mobile_money: 'Mobile Money', card: 'Card', credit: 'On credit' };
@@ -40,7 +41,7 @@ export default function EcnReport() {
   return (
     <>
       <PageHead title="Daily invoice report" sub="Every order approved on this day, with its invoice number.">
-        <Input type="date" value={day} max={today()} onChange={(e) => setDay(e.target.value)} className="w-[170px]" />
+        <DateInput value={day} max={today()} onChange={(e) => setDay(e.target.value)} className="w-full sm:w-[250px]" />
         <Button variant="outline" size="sm" onClick={() => window.print()}>Print</Button>
       </PageHead>
       <Alert>{error}</Alert>

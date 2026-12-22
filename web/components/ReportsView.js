@@ -8,6 +8,7 @@ import {
   Input, Loading, PageHead, Select, Stat, Stats, Table, TableWrap, Td, Th, Tr,
 } from '@/components/ui';
 import { Icon } from '@/components/icons';
+import DateInput from '@/components/DateInput';
 
 const PERIODS = [
   ['daily', 'Today'],
@@ -137,10 +138,10 @@ export default function ReportsView() {
           {period === 'custom' && (
             <>
               <Field label="From">
-                <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="tnum w-[170px]" />
+                <DateInput value={from} onChange={(e) => setFrom(e.target.value)} className="w-full sm:w-[250px]" />
               </Field>
               <Field label="To">
-                <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="tnum w-[170px]" />
+                <DateInput value={to} onChange={(e) => setTo(e.target.value)} className="w-full sm:w-[250px]" />
               </Field>
             </>
           )}
