@@ -117,7 +117,7 @@ export const CardTitle = ({ className, ...props }) => (
 );
 
 export const CardNote = ({ className, ...props }) => (
-  <p className={cn('mt-0.5 text-[12.5px] text-ink-muted', className)} {...props} />
+  <p className={cn('mt-0.5 font-display text-[12.5px] text-ink-muted', className)} {...props} />
 );
 
 export const CardBody = ({ className, ...props }) => (
@@ -495,7 +495,7 @@ export const PageHead = ({ title, sub, eyebrow, children }) => (
         {/* The band already names the page: only a real second name shows. */}
         {eyebrow && <p className="text-[11px] font-semibold uppercase tracking-[.12em] text-ink-faint">{eyebrow}</p>}
         <h1 className="text-[20px] leading-tight tracking-[-0.015em] text-ink">{title}</h1>
-        {sub && <p className="mt-0.5 text-[12.5px] text-ink-muted">{sub}</p>}
+        {sub && <p className="mt-0.5 font-display text-[12.5px] text-ink-muted">{sub}</p>}
       </div>
     </div>
     {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}

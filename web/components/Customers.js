@@ -12,6 +12,7 @@ import {
   Segmented, Stat, Stats, StatusChip, Table, TableWrap, Td, Textarea, Th, Tr, LoadFailed } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import ReceivePayment from '@/components/ReceivePayment';
+import DateInput from '@/components/DateInput';
 import SaleBlocked from '@/components/SaleBlocked';
 
 const ACCOUNT_LABEL = (c) => {
@@ -100,7 +101,7 @@ export default function Customers({ canAdd = false, from = '/api/customers', can
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Name, phone or email"
-          className="w-[260px]"
+          className="w-full sm:w-[260px]"
         />
         {canAdd && <Button onClick={() => setAdding({})}>Add customer</Button>}
       </PageHead>
@@ -613,6 +614,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
     api(`/api/credit/${customer.id}`).then((r) => setCredit(r.account)).catch(() => setCredit(null));
   }, [customer.id]);
   useEffect(loadCredit, [loadCredit]);
+  const [tab, setTab] = useState('summary');
 
   return (
     <Modal
@@ -631,14 +633,25 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
         error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading what they have bought…</Loading>
       ) : (
         <div className="space-y-4">
-          {(c.address || c.notes) && (
+          <Segmented
+            label="Show"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'summary', label: 'Summary' },
+              { value: 'statement', label: 'Statement' },
+              { value: 'sales', label: `Sales (${orders.length})` },
+            ]}
+          />
+          {tab === 'statement' && <CustomerStatement customerId={customer.id} />}
+          {tab === 'summary' && (c.address || c.notes) && (
             <div className="space-y-1 rounded-sm border border-line bg-surface-2 px-3 py-2.5 text-[13px]">
               {c.address && <p><span className="text-ink-muted">Lives at </span><span className="text-ink">{c.address}</span></p>}
               {c.notes && <p className="text-ink">{c.notes}</p>}
             </div>
           )}
 
-          {credit && credit.status !== 'none' && (
+          {tab === 'summary' && credit && credit.status !== 'none' && (
             <button
               type="button"
               onClick={() => setShowCredit(true)}
@@ -654,13 +667,13 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
             </button>
           )}
 
-          <div className="grid grid-cols-3 gap-2">
+          {tab === 'summary' && <div className="grid grid-cols-3 gap-2">
             <Figure label="Paid for" value={money(data.spent)} />
             <Figure label="Not paid yet" value={money(data.unpaid)} warn={data.unpaid > 0} />
             <Figure label="Sales" value={orders.length} />
-          </div>
+          </div>}
 
-          {list(data.topItems).length > 0 && (
+          {tab === 'summary' && list(data.topItems).length > 0 && (
             <section>
               <h3 className="mb-2 text-[15px] font-bold uppercase tracking-[.08em] text-ink-muted">What they buy most</h3>
               <ul className="flex flex-wrap gap-2">
@@ -673,7 +686,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
             </section>
           )}
 
-          <section>
+          {tab === 'sales' && <section>
             <h3 className="mb-2 text-[15px] font-bold uppercase tracking-[.08em] text-ink-muted">Every sale</h3>
             {orders.length === 0 ? (
               <p className="rounded-sm border border-dashed border-line px-4 py-8 text-center text-[13px] text-ink-muted">
@@ -682,11 +695,116 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
             ) : (
               <SaleList orders={orders} />
             )}
-          </section>
+          </section>}
         </div>
       )}
       {showCredit && <CreditAccount customerId={customer.id} onClose={() => setShowCredit(false)} onChanged={loadCredit} />}
     </Modal>
+  );
+}
+
+/**
+ * The customer's statement for the days chosen: what they owed before
+ * (brought forward), every line, and what is owed at the end. The PDF
+ * is the same one the customer gets in the app.
+ */
+function CustomerStatement({ customerId }) {
+  const today = new Date().toLocaleDateString('en-CA');
+  const [from, setFrom] = useState(`${today.slice(0, 8)}01`);
+  const [to, setTo] = useState(today);
+  const [lines, setLines] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+
+  useEffect(() => {
+    api(`/api/credit/${customerId}`)
+      // The shop sends newest first: turn it round, oldest first, keeping
+      // the order of lines on the same day.
+      .then((r) => setLines(list(r.statement).map((l, i) => [l, i]).sort((x, y) => String(x[0].date).slice(0, 10).localeCompare(String(y[0].date).slice(0, 10)) || y[1] - x[1]).map((x) => x[0])))
+      .catch((e) => { setLines([]); setError(e.message); });
+  }, [customerId]);
+
+  const a = from <= to ? from : to;
+  const b = from <= to ? to : from;
+  const day = (l) => String(l.date || '').slice(0, 10);
+  const before = list(lines).filter((l) => day(l) < a);
+  const shown = list(lines).filter((l) => day(l) >= a && day(l) <= b);
+  const bf = before.length ? Number(before[before.length - 1].balance) || 0 : 0;
+  const end = shown.length ? Number(shown[shown.length - 1].balance) || 0 : bf;
+  const took = shown.reduce((n, l) => n + (Number(l.debit) || 0), 0);
+  const paid = shown.reduce((n, l) => n + (Number(l.credit) || 0), 0);
+
+  async function pdf(download) {
+    setBusy(download ? 'dl' : 'open');
+    setError('');
+    try {
+      const r = await api(`/api/docs/link?type=statement&id=${customerId}&from=${a}&to=${b}`);
+      window.open(download ? `${r.url}&download=1` : r.url, '_blank', 'noopener');
+    } catch (e) { setError(e.message); }
+    setBusy('');
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <Field label="From"><DateInput value={from} max={today} onChange={(e) => setFrom(e.target.value)} className="w-full sm:w-[210px]" /></Field>
+        <Field label="To"><DateInput value={to} max={today} onChange={(e) => setTo(e.target.value)} className="w-full sm:w-[210px]" /></Field>
+        <div className="flex gap-2 sm:ml-auto">
+          <Button variant="outline" disabled={!!busy} onClick={() => pdf(false)}>{busy === 'open' ? 'Opening…' : 'Open / print'}</Button>
+          <Button disabled={!!busy} onClick={() => pdf(true)}>{busy === 'dl' ? 'Getting it…' : 'Download PDF'}</Button>
+        </div>
+      </div>
+      <Alert>{error}</Alert>
+      {lines === null ? (
+        <Loading>Loading the statement…</Loading>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Figure label="Before (B/F)" value={money(bf)} />
+            <Figure label="Took" value={money(took)} />
+            <Figure label="Paid / taken off" value={money(paid)} />
+            <Figure label="Owes at the end" value={money(end)} warn={end > 0} />
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-line">
+            <table className="w-full min-w-[560px] text-[13px]">
+              <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
+                <tr>
+                  <th className="px-3 py-2 font-semibold">Date</th>
+                  <th className="px-3 py-2 font-semibold">What</th>
+                  <th className="px-3 py-2 text-right font-semibold">Took</th>
+                  <th className="px-3 py-2 text-right font-semibold">Paid</th>
+                  <th className="px-3 py-2 text-right font-semibold">Owes</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                <tr className="bg-surface-2/50">
+                  <td className="tnum px-3 py-2 text-ink-muted">{a}</td>
+                  <td className="px-3 py-2 font-semibold text-ink">Brought forward (B/F)</td>
+                  <td /><td />
+                  <td className="tnum px-3 py-2 text-right font-semibold text-ink">{money(bf)}</td>
+                </tr>
+                {shown.map((l, i) => (
+                  <tr key={i}>
+                    <td className="tnum whitespace-nowrap px-3 py-2 text-ink-muted">{day(l)}</td>
+                    <td className="px-3 py-2">
+                      <b className="font-semibold text-ink">{l.what}</b>
+                      {(l.orderNo || l.ref) && <span className="tnum text-ink-muted"> · {l.orderNo || l.ref}</span>}
+                      {l.note && <span className="block text-[12px] text-ink-muted">{l.note}</span>}
+                    </td>
+                    <td className="tnum whitespace-nowrap px-3 py-2 text-right text-ink">{Number(l.debit) ? money(l.debit) : ''}</td>
+                    <td className="tnum whitespace-nowrap px-3 py-2 text-right text-ok">{Number(l.credit) ? money(l.credit) : ''}</td>
+                    <td className="tnum whitespace-nowrap px-3 py-2 text-right font-semibold text-ink">{money(l.balance)}</td>
+                  </tr>
+                ))}
+                {!shown.length && (
+                  <tr><td colSpan={5} className="px-3 py-6 text-center text-ink-muted">Nothing on these days.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

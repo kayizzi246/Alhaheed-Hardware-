@@ -109,11 +109,50 @@ const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 const List<BoxShadow> _cardShadow = [];
 
 /// The brand's blue, deepening — hero cards, the header, the add button.
-const LinearGradient _heroGradient = LinearGradient(
+const LinearGradient _heroGradient = _Flat(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
   colors: [_lime, _lime],
 );
+
+/// No gradients anywhere: each one paints flat, in its main colour.
+/// (Kept as a gradient type so every screen's code stays the same.)
+class _Flat extends LinearGradient {
+  const _Flat({
+    super.begin,
+    super.end,
+    required super.colors,
+    super.stops,
+  });
+
+  Color get _main => colors[colors.length ~/ 2];
+
+  @override
+  Shader createShader(Rect rect, {ui.TextDirection? textDirection}) =>
+      ui.Gradient.linear(rect.topLeft, rect.bottomRight, [_main, _main]);
+
+  static Color _of(Gradient? g, Color fallback) => g is _Flat
+      ? g._main
+      : g is LinearGradient
+          ? g.colors.last
+          : fallback.withOpacity(0);
+
+  @override
+  Gradient? lerpFrom(Gradient? a, double t) {
+    final c = Color.lerp(_of(a, _main), _main, t)!;
+    return _Flat(colors: [c, c]);
+  }
+
+  @override
+  Gradient? lerpTo(Gradient? b, double t) {
+    final c = Color.lerp(_main, _of(b, _main), t)!;
+    return _Flat(colors: [c, c]);
+  }
+
+  @override
+  _Flat scale(double factor) =>
+      _Flat(colors: [for (final c in colors) Color.lerp(null, c, factor)!]);
+}
 
 double _ui = 1.0;
 
@@ -139,7 +178,7 @@ TextStyle _font(
   String? family,
 }) {
   // Small and neat, but never too small to read on a phone.
-  final small = size * _ui * 0.86;
+  final small = size * _ui * 0.82;
   final s = small < 10.5 ? 10.5 : small;
   final base = TextStyle(
     fontSize: s,
@@ -150,40 +189,35 @@ TextStyle _font(
   );
   // Each weight is its own font file, with its own name: that way bold
   // is the real bold and not a faked one.
-  // Geist everywhere: the same as the web panel.
-  return base.copyWith(fontFamily: _geist(weight));
+  // Host Grotesk everywhere: the same as the web panel.
+  return base.copyWith(fontFamily: _host(weight));
 }
 
-// ── The Geist font ─────────────────────────────────────────────
-// Fetched once from Google Fonts, then kept on the phone. It needs no
-// package, so FlutterFlow builds it whatever version it has. Until it
-// arrives, the phone's own font shows; the text changes by itself.
-const Map<int, String> _geistFiles = {
-  400:
-      '9395a6ae81b7adcee545bbb12b7157b0610e4ddf70addd60f269660a2d9c03a8',
-  500:
-      '509029ce9081896b4c2047aa63544a74bfad87d8ed40099f9a228e7152e071f3',
-  600:
-      'ffe8883690d925a36a581b6180f0c510cf64579303259b7344b0165bcdf3338c',
-  700:
-      '715488b684a339d6e87b347d64f774fd5a62677bc00c91dfd51f4f2485b9406b',
-  800:
-      'cd8c20e0431ddacc34f608b7bd15f5d412c3585867c70f3c1a089080c42cb51d',
-  900:
-      '370903d8413ee4b18c218cdda7011cea19d470714ae3ad4701eab77607837d92',
+// ── The Host Grotesk font ──────────────────────────────────────
+// The same font as the web panel. Fetched once from Google Fonts, then
+// kept on the phone. It needs no package, so FlutterFlow builds it
+// whatever version it has. Until it arrives, the phone's own font
+// shows; the text changes by itself.
+const Map<int, String> _hostFiles = {
+  400: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuefOzhY',
+  500: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PudXOzhY',
+  600: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuTnJzhY',
+  700: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuQDJzhY',
+  800: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuWfJzhY',
 };
-final Set<int> _geistAsked = {};
+final Set<int> _hostAsked = {};
 
-String _geist(FontWeight weight) {
-  // Only 400 to 900 are used: anything lighter shows as regular.
+String _host(FontWeight weight) {
+  // 400 to 800 only: lighter shows as regular, heavier as 800.
   var w = (weight.index + 1) * 100;
   if (w < 400) w = 400;
-  if (_geistAsked.add(w)) _loadGeist(w);
-  return 'Geist$w';
+  if (w > 800) w = 800;
+  if (_hostAsked.add(w)) _loadHost(w);
+  return 'Host$w';
 }
 
-Future<void> _loadGeist(int w) async {
-  final key = 'alhadeed.font.geist$w';
+Future<void> _loadHost(int w) async {
+  final key = 'alhadeed.font.host$w';
   try {
     Uint8List? file;
     SharedPreferences? prefs;
@@ -197,25 +231,25 @@ Future<void> _loadGeist(int w) async {
     if (file == null) {
       final res = await http
           .get(Uri.parse(
-              'https://fonts.gstatic.com/s/a/${_geistFiles[w]}.ttf'))
+              'https://fonts.gstatic.com/s/hostgrotesk/v5/${_hostFiles[w]}.ttf'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
         throw Exception('No font');
       }
       file = res.bodyBytes;
     }
-    final loader = FontLoader('Geist$w')
+    final loader = FontLoader('Host$w')
       ..addFont(Future.value(ByteData.sublistView(file)));
     await loader.load();
     if (fresh) await prefs?.setString(key, base64Encode(file));
   } catch (_) {
     // No internet: the phone's own font for now. Ask again later.
     await Future<void>.delayed(const Duration(seconds: 20));
-    _geistAsked.remove(w);
+    _hostAsked.remove(w);
   }
 }
 
-/// Headings: Geist Black (900), a size up for page titles.
+/// Headings: Host Grotesk Bold (700).
 const String _display = 'display';
 
 /// Cards and rows rise into place, one after another.
@@ -225,8 +259,8 @@ Widget _rise(Widget w, [int i = 0]) => w
 
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
-    _font(size >= 18 ? size * 1.1 : size * 1.04,
-        weight: FontWeight.w900, color: color, height: 1.15, family: _display);
+    _font(size >= 18 ? size * 1.04 : size,
+        weight: FontWeight.w700, color: color, height: 1.15, family: _display);
 
 TextStyle _txt(double size,
         {FontWeight weight = FontWeight.w400,
@@ -235,7 +269,7 @@ TextStyle _txt(double size,
     _font(size, weight: _calm(weight), color: color, height: height);
 
 /// Only headings (_title) are heavy. Other words sit a step lighter
-/// than asked: Geist is a dark face.
+/// than asked, like the web panel.
 FontWeight _calm(FontWeight w) => w.index >= FontWeight.w700.index
     ? FontWeight.w600
     : w == FontWeight.w600
@@ -251,10 +285,9 @@ BoxDecoration _liquid({
   final List<Color> fill;
   final Color rim;
   if (tint != null) {
-    // A button: lighter at the top, a bright top edge, and a soft glow
-    // of its own colour underneath, so it looks like something to press.
+    // A button: one flat colour. No glow, no shadow.
     return BoxDecoration(
-      gradient: LinearGradient(
+      gradient: _Flat(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
@@ -266,15 +299,6 @@ BoxDecoration _liquid({
       ),
       shape: circle ? BoxShape.circle : BoxShape.rectangle,
       borderRadius: circle ? null : BorderRadius.circular(radius),
-      border: Border.all(color: _white.withOpacity(0.38), width: 1),
-      boxShadow: [
-        BoxShadow(
-          color: tint.withOpacity(0.38),
-          blurRadius: 16,
-          spreadRadius: -4,
-          offset: const Offset(0, 6),
-        ),
-      ],
     );
   } else if (onDark) {
     fill = [_white.withOpacity(0.16), _white.withOpacity(0.16)];
@@ -284,7 +308,7 @@ BoxDecoration _liquid({
     rim = _ink.withOpacity(0.10);
   }
   return BoxDecoration(
-    gradient: LinearGradient(
+    gradient: _Flat(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: fill,
@@ -357,13 +381,13 @@ class _Glass extends StatelessWidget {
             padding: padding,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(radius),
-              gradient: LinearGradient(
+              gradient: _Flat(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [_white, _white],
               ),
               border: _GradientRim(
-                LinearGradient(
+                _Flat(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [_white.withOpacity(0.95), _ink.withOpacity(0.12)],
@@ -439,8 +463,8 @@ class _Skeleton extends StatelessWidget {
           borderRadius: BorderRadius.circular(radius),
         ),
       )
-          .animate(onPlay: (c) => c.repeat())
-          .shimmer(duration: 1300.ms, color: _white.withOpacity(0.75));
+          .animate(onPlay: (c) => c.repeat(reverse: true))
+          .fade(begin: 0.55, end: 1, duration: 700.ms);
 }
 
 /// A text field styled to match the tiles, with no Material underline
@@ -1060,81 +1084,85 @@ class _BottomBar extends StatelessWidget {
 
     // A floating bar rather than a slab across the bottom: it sits on
     // the page, and the tab you are on is lit by a soft pill.
-    return Padding(
+    // Flat and full width, a thin line on top. The chosen page: its
+    // icon sits on a green pill and its word turns dark.
+    return Container(
+      decoration: const BoxDecoration(
+        color: _white,
+        border: Border(top: BorderSide(color: _hairline)),
+      ),
       padding: EdgeInsets.fromLTRB(
-          16, 6, 16, MediaQuery.paddingOf(context).bottom + 10),
-      child: _Glass(
-        radius: 24,
-        blur: 18,
-        padding: const EdgeInsets.all(6),
-        child: Row(
-          children: [
-            for (final (key, label, icon, iconOn, page) in items)
-              Expanded(
-                child: _Pressable(
-                  scale: 0.94,
-                  onTap: key == current ? null : () => _go(context, page),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    curve: _ease,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color:
-                          key == current ? _brandPale : _white.withOpacity(0),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Icon(key == current ? iconOn : icon,
-                                size: 25,
-                                color: key == current ? _brand : _mid),
-                            if (key == 'cart')
-                              ListenableBuilder(
-                                listenable: _CartStore(),
-                                builder: (_, __) {
-                                  final n = _CartStore().count;
-                                  if (n == 0) return const SizedBox.shrink();
-                                  return Positioned(
-                                    right: -9,
-                                    top: -6,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 5, vertical: 1),
-                                      decoration: BoxDecoration(
-                                        gradient: _heroGradient,
-                                        borderRadius: BorderRadius.circular(9),
-                                        border:
-                                            Border.all(color: _onLime, width: 2),
-                                      ),
-                                      constraints:
-                                          const BoxConstraints(minWidth: 19),
-                                      child: Text('$n',
-                                          textAlign: TextAlign.center,
-                                          style: _txt(10,
-                                              weight: FontWeight.w800,
-                                              color: _onLime)),
+          6, 8, 6, MediaQuery.paddingOf(context).bottom + 8),
+      child: Row(
+        children: [
+          for (final (key, label, icon, iconOn, page) in items)
+            Expanded(
+              child: _Pressable(
+                scale: 0.92,
+                onTap: key == current ? null : () => _go(context, page),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      curve: _ease,
+                      width: key == current ? 56 : 40,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: key == current ? _lime : _white.withOpacity(0),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.center,
+                        children: [
+                          Icon(key == current ? iconOn : icon,
+                              size: 22,
+                              color: key == current ? _onLime : _mid),
+                          if (key == 'cart')
+                            ListenableBuilder(
+                              listenable: _CartStore(),
+                              builder: (_, __) {
+                                final n = _CartStore().count;
+                                if (n == 0) return const SizedBox.shrink();
+                                return Positioned(
+                                  right: key == current ? 4 : -4,
+                                  top: -6,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 5, vertical: 1),
+                                    decoration: BoxDecoration(
+                                      color: _ember,
+                                      borderRadius: BorderRadius.circular(9),
+                                      border:
+                                          Border.all(color: _white, width: 2),
                                     ),
-                                  );
-                                },
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 3),
-                        Text(label,
-                            style: _txt(12,
-                                weight: key == current ? FontWeight.w800 : FontWeight.w600,
-                                color: key == current ? _brand : _mid)),
-                      ],
+                                    constraints:
+                                        const BoxConstraints(minWidth: 19),
+                                    child: Text('$n',
+                                        textAlign: TextAlign.center,
+                                        style: _txt(10,
+                                            weight: FontWeight.w700,
+                                            color: _white)),
+                                  ),
+                                );
+                              },
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    Text(label,
+                        style: _txt(11.5,
+                            weight: key == current
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: key == current ? _ink : _mid)),
+                  ],
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -1154,14 +1182,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: double.infinity,
         clipBehavior: Clip.antiAlias,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [_lime, _lime],
-          ),
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-        ),
+        decoration: const BoxDecoration(color: _lime),
         child: Stack(
           children: [
             Padding(
@@ -1469,7 +1490,7 @@ class _LoanStripState extends State<_LoanStrip> {
                       width: 74,
                       padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
+                        gradient: const _Flat(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: [Color(0xFF1F3A12), _onLime],
@@ -2334,7 +2355,7 @@ class _UpdateScreen extends StatelessWidget {
                     width: 96,
                     height: 96,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
+                      gradient: const _Flat(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [Color(0xFFA6DD6A), _lime],
@@ -2418,7 +2439,7 @@ class _Empty extends StatelessWidget {
                 width: 80,
                 height: 80,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
+                  gradient: _Flat(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: tone == _ember

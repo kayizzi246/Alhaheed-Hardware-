@@ -35,6 +35,7 @@ export const NAV = {
   manager: [
     { href: '/manager', label: 'Today', icon: 'home' },
     { href: '/manager/orders', label: 'Orders', icon: 'queue' },
+    { href: '/manager/customers', label: 'Customers', icon: 'people' },
     { href: '/manager/products', label: 'Products', icon: 'box' },
     { href: '/manager/stock', label: 'Add stock', icon: 'scales' },
     { href: '/manager/approvals', label: 'Approve', icon: 'check' },
@@ -46,7 +47,6 @@ export const NAV = {
     { href: '/manager/offers', label: 'Offers in the app', icon: 'tag', more: true },
     { href: '/manager/returns', label: 'Returns', icon: 'box', more: true },
     { href: '/manager/purchasing', label: 'Buying stock', icon: 'mail', more: true },
-    { href: '/manager/customers', label: 'Customers', icon: 'people', more: true },
     { href: '/manager/expenses', label: 'Expenses', icon: 'cash', more: true },
     { href: '/manager/workers', label: 'Workers and pay', icon: 'people', more: true },
     { href: '/manager/suppliers', label: 'Suppliers', icon: 'mail', more: true },

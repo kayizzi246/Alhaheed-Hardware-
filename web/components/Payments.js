@@ -14,10 +14,10 @@ import {
 
 /** The four answers, each with its word, its colour and its mark. */
 const STATE = {
-  received: { word: 'Received', Icon: Check, pill: 'bg-ok-bg text-ok', dot: 'bg-ok text-white', amount: 'text-ok' },
-  waiting: { word: 'Not checked yet', Icon: Clock, pill: 'bg-warn-bg text-warn', dot: 'bg-warn text-white', amount: 'text-warn' },
-  not: { word: 'Not received', Icon: X, pill: 'bg-bad-bg text-bad', dot: 'bg-bad text-white', amount: 'text-bad line-through decoration-1' },
-  back: { word: 'Given back', Icon: Undo2, pill: 'bg-surface-sunk text-ink-2', dot: 'bg-ink-muted text-white', amount: 'text-ink-muted' },
+  received: { word: 'Received', short: 'Received', Icon: Check, pill: 'bg-ok-bg text-ok', dot: 'bg-ok text-white', amount: 'text-ok' },
+  waiting: { word: 'Not checked yet', short: 'Not checked', Icon: Clock, pill: 'bg-warn-bg text-warn', dot: 'bg-warn text-white', amount: 'text-warn' },
+  not: { word: 'Not received', short: 'Not received', Icon: X, pill: 'bg-bad-bg text-bad', dot: 'bg-bad text-white', amount: 'text-bad line-through decoration-1' },
+  back: { word: 'Given back', short: 'Given back', Icon: Undo2, pill: 'bg-surface-sunk text-ink-2', dot: 'bg-ink-muted text-white', amount: 'text-ink-muted' },
 };
 
 const DAYS = [
@@ -77,39 +77,55 @@ export default function Payments() {
 
   const s = data?.summary;
   const rows = list(data?.payments);
-  const pick = (key) => { setStatus((x) => (x === key ? '' : key)); setPage(1); };
+  const allCount = s ? Object.keys(STATE).reduce((n, k) => n + (Number(s[k]?.count) || 0), 0) : 0;
+  const tabs = s ? [
+    { value: '', label: `All · ${allCount}` },
+    ...Object.keys(STATE)
+      .filter((k) => k === 'received' || Number(s[k]?.count) > 0)
+      .map((k) => ({ value: k, label: `${STATE[k].short} · ${s[k].count}` })),
+  ] : [];
+  const shown = s ? (status ? s[status] : s.received) : null;
 
   return (
     <>
-      <PageHead title="Payments" sub="Every payment, and if we got the money.">
+      <PageHead title="Payments" sub="Money that came in.">
         <Fresh at={at} failing={failing} />
       </PageHead>
       <Alert>{data ? error : ''}</Alert>
 
       {s && (
-        <div className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
-          {Object.keys(STATE).map((key) => (
-            <Box key={key} state={STATE[key]} on={status === key} count={s[key].count} amount={s[key].amount} onClick={() => pick(key)} />
-          ))}
-        </div>
+        <Card className="mb-3 p-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-[13px] text-ink-muted">{status ? STATE[status].word : 'Received'}</p>
+              <p className={cn('tnum font-display text-[clamp(20px,6.5vw,28px)] font-extrabold leading-none [overflow-wrap:anywhere]', status ? STATE[status].amount.replace(/line-through.*/, '') : 'text-ink')}>{money(shown?.amount || 0)}</p>
+              <p className="mt-1 text-[13px] text-ink-muted">{shown?.count || 0} {Number(shown?.count) === 1 ? 'payment' : 'payments'}</p>
+            </div>
+            {!status && Number(s.waiting?.count) > 0 && (
+              <button type="button" onClick={() => { setStatus('waiting'); setPage(1); }} className="rounded-xl bg-warn-bg px-3 py-2 text-left text-[13.5px] font-semibold text-warn active:scale-[.98]">
+                {s.waiting.count} not checked yet · {money(s.waiting.amount)} →
+              </button>
+            )}
+          </div>
+          {s.missing > 0 && (
+            <p className="mt-3 rounded-xl bg-bad-bg px-3 py-2 text-[13.5px] font-semibold text-bad">Customers said {money(s.missing)} more than came.</p>
+          )}
+        </Card>
       )}
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Input
-          type="search"
-          value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-          placeholder="PD number, name, phone or amount"
-          aria-label="Find a payment"
-          className="w-full sm:w-[320px]"
-        />
-        <Segmented label="Days" value={days} onChange={(v) => { setDays(v); setPage(1); }} options={DAYS} />
-        {status && <Button variant="outline" size="sm" onClick={() => pick(status)}>Show all</Button>}
-        {s?.missing > 0 && (
-          <span className="text-[13px] text-ink-muted">
-            Customers said <b className="text-bad">{money(s.missing)}</b> more than came.
-          </span>
-        )}
+      <div className="mb-4 space-y-2">
+        {s && <div className="-mx-1 overflow-x-auto px-1 pb-1 [&_button]:whitespace-nowrap"><Segmented label="Show" value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={tabs} /></div>}
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            type="search"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            placeholder="Name, phone, PD number or amount"
+            aria-label="Find a payment"
+            className="w-full sm:w-[300px]"
+          />
+          <Segmented label="Days" value={days} onChange={(v) => { setDays(v); setPage(1); }} options={DAYS} />
+        </div>
       </div>
 
       {!data ? (
@@ -119,8 +135,13 @@ export default function Payments() {
       ) : (
         <>
           {byDay(rows).map(([label, items]) => (
-            <section key={label} className="mb-5">
-              <h2 className="mb-2 px-1 text-[15px] text-ink">{label}</h2>
+            <section key={label} className="mb-4">
+              <div className="mb-1.5 flex items-baseline justify-between px-1">
+                <h2 className="text-[15px] text-ink">{label}</h2>
+                <span className="tnum text-[13px] text-ink-muted">
+                  {money(items.filter((p) => p.status === 'received').reduce((n, p) => n + (Number(p.got) || 0), 0))}
+                </span>
+              </div>
               <Card>
                 <ul className="divide-y divide-line">
                   {items.map((p) => <Line key={p.key} p={p} onClick={() => setOpen(p)} />)}
@@ -143,29 +164,6 @@ export default function Payments() {
   );
 }
 
-/** One answer, its money and how many. Tap: only those. */
-function Box({ state, on, count, amount, onClick }) {
-  const { Icon, word, dot } = state;
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={cn(
-        'flex min-w-0 flex-col rounded-[12px] border bg-surface p-4 text-left transition-[transform,border-color] duration-150 ease-out active:scale-[.98] [container-type:inline-size]',
-        on ? 'border-ink' : 'border-line hover:border-line-firm'
-      )}
-    >
-      <span className="flex items-center gap-2.5">
-        <span className={cn('grid size-7 shrink-0 place-items-center rounded-full', dot)}><Icon className="size-4" strokeWidth={2.6} /></span>
-        <span className="min-w-0 text-[13px] leading-tight text-ink-2">{word}</span>
-      </span>
-      <b className="tnum mt-3 font-display text-[clamp(11px,9cqi,21px)] leading-none tracking-[-0.03em] text-ink">{money(amount)}</b>
-      <span className="mt-1.5 text-[12.5px] text-ink-muted">{count} {count === 1 ? 'payment' : 'payments'}</span>
-    </button>
-  );
-}
-
 function Pill({ p }) {
   const { word, pill, Icon } = STATE[p.status];
   return (
@@ -175,23 +173,25 @@ function Pill({ p }) {
   );
 }
 
+/** One payment: who, the PD line, the money. Only trouble gets a word. */
 function Line({ p, onClick }) {
-  const { Icon, dot, amount } = STATE[p.status];
+  const { amount, short, pill } = STATE[p.status];
   return (
     <li>
-      <button type="button" onClick={onClick} className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-surface-2 sm:px-5">
-        <span className={cn('grid size-9 shrink-0 place-items-center rounded-full max-sm:hidden', dot)}><Icon className="size-[18px]" strokeWidth={2.6} /></span>
+      <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2">
         <span className="min-w-0 flex-1">
-          <b className="tnum block font-display text-[15px] tracking-[-0.01em] text-ink">{p.number}</b>
-          <span className="block text-[13.5px] text-ink-2 [overflow-wrap:anywhere]">{p.customer || 'Walk-in customer'}</span>
-          <span className="block text-[12.5px] text-ink-muted [overflow-wrap:anywhere]">
-            {[time(p.at), methodLabel(p.method), p.orderNo || 'Credit', p.ref].filter(Boolean).join(' · ')}
+          <b className="block truncate text-[15px] text-ink">{p.customer || 'Walk-in customer'}</b>
+          <span className="tnum block truncate text-[12.5px] text-ink-muted">
+            {[p.number, methodLabel(p.method), time(p.at), p.orderNo || 'Credit'].filter(Boolean).join(' · ')}
           </span>
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-1.5">
-          <b className={cn('tnum font-display text-[15px]', amount)}>{money(p.status === 'received' ? p.got : p.told)}</b>
-          <Pill p={p} />
-          {p.missing > 0 && <span className="tnum text-[12px] text-bad">{money(p.missing)} not received</span>}
+        <span className="flex shrink-0 flex-col items-end gap-1">
+          <b className={cn('tnum text-[15.5px]', amount)}>{money(p.status === 'received' ? p.got : p.told)}</b>
+          {p.status === 'received'
+            ? (p.missing > 0
+              ? <span className="tnum text-[12px] font-semibold text-bad">{money(p.missing)} short</span>
+              : <span className="text-[12px] font-semibold text-ok">✓</span>)
+            : <span className={cn('rounded-full px-2 py-0.5 text-[11.5px] font-semibold', pill)}>{short}</span>}
         </span>
       </button>
     </li>

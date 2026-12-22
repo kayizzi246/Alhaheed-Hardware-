@@ -6,10 +6,13 @@ import Splash from '@/components/Splash';
 import './globals.css';
 
 const host = localFont({ src: './fonts/HostGrotesk.woff2', variable: '--font-host', weight: '300 800', display: 'swap' });
+// Headings and the line under them: Inter.
+const inter = localFont({ src: './fonts/Inter.woff2', variable: '--font-inter', weight: '400 800', display: 'swap' });
 const SHOP = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 /**
- * One typeface: Host Grotesk, for headings, body, forms and tables.
+ * Two typefaces: Inter for headings and the line under them; Host
+ * Grotesk for everything else (body, forms, tables).
  *
  * One variable file carries every weight from 300 to 800 and is served
  * from this site (app/fonts): no request to Google, not even while
@@ -22,7 +25,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={host.variable} suppressHydrationWarning>
+    <html lang="en" className={`${host.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
         {/* Sets the theme before the first paint. Anything later than
             this is a white flash in a dark room. */}
