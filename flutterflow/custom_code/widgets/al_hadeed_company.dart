@@ -32,6 +32,7 @@ import 'package:flutter/material.dart' hide RepeatMode;
 // warning, not an error, and silencing it keeps real warnings visible.
 // ignore_for_file: unused_element
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -756,24 +757,50 @@ class _CartStore extends ChangeNotifier {
 
   static const _key = 'alhadeed.cart';
   SharedPreferences? _prefs;
-  List<Map<String, dynamic>> lines = [];
+
+  // Each screen file has its own copy of this class, so the cart is read
+  // from the phone's saved copy every time, never from a copy in memory:
+  // an order placed on the Cart screen empties the cart on the Shop too.
+  String? _raw;
+  List<Map<String, dynamic>> _lines = [];
+
+  List<Map<String, dynamic>> get lines {
+    final p = _prefs;
+    if (p == null) return _lines;
+    final raw = p.getString(_key);
+    if (raw != _raw) {
+      _raw = raw;
+      _lines = _decode(raw);
+    }
+    return _lines;
+  }
+
+  set lines(List<Map<String, dynamic>> v) => _lines = v;
+
+  static List<Map<String, dynamic>> _decode(String? raw) {
+    if (raw == null) return [];
+    try {
+      return [
+        for (final l in jsonDecode(raw) as List)
+          (l as Map).cast<String, dynamic>(),
+      ];
+    } catch (_) {
+      return [];
+    }
+  }
 
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
-    final raw = _prefs!.getString(_key);
-    if (raw != null) {
-      try {
-        lines = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
-      } catch (_) {
-        lines = [];
-      }
-    }
+    _raw = _prefs!.getString(_key);
+    _lines = _decode(_raw);
     notifyListeners();
   }
 
   Future<void> _save() async {
     _prefs ??= await SharedPreferences.getInstance();
-    await _prefs!.setString(_key, jsonEncode(lines));
+    final raw = jsonEncode(_lines);
+    _raw = raw;
+    await _prefs!.setString(_key, raw);
     notifyListeners();
   }
 
@@ -1158,10 +1185,67 @@ class _Header extends StatelessWidget {
 
 /// The signed-in customer's loan, fetched once a minute at most and
 /// shared by every screen, so the header never waits on it twice.
-class _LoanStore extends ChangeNotifier {
+class _LoanStore extends ChangeNotifier with WidgetsBindingObserver {
   factory _LoanStore() => _instance;
   _LoanStore._();
   static final _LoanStore _instance = _LoanStore._();
+
+  // While a customer's screen shows the credit, the shop is asked every
+  // 5 seconds "did anything change?" (one small number). When the
+  // manager changes the limit, or a payment is taken, it changes, and the
+  // credit is fetched again: the screen updates by itself.
+  Timer? _tick;
+  int? _seen;
+  bool _asking = false;
+
+  @override
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    if (_tick == null) {
+      WidgetsBinding.instance.addObserver(this);
+      _tick = Timer.periodic(const Duration(seconds: 5), (_) => _ask());
+    }
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (!hasListeners) _quiet();
+  }
+
+  void _quiet() {
+    _tick?.cancel();
+    _tick = null;
+    WidgetsBinding.instance.removeObserver(this);
+  }
+
+  // Not on the screen: no asking. Back on it: ask at once.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && hasListeners) {
+      _tick ??= Timer.periodic(const Duration(seconds: 5), (_) => _ask());
+      _ask();
+    } else if (state == AppLifecycleState.paused) {
+      _tick?.cancel();
+      _tick = null;
+    }
+  }
+
+  Future<void> _ask() async {
+    final s = _Session();
+    if (_asking || !s.signedIn || s.isStaff) return;
+    _asking = true;
+    try {
+      final at = ((await _apiGet('/api/pulse'))['at'] as num?)?.toInt();
+      final was = _seen;
+      _seen = at;
+      if (was != null && at != null && was != at) await load(force: true);
+    } catch (_) {
+      // Offline: try again next time.
+    } finally {
+      _asking = false;
+    }
+  }
 
   Map<String, dynamic>? data;
   DateTime? _at;
