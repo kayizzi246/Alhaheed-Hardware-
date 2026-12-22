@@ -10,8 +10,7 @@ import { api, peek } from '@/lib/api';
 import { money, dateTime, statusLabel, methodLabel, list } from '@/lib/format';
 import { ordered } from '@/components/OrderLine';
 import {
-  Alert, Button, Card, CardHead, CardTitle, Field, Input, Loading, Modal,
-  StatusChip, Table, TableWrap, Td, Th, Tr,
+  Alert, Button, Card, CardHead, CardTitle, Field, Input, Loading, Modal, StatusChip,
 } from '@/components/ui';
 
 /** One order in full: the items, the receipt, and who touched it. */
@@ -76,29 +75,152 @@ export default function ManagerOrderDetail() {
     }
   }
 
-  return (
-    <>
-      <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="tnum text-[19px] leading-tight text-ink">Order {order.order_no}</h1>
-          <p className="mt-1 text-[13.5px] text-ink-muted">{dateTime(order.created_at)}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="sm"><Link href="/manager/orders">← All orders</Link></Button>
-          {canDiscount && (
-            <Button variant="good" size="sm" onClick={() => setGiving(true)}>Give a discount</Button>
-          )}
-          {canCancel && (
-            <Button variant="danger" size="sm" onClick={() => setCancelling(true)}>Cancel order</Button>
-          )}
-          <Button size="sm" className="print:hidden" onClick={() => window.print()}>Print</Button>
-        </div>
-      </header>
+  const items = list(order.items);
+  const releases = list(order.releases).filter((r) => r.what || r.comment || r.hasPhoto);
+  const p = order.payment;
+  const customer = order.company_name || order.ordered_by_name;
+  const short = Number(order.not_given_total) > 0;
 
+  return (
+    <div className="mx-auto max-w-[860px] space-y-3">
       <Alert>{error}</Alert>
       <Alert kind="ok" onDone={() => setNotice('')}>{notice}</Alert>
 
-      <DocButtons orderId={order.id} />
+      {/* 1 — who, when, how much */}
+      <Card className="p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="tnum text-[22px] leading-tight text-ink">{order.order_no}</h1>
+              <StatusChip status={order.status}>{statusLabel(order.status)}</StatusChip>
+            </div>
+            <p className="mt-2 text-[16px] font-semibold text-ink">{customer}</p>
+            {order.company_name && order.ordered_by_name && (
+              <p className="text-[13.5px] text-ink-muted">Ordered by {order.ordered_by_name}</p>
+            )}
+            {order.ordered_by_phone && (
+              <a href={`tel:${order.ordered_by_phone}`} className="tnum text-[14px] text-brand">{order.ordered_by_phone}</a>
+            )}
+            <p className="tnum mt-1 text-[13.5px] text-ink-muted">
+              {dateTime(order.created_at)} · {order.fulfilment === 'delivery' ? 'Delivery' : 'Pick-up'}
+            </p>
+          </div>
+          <div className="sm:text-right">
+            <p className="text-[13px] text-ink-muted">To pay</p>
+            <p className="tnum font-display text-[28px] font-extrabold leading-none text-ink">{money(order.total)}</p>
+          </div>
+        </div>
+
+        {(order.notes || order.delivery_address || order.collector || order.theirRef) && (
+          <div className="mt-3 space-y-1 rounded-xl bg-surface-2 px-3 py-2 text-[13.5px] text-ink-2">
+            {order.notes && <p>{order.notes}</p>}
+            {order.delivery_address && <p>Deliver to: {order.delivery_address}</p>}
+            {order.collector && <p>Delivery man: {order.collector.name} · {order.collector.phone} · {order.collector.vehicle} {order.collector.plate}</p>}
+            {order.theirRef && <p>Customer’s no.: {order.theirRef}</p>}
+          </div>
+        )}
+        {order.cancel_reason && <p className="mt-3 rounded-xl bg-bad-bg px-3 py-2 text-[14px] font-semibold text-bad">Cancelled: {order.cancel_reason}</p>}
+        {order.short_reason && <p className="mt-3 rounded-xl bg-warn-bg px-3 py-2 text-[14px] font-semibold text-warn">Store gave less: {order.short_reason}</p>}
+        {order.moneyBack > 0 && <p className="mt-3 rounded-xl bg-bad-bg px-3 py-2 text-[14px] font-semibold text-bad">Give back {money(order.moneyBack)}</p>}
+
+        <div className="mt-4 flex flex-wrap gap-2 print:hidden">
+          <Button asChild variant="ghost" size="sm"><Link href="/manager/orders">← Back</Link></Button>
+          {canDiscount && <Button variant="good" size="sm" onClick={() => setGiving(true)}>Discount</Button>}
+          {canCancel && <Button variant="danger" size="sm" onClick={() => setCancelling(true)}>Cancel order</Button>}
+          <Button size="sm" variant="outline" onClick={() => window.print()}>Print</Button>
+        </div>
+      </Card>
+
+      {/* 2 — what they took */}
+      <Card>
+        <CardHead><CardTitle>Items ({items.length})</CardTitle></CardHead>
+        <ul>
+          {items.map((i) => (
+            <li key={i.id} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14.5px] font-medium text-ink">{i.product_name}</p>
+                <p className="tnum text-[13px] text-ink-muted">
+                  {Number(ordered(i))} {i.unit} × {money(i.unit_price)}
+                  {Number(i.qty_not_given) > 0 && <b className="ml-2 text-warn">Not given {Number(i.qty_not_given)}</b>}
+                </p>
+              </div>
+              <p className="tnum text-[14.5px] font-semibold text-ink">{money(i.line_total)}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="space-y-1 border-t border-line bg-surface-2 px-4 py-3">
+          {short && (
+            <>
+              <Sum k="Ordered">{money(order.ordered_total)}</Sum>
+              <Sum k="Not given" tone="text-warn">− {money(order.not_given_total)}</Sum>
+            </>
+          )}
+          <Sum k="Total" big>{money(order.total)}</Sum>
+        </div>
+      </Card>
+
+      {/* 3 — money and store, one line each */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Card className="p-4">
+          <p className="text-[13px] text-ink-muted">Money</p>
+          {p ? (
+            <>
+              <p className="tnum mt-1 text-[17px] font-bold text-ink">Paid {money(p.amount_paid)}</p>
+              <p className="tnum text-[13.5px] text-ink-2">
+                {methodLabel(p.method)} · {p.receipt_no}{p.cashier_name ? ` · ${p.cashier_name}` : ''}
+              </p>
+              {p.transaction_ref && <p className="tnum text-[13.5px] text-ink-muted">SMS code {p.transaction_ref}</p>}
+              {order.ecn && <p className="tnum text-[13.5px] text-ink-muted">Invoice {order.ecn}</p>}
+              <p className="mt-1 text-[13.5px]">
+                {p.verified === 1 && <span className="font-semibold text-ok">✓ Checked by {p.verifier_name}</span>}
+                {p.verified === 0 && <span className="text-ink-muted">Not checked yet</span>}
+                {p.verified === -1 && <span className="font-semibold text-bad">Sent back{p.verify_remarks ? `: ${p.verify_remarks}` : ''}</span>}
+              </p>
+            </>
+          ) : (
+            <p className="mt-1 text-[17px] font-bold text-warn">Not paid yet</p>
+          )}
+        </Card>
+        <Card className="p-4">
+          <p className="text-[13px] text-ink-muted">Store</p>
+          {!order.store_received && !releases.length && <p className="mt-1 text-[17px] font-bold text-ink-muted">Not given out yet</p>}
+          {order.store_received && (
+            <p className="mt-1 text-[13.5px] text-ink-2">Received by <b className="text-ink">{order.store_received.by}</b> · {dateTime(order.store_received.at)}</p>
+          )}
+          {releases.map((r, n) => (
+            <div key={n} className="mt-2 space-y-1">
+              {r.what && <p className="text-[15px] font-bold text-ink">Given: {r.what}</p>}
+              <p className="text-[13px] text-ink-muted">{r.by} · {dateTime(r.at)}</p>
+              {r.comment && <p className="rounded-lg bg-warn-bg px-3 py-1.5 text-[13.5px] font-semibold text-warn">“{r.comment}”</p>}
+              {r.hasPhoto && <ReleasePhoto orderId={order.id} n={list(order.releases).indexOf(r)} />}
+            </div>
+          ))}
+        </Card>
+      </div>
+
+      {/* 4 — papers */}
+      <Card className="p-4 print:hidden">
+        <p className="mb-2 text-[13px] text-ink-muted">Papers (PDF)</p>
+        <DocButtons orderId={order.id} />
+      </Card>
+
+      {/* 5 — history, closed */}
+      <details className="group rounded-2xl border border-line bg-surface">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[14px] font-semibold text-ink">
+          What happened ({list(order.events).length})
+          <span className="text-ink-muted transition-transform group-open:rotate-180">▾</span>
+        </summary>
+        <ul className="border-t border-line">
+          {list(order.events).map((e) => (
+            <li key={e.id} className="flex flex-wrap gap-x-2 border-b border-line px-4 py-2.5 text-[13.5px] last:border-0">
+              <span className="tnum text-ink-muted">{dateTime(e.created_at)}</span>
+              <b className="capitalize text-ink">{String(e.action).replace(/_/g, ' ')}</b>
+              {e.handler_name && <span className="text-ink-2">· {e.handler_name}</span>}
+              {e.notes && <span className="text-ink-muted">· {e.notes}</span>}
+            </li>
+          ))}
+        </ul>
+      </details>
 
       {giving && (
         <Modal
@@ -128,143 +250,10 @@ export default function ManagerOrderDetail() {
         </Modal>
       )}
 
-      <div className="grid gap-3 xl:grid-cols-2">
-        <Card>
-          <CardHead><CardTitle>The order</CardTitle></CardHead>
-          <TableWrap>
-            <Table>
-              <tbody>
-                <Row k="Status"><StatusChip status={order.status}>{statusLabel(order.status)}</StatusChip></Row>
-                <Row k="Customer">{order.company_name || order.ordered_by_name}</Row>
-                {order.company_name && <Row k="Ordered by">{order.ordered_by_name}</Row>}
-                <Row k="Phone"><span className="tnum">{order.ordered_by_phone || ''}</span></Row>
-                <Row k="Fulfilment">{order.fulfilment === 'delivery' ? 'Delivery' : 'Pick-up'}</Row>
-                {order.delivery_address && <Row k="Address">{order.delivery_address}</Row>}
-                {order.collector && <Row k="Delivery man">{order.collector.name} · {order.collector.phone} · {order.collector.vehicle} {order.collector.plate}</Row>}
-                <Row k="Placed"><span className="tnum">{dateTime(order.created_at)}</span></Row>
-                {order.notes && <Row k="Notes">{order.notes}</Row>}
-                {order.cancel_reason && <Row k="Cancelled because">{order.cancel_reason}</Row>}
-                {order.theirRef && <Row k="Customer's no.">{order.theirRef}</Row>}
-                {order.short_reason && <Row k="Store gave less because"><b className="text-bad">{order.short_reason}</b></Row>}
-                {order.moneyBack > 0 && <Row k="Store did not have it"><b className="text-bad">Give back {money(order.moneyBack)}</b></Row>}
-              </tbody>
-            </Table>
-          </TableWrap>
-        </Card>
-
-        {(order.store_received || list(order.releases).length > 0) && (
-          <Card>
-            <CardHead><CardTitle>Store</CardTitle></CardHead>
-            <div className="space-y-4 p-4">
-              {order.store_received && (
-                <p className="text-[14px] text-ink-2">Received at the store by <b className="text-ink">{order.store_received.by}</b> · {dateTime(order.store_received.at)}</p>
-              )}
-              {list(order.releases).map((r, n) => (
-                <div key={n} className="space-y-2 rounded-xl border border-line p-3">
-                  <p className="text-[14px] font-semibold text-ink">Released: {r.what}</p>
-                  <p className="text-[13.5px] text-ink-muted">{r.by} · {dateTime(r.at)}</p>
-                  {r.comment && <p className="rounded-lg bg-warn-bg px-3 py-2 text-[14px] font-semibold text-warn">“{r.comment}”</p>}
-                  {r.hasPhoto && <ReleasePhoto orderId={order.id} n={n} />}
-                </div>
-              ))}
-            </div>
-          </Card>
-        )}
-
-        {order.payment && (
-          <Card>
-            <CardHead><CardTitle>Payment</CardTitle></CardHead>
-            <TableWrap>
-              <Table>
-                <tbody>
-                  <Row k="Receipt"><span className="tnum font-bold text-ink">{order.payment.receipt_no}</span></Row>
-                  <Row k="Method">{methodLabel(order.payment.method)}</Row>
-                  {order.payment.transaction_ref && (
-                    <Row k="Code in the SMS"><span className="tnum">{order.payment.transaction_ref}</span></Row>
-                  )}
-                  {order.ecn && <Row k="Invoice number"><span className="tnum font-bold text-ink">{order.ecn}</span></Row>}
-                  <Row k="Paid"><span className="tnum font-semibold text-ink">{money(order.payment.amount_paid)}</span></Row>
-                  <Row k="Taken by">{order.payment.cashier_name}</Row>
-                  <Row k="Checked">
-                    {order.payment.verified === 1 && <span className="text-ok">Yes, by {order.payment.verifier_name}</span>}
-                    {order.payment.verified === 0 && <span className="text-ink-muted">Not yet</span>}
-                    {order.payment.verified === -1 && <span className="font-semibold text-bad">Sent back</span>}
-                  </Row>
-                  {order.payment.verify_remarks && <Row k="Remarks">{order.payment.verify_remarks}</Row>}
-                </tbody>
-              </Table>
-            </TableWrap>
-          </Card>
-        )}
-      </div>
-
-      <Card className="mt-4">
-        <CardHead><CardTitle>Items</CardTitle></CardHead>
-        <TableWrap>
-          <Table>
-            <thead>
-              <tr>
-                <Th>Product</Th><Th num>Ordered</Th><Th num>Unit price</Th><Th num>To pay</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {list(order.items).map((i) => (
-                <Tr key={i.id}>
-                  <Td>
-                    <span className="font-medium text-ink">{i.product_name}</span>
-                    {i.code && <span className="tnum ml-2 text-ink-muted">{i.code}</span>}
-                  </Td>
-                  <Td num>
-                    {Number(ordered(i))} {i.unit}
-                    {Number(i.qty_not_given) > 0 && <span className="block text-[12px] font-semibold text-warn">Not given {Number(i.qty_not_given)}</span>}
-                  </Td>
-                  <Td num>{money(i.unit_price)}</Td>
-                  <Td num className="font-semibold text-ink">{money(i.line_total)}</Td>
-                </Tr>
-              ))}
-            </tbody>
-            <tfoot>
-              {Number(order.not_given_total) > 0 && (
-                <>
-                  <tr><Td colSpan={3} className="text-ink-2">Ordered</Td><Td num className="font-semibold text-ink">{money(order.ordered_total)}</Td></tr>
-                  <tr><Td colSpan={3} className="text-warn">Not given</Td><Td num className="font-semibold text-warn">− {money(order.not_given_total)}</Td></tr>
-                </>
-              )}
-              <tr className="bg-surface-2">
-                <Td colSpan={3} className="font-bold text-ink">{Number(order.not_given_total) > 0 ? 'To pay' : 'Total'}</Td>
-                <Td num className="font-display text-[13.5px] font-extrabold text-ink">{money(order.total)}</Td>
-              </tr>
-            </tfoot>
-          </Table>
-        </TableWrap>
-      </Card>
-
-      <Card className="mt-4">
-        <CardHead><CardTitle>Audit trail</CardTitle></CardHead>
-        <TableWrap>
-          <Table>
-            <thead>
-              <tr><Th>When</Th><Th>Desk</Th><Th>What</Th><Th>Who</Th><Th>Notes</Th></tr>
-            </thead>
-            <tbody>
-              {list(order.events).map((e) => (
-                <Tr key={e.id}>
-                  <Td className="tnum whitespace-nowrap text-ink-muted">{dateTime(e.created_at)}</Td>
-                  <Td className="capitalize text-ink-muted">{e.stage}</Td>
-                  <Td className="font-medium capitalize text-ink">{String(e.action).replace(/_/g, ' ')}</Td>
-                  <Td>{e.handler_name || ''}</Td>
-                  <Td className="text-ink-muted">{e.notes || ''}</Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableWrap>
-      </Card>
-
       {cancelling && (
         <Modal
           title={`Cancel ${order.order_no}?`}
-          description="The customer sees it in the app. If money was taken, Accounts must give it back by hand. The panel cannot send money back."
+          description="The customer sees it in the app. If money was taken, Accounts must give it back by hand."
           onClose={() => setCancelling(false)}
           footer={
             <>
@@ -277,19 +266,19 @@ export default function ManagerOrderDetail() {
             <Input
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Goods out of stock, customer changed their mind…"
+              placeholder="Out of stock, customer changed their mind…"
               autoFocus
             />
           </Field>
         </Modal>
       )}
-    </>
+    </div>
   );
 }
 
-const Row = ({ k, children }) => (
-  <Tr>
-    <Th className="w-[150px] border-b border-line bg-transparent normal-case tracking-normal">{k}</Th>
-    <Td>{children}</Td>
-  </Tr>
+const Sum = ({ k, children, tone = 'text-ink', big }) => (
+  <div className="flex items-center justify-between">
+    <span className={`text-[14px] ${big ? 'font-bold text-ink' : 'text-ink-2'}`}>{k}</span>
+    <span className={`tnum ${big ? 'font-display text-[17px] font-extrabold' : 'text-[14px] font-semibold'} ${tone}`}>{children}</span>
+  </div>
 );

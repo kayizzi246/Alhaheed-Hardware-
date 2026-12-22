@@ -131,41 +131,11 @@ export default function Credit() {
 
       {s && (
         <>
-          <div className="mb-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
+          <div className="mb-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             <Stat hero label="Not paid yet" value={money(Math.max(0, s.owed))} note={`${s.owing} ${s.owing === 1 ? 'customer' : 'customers'}`} icon={Icon.cash()} />
-            <Stat label="Late" value={money(s.overdue)} note={`${s.overdueCount} past their days`} tone={s.overdue ? 'bad' : 'ok'} icon={Icon.clock()} />
-            <Stat label="Taken on loan today" value={money(s.soldToday)} note={`${money(s.soldMonth)} this month`} icon={Icon.receipt()} />
-            <Stat label="Paid in today" value={money(s.paidToday)} note={`${money(s.paidMonth)} this month`} tone="ok" icon={Icon.check()} />
-            <Stat label="Near the limit" value={String(s.nearLimit)} note="80% or more used" tone={s.nearLimit ? 'warn' : 'ok'} icon={Icon.scales()} />
-            <Stat label="All limits together" value={money(s.limits)} note={`${s.customers} accounts · ${s.onHold} stopped`} icon={Icon.people()} />
-          </div>
-
-          <div className="mb-3 grid gap-3 xl:grid-cols-[1.2fr_1fr]">
-            <Card>
-              <CardHead><CardTitle>How long not paid</CardTitle></CardHead>
-              <div className="p-3"><Aging aging={s.aging} total={s.owed} /></div>
-            </Card>
-            {manager && (
-              <Card>
-                <CardHead><CardTitle>Day by day</CardTitle><span className="text-[12.5px] text-ink-muted">like the notebook</span></CardHead>
-                <TableWrap className="max-h-[230px] overflow-y-auto">
-                  <Table>
-                    <thead><tr><Th>Day</Th><Th num>Cash sales</Th><Th num>Credit sales</Th><Th num>Paid in</Th><Th num>Not paid at end</Th></tr></thead>
-                    <tbody>
-                      {list(days).map((d) => (
-                        <Tr key={d.day}>
-                          <Td className="whitespace-nowrap text-ink">{day(d.day)}</Td>
-                          <Td num>{money(d.cashSales)}</Td>
-                          <Td num className="font-semibold text-ink">{money(d.creditSales)}</Td>
-                          <Td num className="text-ok">{money(d.paidIn)}</Td>
-                          <Td num className="font-semibold text-ink">{money(d.closing)}</Td>
-                        </Tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </TableWrap>
-              </Card>
-            )}
+            <Stat label="Late" value={money(s.overdue)} note={`${s.overdueCount} ${s.overdueCount === 1 ? 'customer' : 'customers'}`} tone={s.overdue ? 'bad' : 'ok'} icon={Icon.clock()} />
+            <Stat label="Taken today" value={money(s.soldToday)} note="on loan" icon={Icon.receipt()} />
+            <Stat label="Paid today" value={money(s.paidToday)} note="money in" tone="ok" icon={Icon.check()} />
           </div>
 
           <Card>
@@ -175,9 +145,8 @@ export default function Credit() {
                 value={show}
                 onChange={setShow}
                 options={[
-                  { value: 'owing', label: `Not paid (${s.owing})` },
+                  { value: 'owing', label: `Owe (${s.owing})` },
                   { value: 'late', label: `Late (${s.overdueCount})` },
-                  { value: 'near', label: `Near limit (${s.nearLimit})` },
                   { value: 'stopped', label: `Stopped (${s.onHold})` },
                   { value: 'all', label: `All (${accounts.length})` },
                 ]}
@@ -185,14 +154,14 @@ export default function Credit() {
               {manager && picked.length > 0 && (
                 <Button size="sm" variant="danger" onClick={() => setDeleting(true)}>Delete {picked.length}</Button>
               )}
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or phone" className="ml-auto w-[220px]" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or phone" className="w-full sm:ml-auto sm:w-[220px]" />
             </div>
             {!rows.length ? (
               <Empty title={accounts.length ? 'Nobody here' : 'No loan customers yet'}>
-                {accounts.length ? 'Try another filter.' : manager ? 'Press Set a limit to start a loan for a customer.' : 'The manager starts loans for customers.'}
+                {accounts.length ? 'Try another one above.' : manager ? 'Press Set a limit to start a loan for a customer.' : 'The manager starts loans for customers.'}
               </Empty>
             ) : (
-              // Tap a heading to sort; 25 a page.
+              // Tap a row to open the customer. Tap a heading to sort.
               <DataTable
                 data={rows}
                 onRow={(a) => setOpen(a.customerId)}
@@ -223,32 +192,65 @@ export default function Credit() {
                     id: 'name', header: 'Customer', sort: (a) => (a.name || '').toLowerCase(),
                     cell: (a) => (
                       <>
-                        <b className="block text-ink">{a.name}</b>
-                        <span className="text-[12.5px] text-ink-muted">{a.phone}</span>
+                        <b className="block text-[14.5px] text-ink">{a.name}</b>
+                        <span className="tnum text-[12.5px] text-ink-muted">{a.phone}</span>
                       </>
                     ),
                   },
-                  { id: 'owed', header: 'Not paid', num: true, className: 'font-bold text-ink', sort: (a) => Number(a.owed) || 0, cell: (a) => money(a.owed) },
+                  { id: 'owed', header: 'Not paid', num: true, className: 'text-[15px] font-bold text-ink', sort: (a) => Number(a.owed) || 0, cell: (a) => money(a.owed) },
                   {
-                    id: 'used', header: 'Used of limit', className: 'min-w-[150px]', sort: (a) => Number(a.used) || 0,
+                    id: 'used', header: 'Can still take', className: 'hidden min-w-[160px] md:table-cell', headClassName: 'hidden md:table-cell', sort: (a) => Number(a.available) || 0,
                     cell: (a) => (
                       <>
+                        <span className="tnum block text-[13.5px] font-semibold text-ink">{money(a.available)}</span>
                         <UsedBar owed={a.owed} limit={a.limit} />
-                        <span className="tnum mt-1 block text-[12px] text-ink-muted">{money(a.available)} left of {money(a.limit)}</span>
+                        <span className="tnum mt-1 block text-[12px] text-ink-muted">limit {money(a.limit)}</span>
                       </>
                     ),
                   },
-                  {
-                    id: 'late', header: 'Late', num: true, sort: (a) => Number(a.overdue) || 0,
-                    cell: (a) => <span className={a.overdue ? 'font-semibold text-bad' : 'text-ink-faint'}>{a.overdue ? money(a.overdue) : '-'}</span>,
-                  },
-                  { id: 'oldest', header: 'Oldest bill', className: 'whitespace-nowrap text-[12.5px]', sort: (a) => (a.oldestBill ? Number(a.oldestDays) || 0 : undefined), cell: (a) => (a.oldestBill ? `${a.oldestDays} days ago` : '-') },
-                  { id: 'paid', header: 'Last paid', className: 'whitespace-nowrap text-[12.5px]', sort: (a) => a.lastPayment?.date || undefined, cell: (a) => (a.lastPayment ? `${money(a.lastPayment.amount)} · ${day(a.lastPayment.date)}` : 'Never') },
                   { id: 'status', header: 'Status', sort: (a) => a.status, cell: (a) => <StatusChip a={a} /> },
                 ]}
               />
             )}
           </Card>
+
+          {manager && (
+            <details className="group mt-3 rounded-2xl border border-line bg-surface">
+              <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[14px] font-semibold text-ink">
+                More numbers
+                <span className="text-ink-muted transition-transform group-open:rotate-180">▾</span>
+              </summary>
+              <div className="space-y-4 border-t border-line p-4">
+                <p className="text-[13.5px] text-ink-2">
+                  This month: taken <b className="tnum text-ink">{money(s.soldMonth)}</b> · paid <b className="tnum text-ok">{money(s.paidMonth)}</b> ·
+                  near the limit <b className="tnum text-ink">{s.nearLimit}</b> · all limits <b className="tnum text-ink">{money(s.limits)}</b>
+                </p>
+                <div>
+                  <p className="mb-2 text-[13px] font-semibold text-ink">How long not paid</p>
+                  <Aging aging={s.aging} total={s.owed} />
+                </div>
+                <div>
+                  <p className="mb-2 text-[13px] font-semibold text-ink">Day by day</p>
+                  <TableWrap className="max-h-[260px] overflow-y-auto rounded-xl border border-line">
+                    <Table>
+                      <thead><tr><Th>Day</Th><Th num>Cash sales</Th><Th num>Loan sales</Th><Th num>Paid in</Th><Th num>Not paid at end</Th></tr></thead>
+                      <tbody>
+                        {list(days).map((d) => (
+                          <Tr key={d.day}>
+                            <Td className="whitespace-nowrap text-ink">{day(d.day)}</Td>
+                            <Td num>{money(d.cashSales)}</Td>
+                            <Td num className="font-semibold text-ink">{money(d.creditSales)}</Td>
+                            <Td num className="text-ok">{money(d.paidIn)}</Td>
+                            <Td num className="font-semibold text-ink">{money(d.closing)}</Td>
+                          </Tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </TableWrap>
+                </div>
+              </div>
+            </details>
+          )}
         </>
       )}
 
@@ -579,6 +581,7 @@ function TakePayment({ a, onClose, onDone }) {
  */
 export function PayChecks({ onDone, always = false }) {
   const [show, setShow] = useState('pending');
+  const [all, setAll] = useState(false);
   const [rows, setRows] = useState([]);
   const [waiting, setWaiting] = useState(0);
   const [busy, setBusy] = useState(0);
@@ -673,7 +676,7 @@ export function PayChecks({ onDone, always = false }) {
         <p className="px-4 py-4 text-[13.5px] text-ink-muted">{show === 'pending' ? 'No payments to check.' : 'No approved payments yet.'}</p>
       ) : (
         <ul className="divide-y divide-line">
-          {rows.map((n) => (
+          {(all ? rows : rows.slice(0, 3)).map((n) => (
             <li key={n.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
               <span className="tnum shrink-0 rounded-sm bg-surface-2 px-2 py-1 text-[12.5px] font-bold text-ink">{n.number}</span>
               <div className="min-w-0 flex-1">
@@ -695,6 +698,13 @@ export function PayChecks({ onDone, always = false }) {
               )}
             </li>
           ))}
+          {rows.length > 3 && (
+            <li className="px-3 py-2">
+              <Button size="sm" variant="ghost" onClick={() => setAll((x) => !x)}>
+                {all ? 'Show less' : `Show all ${rows.length}`}
+              </Button>
+            </li>
+          )}
         </ul>
       )}
       {taking && (
