@@ -98,7 +98,7 @@ export default function AccountsToday() {
         ) : (
           <ul className="divide-y divide-line">
             {lines.map((l) => (
-              <li key={l.id} className="flex items-start gap-3 px-4 py-3 text-[13.5px]">
+              <li key={l.id} className="flex items-start gap-3 px-4 py-3 text-[13px]">
                 <span className="tnum w-11 shrink-0 pt-px text-ink-muted">{time(l.at)}</span>
                 <span className="min-w-0 flex-1">
                   <b className="block font-semibold text-ink [overflow-wrap:anywhere]">{l.details}</b>

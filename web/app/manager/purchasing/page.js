@@ -85,7 +85,7 @@ export default function Purchasing() {
           ].map(([k, v, c]) => (
             <div key={k} className="rounded-xl border border-line bg-surface px-4 py-3">
               <p className="text-[12.5px] text-ink-muted">{k}</p>
-              <p className={cn('tnum text-[15px] font-bold text-ink', c)}>{v}</p>
+              <p className={cn('tnum text-[14.5px] font-bold text-ink', c)}>{v}</p>
             </div>
           ))}
         </div>
@@ -299,7 +299,7 @@ function NewPo({ suppliers, products, onClose, onDone }) {
 
   return (
     <Modal wide title="New purchase order" description="What you are asking the supplier for, at the agreed price." onClose={onClose}
-      footer={<><span className="mr-auto self-center text-[13.5px] font-semibold text-ink">Total {money(total)}</span><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!ok || busy} onClick={save}>{busy ? 'Saving…' : 'Save the order'}</Button></>}>
+      footer={<><span className="mr-auto self-center text-[13px] font-semibold text-ink">Total {money(total)}</span><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!ok || busy} onClick={save}>{busy ? 'Saving…' : 'Save the order'}</Button></>}>
       <div className="space-y-4">
         <Alert>{error}</Alert>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -307,7 +307,7 @@ function NewPo({ suppliers, products, onClose, onDone }) {
           <Field label="Expected on (optional)"><DateInput clearable value={expected} onChange={(e) => setExpected(e.target.value)} /></Field>
         </div>
         {supplier && (
-          <p className="rounded-lg bg-surface-2 px-3 py-2 text-[13px] text-ink-2">
+          <p className="rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] text-ink-2">
             {auto
               ? <>{auto} {auto === 1 ? 'item comes' : 'items come'} from {supplier}. Items running low already have a number. Type how many of the others you want; <b>leave it empty to skip it</b>.</>
               : <>No items are linked to {supplier} yet. Choose them below. Next time they fill in by themselves.</>}
@@ -325,7 +325,7 @@ function NewPo({ suppliers, products, onClose, onDone }) {
                 return (
                   <li key={l.productId} className={cn('grid grid-cols-[minmax(0,1fr)_96px_130px_28px] items-center gap-2 px-3 py-1.5', Number(l.qty) > 0 && 'bg-brand-soft/40')}>
                     <span className="min-w-0">
-                      <span className="block truncate text-[13.5px] font-semibold text-ink">{p?.name}</span>
+                      <span className="block truncate text-[13px] font-semibold text-ink">{p?.name}</span>
                       <span className="text-[12px] text-ink-muted">
                         {p?.code} · {p ? `${p.stock_available} ${p.unit} left` : ''}
                         {p && (p.state === 'out' || p.state === 'low') && <b className="ml-1 text-warn">{p.state === 'out' ? 'Out' : 'Low'}</b>}
@@ -333,7 +333,7 @@ function NewPo({ suppliers, products, onClose, onDone }) {
                     </span>
                     <Input type="number" min="0" step="any" inputMode="decimal" value={l.qty} placeholder="0" onChange={(e) => set(i, 'qty', e.target.value)} className="tnum h-8 text-right" />
                     <MoneyField value={l.unitCost} onChange={(v) => set(i, 'unitCost', v)} className="h-8" />
-                    <button type="button" aria-label="Remove" onClick={() => setLines((ls) => ls.filter((_, n) => n !== i))} className="text-[15px] leading-none text-ink-faint hover:text-bad">×</button>
+                    <button type="button" aria-label="Remove" onClick={() => setLines((ls) => ls.filter((_, n) => n !== i))} className="text-[14.5px] leading-none text-ink-faint hover:text-bad">×</button>
                   </li>
                 );
               })}
@@ -424,7 +424,7 @@ function ShowPo({ id, onClose, onBill }) {
       {!po ? (error ? <Alert>{error}</Alert> : <Loading>Opening…</Loading>) : (
         <div className="space-y-4">
           <Alert>{error}</Alert>
-          <div className="flex flex-wrap items-center gap-2 text-[13px]">
+          <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
             <span>Ordered <b>{money(po.ordered)}</b></span>·<span>Delivered <b>{money(po.received)}</b></span>·<span>Billed <b>{money(po.billed)}</b></span><Match m={po.match} />
           </div>
           {open && (
@@ -458,7 +458,7 @@ function ShowPo({ id, onClose, onBill }) {
           </TableWrap>
           {!!list(po.deliveries).length && (
             <div>
-              <h3 className="mb-1 text-[15px] font-bold uppercase tracking-[0.06em] text-ink-muted">Deliveries</h3>
+              <h3 className="mb-1 text-[14.5px] font-bold uppercase tracking-[0.06em] text-ink-muted">Deliveries</h3>
               <ul className="space-y-0.5 text-[12.5px] text-ink-2">
                 {po.deliveries.map((d) => <li key={d.id}>{d.day} · {d.ref} · {d.qty} {d.name} · {d.user_name}</li>)}
               </ul>

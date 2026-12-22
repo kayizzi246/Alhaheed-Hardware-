@@ -15,7 +15,7 @@ export default function SaleBlocked({ error, busy, onOverride, onCancel }) {
   const can = !!error?.data?.canOverride;
 
   return (
-    <div className="space-y-3 rounded-sm border border-bad/25 bg-bad-bg px-3.5 py-3 text-[13px]">
+    <div className="space-y-3 rounded-sm border border-bad/25 bg-bad-bg px-3.5 py-3 text-[12.5px]">
       <p className="font-semibold text-bad">This sale needs the manager.</p>
       <ul className="space-y-1.5 text-ink">
         {problems.length ? problems.map((p, i) => (

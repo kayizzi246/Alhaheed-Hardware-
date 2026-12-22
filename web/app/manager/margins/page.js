@@ -51,7 +51,7 @@ export default function Margins() {
       <Alert>{error}</Alert>
 
       {a?.raised && (
-        <div className="rounded-sm border border-bad/25 bg-bad-bg px-4 py-3 text-[13px] text-bad">
+        <div className="rounded-sm border border-bad/25 bg-bad-bg px-4 py-3 text-[12.5px] text-bad">
           <b>This month&rsquo;s margin is {a.current}%</b>, two points or more under the six-month average of {a.average}%.
           Selling prices may not have gone up with buying prices.
         </div>

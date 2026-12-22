@@ -7,7 +7,7 @@ import './globals.css';
 
 const host = localFont({ src: './fonts/HostGrotesk.woff2', variable: '--font-host', weight: '300 800', display: 'swap' });
 // Headings and the line under them: Inter.
-const inter = localFont({ src: './fonts/Inter.woff2', variable: '--font-inter', weight: '400 800', display: 'swap' });
+const inter = localFont({ src: './fonts/Inter.woff2', variable: '--font-inter', weight: '400 900', display: 'swap' });
 const SHOP = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 /**

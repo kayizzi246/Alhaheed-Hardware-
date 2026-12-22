@@ -159,7 +159,7 @@ export default function Customers({ canAdd = false, from = '/api/customers', can
         ) : (
           <TableWrap>
             {canDelete && picked.size > 0 && (
-              <div className="flex flex-wrap items-center gap-3 border-b border-line bg-surface-2 px-4 py-2.5 text-[13px] sm:px-4">
+              <div className="flex flex-wrap items-center gap-3 border-b border-line bg-surface-2 px-4 py-2.5 text-[12.5px] sm:px-4">
                 <span className="font-semibold text-ink">{picked.size} selected</span>
                 <Button size="sm" variant="danger" onClick={() => setDeleting(true)}>Delete {picked.size}</Button>
                 <button type="button" onClick={() => setPicked(new Set())} className="font-semibold text-ink-muted hover:text-ink">Clear</button>
@@ -495,7 +495,7 @@ function CounterSale({ start, onClose, onAdded, onSold }) {
         <Alert>{error}</Alert>
         {blocked && <SaleBlocked error={blocked} busy={busy} onOverride={overrideSale} onCancel={() => setBlocked(null)} />}
         {existing && (
-          <div className="-mt-2 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-line bg-surface-2 px-3 py-2.5 text-[13px]">
+          <div className="-mt-2 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-line bg-surface-2 px-3 py-2.5 text-[12.5px]">
             <span>
               <strong className="text-ink">{existing.fullName}</strong>
               <span className="tnum text-ink-muted"> · {existing.phone}</span>
@@ -507,13 +507,13 @@ function CounterSale({ start, onClose, onAdded, onSold }) {
         )}
 
         {known ? (
-          <p className="flex flex-wrap items-center gap-x-2 rounded-sm border border-line bg-surface-2 px-3 py-2.5 text-[13px]">
+          <p className="flex flex-wrap items-center gap-x-2 rounded-sm border border-line bg-surface-2 px-3 py-2.5 text-[12.5px]">
             <strong className="text-ink">{known.fullName}</strong>
             {known.phone && <span className="tnum text-ink-muted">{known.phone}</span>}
           </p>
         ) : (
           <section className="space-y-4">
-            <h3 className="text-[15px] font-bold uppercase tracking-[.08em] text-ink-muted">The customer</h3>
+            <h3 className="text-[14.5px] font-bold uppercase tracking-[.08em] text-ink-muted">The customer</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Name">
                 <Input value={form.fullName} onChange={set('fullName')} placeholder="Ssebunya Moses" autoFocus={!start.phone} />
@@ -558,7 +558,7 @@ function CounterSale({ start, onClose, onAdded, onSold }) {
 
         <section className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-[15px] font-bold uppercase tracking-[.08em] text-ink-muted">What they are buying</h3>
+            <h3 className="text-[14.5px] font-bold uppercase tracking-[.08em] text-ink-muted">What they are buying</h3>
             <span className="tnum text-[12.5px] text-ink-muted">{count} {count === 1 ? 'item' : 'items'}</span>
           </div>
 
@@ -648,7 +648,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
           />
           {tab === 'statement' && <CustomerStatement customerId={customer.id} />}
           {tab === 'summary' && (c.address || c.notes) && (
-            <div className="space-y-1 rounded-sm border border-line bg-surface-2 px-3 py-2.5 text-[13px]">
+            <div className="space-y-1 rounded-sm border border-line bg-surface-2 px-3 py-2.5 text-[12.5px]">
               {c.address && <p><span className="text-ink-muted">Lives at </span><span className="text-ink">{c.address}</span></p>}
               {c.notes && <p className="text-ink">{c.notes}</p>}
             </div>
@@ -662,11 +662,11 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
             >
               <span>
                 <span className="block text-[12.5px] font-bold uppercase tracking-wide text-ink-muted">Loan</span>
-                <span className="tnum text-[14px] font-bold text-ink">Not paid: {money(credit.owed)}</span>
+                <span className="tnum text-[13.5px] font-bold text-ink">Not paid: {money(credit.owed)}</span>
                 <span className="tnum ml-2 text-[12.5px] text-ink-muted">of {money(credit.limit)} · pay within {credit.termsDays} days</span>
                 {credit.overdue > 0 && <span className="ml-2 text-[12.5px] font-semibold text-bad">{money(credit.overdue)} late</span>}
               </span>
-              <span className="text-[13px] font-semibold text-brand-dark">Open →</span>
+              <span className="text-[12.5px] font-semibold text-brand-dark">Open →</span>
             </button>
           )}
 
@@ -678,7 +678,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
 
           {tab === 'summary' && list(data.topItems).length > 0 && (
             <section>
-              <h3 className="mb-2 text-[15px] font-bold uppercase tracking-[.08em] text-ink-muted">What they buy most</h3>
+              <h3 className="mb-2 text-[14.5px] font-bold uppercase tracking-[.08em] text-ink-muted">What they buy most</h3>
               <ul className="flex flex-wrap gap-2">
                 {data.topItems.map((t) => (
                   <li key={t.name} className="rounded-full border border-line px-3 py-1 text-[12.5px] text-ink">
@@ -690,9 +690,9 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
           )}
 
           {tab === 'sales' && <section>
-            <h3 className="mb-2 text-[15px] font-bold uppercase tracking-[.08em] text-ink-muted">Every sale</h3>
+            <h3 className="mb-2 text-[14.5px] font-bold uppercase tracking-[.08em] text-ink-muted">Every sale</h3>
             {orders.length === 0 ? (
-              <p className="rounded-sm border border-dashed border-line px-4 py-8 text-center text-[13px] text-ink-muted">
+              <p className="rounded-sm border border-dashed border-line px-4 py-8 text-center text-[12.5px] text-ink-muted">
                 Nothing bought yet.{canSell ? ' Use New sale for them to ring up what they are taking.' : ''}
               </p>
             ) : (
@@ -770,7 +770,7 @@ function CustomerStatement({ customerId }) {
             <Figure label="Owes at the end" value={money(end)} warn={end > 0} />
           </div>
           <div className="overflow-x-auto rounded-xl border border-line">
-            <table className="w-full min-w-[560px] text-[13px]">
+            <table className="w-full min-w-[560px] text-[12.5px]">
               <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Date</th>
@@ -848,7 +848,7 @@ function CustomerPassword({ customer, onClose }) {
         </>}
     >
       {done !== null ? (
-        <div className="space-y-2 text-[14px]">
+        <div className="space-y-2 text-[13.5px]">
           <p className="font-semibold text-ok">✓ The new password is set.</p>
           <p className="text-ink-2">Tell the customer. In the app they sign in with:</p>
           <div className="rounded-xl bg-surface-2 px-3 py-2">
@@ -882,12 +882,12 @@ function SaleList({ orders }) {
                   return (
                     <li key={o.id} className="px-3 py-3">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <span className="tnum text-[13px] font-bold text-ink">{o.order_no}</span>
+                        <span className="tnum text-[12.5px] font-bold text-ink">{o.order_no}</span>
                         <StatusChip status={o.status}>{statusLabel(o.status)}</StatusChip>
                         <span className="text-[12.5px] text-ink-muted">
                           {dateTime(o.created_at)} · {o.source === 'counter' ? 'At the counter' : 'On the app'}
                         </span>
-                        <span className="tnum ml-auto text-[13.5px] font-bold text-ink">{money(o.total)}</span>
+                        <span className="tnum ml-auto text-[13px] font-bold text-ink">{money(o.total)}</span>
                       </div>
                       <ul className="mt-1.5 space-y-0.5">
                         {(shut ? list(o.items).slice(0, 3) : list(o.items)).map((it) => (
@@ -914,7 +914,7 @@ function Figure({ label, value, warn }) {
   return (
     <div className="min-w-0 rounded-sm border border-line px-3 py-2.5">
       <p className="truncate text-[12.5px] font-semibold text-ink-muted">{label}</p>
-      <p className={cn('tnum truncate text-[14px] font-extrabold', warn ? 'text-warn' : 'text-ink')}>{value}</p>
+      <p className={cn('tnum truncate text-[13.5px] font-extrabold', warn ? 'text-warn' : 'text-ink')}>{value}</p>
     </div>
   );
 }
@@ -948,7 +948,7 @@ function NamelessSales({ onClose }) {
       {!orders ? (
         error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading the sales…</Loading>
       ) : orders.length === 0 ? (
-        <p className="py-8 text-center text-[13px] text-ink-muted">No sales without a name yet.</p>
+        <p className="py-8 text-center text-[12.5px] text-ink-muted">No sales without a name yet.</p>
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2">
@@ -992,8 +992,8 @@ function DeleteCustomers({ people, onClose, onDone }) {
     return (
       <Modal title={`${kept.deleted} deleted`} onClose={() => onDone(`${kept.deleted} deleted, ${kept.kept.length} kept.`)}
         footer={<Button onClick={() => onDone(`${kept.deleted} deleted, ${kept.kept.length} kept.`)}>OK</Button>}>
-        <p className="mb-3 text-[13.5px] text-ink">These were kept:</p>
-        <ul className="space-y-2 text-[13px]">
+        <p className="mb-3 text-[13px] text-ink">These were kept:</p>
+        <ul className="space-y-2 text-[12.5px]">
           {kept.kept.map((k) => <li key={k.id}><b className="text-ink">{k.name}</b><span className="block text-ink-muted">{k.why}</span></li>)}
         </ul>
       </Modal>
@@ -1007,10 +1007,10 @@ function DeleteCustomers({ people, onClose, onDone }) {
       onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose}>Keep them</Button><Button variant="danger" disabled={busy} onClick={go}>{busy ? 'Deleting…' : one ? 'Delete' : `Delete ${people.length}`}</Button></>}
     >
-      <div className="space-y-3 text-[13.5px] leading-relaxed text-ink">
+      <div className="space-y-3 text-[13px] leading-relaxed text-ink">
         <Alert>{error}</Alert>
         {!one && (
-          <ul className="max-h-[180px] overflow-y-auto rounded-sm border border-line px-3 py-2 text-[13px]">
+          <ul className="max-h-[180px] overflow-y-auto rounded-sm border border-line px-3 py-2 text-[12.5px]">
             {people.map((p) => <li key={p.id}>{p.fullName} <span className="tnum text-ink-muted">{p.phone}</span></li>)}
           </ul>
         )}

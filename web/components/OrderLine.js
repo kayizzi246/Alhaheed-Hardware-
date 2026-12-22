@@ -16,7 +16,7 @@ export function LineSum({ i }) {
   const gap = Number(i.qty_not_given || 0);
   return (
     <>
-      <span className="tnum block text-[13px] text-ink-muted">
+      <span className="tnum block text-[12.5px] text-ink-muted">
         {qty(ordered(i))} {i.unit || ''} × {money(i.unit_price)}
       </span>
       {gap > 0 && (
@@ -37,7 +37,7 @@ export function GapSum({ order }) {
   if (!(notGiven > 0)) return null;
   const was = order?.ordered_total != null ? Number(order.ordered_total) : Number(order?.total || 0) + notGiven;
   return (
-    <div className="space-y-1 rounded-lg bg-warn-bg px-3 py-2 text-[13.5px]">
+    <div className="space-y-1 rounded-lg bg-warn-bg px-3 py-2 text-[13px]">
       <p className="flex justify-between"><span className="text-ink-2">Ordered</span><b className="tnum text-ink">{money(was)}</b></p>
       <p className="flex justify-between text-warn"><span>Not given</span><b className="tnum">− {money(notGiven)}</b></p>
       <p className="flex justify-between border-t border-line pt-1"><span className="font-bold text-ink">To pay</span><b className="tnum text-ink">{money(order?.total)}</b></p>

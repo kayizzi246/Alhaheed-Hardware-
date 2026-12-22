@@ -97,7 +97,7 @@ function Body({ o, lines }) {
   const gap = books - should;
 
   return (
-    <div className="space-y-4 text-[14px]">
+    <div className="space-y-4 text-[13.5px]">
       <div className="flex flex-wrap items-center gap-2">
         <StatusChip status={o.status}>{statusLabel(o.status)}</StatusChip>
         <span className="text-ink-muted">{o.fulfilment === 'delivery' ? 'We deliver' : 'Customer collects'}</span>
@@ -106,7 +106,7 @@ function Body({ o, lines }) {
 
       {/* Every item: ordered, given, not given. */}
       <div className="overflow-x-auto rounded-[12px] border border-line">
-        <table className="w-full text-[13.5px]">
+        <table className="w-full text-[13px]">
           <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
             <tr>
               <th className="px-3 py-2 font-semibold">Item</th>
@@ -191,7 +191,7 @@ function Body({ o, lines }) {
       {L.length > 0 && (
         <Box title="Statement lines for this order">
           <div className="overflow-x-auto">
-            <table className="w-full text-[13px]">
+            <table className="w-full text-[12.5px]">
               <thead className="text-left text-[12px] text-ink-muted">
                 <tr>
                   <th className="py-1.5 pr-3 font-semibold">Date</th>
@@ -233,7 +233,7 @@ function Body({ o, lines }) {
         <Box title="What happened">
           <ul className="space-y-1">
             {list(o.events).map((e) => (
-              <li key={e.id} className="text-[13px] text-ink-2">
+              <li key={e.id} className="text-[12.5px] text-ink-2">
                 <span className="tnum text-ink-muted">{dateTime(e.created_at)}</span> · <b className="font-semibold capitalize text-ink">{String(e.action).replace(/_/g, ' ')}</b>
                 {e.handler_name ? ` · ${e.handler_name}` : ''}{e.notes ? ` · ${e.notes}` : ''}
               </li>

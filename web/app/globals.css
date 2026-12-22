@@ -191,11 +191,11 @@
     line-height: 1.5;
   }
 
-  /* Headings are medium, not heavy: size and space do the work. */
+  /* Headings: Inter Black (900), slightly tight. */
   h1, h2, h3, h4 {
     @apply font-display;
-    font-weight: 500 !important;
-    letter-spacing: -0.015em;
+    font-weight: 900 !important;
+    letter-spacing: -0.02em;
   }
   b, strong { font-weight: 600; }
 

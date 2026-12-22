@@ -66,7 +66,7 @@ export function SignInCard({ phone, password }) {
   const text = `Al Hadeed staff panel\nSign in with: ${phone}\nPassword: ${password}`;
   return (
     <div className="space-y-3">
-      <dl className="rounded-sm border border-line bg-surface-2 px-4 py-3 text-[13.5px]">
+      <dl className="rounded-sm border border-line bg-surface-2 px-4 py-3 text-[13px]">
         <div className="flex justify-between gap-3 py-1">
           <dt className="text-ink-muted">Sign in with</dt>
           <dd className="tnum font-semibold text-ink">{phone}</dd>

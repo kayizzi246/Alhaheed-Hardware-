@@ -105,8 +105,8 @@ export default function StockTake() {
       <Card>
         <div className="space-y-4 p-4 sm:p-7">
           <div>
-            <h2 className="text-[17px] font-extrabold text-ink">Count the shelf</h2>
-            <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-ink-2">
+            <h2 className="text-[16px] font-extrabold text-ink">Count the shelf</h2>
+            <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-ink-2">
               Walk the shop. Type how many of each item you see.
               The system shows what is missing or extra. Nothing changes until you press Approve.
             </p>
@@ -365,7 +365,7 @@ function CountScreen({ id, onLeave }) {
           <Card>
             <div className="space-y-3 p-3 sm:p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-[13.5px] font-bold text-ink">{counted} of {items.length} items counted</p>
+                <p className="text-[13px] font-bold text-ink">{counted} of {items.length} items counted</p>
                 <p className="text-[12.5px] text-ink-muted">{differ.length ? `${differ.length} not the same` : 'All the same so far'}</p>
               </div>
               <div className="h-2.5 overflow-hidden rounded-full bg-surface-sunk">
@@ -379,7 +379,7 @@ function CountScreen({ id, onLeave }) {
               </div>
               <div className="flex flex-wrap gap-2">
                 <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find an item by name or code" className="min-w-[200px] flex-1" />
-                <label className="inline-flex h-11 cursor-pointer items-center rounded-sm border border-line bg-surface px-4 text-[13px] font-semibold text-ink hover:bg-surface-2">
+                <label className="inline-flex h-11 cursor-pointer items-center rounded-sm border border-line bg-surface px-4 text-[12.5px] font-semibold text-ink hover:bg-surface-2">
                   Fill from a spreadsheet
                   <input type="file" accept=".xlsx,.xls,.csv" className="sr-only" onChange={fillFromSheet} />
                 </label>
@@ -417,7 +417,7 @@ function CountScreen({ id, onLeave }) {
                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); inputs.current[n + 1]?.focus(); } }}
                         aria-label={`How many ${i.name} are on the shelf`}
                         placeholder="On shelf"
-                        className="tnum w-[110px] text-center text-[14px] font-bold"
+                        className="tnum w-[110px] text-center text-[13.5px] font-bold"
                       />
                       {v !== '' && (
                         <button type="button" onClick={() => put(i.id, '')} className="text-[12.5px] font-semibold text-bad hover:underline" aria-label={`Clear the count for ${i.name}`}>
@@ -432,7 +432,7 @@ function CountScreen({ id, onLeave }) {
           </Card>
 
           <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
-            <span className="text-[13px] text-ink-2">{counted} counted · {differ.length} differ</span>
+            <span className="text-[12.5px] text-ink-2">{counted} counted · {differ.length} differ</span>
             <div className="flex gap-2">
               <Button variant="ghost" className="text-bad hover:bg-bad-bg" disabled={busy} onClick={discard}>Delete this count</Button>
               <Button disabled={!counted || saving} onClick={async () => { await flush(); setView('check'); }}>Next: check</Button>
@@ -456,7 +456,7 @@ function CountScreen({ id, onLeave }) {
           onClose={() => setConfirm(false)}
           footer={<><Button variant="outline" onClick={() => setConfirm(false)}>Not yet</Button><Button disabled={busy} onClick={approve}>{busy ? 'Updating the stock book…' : 'Yes, approve'}</Button></>}
         >
-          <div className="space-y-2 text-[13.5px] leading-relaxed text-ink">
+          <div className="space-y-2 text-[13px] leading-relaxed text-ink">
             <p>The stock book will be set to what you counted for the <b>{counted}</b> items you counted. Items you did not count stay as they are.</p>
             {differ.length ? (
               <p><b>{differ.length}</b> {differ.length === 1 ? 'item differs' : 'items differ'}. Shortages ({money(-c.shortValue)}) show as losses on Stock control.</p>
@@ -497,7 +497,7 @@ function Summary({ c, total }) {
       ].map(([k, v, tone]) => (
         <div key={k} className="rounded-xl border border-line bg-surface px-4 py-3">
           <p className="text-[12.5px] text-ink-muted">{k}</p>
-          <p className={cn('tnum text-[15px] font-bold text-ink', tone)}>{v}</p>
+          <p className={cn('tnum text-[14.5px] font-bold text-ink', tone)}>{v}</p>
         </div>
       ))}
     </div>

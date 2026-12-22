@@ -263,7 +263,7 @@ const BLANK = {
 function Section({ title, children }) {
   return (
     <section className="space-y-3">
-      <h3 className="text-[15px] font-bold uppercase tracking-[.06em] text-ink-muted">{title}</h3>
+      <h3 className="text-[14.5px] font-bold uppercase tracking-[.06em] text-ink-muted">{title}</h3>
       {children}
     </section>
   );
@@ -382,7 +382,7 @@ function WorkerForm({ worker, desks, onClose, onDone, onDelete, onAdvance }) {
               <Field label="Bank"><Input value={f.bankName} onChange={set('bankName')} maxLength={120} /></Field>
             )}
           </div>
-          <p className="rounded-xl bg-surface-2 px-4 py-3 text-[13px] text-ink-2">
+          <p className="rounded-xl bg-surface-2 px-4 py-3 text-[12.5px] text-ink-2">
             About <b className="tnum text-ink">{money(monthly)}</b> a month
             {daily ? ' at 26 days' : ''}, before overtime, bonuses and deductions.
           </p>
@@ -423,11 +423,11 @@ function WorkerForm({ worker, desks, onClose, onDone, onDelete, onAdvance }) {
             {!history ? (
               <Loading>Loading their pay…</Loading>
             ) : list(history.payslips).length === 0 && list(history.payments).length === 0 ? (
-              <p className="text-[13px] text-ink-muted">No payslips or advances yet.</p>
+              <p className="text-[12.5px] text-ink-muted">No payslips or advances yet.</p>
             ) : (
               <div className="space-y-3">
                 {worker.advanceOwed > 0 && (
-                  <p className="text-[13px] text-warn">Not paid back: <b className="tnum">{money(worker.advanceOwed)}</b> in advances.</p>
+                  <p className="text-[12.5px] text-warn">Not paid back: <b className="tnum">{money(worker.advanceOwed)}</b> in advances.</p>
                 )}
                 <TableWrap className="rounded-xl border border-line">
                   <Table>
@@ -507,7 +507,7 @@ function AdvanceDialog({ worker, onClose, onDone }) {
       <div className="space-y-4">
         <Alert>{error}</Alert>
         {worker.advanceOwed > 0 && (
-          <p className="rounded-xl bg-warn-bg px-4 py-3 text-[13px] text-warn">
+          <p className="rounded-xl bg-warn-bg px-4 py-3 text-[12.5px] text-warn">
             Advance not paid back: <b className="tnum">{money(worker.advanceOwed)}</b>.
           </p>
         )}
@@ -571,7 +571,7 @@ function DeleteWorkers({ workers, onClose, onDone }) {
         </>
       }
     >
-      <div className="space-y-4 text-[13.5px] text-ink-2">
+      <div className="space-y-4 text-[13px] text-ink-2">
         <Alert>{error}</Alert>
         <ul className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-line bg-surface-2 px-4 py-3">
           {workers.map((w) => (
@@ -758,7 +758,7 @@ function Total({ label, value, strong }) {
   return (
     <div className="min-w-0">
       <span className="block text-ink-muted">{label}</span>
-      <span className={cn('tnum text-[13.5px]', strong ? 'font-bold text-brand-dark' : 'font-semibold text-ink')}>{money(value)}</span>
+      <span className={cn('tnum text-[13px]', strong ? 'font-bold text-brand-dark' : 'font-semibold text-ink')}>{money(value)}</span>
     </div>
   );
 }
@@ -886,7 +886,7 @@ function ApproveDialog({ period, drafts, onClose, onDone }) {
         </>
       }
     >
-      <div className="space-y-4 text-[13.5px] text-ink-2">
+      <div className="space-y-4 text-[13px] text-ink-2">
         <Alert>{error}</Alert>
         <Segmented
           label="Who pays"

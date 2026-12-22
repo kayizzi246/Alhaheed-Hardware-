@@ -89,14 +89,14 @@ export function AlertRow({ n, role, earlier = [], onRemove, onOpen, busy, childr
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
           <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14.5px] font-semibold leading-snug text-ink">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-semibold leading-snug text-ink">
               {n.title}
               {!!no && !String(n.title).includes(no) && <span className="tnum rounded-md bg-ink px-1.5 py-0.5 text-[11.5px] font-semibold text-surface">{no}</span>}
             </p>
-            {who && <p className="mt-0.5 text-[13px] text-ink-2 [overflow-wrap:anywhere]">{who}</p>}
+            {who && <p className="mt-0.5 text-[12.5px] text-ink-2 [overflow-wrap:anywhere]">{who}</p>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {n.amount > 0 && <span className="tnum text-[15px] font-semibold text-ink">{money(n.amount)}</span>}
+            {n.amount > 0 && <span className="tnum text-[14.5px] font-semibold text-ink">{money(n.amount)}</span>}
             {n.state && <span className={cn('whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold', TONE[n.tone] || TONE.off)}>{n.state}</span>}
           </div>
         </div>
@@ -104,7 +104,7 @@ export function AlertRow({ n, role, earlier = [], onRemove, onOpen, busy, childr
         <Goods n={n} />
 
         {(n.reason || note) && (
-          <p className="mt-2 text-[13px] leading-relaxed text-ink-2 [overflow-wrap:anywhere]">
+          <p className="mt-2 text-[12.5px] leading-relaxed text-ink-2 [overflow-wrap:anywhere]">
             {n.reason && <><span className="text-ink-muted">Why:</span> <b className="font-semibold text-ink">{n.reason}</b></>}
             {n.reason && note && note !== n.reason && ' · '}
             {note && note !== n.reason && note}

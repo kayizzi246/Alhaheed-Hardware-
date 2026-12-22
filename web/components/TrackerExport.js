@@ -58,7 +58,7 @@ export function TrackerExport() {
                 <DateInput value={to} onChange={(e) => setTo(e.target.value)} />
               </Field>
             </div>
-            <p className="text-[13px] text-ink-muted">
+            <p className="text-[12.5px] text-ink-muted">
               Purchases and sales are for these dates. The stock and price sheets are as they are today.
             </p>
           </div>

@@ -100,7 +100,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
           disabled={disabled}
           aria-label={label}
           className={cn(
-            'group flex h-10 w-full min-w-[170px] items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 text-left text-[14px] text-ink',
+            'group flex h-10 w-full min-w-[170px] items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 text-left text-[13.5px] text-ink',
             'transition-[border-color,box-shadow] duration-150 hover:border-line-firm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand/25',
             'data-[state=open]:border-brand data-[state=open]:ring-[3px] data-[state=open]:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-50',
             className
@@ -124,7 +124,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
             <button
               type="button"
               onClick={() => setMode(mode === 'days' ? 'months' : mode === 'months' ? 'years' : 'days')}
-              className="flex-1 rounded-lg py-1.5 text-[14.5px] font-semibold transition-colors hover:bg-surface-2"
+              className="flex-1 rounded-lg py-1.5 text-[14px] font-semibold transition-colors hover:bg-surface-2"
             >
               {mode === 'days' && `${LONG[view.getMonth()]} ${view.getFullYear()}`}
               {mode === 'months' && view.getFullYear()}
@@ -157,7 +157,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
                       onClick={() => pick(s)}
                       onFocus={() => setFocus(s)}
                       className={cn(
-                        'tnum relative grid aspect-square place-items-center rounded-[10px] text-[13.5px] transition-[background-color,transform] duration-100 active:scale-95',
+                        'tnum relative grid aspect-square place-items-center rounded-[10px] text-[13px] transition-[background-color,transform] duration-100 active:scale-95',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
                         on ? 'ah-run font-bold' : ok ? 'hover:bg-surface-2' : '',
                         !on && !inMonth && 'text-ink-faint',
@@ -180,7 +180,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
                 const on = picked && picked.getFullYear() === view.getFullYear() && picked.getMonth() === i;
                 return (
                   <button key={m} type="button" onClick={() => { setView(new Date(view.getFullYear(), i, 1)); setMode('days'); }}
-                    className={cn('rounded-[10px] py-3 text-[13.5px] font-medium transition-colors', on ? 'ah-run font-bold' : 'hover:bg-surface-2')}>{m}</button>
+                    className={cn('rounded-[10px] py-3 text-[13px] font-medium transition-colors', on ? 'ah-run font-bold' : 'hover:bg-surface-2')}>{m}</button>
                 );
               })}
             </div>
@@ -190,7 +190,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
             <div className="grid grid-cols-3 gap-1.5">
               {Array.from({ length: 12 }, (_, i) => yearStart + i).map((y) => (
                 <button key={y} type="button" onClick={() => { setView(new Date(y, view.getMonth(), 1)); setMode('months'); }}
-                  className={cn('tnum rounded-[10px] py-3 text-[13.5px] font-medium transition-colors', picked?.getFullYear() === y ? 'ah-run font-bold' : 'hover:bg-surface-2', y === now.getFullYear() && picked?.getFullYear() !== y && 'ring-1 ring-inset ring-brand')}>{y}</button>
+                  className={cn('tnum rounded-[10px] py-3 text-[13px] font-medium transition-colors', picked?.getFullYear() === y ? 'ah-run font-bold' : 'hover:bg-surface-2', y === now.getFullYear() && picked?.getFullYear() !== y && 'ring-1 ring-inset ring-brand')}>{y}</button>
               ))}
             </div>
           )}

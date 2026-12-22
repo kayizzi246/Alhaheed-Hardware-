@@ -40,9 +40,9 @@ export default function StockPage() {
 
       <Card className="mb-4">
         <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
-          <p className="text-[15px] text-ink-2">New goods came in?</p>
-          <Button className="h-14 px-10 text-[17px]" onClick={() => setAdding(true)}>+ Add stock</Button>
-          {open.length > 0 && <p className="text-[13px] text-ink-muted">{open.length} waiting for the store or Accounts</p>}
+          <p className="text-[14.5px] text-ink-2">New goods came in?</p>
+          <Button className="h-14 px-10 text-[16px]" onClick={() => setAdding(true)}>+ Add stock</Button>
+          {open.length > 0 && <p className="text-[12.5px] text-ink-muted">{open.length} waiting for the store or Accounts</p>}
         </div>
       </Card>
 
@@ -56,13 +56,13 @@ export default function StockPage() {
               <li key={l.id}>
                 <button type="button" onClick={() => setView(l)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2">
                   <span className="min-w-0 flex-1">
-                    <b className="block text-[14px] text-ink">{l.number} · {l.count} {l.count === 1 ? 'item' : 'items'}</b>
+                    <b className="block text-[13.5px] text-ink">{l.number} · {l.count} {l.count === 1 ? 'item' : 'items'}</b>
                     <span className="text-[12.5px] text-ink-muted">
                       {day(l.createdAt)}{l.invoice ? ` · Invoice ${l.invoice}` : ''}
                       {l.items.some((i) => i.less > 0) ? ' · Some came less' : ''}
                     </span>
                   </span>
-                  <b className="tnum text-[14px] text-ink">{money(l.total)}</b>
+                  <b className="tnum text-[13.5px] text-ink">{money(l.total)}</b>
                   <Chip tone={TONE[l.status]}>{l.statusLabel}</Chip>
                 </button>
               </li>
@@ -148,9 +148,9 @@ function AddStock({ onClose, onSent }) {
           <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search item name or code" />
           <div className="mt-2 max-h-[58vh] overflow-y-auto rounded-sm border border-line">
             {!products ? (
-              <p className="px-3 py-4 text-[13.5px] text-ink-muted">Loading items…</p>
+              <p className="px-3 py-4 text-[13px] text-ink-muted">Loading items…</p>
             ) : !found.length ? (
-              <p className="px-3 py-4 text-[13.5px] text-ink-muted">No item found.</p>
+              <p className="px-3 py-4 text-[13px] text-ink-muted">No item found.</p>
             ) : (
               <ul className="divide-y divide-line">
                 {found.map((p) => {
@@ -158,7 +158,7 @@ function AddStock({ onClose, onSent }) {
                   return (
                     <li key={p.id} className="flex items-center gap-3 px-3 py-2.5">
                       <span className="min-w-0 flex-1">
-                        <b className="block truncate text-[13.5px] text-ink">{p.name}</b>
+                        <b className="block truncate text-[13px] text-ink">{p.name}</b>
                         <span className="text-[12px] text-ink-muted">{[p.code, p.category].filter(Boolean).join(' · ')} · Have {qty(p.have)} {p.unit}</span>
                       </span>
                       <Button size="sm" variant={inList ? 'outline' : 'primary'} onClick={() => setPick(p)}>
@@ -178,13 +178,13 @@ function AddStock({ onClose, onSent }) {
             Summary · {lines.length} {lines.length === 1 ? 'item' : 'items'}
           </div>
           {!lines.length ? (
-            <p className="px-3 py-8 text-center text-[13.5px] text-ink-muted">Nothing yet. Tap Add on an item.</p>
+            <p className="px-3 py-8 text-center text-[13px] text-ink-muted">Nothing yet. Tap Add on an item.</p>
           ) : (
             <ul className="max-h-[46vh] divide-y divide-line overflow-y-auto">
               {lines.map((l) => (
                 <li key={l.productId} className="px-3 py-2.5">
                   <div className="flex items-start gap-2">
-                    <b className="min-w-0 flex-1 text-[13.5px] text-ink">{l.name}</b>
+                    <b className="min-w-0 flex-1 text-[13px] text-ink">{l.name}</b>
                     <button type="button" className="text-[12.5px] font-semibold text-bad" onClick={() => setLines((ls) => ls.filter((x) => x.productId !== l.productId))}>Remove</button>
                   </div>
                   <p className="tnum text-[12.5px] text-ink-muted">
@@ -192,7 +192,7 @@ function AddStock({ onClose, onSent }) {
                   </p>
                   <div className="flex items-center justify-between">
                     {l.price < l.cost ? <span className="text-[12px] font-bold text-bad">Sells below cost</span> : <span />}
-                    <b className="tnum text-[13.5px] text-ink">{money(l.qty * l.cost)}</b>
+                    <b className="tnum text-[13px] text-ink">{money(l.qty * l.cost)}</b>
                   </div>
                 </li>
               ))}
@@ -201,8 +201,8 @@ function AddStock({ onClose, onSent }) {
           <div className="mt-auto space-y-2 border-t border-line px-3 py-3">
             <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note to the store (if you want)" />
             <div className="flex items-center justify-between">
-              <span className="text-[13.5px] font-bold text-ink">Total cost</span>
-              <b className="tnum text-[17px] text-ink">{money(total)}</b>
+              <span className="text-[13px] font-bold text-ink">Total cost</span>
+              <b className="tnum text-[16px] text-ink">{money(total)}</b>
             </div>
           </div>
         </div>
@@ -236,8 +236,8 @@ function AddOne({ p, line, onClose, onAdd }) {
     >
       <div className="space-y-3">
         <div className="flex items-center justify-between rounded-sm bg-surface-2 px-3 py-2.5">
-          <span className="text-[13.5px] text-ink-2">Available stock</span>
-          <b className="tnum text-[16px] text-ink">{qty(p.have)} {p.unit}</b>
+          <span className="text-[13px] text-ink-2">Available stock</span>
+          <b className="tnum text-[15px] text-ink">{qty(p.have)} {p.unit}</b>
         </div>
         <Field label={`Stock in (${p.unit})`} hint={q > 0 ? `After: ${qty(Number(p.have) + q)} ${p.unit}` : 'How many came in'}>
           <Input autoFocus inputMode="decimal" value={n} onChange={(e) => setN(e.target.value.replace(/[^\d.]/g, ''))} placeholder="0" />
@@ -281,7 +281,7 @@ function ViewList({ l, onClose, onChanged }) {
       <div className="overflow-hidden rounded-sm border border-line">
         <ul className="divide-y divide-line">
           {l.items.map((i) => (
-            <li key={i.productId} className={cn('flex items-center gap-3 px-3 py-2.5 text-[13.5px]', i.less > 0 && 'bg-warn-bg')}>
+            <li key={i.productId} className={cn('flex items-center gap-3 px-3 py-2.5 text-[13px]', i.less > 0 && 'bg-warn-bg')}>
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-ink">{i.name}</b>
                 <span className="tnum text-[12.5px] text-ink-muted">
@@ -295,10 +295,10 @@ function ViewList({ l, onClose, onChanged }) {
         </ul>
         <div className="flex items-center justify-between border-t border-line bg-surface-2 px-3 py-2.5">
           <span className="font-bold text-ink">Total cost</span>
-          <b className="tnum text-[16px] text-ink">{money(l.total)}</b>
+          <b className="tnum text-[15px] text-ink">{money(l.total)}</b>
         </div>
       </div>
-      <div className="mt-3 space-y-1 text-[13px] text-ink-2">
+      <div className="mt-3 space-y-1 text-[12.5px] text-ink-2">
         {l.note && <p>Note: {l.note}</p>}
         <p>Store: {l.storeBy ? `${l.storeBy} · ${day(l.storeAt)}${l.storeNote ? ` · ${l.storeNote}` : ''}` : 'not counted yet'}</p>
         <p>Accounts: {l.accountsBy ? `${l.accountsBy} · ${day(l.accountsAt)} · Invoice ${l.invoice}` : 'not approved yet'}</p>

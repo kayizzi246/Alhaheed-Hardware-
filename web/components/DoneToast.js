@@ -33,8 +33,8 @@ function Card({ ms, title, text, onClose, children }) {
           </svg>
         </span>
         <div className={cn('min-w-0 flex-1', !text && 'self-center')}>
-          <p className="text-[15.5px] font-bold leading-snug [overflow-wrap:anywhere]">{title}</p>
-          {text && <p className="mt-0.5 text-[13.5px] leading-relaxed text-white/75 [overflow-wrap:anywhere]">{text}</p>}
+          <p className="text-[15px] font-bold leading-snug [overflow-wrap:anywhere]">{title}</p>
+          {text && <p className="mt-0.5 text-[13px] leading-relaxed text-white/75 [overflow-wrap:anywhere]">{text}</p>}
         </div>
       </div>
       <button type="button" aria-label="Close" onClick={onClose} className="absolute right-2.5 top-2.5 grid size-9 place-items-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white">
@@ -67,19 +67,19 @@ export function showStock({ name, unit, before, after, reorder = 0, onHistory, o
   const [label, look] = LEVEL[level];
   const diff = Math.round((after - before) * 100) / 100;
   const ms = 9000;
-  const act = 'h-11 text-[14px] font-semibold text-white transition-colors hover:bg-white/10';
+  const act = 'h-11 text-[13.5px] font-semibold text-white transition-colors hover:bg-white/10';
   show((close) => (
     <Card ms={ms} title="Stock saved" text={name} onClose={close}>
       <div className="mx-4 mb-4 rounded-[12px] bg-white/[0.07] px-4 py-3.5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="tnum flex items-center gap-2.5 text-[17px] text-white/65">
+          <p className="tnum flex items-center gap-2.5 text-[16px] text-white/65">
             {diff !== 0 && <><span className="sr-only">Before</span>{n2(before)}<ArrowRight className="size-4" aria-hidden="true" /><span className="sr-only">now</span></>}
-            <b className="text-[32px] font-bold leading-none tracking-[-0.02em] text-white">{n2(after)}</b>
-            <span className="text-[14px]">{unit}</span>
+            <b className="text-[30px] font-bold leading-none tracking-[-0.02em] text-white">{n2(after)}</b>
+            <span className="text-[13.5px]">{unit}</span>
           </p>
-          <span className={cn('whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-bold', look)}>{label}</span>
+          <span className={cn('whitespace-nowrap rounded-full px-3 py-1 text-[12.5px] font-bold', look)}>{label}</span>
         </div>
-        <p className="mt-2 text-[13.5px] text-white/75">
+        <p className="mt-2 text-[13px] text-white/75">
           {diff === 0 ? 'Same number as before.' : `${n2(Math.abs(diff))} ${unit} ${diff > 0 ? 'added' : 'taken off'}.`}
           {level === 'out' && ' Customers cannot buy it now.'}
           {level === 'low' && ' Buy more soon.'}

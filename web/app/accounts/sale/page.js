@@ -131,10 +131,10 @@ export default function CounterSale() {
       <Card className="mx-auto mt-4 max-w-md overflow-hidden">
         <div className="bg-navy px-4 py-4 text-center text-white">
           <p className="text-[12px] font-bold uppercase tracking-[.12em] text-white/60">{done.cancelled ? 'Cancelled' : done.waiting ? 'Saved · not paid' : 'Paid'}</p>
-          <p className="tnum mt-1 font-mono text-[22px] font-bold text-lime">{done.orderNo}</p>
+          <p className="tnum mt-1 font-mono text-[20px] font-bold text-lime">{done.orderNo}</p>
         </div>
         <div className="px-4 py-4 text-center">
-          <p className="mx-auto max-w-sm text-[13.5px] leading-relaxed text-ink-2">
+          <p className="mx-auto max-w-sm text-[13px] leading-relaxed text-ink-2">
             {done.cancelled
               ? 'This sale is cancelled. Nothing was paid.'
               : done.waiting
@@ -143,7 +143,7 @@ export default function CounterSale() {
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Button size="lg" onClick={() => { setDone(null); reset(); }}>Next sale</Button>
-            <Link href={done.waiting || done.cancelled ? '/accounts/orders' : '/accounts/receipts'} className="inline-flex h-11 items-center rounded-sm border border-line px-4 text-[13.5px] font-semibold text-ink hover:bg-surface-2">
+            <Link href={done.waiting || done.cancelled ? '/accounts/orders' : '/accounts/receipts'} className="inline-flex h-11 items-center rounded-sm border border-line px-4 text-[13px] font-semibold text-ink hover:bg-surface-2">
               {done.waiting || done.cancelled ? 'Order queue' : 'Receipts'}
             </Link>
           </div>
@@ -165,7 +165,7 @@ export default function CounterSale() {
         ))}
       </div>
       {how === 'delivery' && (
-        <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Deliver to: Ntinda, behind the church" className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand" />
+        <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Deliver to: Ntinda, behind the church" className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[12.5px] outline-none focus:border-brand" />
       )}
     </div>
   );
@@ -174,10 +174,10 @@ export default function CounterSale() {
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-[17px] font-extrabold text-ink">Till · New sale</h1>
-          <p className="text-[13px] text-ink-muted">Tap items to ring them up. Type or scan a code and press Enter.</p>
+          <h1 className="text-[16px] font-extrabold text-ink">Till · New sale</h1>
+          <p className="text-[12.5px] text-ink-muted">Tap items to ring them up. Type or scan a code and press Enter.</p>
         </div>
-        <Link href="/accounts/orders" className="text-[13px] font-semibold text-brand-dark hover:underline">Order queue →</Link>
+        <Link href="/accounts/orders" className="text-[12.5px] font-semibold text-brand-dark hover:underline">Order queue →</Link>
       </div>
 
       {blocked && (

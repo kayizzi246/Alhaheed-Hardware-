@@ -51,8 +51,8 @@ export function StoreAlerts() {
           <div className="flex items-start gap-3.5 px-5 pb-3 pt-4">
             <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-bad text-white"><Store className="size-5" strokeWidth={2.2} /></span>
             <div className="min-w-0 flex-1">
-              <h2 className="font-display text-[17px] font-bold leading-snug text-bad">{a.orderNo && `${a.orderNo} · `}{a.title}</h2>
-              <p className="mt-0.5 text-[13.5px] text-ink-2 [overflow-wrap:anywhere]">
+              <h2 className="font-display text-[16px] font-bold leading-snug text-bad">{a.orderNo && `${a.orderNo} · `}{a.title}</h2>
+              <p className="mt-0.5 text-[13px] text-ink-2 [overflow-wrap:anywhere]">
                 {[a.customer, a.phone].filter(Boolean).join(' · ')}
               </p>
             </div>
@@ -60,7 +60,7 @@ export function StoreAlerts() {
 
           {list(a.items).length > 0 ? (
             <div className="mx-5 overflow-x-auto rounded-[10px] bg-surface">
-              <table className="w-full text-[13.5px]">
+              <table className="w-full text-[13px]">
                 <thead>
                   <tr className="border-b border-line text-left text-[12px] text-ink-muted">
                     <th className="px-3 py-2 font-semibold">Item</th>
@@ -82,10 +82,10 @@ export function StoreAlerts() {
               </table>
             </div>
           ) : (
-            <p className="mx-5 text-[13.5px] text-ink">{a.note}</p>
+            <p className="mx-5 text-[13px] text-ink">{a.note}</p>
           )}
 
-          <dl className="grid gap-x-6 gap-y-1.5 px-5 pt-3 text-[13.5px] sm:grid-cols-2">
+          <dl className="grid gap-x-6 gap-y-1.5 px-5 pt-3 text-[13px] sm:grid-cols-2">
             <Fact k="Why" v={a.reason} />
             <Fact k="Store person" v={a.by} />
             <Fact k="When" v={dateTime(a.at)} />

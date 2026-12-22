@@ -81,7 +81,7 @@ export function CustomerPick({ value, onChange }) {
   // Picked: their name, with a way to change it.
   if (value && !value.isNew) {
     return (
-      <div className="flex min-w-0 flex-1 items-center gap-2 rounded-md bg-ok-bg px-2.5 py-1.5 text-[13px] text-ok">
+      <div className="flex min-w-0 flex-1 items-center gap-2 rounded-md bg-ok-bg px-2.5 py-1.5 text-[12.5px] text-ok">
         <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 shrink-0"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
         <span className="min-w-0 flex-1 truncate"><b>{value.fullName}</b> <span className="tnum text-ok/80">· {value.phone}</span></span>
         <button type="button" onClick={() => onChange(null)} className="shrink-0 rounded px-1.5 font-semibold text-ink-2 hover:bg-surface hover:text-ink">Change</button>
@@ -97,8 +97,8 @@ export function CustomerPick({ value, onChange }) {
           <b className="text-[12.5px] text-warn">New customer</b>
           <button type="button" onClick={() => onChange(null)} className="rounded px-1.5 text-[12.5px] font-semibold text-ink-2 hover:bg-surface-2">Cancel</button>
         </div>
-        <input value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} placeholder="Their name" autoFocus={!value.name} className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand" />
-        <input value={value.phone} onChange={(e) => onChange({ ...value, phone: e.target.value })} placeholder="Their phone: 07…" inputMode="tel" autoFocus={!!value.name} className="tnum h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand" />
+        <input value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} placeholder="Their name" autoFocus={!value.name} className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[12.5px] outline-none focus:border-brand" />
+        <input value={value.phone} onChange={(e) => onChange({ ...value, phone: e.target.value })} placeholder="Their phone: 07…" inputMode="tel" autoFocus={!!value.name} className="tnum h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[12.5px] outline-none focus:border-brand" />
       </div>
     );
   }
@@ -114,7 +114,7 @@ export function CustomerPick({ value, onChange }) {
         role="combobox"
         aria-expanded={open}
         aria-controls="ah-customer-list"
-        className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand"
+        className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[12.5px] outline-none focus:border-brand"
       />
       {open && (
         <ul id="ah-customer-list" role="listbox" className="absolute left-0 right-0 top-[calc(100%+4px)] z-30 max-h-[300px] overflow-y-auto rounded-md border border-line bg-surface py-1 shadow-lg">
@@ -126,7 +126,7 @@ export function CustomerPick({ value, onChange }) {
                 type="button"
                 onMouseEnter={() => setAt(i)}
                 onClick={() => pick(c)}
-                className={cn('flex w-full items-center gap-2 px-3 py-2 text-left text-[13px]', i === at ? 'bg-brand-soft' : 'hover:bg-surface-2')}
+                className={cn('flex w-full items-center gap-2 px-3 py-2 text-left text-[12.5px]', i === at ? 'bg-brand-soft' : 'hover:bg-surface-2')}
               >
                 <span className="min-w-0 flex-1 truncate font-semibold text-ink">{c.fullName}</span>
                 <span className="tnum shrink-0 text-[12px] text-ink-muted">{c.phone}</span>
@@ -138,7 +138,7 @@ export function CustomerPick({ value, onChange }) {
               type="button"
               onMouseEnter={() => setAt(rows.length)}
               onClick={startNew}
-              className={cn('flex w-full items-center gap-2 border-t border-line px-3 py-2 text-left text-[13px] font-semibold text-brand-dark', at === rows.length ? 'bg-brand-soft' : 'hover:bg-surface-2')}
+              className={cn('flex w-full items-center gap-2 border-t border-line px-3 py-2 text-left text-[12.5px] font-semibold text-brand-dark', at === rows.length ? 'bg-brand-soft' : 'hover:bg-surface-2')}
             >
               + New customer{q.trim() ? `: ${q.trim()}` : ''}
             </button>

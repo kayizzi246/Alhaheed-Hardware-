@@ -57,7 +57,7 @@ function StatusChip({ a }) {
 
 /** The aging bar: how old the money owed is. */
 function Aging({ aging, total }) {
-  if (!total) return <p className="text-[13px] text-ink-muted">All paid.</p>;
+  if (!total) return <p className="text-[12.5px] text-ink-muted">All paid.</p>;
   return (
     <div>
       <div className="flex h-3 overflow-hidden rounded-full bg-line">
@@ -67,7 +67,7 @@ function Aging({ aging, total }) {
         {AGES.map(([k, label, c]) => (
           <li key={k}>
             <span className="flex items-center gap-1.5 text-ink-muted"><i className="size-2 rounded-full" style={{ background: c }} />{label}</span>
-            <b className="tnum text-[13.5px] text-ink">{money(aging[k] || 0)}</b>
+            <b className="tnum text-[13px] text-ink">{money(aging[k] || 0)}</b>
           </li>
         ))}
       </ul>
@@ -124,7 +124,7 @@ export default function Credit() {
 
       {!data && !error && <Card><Loading>Adding up the loans…</Loading></Card>}
       {!data && error && !manager && (
-        <Card><p className="p-4 text-[13.5px] text-ink-2">Find the customer under <b>Customers</b> to take a payment on their loan.</p></Card>
+        <Card><p className="p-4 text-[13px] text-ink-2">Find the customer under <b>Customers</b> to take a payment on their loan.</p></Card>
       )}
 
       <PayChecks always onDone={(msg) => { setNote(msg); load(); }} />
@@ -192,17 +192,17 @@ export default function Credit() {
                     id: 'name', header: 'Customer', sort: (a) => (a.name || '').toLowerCase(),
                     cell: (a) => (
                       <>
-                        <b className="block text-[14.5px] text-ink">{a.name}</b>
+                        <b className="block text-[14px] text-ink">{a.name}</b>
                         <span className="tnum text-[12.5px] text-ink-muted">{a.phone}</span>
                       </>
                     ),
                   },
-                  { id: 'owed', header: 'Not paid', num: true, className: 'text-[15px] font-bold text-ink', sort: (a) => Number(a.owed) || 0, cell: (a) => money(a.owed) },
+                  { id: 'owed', header: 'Not paid', num: true, className: 'text-[14.5px] font-bold text-ink', sort: (a) => Number(a.owed) || 0, cell: (a) => money(a.owed) },
                   {
                     id: 'used', header: 'Can still take', className: 'hidden min-w-[160px] md:table-cell', headClassName: 'hidden md:table-cell', sort: (a) => Number(a.available) || 0,
                     cell: (a) => (
                       <>
-                        <span className="tnum block text-[13.5px] font-semibold text-ink">{money(a.available)}</span>
+                        <span className="tnum block text-[13px] font-semibold text-ink">{money(a.available)}</span>
                         <UsedBar owed={a.owed} limit={a.limit} />
                         <span className="tnum mt-1 block text-[12px] text-ink-muted">limit {money(a.limit)}</span>
                       </>
@@ -216,21 +216,21 @@ export default function Credit() {
 
           {manager && (
             <details className="group mt-3 rounded-2xl border border-line bg-surface">
-              <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[14px] font-semibold text-ink">
+              <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[13.5px] font-semibold text-ink">
                 More numbers
                 <span className="text-ink-muted transition-transform group-open:rotate-180">▾</span>
               </summary>
               <div className="space-y-4 border-t border-line p-4">
-                <p className="text-[13.5px] text-ink-2">
+                <p className="text-[13px] text-ink-2">
                   This month: taken <b className="tnum text-ink">{money(s.soldMonth)}</b> · paid <b className="tnum text-ok">{money(s.paidMonth)}</b> ·
                   near the limit <b className="tnum text-ink">{s.nearLimit}</b> · all limits <b className="tnum text-ink">{money(s.limits)}</b>
                 </p>
                 <div>
-                  <p className="mb-2 text-[13px] font-semibold text-ink">How long not paid</p>
+                  <p className="mb-2 text-[12.5px] font-semibold text-ink">How long not paid</p>
                   <Aging aging={s.aging} total={s.owed} />
                 </div>
                 <div>
-                  <p className="mb-2 text-[13px] font-semibold text-ink">Day by day</p>
+                  <p className="mb-2 text-[12.5px] font-semibold text-ink">Day by day</p>
                   <TableWrap className="max-h-[260px] overflow-y-auto rounded-xl border border-line">
                     <Table>
                       <thead><tr><Th>Day</Th><Th num>Cash sales</Th><Th num>Loan sales</Th><Th num>Paid in</Th><Th num>Not paid at end</Th></tr></thead>
@@ -320,10 +320,10 @@ function GiveCredit({ onClose, onDone }) {
           <Field label="Which customer?" hint="Not in the list? Add them under Customers first.">
             <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or phone" />
             <ul className="mt-2 max-h-56 divide-y divide-line overflow-y-auto rounded-lg border border-line">
-              {!people && <li className="px-3 py-2 text-[13px] text-ink-muted">Loading…</li>}
+              {!people && <li className="px-3 py-2 text-[12.5px] text-ink-muted">Loading…</li>}
               {found.map((c) => (
                 <li key={c.id}>
-                  <button type="button" onClick={() => setWho(c)} className="flex w-full items-center justify-between px-3 py-2 text-left text-[13.5px] hover:bg-surface-2">
+                  <button type="button" onClick={() => setWho(c)} className="flex w-full items-center justify-between px-3 py-2 text-left text-[13px] hover:bg-surface-2">
                     <span><b className="text-ink">{c.fullName}</b> <span className="text-ink-muted">{c.phone}</span></span>
                     <span className="text-[12.5px] text-ink-muted">{c.orderCount || 0} orders</span>
                   </button>
@@ -417,7 +417,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
             ].map(([k, v, c]) => (
               <div key={k} className="rounded-xl border border-line bg-surface-2 px-3.5 py-2.5">
                 <span className="block text-[12.5px] font-semibold text-ink-muted">{k}</span>
-                <b className={cn('tnum text-[15px]', c)}>{v}</b>
+                <b className={cn('tnum text-[14.5px]', c)}>{v}</b>
               </div>
             ))}
           </div>
@@ -429,15 +429,15 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
               {a.nextDue && <span>Next due {day(a.nextDue)}</span>}
               {a.lastPayment && <span>Last paid {money(a.lastPayment.amount)} on {day(a.lastPayment.date)}</span>}
             </p>
-            {a.blocked && <p className="mt-2 rounded-lg bg-warn-bg px-3 py-2 text-[13px] font-semibold text-warn">Cannot buy more on loan now: {a.blocked}</p>}
-            {a.note && <p className="mt-2 text-[13px] text-ink-2">Note: {a.note}</p>}
+            {a.blocked && <p className="mt-2 rounded-lg bg-warn-bg px-3 py-2 text-[12.5px] font-semibold text-warn">Cannot buy more on loan now: {a.blocked}</p>}
+            {a.note && <p className="mt-2 text-[12.5px] text-ink-2">Note: {a.note}</p>}
           </div>
 
           {a.owed > 0 && <Aging aging={a.aging} total={a.owed} />}
 
           {list(d.bills).length > 0 && (
             <div>
-              <h3 className="mb-1.5 text-[15px] font-bold uppercase tracking-wide text-ink-muted">Bills not paid</h3>
+              <h3 className="mb-1.5 text-[14.5px] font-bold uppercase tracking-wide text-ink-muted">Bills not paid</h3>
               <TableWrap className="rounded-lg border border-line">
                 <Table>
                   <thead><tr><Th>Date</Th><Th>Receipt</Th><Th num>Bill</Th><Th num>Not paid yet</Th><Th>Due</Th></tr></thead>
@@ -461,8 +461,8 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
           )}
 
           <div>
-            <h3 className="mb-0.5 text-[15px] font-bold uppercase tracking-wide text-ink-muted">Statement</h3>
-            <p className="mb-1.5 text-[13px] text-ink-muted"><b className="text-ink">Credit</b> = goods they took. <b className="text-ink">Debit</b> = money they paid. <b className="text-ink">Balance</b> = what they owe now.</p>
+            <h3 className="mb-0.5 text-[14.5px] font-bold uppercase tracking-wide text-ink-muted">Statement</h3>
+            <p className="mb-1.5 text-[12.5px] text-ink-muted"><b className="text-ink">Credit</b> = goods they took. <b className="text-ink">Debit</b> = money they paid. <b className="text-ink">Balance</b> = what they owe now.</p>
             <TableWrap className="max-h-[320px] overflow-y-auto rounded-lg border border-line">
               <Table>
                 <thead><tr><Th>Date</Th><Th>What</Th><Th>Ref</Th><Th>Order / Your no.</Th><Th num>Credit (goods)</Th><Th num>Debit (paid)</Th><Th num>Balance</Th></tr></thead>
@@ -560,7 +560,7 @@ function TakePayment({ a, onClose, onDone }) {
         <Field label="Note (optional)"><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         {twice && <Checkbox label="It is a second payment, not the same one again" checked={again} onChange={(e) => setAgain(e.target.checked)} />}
         {n > 0 && (
-          <p className="rounded-lg bg-surface-2 px-3 py-2 text-[13px] text-ink-2">
+          <p className="rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] text-ink-2">
             {a.owed - n >= 0
               ? <>After this, not paid: <b className="tnum text-ink">{money(a.owed - n)}</b>.</>
               : <>All paid, and <b className="tnum text-ok">{money(n - a.owed)}</b> is kept for their next loan order.</>}
@@ -673,15 +673,15 @@ export function PayChecks({ onDone, always = false }) {
       </CardHead>
       <Alert>{error}</Alert>
       {!rows.length ? (
-        <p className="px-4 py-4 text-[13.5px] text-ink-muted">{show === 'pending' ? 'No payments to check.' : 'No approved payments yet.'}</p>
+        <p className="px-4 py-4 text-[13px] text-ink-muted">{show === 'pending' ? 'No payments to check.' : 'No approved payments yet.'}</p>
       ) : (
         <ul className="divide-y divide-line">
           {(all ? rows : rows.slice(0, 3)).map((n) => (
             <li key={n.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
               <span className="tnum shrink-0 rounded-sm bg-surface-2 px-2 py-1 text-[12.5px] font-bold text-ink">{n.number}</span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13.5px] font-semibold text-ink">{n.customer} <span className="font-normal text-ink-muted">· {n.phone}</span></p>
-                <p className="truncate text-[13px] text-ink-2">
+                <p className="truncate text-[13px] font-semibold text-ink">{n.customer} <span className="font-normal text-ink-muted">· {n.phone}</span></p>
+                <p className="truncate text-[12.5px] text-ink-2">
                   {n.how === 'someone' ? `Cash · ${n.payer}${n.payerPhone ? ` · ${n.payerPhone}` : ''}${n.payerPlate ? ` · Car ${n.payerPlate}` : ''}` : `${n.howLabel} · ${n.ref}`}
                   <span className="text-ink-muted"> · {dateTime(n.createdAt)}</span>
                 </p>
@@ -689,7 +689,7 @@ export function PayChecks({ onDone, always = false }) {
                   <p className="text-[12.5px] font-semibold text-ok">Receipt {n.receipt}{n.decidedBy ? ` · by ${n.decidedBy}` : ''}{n.decidedAt ? ` · ${dateTime(n.decidedAt)}` : ''}</p>
                 )}
               </div>
-              <b className="text-[14px] tabular-nums text-ink">{money(n.amount)}</b>
+              <b className="text-[13.5px] tabular-nums text-ink">{money(n.amount)}</b>
               {n.status === 'pending' && (
                 <div className="flex gap-1.5">
                   <Button size="sm" variant="outline" disabled={busy === n.id} onClick={() => { setRefusing(n); setWhy(''); }}>Not found</Button>
@@ -715,7 +715,7 @@ export function PayChecks({ onDone, always = false }) {
         >
           <div className="space-y-3">
             <Alert>{error}</Alert>
-            <p className="text-[13.5px] text-ink-2">
+            <p className="text-[13px] text-ink-2">
               {taking.how === 'someone'
                 ? `${taking.payer} brings cash for ${taking.customer}.`
                 : `Check your ${taking.how === 'bank' ? 'bank' : 'phone'}: code ${taking.ref}, from ${taking.customer}.`}
@@ -730,7 +730,7 @@ export function PayChecks({ onDone, always = false }) {
       {refusing && (
         <Modal title="Payment not found" onClose={() => setRefusing(null)} footer={<><Button variant="outline" onClick={() => setRefusing(null)}>Back</Button><Button variant="danger" disabled={why.trim().length < 3 || busy} onClick={refuse}>Tell the customer</Button></>}>
           <div className="space-y-3">
-            <p className="text-[13.5px] text-ink-2">{refusing.number} · {refusing.customer} · {money(refusing.amount)}. The customer reads this in the app.</p>
+            <p className="text-[13px] text-ink-2">{refusing.number} · {refusing.customer} · {money(refusing.amount)}. The customer reads this in the app.</p>
             <div className="flex flex-wrap gap-1.5">
               {['Money not found', 'Wrong amount', 'Nobody came'].map((t) => (
                 <Button key={t} size="sm" variant={why === t ? 'primary' : 'outline'} onClick={() => setWhy(t)}>{t}</Button>
@@ -837,7 +837,7 @@ function Adjust({ a, onClose, onDone, startKind = 'adjustment' }) {
         )}
         <Field label="Amount"><MoneyField value={amount} onChange={setAmount} strong /></Field>
         <Field label="Why?"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={kind === 'writeoff' ? 'Customer left the country, cannot be found' : 'From the notebook, 25 Nov'} /></Field>
-        {n > 0 && <p className="rounded-lg bg-surface-2 px-3 py-2 text-[13px] text-ink-2">After this, not paid: <b className="tnum text-ink">{money(a.owed + signed)}</b>.</p>}
+        {n > 0 && <p className="rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] text-ink-2">After this, not paid: <b className="tnum text-ink">{money(a.owed + signed)}</b>.</p>}
       </div>
     </Modal>
   );
@@ -869,13 +869,13 @@ function DeleteLoans({ people, onClose, onDone }) {
       <div className="space-y-3">
         <Alert>{error}</Alert>
         {owed > 0 ? (
-          <p className="rounded-lg bg-bad-bg px-3 py-2 text-[13.5px] font-semibold text-bad">
+          <p className="rounded-lg bg-bad-bg px-3 py-2 text-[13px] font-semibold text-bad">
             Not paid: {money(owed)}. Delete and this money is forgotten. To keep a record, use Write off.
           </p>
         ) : (
-          <p className="text-[13.5px] text-ink-2">Nothing is left to pay on {people.length === 1 ? 'it' : 'them'}.</p>
+          <p className="text-[13px] text-ink-2">Nothing is left to pay on {people.length === 1 ? 'it' : 'them'}.</p>
         )}
-        <ul className="max-h-[200px] divide-y divide-line overflow-y-auto rounded-lg border border-line text-[13.5px]">
+        <ul className="max-h-[200px] divide-y divide-line overflow-y-auto rounded-lg border border-line text-[13px]">
           {people.map((p) => (
             <li key={p.customerId} className="flex justify-between gap-3 px-3 py-1.5">
               <span className="text-ink">{p.name}</span>
@@ -923,12 +923,12 @@ function SalesReportView({ d, part, setPart }) {
             )}
           >
             <div className="text-[12.5px] text-ink-muted">{k}</div>
-            <div className="font-display text-[16px] font-semibold text-ink">{money(v)}</div>
+            <div className="font-display text-[15px] font-semibold text-ink">{money(v)}</div>
           </button>
         ))}
       </div>
       <div className="mt-3 max-h-[46vh] overflow-auto rounded-lg border border-line">
-        <table className="w-full text-[13.5px]">
+        <table className="w-full text-[13px]">
           <thead className="sticky top-0 bg-surface-2 text-left text-ink-muted">
             <tr>
               <th className="px-2.5 py-2 font-medium">Date</th>
@@ -1013,7 +1013,7 @@ function StatementBox({ a, customerId, onClose }) {
         <Field label="From"><DateInput value={from} onChange={(e) => { setFrom(e.target.value); if (e.target.value > to) setTo(e.target.value); }} /></Field>
         <Field label="To"><DateInput value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
-      <p className="mt-2 text-[13px] text-ink-muted">The first line is what they owed before this day (B/F).</p>
+      <p className="mt-2 text-[12.5px] text-ink-muted">The first line is what they owed before this day (B/F).</p>
     </Modal>
   );
 }

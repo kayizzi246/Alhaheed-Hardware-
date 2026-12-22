@@ -61,13 +61,13 @@ function ChangeQuantity({ order, items, onClose, onChanged }) {
     >
       <div className="space-y-3">
         <Alert>{error}</Alert>
-        <p className="text-[13.5px] text-ink-2">Not enough on the shelf? Give less. 0 takes the item off. The customer gets an SMS with the new price.</p>
+        <p className="text-[13px] text-ink-2">Not enough on the shelf? Give less. 0 takes the item off. The customer gets an SMS with the new price.</p>
         <ul className="divide-y divide-line rounded-sm border border-line">
           {items.map((i) => (
             <li key={i.id} className="flex items-center gap-3 px-3 py-2.5">
               <span className="min-w-0 flex-1">
-                <b className="block truncate text-[14px] font-semibold text-ink">{i.product_name}</b>
-                <span className="text-[13px] text-ink-muted">Ordered {was[i.id]} {i.unit || ''}</span>
+                <b className="block truncate text-[13.5px] font-semibold text-ink">{i.product_name}</b>
+                <span className="text-[12.5px] text-ink-muted">Ordered {was[i.id]} {i.unit || ''}</span>
               </span>
               <Input
                 type="number"
@@ -365,15 +365,15 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
 
         {stop && (
           <div className="space-y-2 rounded-lg border border-bad/30 bg-bad-bg p-3">
-            <p className="text-[14px] font-bold text-bad">Cancel order {order.order_no}?</p>
-            <p className="text-[13px] text-ink-2">The customer gets a message that it is cancelled. Nothing was paid.</p>
+            <p className="text-[13.5px] font-bold text-bad">Cancel order {order.order_no}?</p>
+            <p className="text-[12.5px] text-ink-2">The customer gets a message that it is cancelled. Nothing was paid.</p>
             <Input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Why? The customer reads this. (Can be empty)" autoFocus />
           </div>
         )}
 
         {/* What they bought, then what they pay. */}
         <div className="overflow-hidden rounded-sm border border-line">
-          <div className="flex items-center justify-between gap-2 bg-surface-2 px-4 py-2 text-[13px] font-bold uppercase tracking-[.07em] text-ink-muted">
+          <div className="flex items-center justify-between gap-2 bg-surface-2 px-4 py-2 text-[12.5px] font-bold uppercase tracking-[.07em] text-ink-muted">
             What they bought
             {items.length > 0 && (
               <Button
@@ -388,14 +388,14 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
             )}
           </div>
           {!full ? (
-            <p className="px-4 py-3 text-[14px] text-ink-muted">Loading…</p>
+            <p className="px-4 py-3 text-[13.5px] text-ink-muted">Loading…</p>
           ) : (
             <ul className="divide-y divide-line">
               {items.map((i) => {
                 const d = full?.discount;
                 const on = d && d.status !== 'rejected' && (d.itemId ? Number(i.product_id) === Number(d.itemId) : d.item && d.item === i.product_name);
                 return (
-                <li key={i.id} className={`flex items-center gap-3 px-4 py-2.5 text-[14px] ${on ? 'bg-warn-bg' : ''}`}>
+                <li key={i.id} className={`flex items-center gap-3 px-4 py-2.5 text-[13.5px] ${on ? 'bg-warn-bg' : ''}`}>
                   <span className="min-w-0 flex-1">
                     <b className="block truncate font-semibold text-ink">{i.product_name}</b>
                     <LineSum i={i} />
@@ -410,19 +410,19 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
                 );
               })}
               {full?.discount && full.discount.status === 'pending' && !full.discount.item && (
-                <li className="flex items-center bg-warn-bg px-4 py-2.5 text-[14px]">
+                <li className="flex items-center bg-warn-bg px-4 py-2.5 text-[13.5px]">
                   <span className="flex-1 font-bold text-warn">Discount asked on the whole order</span>
                   <b className="tnum font-semibold text-warn">−{money(full.discount.asked)}</b>
                 </li>
               )}
               {off > 0 && (
-                <li className="flex items-center px-4 py-2.5 text-[14px]">
+                <li className="flex items-center px-4 py-2.5 text-[13.5px]">
                   <span className="flex-1 text-ok">Discount</span>
                   <b className="tnum font-semibold text-ok">-{money(off)}</b>
                 </li>
               )}
               {Number(full.delivery_fee) > 0 && (
-                <li className="flex items-center px-4 py-2.5 text-[14px]">
+                <li className="flex items-center px-4 py-2.5 text-[13.5px]">
                   <span className="flex-1 text-ink-muted">Delivery</span>
                   <b className="tnum font-semibold text-ink">{money(full.delivery_fee)}</b>
                 </li>
@@ -432,8 +432,8 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
           {/* Less than was ordered: ordered − not given = to pay. */}
           {full && <div className="border-t border-line px-4 py-2.5"><GapSum order={full} /></div>}
           <div className="flex items-center justify-between border-t border-line bg-surface-2 px-4 py-3">
-            <span className="text-[14px] font-bold text-ink">Total to pay</span>
-            <strong className="tnum font-display text-[18px] font-extrabold leading-none text-ink">
+            <span className="text-[13.5px] font-bold text-ink">Total to pay</span>
+            <strong className="tnum font-display text-[17px] font-extrabold leading-none text-ink">
               {money(total)}
             </strong>
           </div>
@@ -460,10 +460,10 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
         )}
         {onCredit && credit && (first.done || blocked) && (
           <div className="space-y-3">
-            {first.done && <p className="rounded-lg bg-ok-bg px-3 py-2 text-[13px] font-semibold text-ok">{first.done}</p>}
+            {first.done && <p className="rounded-lg bg-ok-bg px-3 py-2 text-[12.5px] font-semibold text-ok">{first.done}</p>}
             {blocked && payFirst > 0 && (
               <div className="space-y-2 rounded-lg border border-warn/30 bg-warn-bg/60 p-3">
-                <p className="text-[13.5px] font-bold text-ink">Take {money(payFirst)} from them first</p>
+                <p className="text-[13px] font-bold text-ink">Take {money(payFirst)} from them first</p>
                 <p className="text-[12.5px] text-ink-2">That pays what is late and takes them under their loan limit. Then put this order on loan.</p>
                 <div className="flex flex-wrap items-end gap-2">
                   <Input className="w-[140px]" inputMode="numeric" value={first.amount} placeholder={String(payFirst)} onChange={(e) => setFirst((x) => ({ ...x, amount: e.target.value.replace(/\D/g, '') }))} />
@@ -478,7 +478,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
             )}
             {blocked && (
               <div className="space-y-2">
-                <p className="rounded-lg bg-bad-bg px-3 py-2 text-[13px] font-semibold text-bad">{blocked}</p>
+                <p className="rounded-lg bg-bad-bg px-3 py-2 text-[12.5px] font-semibold text-bad">{blocked}</p>
                 {isManager ? (
                   <Field label="Allow it anyway? Say why" hint="Written in History with your name.">
                     <Input value={override} onChange={(e) => setOverride(e.target.value)} placeholder="Ben pays on Friday, agreed by phone" />
@@ -518,7 +518,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
                 <label
                   className={cn(
                     'flex cursor-pointer items-center justify-center gap-2 rounded-sm border border-dashed border-line-firm',
-                    'bg-surface px-4 py-4 text-[13px] font-semibold text-brand transition-colors duration-150',
+                    'bg-surface px-4 py-4 text-[12.5px] font-semibold text-brand transition-colors duration-150',
                     'hover:border-brand hover:bg-brand-soft active:scale-[0.99]'
                   )}
                 >
@@ -624,7 +624,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
             onChange={(e) => setEcn(e.target.value.toUpperCase())}
             placeholder="Type the invoice number"
             autoComplete="off"
-            className={cn('h-12 text-[16px] font-bold tracking-wide', !ecnOk && 'border-warn')}
+            className={cn('h-12 text-[15px] font-bold tracking-wide', !ecnOk && 'border-warn')}
           />
         </Field>
       </form>

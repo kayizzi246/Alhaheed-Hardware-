@@ -298,7 +298,7 @@ function Overview({ d, onCustomer, onSupplier }) {
         <Card>
           <CardHead><CardTitle>How old the customer debt is</CardTitle></CardHead>
           <div className="space-y-3 p-3">
-            {!agingTotal ? <p className="text-[13px] text-ink-muted">All paid.</p> : (
+            {!agingTotal ? <p className="text-[12.5px] text-ink-muted">All paid.</p> : (
               <>
                 <div className="flex h-3 overflow-hidden rounded-full bg-line">
                   {[['current', '#92D050'], ['d30', '#c9a227'], ['d60', '#e08a1e'], ['d90', '#d9622b'], ['over90', '#b42318']].map(([k, col]) => (d.aging[k] > 0 ? <span key={k} style={{ flexGrow: d.aging[k], background: col }} /> : null))}
@@ -313,7 +313,7 @@ function Overview({ d, onCustomer, onSupplier }) {
             <div>
               <p className="mb-1.5 text-[12.5px] font-semibold text-ink-2">Not paid, biggest first</p>
               {list(d.topDebtors).map((a) => (
-                <button key={a.customerId} type="button" onClick={() => onCustomer(a.customerId)} className="flex w-full items-center justify-between border-b border-line py-1.5 text-left text-[13px] last:border-0 hover:text-brand">
+                <button key={a.customerId} type="button" onClick={() => onCustomer(a.customerId)} className="flex w-full items-center justify-between border-b border-line py-1.5 text-left text-[12.5px] last:border-0 hover:text-brand">
                   <span className="text-ink">{a.name}</span><b className="tnum text-ink">{money(a.owed)}</b>
                 </button>
               ))}
@@ -327,7 +327,7 @@ function Overview({ d, onCustomer, onSupplier }) {
               {c.balanced ? 'Adds up' : 'Does not add up'}
             </span>
           </CardHead>
-          <div className="space-y-1.5 p-3 text-[13px]">
+          <div className="space-y-1.5 p-3 text-[12.5px]">
             <Check k="All debits" v={money(c.debit)} />
             <Check k="All credits" v={money(c.credit)} ok={c.debit === c.credit} />
             <Check k="Customers not paid (books / loan list)" v={`${money(c.receivableBooks)} / ${money(c.receivableList)}`} ok={c.receivableBooks === c.receivableList} />
@@ -513,14 +513,14 @@ function Journal() {
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line px-4 py-2">
                 <span className="tnum text-[12.5px] text-ink-muted">#{e.id}</span>
                 <span className="text-[12.5px] text-ink-muted">{day(e.date)}</span>
-                <b className="min-w-0 flex-1 text-[13.5px] text-ink">{e.memo}</b>
+                <b className="min-w-0 flex-1 text-[13px] text-ink">{e.memo}</b>
                 <span className="rounded-full bg-surface-sunk px-2 py-0.5 text-[11.5px] font-semibold text-ink-muted">{SOURCE[e.source] || e.source}</span>
                 {e.voided && <span className="rounded-full bg-bad-bg px-2 py-0.5 text-[11.5px] font-bold text-bad">Undone later</span>}
                 {e.by && <span className="text-[12.5px] text-ink-muted">by {e.by}</span>}
               </div>
               <div className="px-4 py-1.5">
                 {e.lines.map((l, i) => (
-                  <div key={i} className="grid grid-cols-[1fr_120px_120px] gap-3 py-0.5 text-[13px]">
+                  <div key={i} className="grid grid-cols-[1fr_120px_120px] gap-3 py-0.5 text-[12.5px]">
                     <span className={cn('text-ink-2', l.credit && 'pl-6')}>{l.account} · {l.name}</span>
                     <span className="tnum text-right text-ink">{l.debit ? money(l.debit) : ''}</span>
                     <span className="tnum text-right text-ink">{l.credit ? money(l.credit) : ''}</span>

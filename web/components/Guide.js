@@ -147,13 +147,13 @@ function Flow({ stages }) {
           <span className="flex items-center gap-2">
             <span
               className={cn(
-                'grid size-6 shrink-0 place-items-center rounded-full text-[13px] font-bold',
+                'grid size-6 shrink-0 place-items-center rounded-full text-[12.5px] font-bold',
                 n === stages.length - 1 ? 'bg-fill text-on-fill' : 'bg-brand-soft text-brand',
               )}
             >
               {n === stages.length - 1 ? <Icon.check width={14} height={14} strokeWidth={2.4} /> : n + 1}
             </span>
-            <span className="text-[14px] font-semibold text-ink">{s}</span>
+            <span className="text-[13.5px] font-semibold text-ink">{s}</span>
           </span>
           {n < stages.length - 1 && <span className="mx-2.5 h-px flex-1 bg-line-firm" />}
         </li>
@@ -217,7 +217,7 @@ export function GuideButton() {
         onClick={() => { setI(0); setOpen(true); }}
         aria-label="How this page works"
         title="How this page works"
-        className="grid size-[40px] shrink-0 place-items-center rounded-full border border-line bg-surface text-[17px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-surface-2 active:scale-95 sm:size-[48px]"
+        className="grid size-[40px] shrink-0 place-items-center rounded-full border border-line bg-surface text-[16px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-surface-2 active:scale-95 sm:size-[48px]"
       >
         ?
       </button>
@@ -233,12 +233,12 @@ export function GuideButton() {
           >
             {/* Head: which page, which step, close. */}
             <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
-              <span className="grid size-7 place-items-center rounded-lg bg-brand-soft text-[13.5px] font-extrabold text-brand">?</span>
+              <span className="grid size-7 place-items-center rounded-lg bg-brand-soft text-[13px] font-extrabold text-brand">?</span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-bold text-ink">{guide.title}</p>
-                <p className="text-[13px] text-ink-muted">How this page works</p>
+                <p className="truncate text-[13.5px] font-bold text-ink">{guide.title}</p>
+                <p className="text-[12.5px] text-ink-muted">How this page works</p>
               </div>
-              <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[13px] font-semibold tabular-nums text-ink-2">
+              <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[12.5px] font-semibold tabular-nums text-ink-2">
                 {at + 1} / {total}
               </span>
               <button
@@ -268,8 +268,8 @@ export function GuideButton() {
                   <Pic width={24} height={24} strokeWidth={1.8} />
                 </span>
                 <div className="min-w-0 pt-0.5">
-                  <h2 className="text-[19px] leading-tight text-ink">{head}</h2>
-                  <p className="mt-1.5 text-[15px] leading-relaxed text-ink-2">{text}</p>
+                  <h2 className="text-[18px] leading-tight text-ink">{head}</h2>
+                  <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink-2">{text}</p>
                 </div>
               </div>
               {flow && <Flow stages={flow} />}
@@ -280,7 +280,7 @@ export function GuideButton() {
               <button
                 type="button"
                 onClick={close}
-                className="text-[14px] font-semibold text-ink-muted hover:text-ink"
+                className="text-[13.5px] font-semibold text-ink-muted hover:text-ink"
               >
                 Skip
               </button>
@@ -289,7 +289,7 @@ export function GuideButton() {
                   <button
                     type="button"
                     onClick={() => setI(at - 1)}
-                    className="flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-[14px] font-semibold text-ink transition-[border-color,transform] hover:border-line-firm active:scale-[.97]"
+                    className="flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-[13.5px] font-semibold text-ink transition-[border-color,transform] hover:border-line-firm active:scale-[.97]"
                   >
                     <Icon.arrowLeft width={16} height={16} /> Back
                   </button>
@@ -298,7 +298,7 @@ export function GuideButton() {
                   type="button"
                   autoFocus
                   onClick={() => (last ? close() : setI(at + 1))}
-                  className="flex h-10 items-center gap-1.5 rounded-xl bg-fill px-4 text-[14px] font-bold text-on-fill transition-[background-color,transform] hover:bg-fill-dark active:scale-[.97]"
+                  className="flex h-10 items-center gap-1.5 rounded-xl bg-fill px-4 text-[13.5px] font-bold text-on-fill transition-[background-color,transform] hover:bg-fill-dark active:scale-[.97]"
                 >
                   {last ? 'Got it' : 'Next'}
                   {last ? <Icon.check width={16} height={16} strokeWidth={2.2} /> : <Icon.arrowRight width={16} height={16} />}

@@ -47,9 +47,9 @@ const buttonVariants = cva(
         good: 'bg-navy text-white hover:bg-navy-soft',
       },
       size: {
-        sm: 'h-9 px-3.5 text-[13px]',
-        md: 'h-10 px-[18px] text-[14px]',
-        lg: 'h-12 px-6 text-[15px]',
+        sm: 'h-9 px-3.5 text-[12.5px]',
+        md: 'h-10 px-[18px] text-[13.5px]',
+        lg: 'h-12 px-6 text-[14.5px]',
         icon: 'h-10 w-10',
       },
       block: { true: 'w-full' },
@@ -113,7 +113,7 @@ export const CardHead = ({ className, children, ...props }) => (
 );
 
 export const CardTitle = ({ className, ...props }) => (
-  <h2 className={cn('text-[18px] tracking-[-0.015em] text-ink', className)} {...props} />
+  <h2 className={cn('text-[17px] tracking-[-0.015em] text-ink', className)} {...props} />
 );
 
 export const CardNote = ({ className, ...props }) => (
@@ -174,13 +174,13 @@ export const StatusChip = ({ status, children }) => (
 // the layout sideways on every phone. 16px on a phone, back to 14px
 // from the small breakpoint up, where no browser does this.
 const fieldBase =
-  'w-full rounded-[8px] border border-line-firm bg-surface px-3 text-base sm:text-[13.5px] text-ink ' +
+  'w-full rounded-[8px] border border-line-firm bg-surface px-3 text-base sm:text-[13px] text-ink ' +
   'placeholder:text-ink-faint transition-[border-color,box-shadow] duration-150 ease-out ' +
   'focus:border-brand focus:outline-none focus:ring-[3px] focus:ring-brand/20 ' +
   'disabled:cursor-not-allowed disabled:opacity-60';
 
 export const Input = React.forwardRef(({ className, ...props }, ref) => (
-  <input ref={ref} className={cn(fieldBase, 'h-10 text-[14px]', className)} {...props} />
+  <input ref={ref} className={cn(fieldBase, 'h-10 text-[13.5px]', className)} {...props} />
 ));
 Input.displayName = 'Input';
 
@@ -261,7 +261,7 @@ export const Select = React.forwardRef(
                   value={enc(o.value)}
                   disabled={o.disabled}
                   className={cn(
-                    'relative flex min-h-10 cursor-pointer select-none items-center rounded-lg py-2 pl-3 pr-9 text-[13.5px] outline-none',
+                    'relative flex min-h-10 cursor-pointer select-none items-center rounded-lg py-2 pl-3 pr-9 text-[13px] outline-none',
                     'transition-colors duration-100',
                     'data-[highlighted]:bg-surface-2 data-[state=checked]:font-semibold data-[state=checked]:text-brand-dark',
                     'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45'
@@ -305,7 +305,7 @@ export const Field = ({ label, hint, error, children, className }) => (
 /** A checkbox that looks the same in every browser. */
 export function Checkbox({ label, className, ...props }) {
   return (
-    <label className={cn('inline-flex cursor-pointer select-none items-center gap-2 text-[13px] text-ink-2', className)}>
+    <label className={cn('inline-flex cursor-pointer select-none items-center gap-2 text-[12.5px] text-ink-2', className)}>
       <span className="relative grid place-items-center">
         <input type="checkbox" className="peer sr-only" {...props} />
         <span
@@ -406,7 +406,7 @@ export const Empty = ({ title, children, action, icon }) => (
       {icon || Icon.queue()}
     </span>
     {title && <p className="text-base font-semibold text-ink">{title}</p>}
-    {children && <p className="mx-auto mt-1.5 max-w-sm text-[13px] leading-relaxed text-ink-muted">{children}</p>}
+    {children && <p className="mx-auto mt-1.5 max-w-sm text-[12.5px] leading-relaxed text-ink-muted">{children}</p>}
     {action && <div className="mt-5">{action}</div>}
   </div>
 );
@@ -422,7 +422,7 @@ export const Empty = ({ title, children, action, icon }) => (
 export const LoadFailed = ({ children, onRetry, title = 'This could not be loaded' }) => (
   <div role="alert" className="px-4 py-12 text-center">
     <p className="text-base font-semibold text-ink">{title}</p>
-    <p className="mx-auto mt-1.5 max-w-sm text-[13px] leading-relaxed text-ink-muted">
+    <p className="mx-auto mt-1.5 max-w-sm text-[12.5px] leading-relaxed text-ink-muted">
       {children || 'The shop could not be reached.'} Nothing has been changed.
     </p>
     {onRetry && (
@@ -459,7 +459,7 @@ export function Alert({ kind = 'bad', children, onDone }) {
     <div
       role={kind === 'bad' ? 'alert' : 'status'}
       className={cn(
-        'mb-4 flex animate-rise-in items-start gap-3 rounded-[12px] border px-4 py-3 text-[14px] font-semibold leading-relaxed',
+        'mb-4 flex animate-rise-in items-start gap-3 rounded-[12px] border px-4 py-3 text-[13.5px] font-semibold leading-relaxed',
         kind === 'bad' && 'border-bad/25 bg-bad-bg text-bad',
         kind === 'ok' && 'border-ok/25 bg-ok-bg text-ok',
         kind === 'warn' && 'border-warn/25 bg-warn-bg text-warn'
@@ -472,7 +472,7 @@ export function Alert({ kind = 'bad', children, onDone }) {
 }
 
 export const Loading = ({ children = 'Loading…' }) => (
-  <div className="px-4 py-14 text-center text-[13px] text-ink-muted">{children}</div>
+  <div className="px-4 py-14 text-center text-[12.5px] text-ink-muted">{children}</div>
 );
 
 export const Spinner = ({ className }) => (
@@ -494,7 +494,7 @@ export const PageHead = ({ title, sub, eyebrow, children }) => (
       <div className="min-w-0">
         {/* The band already names the page: only a real second name shows. */}
         {eyebrow && <p className="text-[11px] font-semibold uppercase tracking-[.12em] text-ink-faint">{eyebrow}</p>}
-        <h1 className="text-[20px] leading-tight tracking-[-0.015em] text-ink">{title}</h1>
+        <h1 className="text-[19px] leading-tight tracking-[-0.015em] text-ink">{title}</h1>
         {sub && <p className="mt-0.5 font-display text-[12.5px] text-ink-muted">{sub}</p>}
       </div>
     </div>
@@ -559,7 +559,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
           className={cn(
             'min-w-0 flex-1 text-[12.5px] font-semibold leading-tight [overflow-wrap:anywhere]',
             
-            big ? 'text-on-fill/80' : 'ah-tile-word text-[13.5px]'
+            big ? 'text-on-fill/80' : 'ah-tile-word text-[13px]'
           )}
         >
           {label}
@@ -583,7 +583,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
         className={cn(
           'tnum block font-display font-extrabold leading-none tracking-[-0.03em]',
           icon ? 'mt-2.5' : 'mt-2',
-          String(value ?? '').length > 11 ? 'text-[clamp(15px,8cqi,19px)]' : 'text-[clamp(16px,11cqi,20px)]',
+          String(value ?? '').length > 11 ? 'text-[clamp(14px,8cqi,17px)]' : 'text-[clamp(15px,10cqi,18px)]',
           big ? 'text-on-fill' : !icon && tone === 'ok' ? 'text-ok' : !icon && tone === 'bad' ? 'text-bad' : 'text-ink'
         )}
       >

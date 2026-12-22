@@ -230,7 +230,7 @@ export default function MonthlyReport() {
                     <span className="tnum w-[64px] shrink-0 text-right text-[12.5px] text-ink-muted">
                       {d.receipts} rcpt
                     </span>
-                    <span className="tnum w-[120px] shrink-0 text-right text-[13.5px] font-semibold text-ink">
+                    <span className="tnum w-[120px] shrink-0 text-right text-[13px] font-semibold text-ink">
                       {money(d.total)}
                     </span>
                   </div>
@@ -301,10 +301,10 @@ export default function MonthlyReport() {
                 <dl className="mt-3 grid gap-x-8 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
                   {list(data.spentBy).map((m) => (
                     <div key={m.method} className="flex items-baseline justify-between gap-3">
-                      <dt className="text-[13px] text-ink-2">
+                      <dt className="text-[12.5px] text-ink-2">
                         {methodLabel(m.method)} <span className="text-ink-muted">({m.payments})</span>
                       </dt>
-                      <dd className="tnum text-[13.5px] font-semibold text-ink">{money(m.total)}</dd>
+                      <dd className="tnum text-[13px] font-semibold text-ink">{money(m.total)}</dd>
                     </div>
                   ))}
                 </dl>

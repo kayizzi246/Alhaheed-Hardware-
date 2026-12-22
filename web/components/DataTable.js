@@ -85,7 +85,7 @@ export function DataTable({
         </div>
       )}
       {!rows.length ? (
-        empty || <p className="px-4 py-10 text-center text-[13px] text-ink-muted">Nothing found.</p>
+        empty || <p className="px-4 py-10 text-center text-[12.5px] text-ink-muted">Nothing found.</p>
       ) : (
         <TableWrap>
           <Table>

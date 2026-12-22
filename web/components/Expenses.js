@@ -268,8 +268,8 @@ export default function Expenses() {
               <li key={e.id} className="px-4 py-3.5">
                 <div className="flex items-baseline justify-between gap-3">
                   {bulk.boss && canGo(e) && <BulkTick bulk={bulk} id={e.id} label={e.ref} />}
-                  <span className="min-w-0 text-[13.5px] font-semibold text-ink">{e.details}</span>
-                  <span className="tnum text-[13.5px] font-bold text-ink">{money(e.amount)}</span>
+                  <span className="min-w-0 text-[13px] font-semibold text-ink">{e.details}</span>
+                  <span className="tnum text-[13px] font-bold text-ink">{money(e.amount)}</span>
                 </div>
                 <p className="mt-1 text-[12.5px] text-ink-muted">
                   <span className="tnum">{e.ref}</span> · {e.kind_label} · {e.raised_by} · <span className="tnum">{dateTime(e.created_at)}</span>
@@ -636,7 +636,7 @@ function PayDialog({ expense, onClose, onDone }) {
           <span className="block text-[12px] font-bold uppercase tracking-[.07em] text-ink-muted">
             Approved amount
           </span>
-          <strong className="tnum mt-1 block font-display text-[19px] font-extrabold leading-none text-ink">
+          <strong className="tnum mt-1 block font-display text-[18px] font-extrabold leading-none text-ink">
             {money(expense.amount)}
           </strong>
         </div>

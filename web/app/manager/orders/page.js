@@ -138,7 +138,7 @@ function ManagerOrders() {
 
       {picked.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-2.5">
-          <span className="text-[13.5px] font-semibold text-ink">{picked.length} chosen</span>
+          <span className="text-[13px] font-semibold text-ink">{picked.length} chosen</span>
           <Button variant="outline" size="sm" onClick={() => setPicked([])}>Clear</Button>
           <Button variant="danger" size="sm" className="ml-auto" onClick={() => removeOrders(picked)}>
             Delete {picked.length === 1 ? 'order' : `${picked.length} orders`}
@@ -152,15 +152,15 @@ function ManagerOrders() {
         <Card><Empty title="No orders here">Try another tab, or clear the search box.</Empty></Card>
       ) : (
         <>
-          <label className="mb-2 flex w-fit cursor-pointer items-center gap-2 px-1 text-[13px] text-ink-muted">
+          <label className="mb-2 flex w-fit cursor-pointer items-center gap-2 px-1 text-[12.5px] text-ink-muted">
             <input type="checkbox" className="size-4 cursor-pointer accent-[rgb(var(--brand))]" checked={allPicked} onChange={pickAll} />
             Choose all
           </label>
           {byDay(orders).map(([label, rows]) => (
             <section key={label} className="mb-4">
               <div className="mb-1.5 flex items-baseline justify-between px-1">
-                <h2 className="text-[15px] text-ink">{label}</h2>
-                <span className="tnum text-[13px] text-ink-muted">{rows.length} · {money(rows.reduce((n, o) => n + (Number(o.total) || 0), 0))}</span>
+                <h2 className="text-[14.5px] text-ink">{label}</h2>
+                <span className="tnum text-[12.5px] text-ink-muted">{rows.length} · {money(rows.reduce((n, o) => n + (Number(o.total) || 0), 0))}</span>
               </div>
               <Card>
                 <ul className="divide-y divide-line">
@@ -175,13 +175,13 @@ function ManagerOrders() {
                         className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface-2"
                       >
                         <span className="min-w-0 flex-1">
-                          <b className="block truncate text-[15px] text-ink">{o.company_name || o.ordered_by_name || 'Walk-in customer'}</b>
+                          <b className="block truncate text-[14.5px] text-ink">{o.company_name || o.ordered_by_name || 'Walk-in customer'}</b>
                           <span className="tnum block truncate text-[12.5px] text-ink-muted">
                             {o.order_no} · {o.item_count} {Number(o.item_count) === 1 ? 'item' : 'items'} · {time(o.created_at)}
                           </span>
                         </span>
                         <span className="flex shrink-0 flex-col items-end gap-1">
-                          <b className="tnum text-[15px] text-ink">{money(o.total)}</b>
+                          <b className="tnum text-[14.5px] text-ink">{money(o.total)}</b>
                           <StatusChip status={o.status}>{statusLabel(o.status)}</StatusChip>
                         </span>
                       </button>
