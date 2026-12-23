@@ -349,8 +349,9 @@ BoxDecoration _liquid({
       borderRadius: circle ? null : BorderRadius.circular(radius),
     );
   } else if (onDark) {
-    fill = [_white.withOpacity(0.16), _white.withOpacity(0.16)];
-    rim = _white.withOpacity(0.42);
+    // The round buttons in the white header: soft grey, no rim.
+    fill = const [_tile, _tile];
+    rim = _tile;
   } else {
     fill = const [_white, _white];
     rim = _ink.withOpacity(0.10);
@@ -1566,7 +1567,7 @@ class _BottomBar extends StatelessWidget {
                       width: key == current ? 56 : 40,
                       height: 30,
                       decoration: BoxDecoration(
-                        color: key == current ? _lime : _white.withOpacity(0),
+                        color: key == current ? _brandPale : _white.withOpacity(0),
                         borderRadius: BorderRadius.circular(15),
                       ),
                       child: Stack(
@@ -1575,7 +1576,7 @@ class _BottomBar extends StatelessWidget {
                         children: [
                           Icon(key == current ? iconOn : icon,
                               size: 22,
-                              color: key == current ? _onLime : _mid),
+                              color: key == current ? _brand : _mid),
                           if (key == 'cart')
                             ListenableBuilder(
                               listenable: _CartStore(),
@@ -1614,7 +1615,7 @@ class _BottomBar extends StatelessWidget {
                             weight: key == current
                                 ? FontWeight.w700
                                 : FontWeight.w500,
-                            color: key == current ? _ink : _mid)),
+                            color: key == current ? _brand : _mid)),
                   ],
                 ),
               ),
@@ -1628,7 +1629,14 @@ class _BottomBar extends StatelessWidget {
 /// The header every screen wears: the brand's blue, rounded at its foot.
 class _Header extends StatelessWidget {
   const _Header(
-      {required this.subtitle, this.trailing, this.guide, this.loan = true});
+      {required this.subtitle,
+      this.title = 'Al Hadeed',
+      this.trailing,
+      this.guide,
+      this.loan = true});
+
+  /// The page's name, big and heavy, where the shop's name was.
+  final String title;
 
   /// Show the credit strip. Off where the page shows the credit itself.
   final bool loan;
@@ -1643,7 +1651,10 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: double.infinity,
         clipBehavior: Clip.antiAlias,
-        decoration: const BoxDecoration(color: _lime),
+        decoration: const BoxDecoration(
+          color: _white,
+          border: Border(bottom: BorderSide(color: _hairline)),
+        ),
         child: Stack(
           children: [
             Padding(
@@ -1656,12 +1667,12 @@ class _Header extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Just the name, big and heavy: no second line.
-                        Text('Al Hadeed',
+                        // The page's name, big and heavy: no second line.
+                        Text(title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: _title(21,
-                                weight: FontWeight.w900, color: _onLime)),
+                            style: _title(28,
+                                weight: FontWeight.w900, color: _ink)),
                       ],
                     ),
                   ),
@@ -1848,7 +1859,7 @@ class _LoanStripState extends State<_LoanStrip> {
               ? _ember
               : share >= 0.8
                   ? _amber
-                  : _onLime;
+                  : _lime;
           final line = store.waiting > 0
               ? 'Payment being checked'
               : full
@@ -1861,11 +1872,10 @@ class _LoanStripState extends State<_LoanStrip> {
           return Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+              padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
               decoration: BoxDecoration(
-                color: _white.withOpacity(0.32),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: _white.withOpacity(0.45)),
+                color: _onLime,
+                borderRadius: BorderRadius.circular(22),
               ),
               child: Row(
                 children: [
@@ -1876,28 +1886,28 @@ class _LoanStripState extends State<_LoanStrip> {
                         Text('NOT PAID',
                             style: _txt(10.5,
                                 weight: FontWeight.w800,
-                                color: _onLime.withOpacity(0.62))),
+                                color: _lime)),
                         const SizedBox(height: 2),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed),
-                              style: _title(19,
-                                  weight: FontWeight.w900, color: _onLime)),
+                              style: _title(22,
+                                  weight: FontWeight.w900, color: _white)),
                         ),
                         Text('Limit ${_ugx(limit)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _txt(11.5,
                                 weight: FontWeight.w600,
-                                color: _onLime.withOpacity(0.7))),
+                                color: _white.withOpacity(0.7))),
                         if (atAccounts > 0)
                           Text('+ ${_ugx(atAccounts)} waiting at Accounts',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: _txt(11.5,
                                   weight: FontWeight.w700,
-                                  color: _onLime.withOpacity(0.85))),
+                                  color: const Color(0xFFFFD27A))),
                         const SizedBox(height: 8),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(4),
@@ -1905,7 +1915,7 @@ class _LoanStripState extends State<_LoanStrip> {
                             children: [
                               Container(
                                   height: 6,
-                                  color: _onLime.withOpacity(0.12)),
+                                  color: _white.withOpacity(0.14)),
                               FractionallySizedBox(
                                 widthFactor: share.toDouble(),
                                 child: Container(
@@ -1934,8 +1944,8 @@ class _LoanStripState extends State<_LoanStrip> {
                                         : Icons.check_circle_rounded,
                                 size: 13,
                                 color: full && store.waiting == 0
-                                    ? _ember
-                                    : _onLime.withOpacity(0.75)),
+                                    ? const Color(0xFFFF8A80)
+                                    : _lime),
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(line,
@@ -1944,8 +1954,8 @@ class _LoanStripState extends State<_LoanStrip> {
                                   style: _txt(11.5,
                                       weight: FontWeight.w700,
                                       color: full && store.waiting == 0
-                                          ? _ember
-                                          : _onLime.withOpacity(0.85))),
+                                          ? const Color(0xFFFF8A80)
+                                          : _white.withOpacity(0.85))),
                             ),
                           ],
                         ),
@@ -1960,12 +1970,8 @@ class _LoanStripState extends State<_LoanStrip> {
                       width: 74,
                       padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
                       decoration: BoxDecoration(
-                        gradient: const _Flat(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xFF1F3A12), _onLime],
-                        ),
-                        borderRadius: BorderRadius.circular(16),
+                        color: _lime,
+                        borderRadius: BorderRadius.circular(18),
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -1975,18 +1981,18 @@ class _LoanStripState extends State<_LoanStrip> {
                             height: 30,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: _lime,
+                              color: _onLime,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Icon(Icons.payments_rounded,
-                                size: 17, color: _onLime),
+                                size: 17, color: _lime),
                           ),
                           const SizedBox(height: 6),
                           Text('Pay',
                               textAlign: TextAlign.center,
                               style: _txt(14,
                                   weight: FontWeight.w800,
-                                  color: _white,
+                                  color: _onLime,
                                   height: 1.15)),
                         ],
                       ),
@@ -2140,23 +2146,61 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
     final a = s.account ?? const {};
     // The same number as the credit card and the statement: what is booked.
     final owed = (a['owed'] as num?)?.toInt() ?? 0;
+    final waiting = s.notices.where((n) => n['status'] != 'confirmed').take(3).toList();
     return Column(
       key: const ValueKey('choose'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _head(
-            'Make a payment',
-            s.payFirst > 0
-                ? 'Not paid: ${_ugx(owed)}. Pay ${_ugx(s.payFirst)} to order again.'
-                : '${owed < 0 ? 'Paid extra: ${_ugx(-owed)}' : 'Not paid: ${_ugx(owed)}'}. How will you pay?'),
-        const SizedBox(height: 16),
-        _wayTile(0, 'mobile', Icons.phone_iphone_rounded, 'Mobile Money',
-            'MTN or Airtel', const Color(0xFFFFC400), const Color(0xFFFFF7D6)),
-        _wayTile(1, 'bank', Icons.account_balance_rounded, 'Bank',
-            'Pay into the shop\'s account', _blue, _bluePale),
-        _wayTile(2, 'someone', Icons.directions_walk_rounded,
+        Text('Pay credit', style: _title(24, weight: FontWeight.w900)),
+        const SizedBox(height: 12),
+        // What is not paid, big, on the shop's green.
+        _rise(
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+              decoration: BoxDecoration(
+                  color: _lime, borderRadius: BorderRadius.circular(20)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(owed < 0 ? 'Paid extra' : 'Not paid',
+                      style: _txt(13, weight: FontWeight.w700, color: _onLime)),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(_ugx(owed.abs()),
+                        style: _title(30, weight: FontWeight.w900, color: _onLime)),
+                  ),
+                  if (s.payFirst > 0) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                          color: _white, borderRadius: BorderRadius.circular(20)),
+                      child: Text('Pay ${_ugx(s.payFirst)} to order again',
+                          style: _txt(12.5, weight: FontWeight.w800, color: _ember)),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            0),
+        const SizedBox(height: 18),
+        Text('HOW WILL YOU PAY?',
+            style: _txt(11.5, weight: FontWeight.w800, color: _mid)),
+        const SizedBox(height: 8),
+        _wayTile(1, 'mobile', Icons.phone_iphone_rounded, 'Mobile Money',
+            'MTN or Airtel', const Color(0xFF7A5B00), const Color(0xFFFFF3C4)),
+        _wayTile(2, 'bank', Icons.account_balance_rounded, 'Bank',
+            'Into the shop\'s account', _blue, _bluePale),
+        _wayTile(3, 'someone', Icons.directions_walk_rounded,
             'Send someone', 'They bring cash to the shop', _green, _greenPale),
-        for (final n in s.notices.where((n) => n['status'] != 'confirmed').take(3)) _noticeRow(n),
+        if (waiting.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text('YOU SENT',
+              style: _txt(11.5, weight: FontWeight.w800, color: _mid)),
+          for (final n in waiting) _noticeRow(n),
+        ],
       ],
     );
   }
@@ -2165,29 +2209,31 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
           Color tone, Color bg) =>
       _rise(
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 8),
             child: _Pressable(
               scale: 0.97,
-              onTap: () => setState(() {
-                _way = key;
-                _error = null;
-              }),
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  _way = key;
+                  _error = null;
+                });
+              },
               child: Container(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                 decoration: BoxDecoration(
                   color: _white,
                   borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: _hairline, width: 1.5),
                 ),
                 child: Row(
                   children: [
                     Container(
-                      width: 46,
-                      height: 46,
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
-                          color: bg, borderRadius: BorderRadius.circular(14)),
-                      child: Icon(icon,
-                          size: 23,
-                          color: key == 'mobile' ? const Color(0xFF7A5B00) : tone),
+                          color: bg, borderRadius: BorderRadius.circular(15)),
+                      child: Icon(icon, size: 25, color: tone),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -2195,15 +2241,19 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(title,
-                              style: _txt(15.5,
+                              style: _txt(16,
                                   weight: FontWeight.w800, color: _ink)),
                           const SizedBox(height: 2),
                           Text(line, style: _txt(12.5, color: _mid)),
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded,
-                        size: 22, color: _light),
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+                      child: Icon(Icons.arrow_forward_rounded, size: 18, color: tone),
+                    ),
                   ],
                 ),
               ),
@@ -2227,9 +2277,11 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
     final why = (n['reason'] ?? '').toString();
     return Container(
       margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
       decoration: BoxDecoration(
-          color: _tile, borderRadius: BorderRadius.circular(14)),
+          color: tone.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: tone.withOpacity(0.25))),
       child: Row(
         children: [
           Icon(
@@ -3142,7 +3194,7 @@ class _OrderNowBar extends StatelessWidget {
                   height: 58,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
-                    color: _ink,
+                    color: _lime,
                     borderRadius: BorderRadius.circular(29),
                   ),
                   child: Row(children: [
@@ -3151,26 +3203,24 @@ class _OrderNowBar extends StatelessWidget {
                       height: 42,
                       alignment: Alignment.center,
                       decoration: const BoxDecoration(
-                          color: _lime, shape: BoxShape.circle),
+                          color: _onLime, shape: BoxShape.circle),
                       child: n == 0
                           ? const Icon(Icons.shopping_cart_rounded,
-                              size: 20, color: _onLime)
+                              size: 20, color: _lime)
                           : Text('$n',
-                              style: _title(16, color: _onLime)),
+                              style: _title(16, color: _white)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text('Order now',
-                          style: _title(18, color: _white)),
+                      child: Text('Go to cart',
+                          style: _title(18, color: _onLime)),
                     ),
                     if (n > 0)
                       Text(_ugx(_CartStore().subtotal),
-                          style: _txt(13.5,
-                              weight: FontWeight.w700,
-                              color: _white.withOpacity(0.85))),
+                          style: _title(15, color: _onLime)),
                     const SizedBox(width: 6),
                     const Icon(Icons.arrow_forward_rounded,
-                        size: 22, color: _glow),
+                        size: 22, color: _onLime),
                     const SizedBox(width: 10),
                   ]),
                 ),
@@ -3417,7 +3467,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         // The header runs under the status bar, so the clock and battery
         // need to be light over it.
-        value: (_headShown ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+        value: SystemUiOverlayStyle.dark
             .copyWith(statusBarColor: Colors.transparent),
         child: Container(
           width: widget.width ?? mq.size.width,
@@ -3430,6 +3480,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                 _hideable(ListenableBuilder(
                   listenable: _Session(),
                   builder: (_, __) => _Header(
+                    title: 'Shop',
                     guide: 'shop',
                     subtitle: _Session().subtitle,
                     trailing: _Pressable(
@@ -3594,9 +3645,9 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                 gridDelegate:
                     const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  childAspectRatio: 0.7,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 0.72,
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (_, i) => _rise(_productTile(shown[i]), i % 6),
@@ -3644,9 +3695,9 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            color: _lime,
+            color: _white,
             margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
             child: TextField(
               controller: _search,
               onChanged: (v) => setState(() => _query = v),
@@ -3657,7 +3708,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                 hintStyle: _txt(15.5, color: _light),
                 prefixIcon: const Padding(
                   padding: EdgeInsets.only(left: 14, right: 8),
-                  child: Icon(Icons.search_rounded, size: 26, color: _brand),
+                  child: Icon(Icons.search_rounded, size: 24, color: _ink),
                 ),
                 prefixIconConstraints:
                     const BoxConstraints(minWidth: 48, minHeight: 48),
@@ -3672,28 +3723,28 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                         },
                       ),
                 filled: true,
-                fillColor: _white,
-                contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                fillColor: _tile,
+                contentPadding: const EdgeInsets.symmetric(vertical: 15),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(26),
                   borderSide: BorderSide.none,
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(26),
                   borderSide: BorderSide.none,
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(26),
                   borderSide: const BorderSide(color: _brand, width: 2),
                 ),
               ),
             ),
           ),
           SizedBox(
-            height: 44,
+            height: 88,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               children: [
                 _filterChip('All', null),
                 if (_saved || _Favs().ids.isNotEmpty) _savedChip(),
@@ -3807,36 +3858,36 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
     required VoidCallback onTap,
   }) =>
       Padding(
-        padding: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: _Pressable(
-          scale: 0.95,
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: _ease,
-            padding: const EdgeInsets.fromLTRB(5, 5, 14, 5),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: on ? _onLime : _white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: on ? _onLime : _hairline, width: 1),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
+          scale: 0.93,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: SizedBox(
+            width: 70,
+            child: Column(children: [
               AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
+                duration: const Duration(milliseconds: 200),
                 curve: _ease,
-                width: 28,
-                height: 28,
+                width: 58,
+                height: 58,
                 decoration: BoxDecoration(
-                  color: on ? _lime : _tile,
-                  borderRadius: BorderRadius.circular(8),
+                  color: on ? _lime : _white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: on ? _lime : _hairline, width: 1.5),
                 ),
-                child: Icon(icon, size: 16, color: on ? _onLime : iconColour),
+                child: Icon(icon, size: 26, color: on ? _onLime : iconColour),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(height: 6),
               Text(label,
-                  style: _txt(14.5,
-                      weight: FontWeight.w600, color: on ? _white : _ink)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: _txt(12.5,
+                      weight: on ? FontWeight.w800 : FontWeight.w600,
+                      color: on ? _ink : _inkSoft)),
             ]),
           ),
         ),
@@ -3866,10 +3917,9 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
       child: Container(
         decoration: BoxDecoration(
           color: _white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: _hairline),
+          borderRadius: BorderRadius.circular(20),
         ),
-        clipBehavior: Clip.antiAlias,
+        padding: const EdgeInsets.all(6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -3877,7 +3927,38 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  _ProductPicture(product: p, colour: colour),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(15),
+                    child: _ProductPicture(product: p, colour: colour),
+                  ),
+                  // The round + : one tap adds one.
+                  if (inCart == 0)
+                    Positioned(
+                      right: 6,
+                      bottom: 6,
+                      child: _Pressable(
+                        scale: 0.85,
+                        onTap: full
+                            ? null
+                            : () async {
+                                await _CartStore().add(p, 1);
+                                if (!mounted) return;
+                                setState(() {});
+                                HapticFeedback.mediumImpact();
+                              },
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: full ? _white : _lime,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: _white, width: 2.5),
+                          ),
+                          child: Icon(full ? Icons.block_rounded : Icons.add_rounded,
+                              size: 24, color: full ? _light : _onLime),
+                        ),
+                      ),
+                    ),
                   Positioned(
                     right: 6,
                     top: 6,
@@ -3915,75 +3996,36 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(9, 8, 9, 9),
+              padding: const EdgeInsets.fromLTRB(5, 8, 5, 3),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(p['name'] as String? ?? '',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: _txt(14,
-                          weight: FontWeight.w700, color: _ink, height: 1.2)),
-                  const SizedBox(height: 3),
                   // A long price gets smaller: it is never cut off.
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text(
-                      priced
-                          ? '${_ugx((p['price'] as num).toInt())} / ${p['unit'] ?? 'unit'}'
-                          : 'Ask us the price',
-                      maxLines: 1,
-                      style: priced
-                          ? _txt(15.5, weight: FontWeight.w700, color: _brand)
-                          : _txt(13, weight: FontWeight.w700, color: _blue),
-                    ),
+                    child: priced
+                        ? Text.rich(TextSpan(children: [
+                            TextSpan(
+                                text: _ugx((p['price'] as num).toInt()),
+                                style: _title(16, color: _ink)),
+                            TextSpan(
+                                text: ' / ${p['unit'] ?? 'unit'}',
+                                style: _txt(12.5, color: _mid)),
+                          ]))
+                        : Text('Ask us the price',
+                            style: _txt(13, weight: FontWeight.w700, color: _blue)),
                   ),
-                  const SizedBox(height: 7),
-                  // One wide button with a word on it: easy to find, easy
-                  // to hit. In the cart it becomes − 3 +.
-                  if (inCart > 0)
-                    _stepper(p, inCart, full)
-                  else
-                    _Pressable(
-                      scale: 0.96,
-                      onTap: full
-                          ? null
-                          : () async {
-                              await _CartStore().add(p, 1);
-                              if (!mounted) return;
-                              setState(() {});
-                              HapticFeedback.mediumImpact();
-                            },
-                      child: Container(
-                        height: 38,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: full ? _tile : _lime,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(
-                              full
-                                  ? Icons.block_rounded
-                                  : Icons.add_shopping_cart_rounded,
-                              size: 20,
-                              color: full ? _light : _onLime),
-                          const SizedBox(width: 6),
-                          Text(
-                              !priced
-                                  ? 'No price'
-                                  : stock <= 0
-                                      ? 'Out of stock'
-                                      : full
-                                          ? 'All in cart'
-                                          : 'Add',
-                              style: _txt(15,
-                                  weight: FontWeight.w800,
-                                  color: full ? _light : _onLime)),
-                        ]),
-                      ),
-                    ),
+                  const SizedBox(height: 2),
+                  Text(p['name'] as String? ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _txt(13.5, color: _inkSoft, height: 1.25)),
+                  // In the cart: − 3 + under it.
+                  if (inCart > 0) ...[
+                    const SizedBox(height: 6),
+                    _stepper(p, inCart, full),
+                  ]
                 ],
               ),
             ),
