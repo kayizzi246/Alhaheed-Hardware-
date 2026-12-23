@@ -4626,25 +4626,89 @@ class _CustomerHomeState extends State<_CustomerHome> {
         padding: padding ?? const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: color ?? _white,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(color: border ?? _hairline),
         ),
         child: child,
       );
 
+  /// A section name, big and heavy, with a green pill to see more.
   Widget _heading(String t, {String? action, VoidCallback? onAction}) => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+        padding: const EdgeInsets.fromLTRB(4, 22, 2, 10),
         child: Row(children: [
-          Text(t, style: _txt(11.5, weight: FontWeight.w800, color: _light)),
-          const Spacer(),
+          Expanded(child: Text(_nice(t), style: _title(18, weight: FontWeight.w900))),
           if (action != null)
-            GestureDetector(
+            _Pressable(
+              scale: 0.94,
               onTap: onAction,
-              child: Text(action,
-                  style: _txt(12.5, weight: FontWeight.w700, color: _brand)),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                    color: _brandPale, borderRadius: BorderRadius.circular(20)),
+                child: Text(action,
+                    style: _txt(12.5, weight: FontWeight.w800, color: _brand)),
+              ),
             ),
         ]),
       );
+
+  /// "MY SHOPPING" → "My shopping".
+  String _nice(String t) =>
+      t.isEmpty ? t : t[0] + t.substring(1).toLowerCase();
+
+  /// A round tinted tile with an icon in it.
+  Widget _tileIcon(IconData icon, Color tone, Color pale, {double size = 40}) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: pale, borderRadius: BorderRadius.circular(size * 0.32)),
+        child: Icon(icon, size: size * 0.5, color: tone),
+      );
+
+  /// A big round shortcut under the profile.
+  Widget _quick(IconData icon, String label, VoidCallback onTap, {bool main = false}) => Expanded(
+        child: _Pressable(
+          scale: 0.94,
+          onTap: onTap,
+          child: Column(children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: main ? _lime : _white,
+                shape: BoxShape.circle,
+                border: main ? null : Border.all(color: _hairline),
+              ),
+              child: Icon(icon, size: 24, color: main ? _onLime : _brand),
+            ),
+            const SizedBox(height: 6),
+            Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _txt(12.5, weight: FontWeight.w700, color: _ink)),
+          ]),
+        ),
+      );
+
+  void _go(Widget page) => Navigator.of(context).pushReplacement(PageRouteBuilder(
+        pageBuilder: (_, __, ___) => page,
+        transitionDuration: const Duration(milliseconds: 180),
+        transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+      ));
+
+  bool _testing = false;
+
+  /// Sends a test message to this phone, to see that messages work.
+  Future<void> _testPush() async {
+    if (_testing) return;
+    setState(() => _testing = true);
+    try {
+      await _apiPost('/api/push/test', {});
+      if (mounted) _toast(context, 'Sent. A message comes in a few seconds.');
+    } on _ApiError catch (e) {
+      if (mounted) _toast(context, e.message, bad: true);
+    }
+    if (mounted) setState(() => _testing = false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -4672,50 +4736,85 @@ class _CustomerHomeState extends State<_CustomerHome> {
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
         children: [
           // ── Who they are ───────────────────────────────────────────
-          _box(
-            child: Row(children: [
-              Container(
-                width: 54,
-                height: 54,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(color: _lime, shape: BoxShape.circle),
-                child: Text(initials,
-                    style: _title(19, weight: FontWeight.w800, color: _onLime)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name.isEmpty ? 'Customer' : name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _title(17, weight: FontWeight.w800)),
-                    const SizedBox(height: 2),
-                    Text('${me['phone'] ?? s.phone}', style: _txt(12.5, color: _mid)),
-                    if ('${me['memberSince'] ?? ''}'.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text('Customer since ${_creditDay('${me['memberSince']}')}',
-                          style: _txt(11.5, color: _light)),
-                    ],
-                  ],
-                ),
-              ),
-              _Pressable(
-                scale: 0.9,
-                onTap: widget.onProfile,
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: _tile,
-                    shape: BoxShape.circle,
+          _rise(
+              _box(
+                padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+                child: Row(children: [
+                  // The initials in a green ring.
+                  Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: _lime, width: 2.5),
+                    ),
+                    child: Container(
+                      width: 58,
+                      height: 58,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(color: _onLime, shape: BoxShape.circle),
+                      child: Text(initials,
+                          style: _title(21, weight: FontWeight.w900, color: _lime)),
+                    ),
                   ),
-                  child: const Icon(Icons.settings_outlined, size: 18, color: _mid),
-                ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name.isEmpty ? 'Customer' : name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _title(20, weight: FontWeight.w900)),
+                        const SizedBox(height: 3),
+                        Row(children: [
+                          const Icon(Icons.phone_rounded, size: 14, color: _mid),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text('${me['phone'] ?? s.phone}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: _txt(13, weight: FontWeight.w600, color: _inkSoft)),
+                          ),
+                        ]),
+                        if ('${me['memberSince'] ?? ''}'.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                                color: _brandPale, borderRadius: BorderRadius.circular(20)),
+                            child: Text('Since ${_creditDay('${me['memberSince']}')}',
+                                style: _txt(11, weight: FontWeight.w800, color: _brand)),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  _Pressable(
+                    scale: 0.9,
+                    onTap: widget.onProfile,
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: const BoxDecoration(color: _tile, shape: BoxShape.circle),
+                      child: const Icon(Icons.edit_rounded, size: 19, color: _ink),
+                    ),
+                  ),
+                ]),
               ),
-            ]),
-          ),
+              0),
+
+          // ── Shortcuts ─────────────────────────────────────────────
+          const SizedBox(height: 16),
+          _rise(
+              Row(children: [
+                if (a != null)
+                  _quick(Icons.payments_rounded, 'Pay', () async {
+                    if (await _openPayLoan(context)) _load();
+                  }, main: true),
+                _quick(Icons.receipt_long_rounded, 'Orders', () => _go(const AlHadeedOrders())),
+                _quick(Icons.storefront_rounded, 'Shop', () => _go(const AlHadeedShop())),
+              ]),
+              1),
 
           if (!_loaded)
             const Padding(
@@ -4730,11 +4829,11 @@ class _CustomerHomeState extends State<_CustomerHome> {
           if (_loaded) ...[
             _heading('MY SHOPPING'),
             Row(children: [
-              _figure('Orders', '${_orders.length}', Icons.receipt_long_outlined),
+              _figure('Orders', '${_orders.length}', Icons.receipt_long_rounded, _brand, _brandPale),
               const SizedBox(width: 8),
-              _figure('Spent', _shortUgx(spent), Icons.payments_outlined),
+              _figure('Spent', _shortUgx(spent), Icons.payments_rounded, _blue, _bluePale),
               const SizedBox(width: 8),
-              _figure('Open now', '$open', Icons.local_shipping_outlined),
+              _figure('Open now', '$open', Icons.local_shipping_rounded, _amber, _amberPale),
             ]),
           ],
 
@@ -4775,7 +4874,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
           _box(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
             child: Column(children: [
-              _link(Icons.assignment_return_rounded, 'Return policy',
+              _link(Icons.assignment_return_rounded, 'Return policy', tone: _green, pale: _greenPale,
                   () => showModalBottomSheet<void>(
                         context: context,
                         isScrollControlled: true,
@@ -4807,22 +4906,36 @@ class _CustomerHomeState extends State<_CustomerHome> {
                           ),
                         ),
                       )),
-              const Divider(height: 1, color: _hairline),
-              _link(Icons.privacy_tip_outlined, 'Privacy policy',
-                  () => launchURL('https://alhadeed-ug.com/privacy')),
-              const Divider(height: 1, color: _hairline),
-              _link(Icons.settings_outlined, 'My account', widget.onProfile),
-              const Divider(height: 1, color: _hairline),
+              const Divider(height: 1, indent: 52, color: _hairline),
+              _link(Icons.privacy_tip_rounded, 'Privacy policy',
+                  () => launchURL('https://alhadeed-ug.com/privacy'), tone: _blue, pale: _bluePale),
+              const Divider(height: 1, indent: 52, color: _hairline),
+              _link(Icons.notifications_active_rounded,
+                  _testing ? 'Sending…' : 'Test notifications', _testPush,
+                  tone: _amber, pale: _amberPale),
+              const Divider(height: 1, indent: 52, color: _hairline),
+              _link(Icons.manage_accounts_rounded, 'My account', widget.onProfile),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          _box(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            child: Column(children: [
               _link(Icons.logout_rounded, 'Sign out', () async {
                 await _Session().signOut();
                 await _CartStore().clear();
                 if (mounted) setState(() {});
-              }),
-              const Divider(height: 1, color: _hairline),
-              _link(Icons.person_remove_outlined, 'Delete my account',
+              }, tone: _inkSoft, pale: _tile),
+              const Divider(height: 1, indent: 52, color: _hairline),
+              _link(Icons.person_remove_rounded, 'Delete my account',
                   () => _DeleteAccountSheet.open(context),
-                  colour: _ember),
+                  colour: _ember, tone: _ember, pale: _emberPale),
             ]),
+          ),
+          const SizedBox(height: 14),
+          Center(
+            child: Text('Al Hadeed Hardware · Kampala',
+                style: _txt(12, weight: FontWeight.w600, color: _light)),
           ),
         ],
       ),
@@ -4866,90 +4979,151 @@ class _CustomerHomeState extends State<_CustomerHome> {
                     'All good. Next bill is due ${_creditDay('${a['nextDue']}')}.')
                 : null;
 
-    Widget fig(String k, String v, Color c) => Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(k, style: _txt(11.5, color: _mid)),
-            const SizedBox(height: 2),
-            Text(v,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: _txt(14.5, weight: FontWeight.w800, color: c)),
-          ]),
+
+    // On the dark card, the warning colours a step lighter.
+    Color dark(Color c) => c == _ember
+        ? const Color(0xFFFF8A80)
+        : c == _amber
+            ? const Color(0xFFFFD27A)
+            : _lime;
+    Widget box(String k, String v, Color c) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+            decoration: BoxDecoration(
+                color: _white.withOpacity(0.08), borderRadius: BorderRadius.circular(14)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(k, maxLines: 1, style: _txt(10.5, color: _white.withOpacity(0.6))),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(v, style: _txt(14.5, weight: FontWeight.w800, color: c)),
+              ),
+            ]),
+          ),
         );
 
     return [
       _heading('MY CREDIT', action: 'See all', onAction: _openCredit),
-      // One card: what is not paid, against the limit. The same number
-      // as the statement and the shop's books.
-      _Pressable(
-        scale: 0.99,
-        onTap: _openCredit,
-        child: _box(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Text(owed < 0 ? 'Paid in advance' : 'Not paid',
-                  style: _txt(13, weight: FontWeight.w700, color: _mid)),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(color: pale, borderRadius: BorderRadius.circular(20)),
-                child: Text(label, style: _txt(11, weight: FontWeight.w800, color: tone)),
-              ),
-            ]),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(owed < 0 ? '- ${_ugx(-owed)}' : _ugx(owed), style: _title(28)),
-            ),
-            if (atAccounts > 0)
-              Text('+ ${_ugx(atAccounts)} waiting at Accounts',
-                  style: _txt(12, weight: FontWeight.w700, color: _amber)),
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(5),
-              child: LinearProgressIndicator(
-                value: used.clamp(0.0, 1.0).toDouble(),
-                minHeight: 8,
-                backgroundColor: _tile,
-                color: over > 0 ? _ember : (used >= 0.8 ? _amber : _lime),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(children: [
-              Text('${(used * 100).clamp(0, 999).round()}% used',
-                  style: _txt(11.5, color: _mid)),
-              const Spacer(),
-              Text('Limit ${_ugx(limit)}',
-                  style: _txt(11.5, weight: FontWeight.w700, color: _inkSoft)),
-            ]),
-            const SizedBox(height: 12),
-            Row(children: [
-              fig('Can still take', _shortUgx(_ci(a['available'])),
-                  _ci(a['available']) > 0 ? _brand : _mid),
-              fig('Late', late > 0 ? _shortUgx(late) : 'Nothing', late > 0 ? _ember : _green),
-              fig('Pay within', '${_ci(a['termsDays'])} days', _ink),
-            ]),
-            if (todo != null) ...[
+      // One dark card: what is not paid, against the limit. The same
+      // number as the statement and the shop's books.
+      _rise(
+        _Pressable(
+          scale: 0.99,
+          onTap: _openCredit,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            decoration: BoxDecoration(color: _onLime, borderRadius: BorderRadius.circular(24)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                      color: _lime, borderRadius: BorderRadius.circular(11)),
+                  child: const Icon(Icons.account_balance_wallet_rounded, size: 18, color: _onLime),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(owed < 0 ? 'PAID IN ADVANCE' : 'NOT PAID',
+                      style: _txt(11.5, weight: FontWeight.w800, color: _lime)),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                      color: dark(tone).withOpacity(0.16), borderRadius: BorderRadius.circular(20)),
+                  child: Text(label, style: _txt(11.5, weight: FontWeight.w800, color: dark(tone))),
+                ),
+              ]),
               const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(color: todo.$3, borderRadius: BorderRadius.circular(12)),
-                child: Row(children: [
-                  Icon(todo.$1, size: 17, color: todo.$2),
-                  const SizedBox(width: 8),
-                  Expanded(
-                      child: Text(todo.$4,
-                          style: _txt(12.5, weight: FontWeight.w700, color: todo.$2))),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(owed < 0 ? '- ${_ugx(-owed)}' : _ugx(owed),
+                    style: _title(32, weight: FontWeight.w900, color: _white)),
+              ),
+              if (atAccounts > 0) ...[
+                const SizedBox(height: 2),
+                Text('+ ${_ugx(atAccounts)} waiting at Accounts',
+                    style: _txt(12, weight: FontWeight.w700, color: const Color(0xFFFFD27A))),
+              ],
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: Stack(children: [
+                  Container(height: 8, color: _white.withOpacity(0.14)),
+                  FractionallySizedBox(
+                    widthFactor: used.clamp(0.0, 1.0).toDouble(),
+                    child: Container(
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: over > 0 ? dark(_ember) : (used >= 0.8 ? dark(_amber) : _lime),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                    ),
+                  ).animate().scaleX(
+                      begin: 0, alignment: Alignment.centerLeft, duration: 700.ms, curve: _ease),
                 ]),
               ),
-            ],
-            const SizedBox(height: 10),
-            Text('This month: took ${_shortUgx(bought)} · paid ${_shortUgx(paid)}',
-                style: _txt(12, color: _mid)),
-          ]),
+              const SizedBox(height: 7),
+              Row(children: [
+                Text('${(used * 100).clamp(0, 999).round()}% used',
+                    style: _txt(11.5, weight: FontWeight.w600, color: _white.withOpacity(0.7))),
+                const Spacer(),
+                Text('Limit ${_ugx(limit)}',
+                    style: _txt(11.5, weight: FontWeight.w800, color: _white)),
+              ]),
+              const SizedBox(height: 14),
+              Row(children: [
+                box('Can still take', _shortUgx(_ci(a['available'])),
+                    _ci(a['available']) > 0 ? _lime : _white.withOpacity(0.6)),
+                const SizedBox(width: 8),
+                box('Late', late > 0 ? _shortUgx(late) : 'Nothing',
+                    late > 0 ? dark(_ember) : _lime),
+                const SizedBox(width: 8),
+                box('Pay within', '${_ci(a['termsDays'])} days', _white),
+              ]),
+              if (todo != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                      color: dark(todo.$2).withOpacity(0.14),
+                      borderRadius: BorderRadius.circular(14)),
+                  child: Row(children: [
+                    Icon(todo.$1, size: 18, color: dark(todo.$2)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                        child: Text(todo.$4,
+                            style: _txt(12.5, weight: FontWeight.w700, color: dark(todo.$2)))),
+                  ]),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: Text('This month: took ${_shortUgx(bought)} · paid ${_shortUgx(paid)}',
+                      style: _txt(12, color: _white.withOpacity(0.65))),
+                ),
+                _Pressable(
+                  scale: 0.94,
+                  onTap: () async {
+                    if (await _openPayLoan(context)) _load();
+                  },
+                  child: Container(
+                    height: 38,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                        color: _lime, borderRadius: BorderRadius.circular(19)),
+                    child: Text('Pay', style: _txt(14, weight: FontWeight.w900, color: _onLime)),
+                  ),
+                ),
+              ]),
+            ]),
+          ),
         ),
+        2,
       ),
       const SizedBox(height: 10),
       // The statement: pick the days, then Download or Print.
@@ -4958,15 +5132,15 @@ class _CustomerHomeState extends State<_CustomerHome> {
       // The latest lines.
       _heading('LATEST', action: lines.length > 3 ? 'See all' : null, onAction: _openCredit),
       _box(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         child: lines.isEmpty
             ? Padding(
                 padding: const EdgeInsets.all(12),
-                child: Text('Nothing yet.', style: _txt(12.5, color: _mid)),
+                child: Text('Nothing yet.', style: _txt(13, color: _mid)),
               )
             : Column(children: [
                 for (var i = 0; i < lines.length && i < 3; i++) ...[
-                  if (i > 0) const Divider(height: 1, color: _hairline),
+                  if (i > 0) const Divider(height: 1, indent: 52, color: _hairline),
                   _line(lines[i]),
                 ],
               ]),
@@ -4980,8 +5154,8 @@ class _CustomerHomeState extends State<_CustomerHome> {
         Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
           decoration: BoxDecoration(
-            color: _navy,
-            borderRadius: BorderRadius.circular(20),
+            color: _onLime,
+            borderRadius: BorderRadius.circular(24),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -5103,56 +5277,62 @@ class _CustomerHomeState extends State<_CustomerHome> {
   Widget _line(Map<String, dynamic> l) {
     final paid = _ci(l['credit']) > 0;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
+      padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(color: paid ? _greenPale : _amberPale, shape: BoxShape.circle),
-          child: Icon(paid ? Icons.south_west_rounded : Icons.north_east_rounded,
-              size: 15, color: paid ? _green : _amber),
-        ),
-        const SizedBox(width: 10),
+        _tileIcon(paid ? Icons.south_west_rounded : Icons.north_east_rounded,
+            paid ? _green : _amber, paid ? _greenPale : _amberPale, size: 40),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${l['what']}', style: _txt(13, weight: FontWeight.w700, color: _ink)),
+              Text('${l['what']}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _txt(14, weight: FontWeight.w800, color: _ink)),
+              const SizedBox(height: 1),
               Text(
                   [
                     _creditDay('${l['date']}'),
                     if (l['orderNo'] != null) '${l['orderNo']}',
                   ].join(' · '),
-                  style: _txt(11, color: _mid)),
+                  style: _txt(11.5, color: _mid)),
             ],
           ),
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(paid ? '− ${_ugx(_ci(l['credit']))}' : '+ ${_ugx(_ci(l['debit']))}',
-              style: _txt(13, weight: FontWeight.w800, color: paid ? _green : _ink)),
-          Text('Owes ${_shortUgx(_ci(l['balance']))}', style: _txt(10.5, color: _light)),
+              style: _txt(14, weight: FontWeight.w900, color: paid ? _green : _ink)),
+          const SizedBox(height: 1),
+          Text('Owes ${_shortUgx(_ci(l['balance']))}', style: _txt(11, color: _light)),
         ]),
       ]),
     );
   }
 
-  Widget _figure(String k, String v, IconData icon) => Expanded(
+  Widget _figure(String k, String v, IconData icon, Color tone, Color pale) => Expanded(
         child: Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
           decoration: BoxDecoration(
             color: _white,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _hairline),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 17, color: _brand),
-              const SizedBox(height: 6),
-              Text(v,
+              _tileIcon(icon, tone, pale, size: 36),
+              const SizedBox(height: 10),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(v, style: _title(20, weight: FontWeight.w900)),
+              ),
+              const SizedBox(height: 1),
+              Text(k,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: _title(16, weight: FontWeight.w800)),
-              Text(k, style: _txt(11, color: _mid)),
+                  style: _txt(12, weight: FontWeight.w600, color: _mid)),
             ],
           ),
         ),
@@ -5164,30 +5344,39 @@ class _CustomerHomeState extends State<_CustomerHome> {
           border: last ? null : const Border(bottom: BorderSide(color: _hairline)),
         ),
         child: Row(children: [
-          Icon(icon, size: 17, color: _mid),
-          const SizedBox(width: 10),
-          Text(k, style: _txt(13, color: _mid)),
+          _tileIcon(icon, _inkSoft, _tile, size: 34),
+          const SizedBox(width: 12),
+          Text(k, style: _txt(13.5, weight: FontWeight.w600, color: _mid)),
           const SizedBox(width: 12),
           Expanded(
             child: Text(v,
                 textAlign: TextAlign.right,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: _txt(13, weight: FontWeight.w600, color: _ink)),
+                style: _txt(13.5, weight: FontWeight.w800, color: _ink)),
           ),
         ]),
       );
 
-  Widget _link(IconData icon, String label, VoidCallback onTap, {Color colour = _ink}) => _Pressable(
+  Widget _link(IconData icon, String label, VoidCallback onTap,
+          {Color colour = _ink, Color tone = _brand, Color pale = _brandPale}) =>
+      _Pressable(
         scale: 0.98,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(children: [
-            Icon(icon, size: 18, color: colour == _ink ? _brand : colour),
-            const SizedBox(width: 10),
-            Expanded(child: Text(label, style: _txt(13.5, weight: FontWeight.w600, color: colour))),
-            const Icon(Icons.chevron_right_rounded, size: 18, color: _light),
+            _tileIcon(icon, tone, pale, size: 38),
+            const SizedBox(width: 14),
+            Expanded(
+                child: Text(label, style: _txt(14.5, weight: FontWeight.w800, color: colour))),
+            Container(
+              width: 28,
+              height: 28,
+              decoration: const BoxDecoration(color: _tile, shape: BoxShape.circle),
+              child: Icon(Icons.chevron_right_rounded, size: 18,
+                  color: colour == _ink ? _mid : colour),
+            ),
           ]),
         ),
       );

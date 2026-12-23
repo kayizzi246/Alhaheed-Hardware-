@@ -7533,6 +7533,32 @@ class _AccountTabState extends State<_AccountTab> {
                   const Divider(height: 1, color: _hairline),
                   _link(Icons.desktop_windows_outlined, 'Open the web panel',
                       _panelBase),
+                  const Divider(height: 1, color: _hairline),
+                  // Sends a message to this phone, to see that alerts work.
+                  _Pressable(
+                    scale: 0.98,
+                    onTap: () async {
+                      try {
+                        await _apiPost('/api/push/test', {});
+                        if (context.mounted) {
+                          _toast(context, 'Sent. A message comes in a few seconds.');
+                        }
+                      } on _ApiError catch (e) {
+                        if (context.mounted) _toast(context, e.message, bad: true);
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      child: Row(children: [
+                        const Icon(Icons.notifications_active_rounded, size: 18, color: _brand),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: Text('Test notifications',
+                                style: _txt(13.5, weight: FontWeight.w600, color: _ink))),
+                        const Icon(Icons.chevron_right_rounded, size: 18, color: _light),
+                      ]),
+                    ),
+                  ),
                 ]),
               ),
               const SizedBox(height: 8),

@@ -73,7 +73,7 @@ export default function AccountsToday() {
                     {[l.customer, methodLabel(l.method), l.by && `by ${l.by}`].filter(Boolean).join(' · ')}
                   </span>
                 </span>
-                <b className={`tnum shrink-0 font-semibold ${l.out ? 'text-bad' : 'text-ok'}`}>
+                <b className={`tnum shrink-0 font-bold ${l.out ? 'text-bad' : 'text-ok'}`}>
                   {l.out ? '−' : '+'}{money(l.out || l.in)}
                 </b>
               </li>
@@ -116,7 +116,7 @@ function MoneyCard({ data, sales, methods }) {
             <span className="grid h-7 w-7 place-items-center rounded-full bg-ok-bg text-ok">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg>
             </span>
-            <p className="text-[13px] font-semibold text-ink-2">Money in</p>
+            <p className="text-[13px] font-bold text-ink-2">Money in</p>
           </div>
           <p className="tnum mt-2 font-display text-[34px] font-black leading-none tracking-tight text-ok sm:text-[40px]">
             {money(moneyIn)}
@@ -137,7 +137,7 @@ function MoneyCard({ data, sales, methods }) {
               <li key={m.method} className="flex items-center gap-2 text-[13px]">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: tone(m.method) }} />
                 <span className="text-ink-2">{methodLabel(m.method)}</span>
-                <b className="tnum ml-auto font-semibold text-ink">{money(m.in)}</b>
+                <b className="tnum ml-auto font-bold text-ink">{money(m.in)}</b>
                 <span className="tnum w-10 text-right text-[12px] text-ink-muted">
                   {moneyIn ? `${Math.round((Number(m.in) / moneyIn) * 100)}%` : '0%'}
                 </span>
@@ -149,13 +149,13 @@ function MoneyCard({ data, sales, methods }) {
         {/* Money out, and what is left. */}
         <div className="grid grid-cols-2 border-t border-line md:grid-cols-1 md:border-l md:border-t-0">
           <div className="border-r border-line p-5 md:border-b md:border-r-0">
-            <p className="text-[13px] font-semibold text-ink-2">Money out</p>
+            <p className="text-[13px] font-bold text-ink-2">Money out</p>
             <p className={`tnum mt-1.5 font-display text-[20px] font-black leading-none sm:text-[24px] ${moneyOut ? 'text-bad' : 'text-ink-muted'}`}>
               {moneyOut ? `−${money(moneyOut)}` : money(0)}
             </p>
           </div>
           <div className="bg-surface-2/60 p-5">
-            <p className="text-[13px] font-semibold text-ink-2">Left today</p>
+            <p className="text-[13px] font-bold text-ink-2">Left today</p>
             <p className={`tnum mt-1.5 font-display text-[20px] font-black leading-none sm:text-[24px] ${left < 0 ? 'text-bad' : 'text-ink'}`}>
               {left < 0 ? `−${money(-left)}` : money(left)}
             </p>

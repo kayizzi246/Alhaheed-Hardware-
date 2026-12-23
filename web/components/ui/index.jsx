@@ -557,7 +557,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
         )}
         <span
           className={cn(
-            'min-w-0 flex-1 text-[12.5px] font-semibold leading-tight [overflow-wrap:anywhere]',
+            'min-w-0 flex-1 text-[12.5px] font-bold leading-tight [overflow-wrap:anywhere]',
             
             big ? 'text-on-fill/80' : 'ah-tile-word text-[13px]'
           )}
@@ -581,9 +581,9 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
 
       <strong
         className={cn(
-          'tnum block font-display font-extrabold leading-none tracking-[-0.03em]',
+          'tnum block font-display font-black leading-none tracking-[-0.03em]',
           icon ? 'mt-2.5' : 'mt-2',
-          String(value ?? '').length > 11 ? 'text-[clamp(14px,8cqi,17px)]' : 'text-[clamp(15px,10cqi,18px)]',
+          String(value ?? '').length > 11 ? 'text-[clamp(15px,8.5cqi,19px)]' : 'text-[clamp(17px,11cqi,21px)]',
           big ? 'text-on-fill' : !icon && tone === 'ok' ? 'text-ok' : !icon && tone === 'bad' ? 'text-bad' : 'text-ink'
         )}
       >
@@ -591,7 +591,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
       </strong>
 
       {(note || (delta !== null && delta !== undefined)) && (
-        <span className={cn('mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px] leading-snug', big ? 'text-on-fill/80' : 'text-ink-muted')}>
+        <span className={cn('mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px] font-semibold leading-snug', big ? 'text-on-fill/80' : 'text-ink-muted')}>
           {delta !== null && delta !== undefined && (
             <span
               className={cn(

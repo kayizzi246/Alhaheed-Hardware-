@@ -109,11 +109,11 @@ function CashierQueue() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[12.5px] text-ink-muted">Waiting to pay</p>
-            <p className={cn('tnum font-display text-[26px] font-extrabold leading-none', orders.length ? 'text-warn' : 'text-ok')}>
+            <p className={cn('tnum font-display text-[26px] font-black leading-none', orders.length ? 'text-warn' : 'text-ok')}>
               {orders.length}
             </p>
           </div>
-          <div className="tnum flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink-2">
+          <div className="tnum flex flex-wrap gap-x-5 gap-y-1 text-[13px] font-semibold text-ink-2">
             <span>Cash today <b className="text-ink">{money(s.cash_today)}</b></span>
             <span>Mobile Money <b className="text-ink">{money(s.momo_today)}</b></span>
             <Link href="/accounts/receipts" className="hover:underline">Receipts <b className="text-ink">{s.paid_today ?? 0}</b></Link>
@@ -143,7 +143,7 @@ function CashierQueue() {
                       </span>
                       {f && <span className={cn('mt-1 inline-block rounded-full px-2 py-0.5 text-[11.5px] font-semibold', tone[f[0]])}>{f[1]}</span>}
                     </span>
-                    <b className="tnum shrink-0 text-[14.5px] text-ink">{money(o.total)}</b>
+                    <b className="tnum shrink-0 text-[14.5px] font-black text-ink">{money(o.total)}</b>
                     <span className="ah-run shrink-0 rounded-xl px-3 py-2 text-[12.5px] font-semibold text-[#102108] max-sm:hidden">Take money</span>
                   </button>
                 </li>

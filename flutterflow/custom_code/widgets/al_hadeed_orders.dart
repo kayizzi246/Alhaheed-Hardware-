@@ -2912,14 +2912,12 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
     final ymd = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     final todays = _orders.where((o) => '${o['created_at'] ?? ''}'.startsWith(ymd)).toList();
     _todayCount = todays.where((o) => !_gone(o)).length;
-    // The last 7 days, day by day, newest first: an order can be
-    // followed, and goods returned, for a week.
-    final weekAgo = now.subtract(const Duration(days: 6));
-    final from =
-        '${weekAgo.year}-${weekAgo.month.toString().padLeft(2, '0')}-${weekAgo.day.toString().padLeft(2, '0')}';
+    // Today's orders, and from other days only orders not finished
+    // yet or with a problem. Finished ones are in Other days.
     final days = <String, List<Map<String, dynamic>>>{};
     final recent = _orders
-        .where((o) => '${o['created_at'] ?? ''}'.compareTo(from) >= 0)
+        .where((o) =>
+            '${o['created_at'] ?? ''}'.startsWith(ymd) || _open(o))
         .toList()
       ..sort((x, y) => '${y['created_at']}'.compareTo('${x['created_at']}'));
     for (final o in recent) {
@@ -3068,6 +3066,13 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
 
   bool _gone(Map<String, dynamic> o) =>
       const ['cancelled', 'refunded'].contains(o['status']);
+
+  /// Still open: not paid, payment refused, or not given out yet.
+  bool _open(Map<String, dynamic> o) {
+    // Not paid yet, payment refused, waiting at the store: all still open.
+    return !const ['released', 'cancelled', 'refunded']
+        .contains('${o['status'] ?? ''}');
+  }
 
   /// The top card: today's orders, what is paid, what is left.
   Widget _summary(int spent, int paid, int balance) {

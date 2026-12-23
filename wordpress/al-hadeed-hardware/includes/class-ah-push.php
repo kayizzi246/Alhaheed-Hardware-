@@ -44,6 +44,16 @@ class AH_Push {
 				},
 			)
 		);
+		// Anyone signed in can send a test to their own phone(s).
+		register_rest_route(
+			AH_Rest::NS,
+			'/push/test',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'permission_callback' => array( 'AH_Rest', 'signed_in' ),
+				'callback'            => array( __CLASS__, 'test' ),
+			)
+		);
 		// The manager can check it works from the panel.
 		register_rest_route(
 			AH_Rest::NS,
@@ -143,7 +153,7 @@ class AH_Push {
 	 * manager's own actions back to themselves.
 	 */
 	public static function tell_manager( $event_id, $order_id, $action, $notes, $by ) {
-		$skip = array( 'looked_up', 'document_opened', 'credit_payment', 'discount_asked', 'loan_payment_told', 'credit_sale', 'store_short', 'store_closed', 'store_cancelled', 'return_asked', 'return_received', 'return_refunded', 'return_refused' );
+		$skip = array( 'looked_up', 'document_opened', 'verified', 'credit_payment', 'discount_asked', 'loan_payment_told', 'credit_sale', 'store_short', 'store_closed', 'store_cancelled', 'return_asked', 'return_received', 'return_refunded', 'return_refused' );
 		if ( in_array( $action, $skip, true ) || ! self::ready() ) {
 			return;
 		}
@@ -211,10 +221,10 @@ class AH_Push {
 
 	public static function test() {
 		if ( ! self::ready() ) {
-			return new WP_Error( 'ah_push_off', 'Add the OneSignal App ID and API key in Settings first.', array( 'status' => 400 ) );
+			return new WP_Error( 'ah_push_off', 'Push is not set up yet. The manager adds the OneSignal App ID and key in Settings.', array( 'status' => 400 ) );
 		}
 		$user = AH_Auth::current();
-		self::send( array( $user->ID ), 'Al Hadeed test', 'Push notifications work on this phone.', array( 'kind' => 'test' ) );
+		self::send( array( $user->ID ), 'Al Hadeed', 'Messages work on this phone.', array( 'kind' => 'test' ) );
 		return array( 'sent' => true );
 	}
 }
