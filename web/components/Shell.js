@@ -300,7 +300,7 @@ export default function Shell({ allow, children }) {
           </h1>
           {home && (
             <Link href="/notifications" className="hidden shrink-0 text-[14.5px] text-ink-2 hover:text-ink md:inline">
-              {unread ? <>you have <b className="font-medium text-[#4a5cf0]">{unread} new {unread === 1 ? 'alert' : 'alerts'}</b></> : 'No new alerts'}
+              {unread ? <>you have <b className="font-medium text-brand">{unread} new {unread === 1 ? 'alert' : 'alerts'}</b></> : 'No new alerts'}
             </Link>
           )}
         </div>
@@ -725,7 +725,7 @@ function NavLink({ item, on, big }) {
       className={cn(
         'rail-row relative mb-1.5 flex items-center gap-3.5 rounded-l-full px-4 transition-[background-color,color] duration-150 ease-out [&_svg]:shrink-0',
         big ? 'h-12 text-[15px] font-medium [&_svg]:size-[22px]' : 'h-11 text-[14px] [&_svg]:size-5',
-        on ? 'ah-tab-on bg-bg font-semibold text-[#4a5cf0] max-lg:rounded-full' : 'text-white/75 hover:bg-white/[.06] hover:text-white max-lg:rounded-full'
+        on ? 'ah-tab-on bg-bg font-semibold text-brand max-lg:rounded-full' : 'text-white/75 hover:bg-white/[.06] hover:text-white max-lg:rounded-full'
       )}
     >
       {Icon[item.icon]?.()}

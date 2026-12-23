@@ -362,7 +362,7 @@ export default function LoginPage() {
       </main>
 
       {/* ── The shop: an inset, rounded panel ───────────────────── */}
-      <aside className="relative hidden w-[46%] max-w-[720px] overflow-hidden rounded-[16px] bg-gradient-to-br from-[rgb(var(--panel-from))] to-[rgb(var(--panel-to))] p-10 text-white lg:flex lg:flex-col lg:items-center lg:justify-center xl:p-14">
+      <aside className="relative hidden w-[46%] max-w-[720px] overflow-hidden rounded-[16px] bg-[rgb(var(--panel-from))] p-10 text-white lg:flex lg:flex-col lg:items-center lg:justify-center xl:p-14">
         <div className="relative w-full max-w-[440px]">
           <OrderFlowArt />
 

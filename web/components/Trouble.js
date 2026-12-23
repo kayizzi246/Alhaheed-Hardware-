@@ -27,10 +27,10 @@ const CSS = `
 .tb-do a,.tb-do button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:10px;border:1.5px solid #3b524b;background:transparent;color:#fff;font-family:inherit;font-size:16px;font-weight:600;line-height:1;text-decoration:none;cursor:pointer;transition:transform 120ms ease-out,background-color 150ms ease}
 .tb-do a:hover,.tb-do button:hover{background:rgb(255 255 255/.08)}
 .tb-do a:active,.tb-do button:active{transform:scale(.97)}
-.tb-do .tb-go,.tb-do .tb-go:hover{border:0;background:linear-gradient(100deg,#4df5a8,#c4f84e);color:#06120e}
+.tb-do .tb-go,.tb-do .tb-go:hover{border:0;background:#92d050;color:#102108}
 .tb a:focus-visible,.tb button:focus-visible,.tb summary:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .tb-bar{width:min(256px,70vw);height:4px;margin-top:28px;border-radius:4px;overflow:hidden;background:rgb(255 255 255/.12)}
-.tb-bar i{display:block;width:40%;height:100%;border-radius:4px;background:linear-gradient(90deg,#4df5a8,#c4f84e);animation:tb-run 1.1s cubic-bezier(.77,0,.175,1) infinite alternate}
+.tb-bar i{display:block;width:40%;height:100%;border-radius:4px;background:#92d050;animation:tb-run 1.1s cubic-bezier(.77,0,.175,1) infinite alternate}
 .tb-more{margin-top:30px;max-width:min(520px,86vw);font-size:14px;color:#8fa39c}
 .tb-more summary{cursor:pointer;padding:6px}
 .tb-more code{display:block;margin-top:8px;padding:12px 14px;border-radius:10px;background:rgb(255 255 255/.07);color:#d5e0dc;font-size:13px;text-align:left;overflow-wrap:anywhere}
