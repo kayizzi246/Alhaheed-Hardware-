@@ -583,7 +583,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
         className={cn(
           'tnum block font-display font-black leading-none tracking-[-0.03em]',
           icon ? 'mt-2.5' : 'mt-2',
-          String(value ?? '').length > 11 ? 'text-[clamp(15px,8.5cqi,19px)]' : 'text-[clamp(17px,11cqi,21px)]',
+          String(value ?? '').length > 11 ? 'text-[clamp(13px,7cqi,15px)]' : 'text-[clamp(14px,9cqi,16px)]',
           big ? 'text-on-fill' : !icon && tone === 'ok' ? 'text-ok' : !icon && tone === 'bad' ? 'text-bad' : 'text-ink'
         )}
       >
