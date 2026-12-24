@@ -350,6 +350,13 @@ class AH_Credit {
 
 	/** The statement: every line with the balance after it. */
 	/** A reference for a line saved without one: CN-12 for goods returned, RC-12 for a payment. */
+	/** The next credit-note number in one running sequence: CN-1, CN-2, … */
+	public static function next_cn() {
+		$n = (int) get_option( 'ah_cn_seq', 0 ) + 1;
+		update_option( 'ah_cn_seq', $n, false );
+		return 'CN-' . $n;
+	}
+
 	public static function line_ref( $kind, $entry_id, $order_id = 0 ) {
 		switch ( $kind ) {
 			case 'payment':
@@ -713,6 +720,12 @@ class AH_Credit {
 	private static function entry( $customer_id, $kind, $amount, $args = array() ) {
 		global $wpdb;
 		$user = ! empty( $args['by'] ) ? get_user_by( 'id', (int) $args['by'] ) : AH_Auth::current();
+		// Every credit note takes the next number in one running sequence —
+		// CN-1, CN-2, CN-3 … — so the Accounts desk's and the Store's never
+		// share a number.
+		if ( empty( $args['ref'] ) && in_array( $kind, array( 'reversal', 'return' ), true ) ) {
+			$args['ref'] = self::next_cn();
+		}
 		$wpdb->insert( self::t( 'credit_entries' ), array(
 			'customer_id' => (int) $customer_id,
 			'kind'        => $kind,

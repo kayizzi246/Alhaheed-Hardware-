@@ -739,7 +739,9 @@ class AH_Docs {
 			if ( preg_match( '/^([\d.]+)\s+(.*)$/', $seg, $m ) ) {
 				$name = preg_replace( '/\s*\(had[^)]*\)\s*$/i', '', $m[2] );
 				$each = $prices[ $name ] ?? 0;
-				$out[] = $each > 0 ? sprintf( '%s %s @ %s', $m[1], $name, $each ) : $seg;
+				// The same shape as the invoice line it reverses:
+				// "L 75 X 75 X 8 Par - 0.5 @ 200000".
+				$out[] = $each > 0 ? sprintf( '%s - %s @ %s', $name, $m[1], $each ) : $seg;
 			} else {
 				$out[] = $seg;
 			}
@@ -849,7 +851,7 @@ class AH_Docs {
 					if ( $desk_cut > 0 ) {
 						$sum   -= $desk_cut;
 						$cutwhat = (string) $o->get_meta( '_ah_desk_cut_what' );
-						$rows[]  = array( $day, 'CN-' . $oid, 'Credit Note from Accounts', '' !== $cutwhat ? 'Not given: ' . self::priced_cuts( $o, $cutwhat ) : 'Not given: not enough stock', 0, $desk_cut );
+						$rows[]  = array( $day, (string) $o->get_meta( '_ah_desk_cut_cn' ) ?: 'CN-' . $oid, 'Credit Note from Accounts', '' !== $cutwhat ? 'Not given: ' . self::priced_cuts( $o, $cutwhat ) : 'Not given: not enough stock', 0, $desk_cut );
 					}
 					// Part paid on the day: only the rest went on credit.
 					if ( $sum > $amt ) {
@@ -880,7 +882,7 @@ class AH_Docs {
 						: ( $isRet ? 'Goods returned' : 'Cancelled' ) . ( $o ? ' ' . AH_Shape::order_no( $o ) : '' );
 					// The store gives out the goods, so a "not given" or a
 					// return is theirs; a cancellation is the Accounts desk.
-					$rows[] = array( $day, AH_Credit::line_ref( 'reversal', (int) $e['id'] ), $isNot || $isRet ? 'Credit Note from Store' : 'Credit Note from Accounts', $detail, max( 0, $amt ), max( 0, -$amt ) );
+					$rows[] = array( $day, '' !== (string) $e['ref'] ? (string) $e['ref'] : AH_Credit::line_ref( 'reversal', (int) $e['id'] ), $isNot || $isRet ? 'Credit Note from Store' : 'Credit Note from Accounts', $detail, max( 0, $amt ), max( 0, -$amt ) );
 					break;
 				case 'opening':
 					$rows[] = array( $day, '0', 'Opening', (string) ( $e['note'] ?: 'Old credit from before' ), max( 0, $amt ), max( 0, -$amt ) );
@@ -888,7 +890,7 @@ class AH_Docs {
 				case 'return':
 				case 'discount':
 					$o      = $oid ? wc_get_order( $oid ) : null;
-					$rows[] = array( $day, AH_Credit::line_ref( $e['kind'], (int) $e['id'] ), 'return' === $e['kind'] ? 'Credit Note from Store' : 'Credit Note', ( 'return' === $e['kind'] ? 'Goods returned' : 'Discount' ) . ( $o ? ' ' . AH_Shape::order_no( $o ) : '' ), max( 0, $amt ), max( 0, -$amt ) );
+					$rows[] = array( $day, '' !== (string) $e['ref'] ? (string) $e['ref'] : AH_Credit::line_ref( $e['kind'], (int) $e['id'] ), 'return' === $e['kind'] ? 'Credit Note from Store' : 'Credit Note', ( 'return' === $e['kind'] ? 'Goods returned' : 'Discount' ) . ( $o ? ' ' . AH_Shape::order_no( $o ) : '' ), max( 0, $amt ), max( 0, -$amt ) );
 					break;
 				case 'writeoff':
 					$rows[] = array( $day, AH_Credit::line_ref( 'writeoff', (int) $e['id'] ), 'Write off', (string) ( $e['note'] ?: 'Written off' ), max( 0, $amt ), max( 0, -$amt ) );

@@ -36,9 +36,10 @@
     --panel-to:    12 32 28;
 
     /* ── Surfaces ──────────────────────────────────────────────────── */
-    /* All white, parted by thin grey lines. Grey itself is only for what
-       is under the pointer, chosen, or the head of a table. */
-    --bg:          255 255 255;
+    /* An off-white page, white cards on top of it: the cards lift off
+       the page without a heavy shadow. The page is the same off-white
+       as the phone app, so the two match. */
+    --bg:          245 247 245;
     --surface:     255 255 255;
     --surface-2:   246 248 247;
     --surface-sunk:240 243 241;

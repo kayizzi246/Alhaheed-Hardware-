@@ -874,7 +874,7 @@ class AH_Rest_Desks {
 		}
 		switch ( $event['action'] ) {
 			case 'placed':
-				return "New order {$no}";
+				return "New order received {$no}";
 			case 'payment_received':
 				return "Payment received for {$no}";
 			case 'verified':

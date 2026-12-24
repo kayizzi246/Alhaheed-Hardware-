@@ -134,7 +134,7 @@ function CashierQueue() {
           value={view}
           onChange={setView}
           options={[
-            { value: 'waiting', label: `Waiting to pay${orders.length ? ` (${orders.length})` : ''}` },
+            { value: 'waiting', label: `Pending orders${orders.length ? ` (${orders.length})` : ''}` },
             { value: 'all', label: 'All orders' },
           ]}
         />
@@ -146,7 +146,7 @@ function CashierQueue() {
           <Card className="mb-3 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-[12.5px] text-ink-muted">Waiting to pay</p>
+                <p className="text-[12.5px] text-ink-muted">Pending orders</p>
                 <p className={cn('tnum font-display text-[26px] font-black leading-none', orders.length ? 'text-warn' : 'text-ok')}>
                   {orders.length}
                 </p>

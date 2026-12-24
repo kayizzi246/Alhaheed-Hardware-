@@ -140,7 +140,7 @@ class AH_Push {
 		$no = AH_Shape::order_no( $order );
 		self::send(
 			self::desk( 'cashier' ),
-			'New order ' . $no,
+			'New order received ' . $no,
 			sprintf( '%s · %s. Waiting to pay.', self::who( $order ), self::money( $order ) ),
 			array( 'order' => $no, 'kind' => 'placed' )
 		);

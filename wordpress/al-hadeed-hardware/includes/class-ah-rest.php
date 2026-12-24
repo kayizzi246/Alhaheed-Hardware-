@@ -1691,6 +1691,11 @@ class AH_Rest {
 		// order still reads as the customer made it.
 		$order->update_meta_data( '_ah_desk_cut', (int) $order->get_meta( '_ah_desk_cut' ) + $cut );
 		$order->update_meta_data( '_ah_desk_cut_what', trim( (string) $order->get_meta( '_ah_desk_cut_what' ) . '; ' . implode( '; ', $cuts ), '; ' ) );
+		// This Accounts credit note takes its number from the same running
+		// sequence as the Store's, so the two can never share a number.
+		if ( '' === (string) $order->get_meta( '_ah_desk_cut_cn' ) && class_exists( 'AH_Credit' ) ) {
+			$order->update_meta_data( '_ah_desk_cut_cn', AH_Credit::next_cn() );
+		}
 		$note = 'Changed by ' . $user->display_name . ' (not enough stock): ' . implode( '; ', $changes );
 		$order->add_order_note( $note );
 		$order->save();
