@@ -719,6 +719,35 @@ class AH_Docs {
 	}
 
 	/**
+	 * A credit note's detail with the unit price on each line:
+	 * "2 4.5 Metal Cutting Disc @ 2000; 0.5 MS Plate 4ft x 8ft x 20mm @ 2152500".
+	 * The each-price comes from the order item it was ordered at, so a
+	 * "Not given" line reads exactly like the invoice line it reverses.
+	 */
+	private static function priced_cuts( $order, $what ) {
+		$prices = array();
+		if ( $order ) {
+			foreach ( $order->get_items() as $it ) {
+				$qo = (float) ( '' !== (string) $it->get_meta( '_ah_qty_ordered' ) ? $it->get_meta( '_ah_qty_ordered' ) : $it->get_quantity() );
+				$to = (float) ( '' !== (string) $it->get_meta( '_ah_total_ordered' ) ? $it->get_meta( '_ah_total_ordered' ) : $it->get_total() );
+				$prices[ $it->get_name() ] = $qo > 0 ? (int) round( $to / $qo ) : 0;
+			}
+		}
+		$out = array();
+		foreach ( array_filter( array_map( 'trim', explode( ';', (string) $what ) ) ) as $seg ) {
+			// "2 4.5 Metal Cutting Disc (had 3)" -> qty "2", name "4.5 Metal Cutting Disc".
+			if ( preg_match( '/^([\d.]+)\s+(.*)$/', $seg, $m ) ) {
+				$name = preg_replace( '/\s*\(had[^)]*\)\s*$/i', '', $m[2] );
+				$each = $prices[ $name ] ?? 0;
+				$out[] = $each > 0 ? sprintf( '%s %s @ %s', $m[1], $name, $each ) : $seg;
+			} else {
+				$out[] = $seg;
+			}
+		}
+		return implode( '; ', $out );
+	}
+
+	/**
 	 * The customer statement, laid out like the one the shop prints from
 	 * its accounts program: the company at the top, the customer and the
 	 * period, then one ruled table. The first line brings forward what was
@@ -819,11 +848,12 @@ class AH_Docs {
 					$desk_cut = (int) $o->get_meta( '_ah_desk_cut' );
 					if ( $desk_cut > 0 ) {
 						$sum   -= $desk_cut;
-						$rows[] = array( $day, $ref, 'Credit Note', 'Not given: ' . ( (string) $o->get_meta( '_ah_desk_cut_what' ) ?: 'not enough stock' ), 0, $desk_cut );
+						$cutwhat = (string) $o->get_meta( '_ah_desk_cut_what' );
+						$rows[]  = array( $day, 'CN-' . $oid, 'Credit Note from Accounts', '' !== $cutwhat ? 'Not given: ' . self::priced_cuts( $o, $cutwhat ) : 'Not given: not enough stock', 0, $desk_cut );
 					}
 					// Part paid on the day: only the rest went on credit.
 					if ( $sum > $amt ) {
-						$rows[] = array( $day, (string) ( $o->get_meta( '_ah_paid_now_receipt' ) ?: $ref ), 'Receipt', 'Paid on the day', 0, $sum - $amt );
+						$rows[] = array( $day, (string) ( $o->get_meta( '_ah_paid_now_receipt' ) ?: $ref ), 'Cash Received', 'Paid on the day', 0, $sum - $amt );
 					} elseif ( $sum < $amt ) {
 						$rows[] = array( $day, $ref, 'Invoice', AH_Shape::order_no( $o ), $amt - $sum, 0 );
 					}
@@ -835,15 +865,22 @@ class AH_Docs {
 					// old receipt number, go with the detail.
 					$more   = array_diff( array_filter( array( (string) $e['ref'], (string) $e['receipt_no'] ) ), array( $pay['no'] ) );
 					$amt   -= $pay['short'];
-					$rows[] = array( $day, $pay['no'], 'Receipt', trim( 'Payment' . ( $how ? ' - ' . $how : '' ) . ( $more ? ' ' . implode( ' ', array_unique( $more ) ) : '' ) ), max( 0, $amt ), max( 0, -$amt ) );
+					$rows[] = array( $day, $pay['no'], 'Cash Received', trim( 'Payment' . ( $how ? ' - ' . $how : '' ) . ( $more ? ' ' . implode( ' ', array_unique( $more ) ) : '' ) ), max( 0, $amt ), max( 0, -$amt ) );
 					// Less came than the customer said: what did not come goes back.
 					if ( $pay['short'] > 0 ) {
-						$rows[] = array( $day, $pay['no'], 'Not received', AH_Credit::short_note( $e, $pay['short'] ), $pay['short'], 0 );
+						$rows[] = array( $day, $pay['no'], 'Cash Not Received', AH_Credit::short_note( $e, $pay['short'] ), $pay['short'], 0 );
 					}
 					break;
 				case 'reversal':
 					$o      = $oid ? wc_get_order( $oid ) : null;
-					$rows[] = array( $day, AH_Credit::line_ref( 'reversal', (int) $e['id'] ), 'Credit Note', 0 === stripos( (string) $e['note'], 'Not given' ) ? (string) $e['note'] : ( false !== stripos( (string) $e['note'], 'return' ) ? 'Goods returned' : 'Cancelled' ) . ( $o ? ' ' . AH_Shape::order_no( $o ) : '' ), max( 0, $amt ), max( 0, -$amt ) );
+					$isNot  = 0 === stripos( (string) $e['note'], 'Not given' );
+					$isRet  = false !== stripos( (string) $e['note'], 'return' );
+					$detail = $isNot
+						? 'Not given: ' . self::priced_cuts( $o, trim( substr( (string) $e['note'], 10 ) ) )
+						: ( $isRet ? 'Goods returned' : 'Cancelled' ) . ( $o ? ' ' . AH_Shape::order_no( $o ) : '' );
+					// The store gives out the goods, so a "not given" or a
+					// return is theirs; a cancellation is the Accounts desk.
+					$rows[] = array( $day, AH_Credit::line_ref( 'reversal', (int) $e['id'] ), $isNot || $isRet ? 'Credit Note from Store' : 'Credit Note from Accounts', $detail, max( 0, $amt ), max( 0, -$amt ) );
 					break;
 				case 'opening':
 					$rows[] = array( $day, '0', 'Opening', (string) ( $e['note'] ?: 'Old credit from before' ), max( 0, $amt ), max( 0, -$amt ) );
@@ -851,7 +888,7 @@ class AH_Docs {
 				case 'return':
 				case 'discount':
 					$o      = $oid ? wc_get_order( $oid ) : null;
-					$rows[] = array( $day, AH_Credit::line_ref( $e['kind'], (int) $e['id'] ), 'Credit Note', ( 'return' === $e['kind'] ? 'Goods returned' : 'Discount' ) . ( $o ? ' ' . AH_Shape::order_no( $o ) : '' ), max( 0, $amt ), max( 0, -$amt ) );
+					$rows[] = array( $day, AH_Credit::line_ref( $e['kind'], (int) $e['id'] ), 'return' === $e['kind'] ? 'Credit Note from Store' : 'Credit Note', ( 'return' === $e['kind'] ? 'Goods returned' : 'Discount' ) . ( $o ? ' ' . AH_Shape::order_no( $o ) : '' ), max( 0, $amt ), max( 0, -$amt ) );
 					break;
 				case 'writeoff':
 					$rows[] = array( $day, AH_Credit::line_ref( 'writeoff', (int) $e['id'] ), 'Write off', (string) ( $e['note'] ?: 'Written off' ), max( 0, $amt ), max( 0, -$amt ) );

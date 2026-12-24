@@ -208,7 +208,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
         </div>
         <div className="mt-1.5 flex items-end justify-between gap-3">
           <span className="text-[12.5px] text-white/60">{count ? `${qtyText(count)} ${count === 1 ? 'item' : 'items'} · ${basket.length} ${basket.length === 1 ? 'line' : 'lines'}` : 'Ready'}</span>
-          <span className="tnum font-mono text-[22px] font-bold leading-none tracking-tight text-lime [text-shadow:0_0_14px_rgba(146,208,80,.35)]">
+          <span className="tnum text-[22px] font-bold leading-none tracking-tight text-lime [text-shadow:0_0_14px_rgba(146,208,80,.35)]">
             {money(total).replace('UGX ', '')}
           </span>
         </div>
@@ -245,7 +245,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
                     <span className="tnum w-5 shrink-0 text-[12px] font-semibold text-ink-faint">{i + 1}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[12.5px] font-semibold text-ink">{l.product.name}</span>
-                      <span className="tnum block font-mono text-[12.5px] text-ink-muted">{qtyText(l.qty)} {l.product.unit || ''} × {money(l.product.price).replace('UGX ', '')}</span>
+                      <span className="tnum block text-[12.5px] text-ink-muted">{qtyText(l.qty)} {l.product.unit || ''} × {money(l.product.price).replace('UGX ', '')}</span>
                     </span>
                     <span className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
                       <button type="button" aria-label="One fewer" onClick={() => onQty(l.product.id, l.qty - 1)} className="grid size-7 place-items-center rounded-md border border-line bg-surface text-[13.5px] font-bold text-ink-2 active:scale-90">−</button>
@@ -257,7 +257,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
                         className="grid size-7 place-items-center rounded-md border border-line bg-surface text-[13.5px] font-bold text-ink-2 active:scale-90 disabled:opacity-30"
                       >+</button>
                     </span>
-                    <span className="tnum w-[86px] shrink-0 text-right font-mono text-[12.5px] font-bold text-ink">{money(l.qty * Number(l.product.price || 0)).replace('UGX ', '')}</span>
+                    <span className="tnum w-[86px] shrink-0 text-right text-[12.5px] font-bold text-ink">{money(l.qty * Number(l.product.price || 0)).replace('UGX ', '')}</span>
                   </div>
                 </li>
               );
@@ -268,11 +268,11 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
 
       {/* Totals, like the bottom of a slip. */}
       <div className="border-t-2 border-dashed border-line-firm bg-surface px-4 py-2.5">
-        <div className="flex justify-between text-[12.5px] text-ink-muted"><span>Items</span><span className="tnum font-mono">{qtyText(count)}</span></div>
-        <div className="flex justify-between text-[12.5px] text-ink-muted"><span>Subtotal</span><span className="tnum font-mono">{money(total)}</span></div>
+        <div className="flex justify-between text-[12.5px] text-ink-muted"><span>Items</span><span className="tnum">{qtyText(count)}</span></div>
+        <div className="flex justify-between text-[12.5px] text-ink-muted"><span>Subtotal</span><span className="tnum">{money(total)}</span></div>
         <div className="mt-1 flex items-baseline justify-between">
           <span className="text-[13px] font-extrabold tracking-[.06em] text-ink">Total</span>
-          <span className="tnum font-mono text-[16px] font-extrabold text-ink">{money(total)}</span>
+          <span className="tnum text-[16px] font-extrabold text-ink">{money(total)}</span>
         </div>
         {keypad && basket.length > 0 && !pad && (
           <p className="mt-1 text-center text-[12px] text-ink-muted">Tap a line to change its quantity on the number pad.</p>
@@ -285,7 +285,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
           <div className="mb-1.5 flex items-center justify-between gap-2 text-[12.5px]">
             <span className="truncate text-ink-muted">Qty for <b className="text-ink">{selected?.product.name}</b></span>
             <button type="button" onClick={() => setPad(false)} className="shrink-0 text-[12.5px] font-semibold text-ink-muted hover:text-ink">Close</button>
-            <span className="tnum min-w-[64px] rounded-md bg-navy px-2 py-0.5 text-right font-mono text-[13.5px] font-bold text-lime">{typed || qtyText(selected?.qty || 0)}</span>
+            <span className="tnum min-w-[64px] rounded-md bg-navy px-2 py-0.5 text-right text-[13.5px] font-bold text-lime">{typed || qtyText(selected?.qty || 0)}</span>
           </div>
           <div className="grid grid-cols-4 gap-1.5">
             {['7', '8', '9', '⌫', '4', '5', '6', 'C', '1', '2', '3', 'QTY', '0', '.'].map((k) => (
