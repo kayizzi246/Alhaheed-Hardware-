@@ -238,7 +238,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
                   <div
                     role="button"
                     tabIndex={0}
-                    onClick={() => { setSel(l.product.id); setTyped(''); setPad(true); }}
+                    onClick={() => { setSel(l.product.id); setTyped(''); }}
                     onKeyDown={(e) => e.key === 'Enter' && setSel(l.product.id)}
                     className={cn('flex cursor-pointer items-center gap-2 px-3 py-2', on ? 'bg-brand-soft' : 'hover:bg-surface-2')}
                   >
@@ -247,14 +247,20 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
                       <span className="block truncate text-[12.5px] font-semibold text-ink">{l.product.name}</span>
                       <span className="tnum block text-[12.5px] text-ink-muted">{qtyText(l.qty)} {l.product.unit || ''} × {money(l.product.price).replace('UGX ', '')}</span>
                     </span>
-                    <span className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-                      <button type="button" aria-label="One fewer" onClick={() => onQty(l.product.id, l.qty - 1)} className="grid size-7 place-items-center rounded-md border border-line bg-surface text-[13.5px] font-bold text-ink-2 active:scale-90">−</button>
+                    <span className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      <button type="button" aria-label="One fewer" onClick={() => onQty(l.product.id, l.qty - 1)} className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-[16px] font-bold text-ink-2 active:scale-90">−</button>
+                      <button
+                        type="button"
+                        aria-label={`Type a quantity for ${l.product.name}`}
+                        onClick={() => { setSel(l.product.id); setTyped(''); setPad(true); }}
+                        className={cn('tnum grid h-8 min-w-[40px] place-items-center rounded-lg border px-1.5 text-[14px] font-bold active:scale-95', on && pad ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface text-ink')}
+                      >{qtyText(l.qty)}</button>
                       <button
                         type="button"
                         aria-label="One more"
                         disabled={l.qty >= Number(l.product.stock_available)}
                         onClick={() => onQty(l.product.id, l.qty + 1)}
-                        className="grid size-7 place-items-center rounded-md border border-line bg-surface text-[13.5px] font-bold text-ink-2 active:scale-90 disabled:opacity-30"
+                        className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-[16px] font-bold text-ink-2 active:scale-90 disabled:opacity-30"
                       >+</button>
                     </span>
                     <span className="tnum w-[86px] shrink-0 text-right text-[12.5px] font-bold text-ink">{money(l.qty * Number(l.product.price || 0)).replace('UGX ', '')}</span>
@@ -275,17 +281,17 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
           <span className="tnum text-[16px] font-extrabold text-ink">{money(total)}</span>
         </div>
         {keypad && basket.length > 0 && !pad && (
-          <p className="mt-1 text-center text-[12px] text-ink-muted">Tap a line to change its quantity on the number pad.</p>
+          <p className="mt-1 text-center text-[12px] text-ink-muted">Use − and +, or tap the number to type a bigger one.</p>
         )}
       </div>
 
       {/* The number pad, for the selected line. */}
       {keypad && basket.length > 0 && pad && (
         <div className="border-t border-line bg-surface-2 p-2.5">
-          <div className="mb-1.5 flex items-center justify-between gap-2 text-[12.5px]">
-            <span className="truncate text-ink-muted">Qty for <b className="text-ink">{selected?.product.name}</b></span>
-            <button type="button" onClick={() => setPad(false)} className="shrink-0 text-[12.5px] font-semibold text-ink-muted hover:text-ink">Close</button>
-            <span className="tnum min-w-[64px] rounded-md bg-navy px-2 py-0.5 text-right text-[13.5px] font-bold text-lime">{typed || qtyText(selected?.qty || 0)}</span>
+          <div className="mb-2 flex items-center gap-2 text-[12.5px]">
+            <span className="min-w-0 flex-1 truncate text-ink-muted">Quantity for <b className="text-ink">{selected?.product.name}</b></span>
+            <span className="tnum min-w-[72px] rounded-md bg-navy px-2.5 py-1 text-right text-[15px] font-bold text-lime">{typed || qtyText(selected?.qty || 0)}</span>
+            <button type="button" aria-label="Close the number pad" onClick={() => setPad(false)} className="grid size-7 shrink-0 place-items-center rounded-md border border-line text-ink-muted hover:bg-surface hover:text-ink">✕</button>
           </div>
           <div className="grid grid-cols-4 gap-1.5">
             {['7', '8', '9', '⌫', '4', '5', '6', 'C', '1', '2', '3', 'QTY', '0', '.'].map((k) => (
