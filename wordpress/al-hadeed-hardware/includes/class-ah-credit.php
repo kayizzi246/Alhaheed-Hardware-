@@ -616,25 +616,67 @@ class AH_Credit {
 			while ( $at > 0 && $out[ $at - 1 ]['date'] > $when ) {
 				$at--;
 			}
-			array_splice( $out, $at, 0, array( array(
-				'id'        => -$o->get_id(),
-				'date'      => $when,
-				'kind'      => 'cancelled',
-				'what'      => $word . ' (UGX ' . number_format( AH_Credit::asked_total( $o ) ) . ')',
-				'debit'     => 0,
-				'credit'    => 0,
-				'balance'   => $at > 0 ? $out[ $at - 1 ]['balance'] : 0,
-				'ref'       => AH_Shape::order_no( $o ),
-				'creditRef' => '',
-				'orderNo'   => AH_Shape::order_no( $o ),
-				'theirRef'  => trim( (string) $o->get_meta( '_ah_their_ref' ) ) ?: AH_Shape::order_no( $o ),
-				'method'    => null,
-				'note'      => $o->get_meta( '_ah_cancel_reason' ) ?: null,
-				// Full details of the cancelled order: every product on it.
-				'details'   => self::item_lines( $o ),
-				'due'       => null,
-				'by'        => '',
-			) ) );
+			// The order was placed, then stopped. Like the paper statement,
+			// it shows per product as an invoice (the price owed) and a
+			// cancel (the same price off), which net to zero — so the price
+			// and its minus both show and the balance does not move.
+			$prev  = $at > 0 ? $out[ $at - 1 ]['balance'] : 0;
+			$ono   = AH_Shape::order_no( $o );
+			$inv   = trim( (string) $o->get_meta( '_ah_ecn' ) ) ?: $ono;
+			$their = trim( (string) $o->get_meta( '_ah_their_ref' ) ) ?: $ono;
+			$why   = trim( (string) ( $o->get_meta( '_ah_cancel_reason' ) ?: '' ) );
+			$pairs = array();
+			foreach ( AH_Shape::items( $o ) as $it ) {
+				$q    = $it['qty_ordered'] ?: $it['quantity'];
+				$each = (int) $it['unit_price'];
+				$line = (int) round( $each * (float) $q );
+				$qtxt = rtrim( rtrim( number_format( (float) $q, 2, '.', '' ), '0' ), '.' );
+				$pairs[] = array( $it['product_name'] . ' - ' . $qtxt . ' @ ' . number_format( $each ), $line );
+			}
+			if ( ! $pairs ) {
+				$pairs[] = array( $ono, (int) AH_Credit::asked_total( $o ) );
+			}
+			$ins = array();
+			$k   = 0;
+			foreach ( $pairs as $pr ) {
+				$ins[] = array(
+					'id'        => -( $o->get_id() * 100 + $k++ ),
+					'date'      => $when,
+					'kind'      => 'sale',
+					'what'      => 'Invoice',
+					'debit'     => $pr[1],
+					'credit'    => 0,
+					'balance'   => $prev,
+					'ref'       => $inv,
+					'creditRef' => '',
+					'orderNo'   => $ono,
+					'theirRef'  => $their,
+					'method'    => null,
+					'note'      => $pr[0],
+					'details'   => null,
+					'due'       => null,
+					'by'        => '',
+				);
+				$ins[] = array(
+					'id'        => -( $o->get_id() * 100 + $k++ ),
+					'date'      => $when,
+					'kind'      => 'cancelled',
+					'what'      => $word,
+					'debit'     => 0,
+					'credit'    => $pr[1],
+					'balance'   => $prev,
+					'ref'       => $ono,
+					'creditRef' => '',
+					'orderNo'   => $ono,
+					'theirRef'  => $their,
+					'method'    => null,
+					'note'      => 'Cancelled: ' . $pr[0] . ( '' !== $why ? ' - ' . $why : '' ),
+					'details'   => null,
+					'due'       => null,
+					'by'        => '',
+				);
+			}
+			array_splice( $out, $at, 0, $ins );
 		}
 		return array_slice( array_reverse( $out ), 0, $limit );
 	}

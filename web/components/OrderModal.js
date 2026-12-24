@@ -80,7 +80,7 @@ function Body({ o, lines }) {
   const sum = (f, key) => L.filter(f).reduce((s, l) => s + n(l[key]), 0);
   const sold = sum((l) => l.kind === 'sale', 'debit');
   const offNotGiven = sum((l) => l.kind === 'not_given' || (l.kind === 'reversal' && /^not given/i.test(l.note || '')), 'credit');
-  const offCancel = sum((l) => l.kind === 'reversal' && !/^not given/i.test(l.note || ''), 'credit');
+  const offCancel = sum((l) => l.kind === 'cancelled' || (l.kind === 'reversal' && !/^not given/i.test(l.note || '')), 'credit');
   const offDiscount = sum((l) => l.kind === 'discount', 'credit');
   const offReturn = sum((l) => l.kind === 'return', 'credit');
   const paidOnCredit = sum((l) => l.kind === 'payment', 'credit');
