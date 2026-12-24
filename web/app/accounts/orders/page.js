@@ -242,7 +242,7 @@ function CashierQueue() {
           onClose={() => setPaying(null)}
           onDone={(receiptNo) => {
             setPaying(null);
-            setNotice(`Payment saved. Receipt ${receiptNo}. The order went to the store.`);
+            setNotice(`Order received. Receipt ${receiptNo}. The order went to the store.`);
             load();
             if (view === 'all') loadAll();
           }}
