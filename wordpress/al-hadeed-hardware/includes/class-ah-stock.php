@@ -799,8 +799,11 @@ class AH_Stock {
 			return;
 		}
 		$product = $change['product'];
-		$qty     = max( 1, (int) $item->get_quantity() );
-		self::record( $product->get_id(), 'sold', (int) $change['to'] - (int) $change['from'], (int) $change['from'], (int) $change['to'], array(
+		// A half-sheet of steel is 0.5. Keep the fraction, and never force
+		// the divisor up to 1 or a half-unit sale prices itself double.
+		$qty     = (float) $item->get_quantity();
+		$qty     = $qty > 0 ? $qty : 1;
+		self::record( $product->get_id(), 'sold', (float) $change['to'] - (float) $change['from'], (float) $change['from'], (float) $change['to'], array(
 			'order_id'   => $order->get_id(),
 			// The latest purchase cost when the sale was made, never typed.
 			'unit_cost'  => (int) ( $item->get_meta( '_ah_unit_cost' ) ?: self::cost_of( $product->get_id() ) ),
@@ -814,8 +817,9 @@ class AH_Stock {
 		if ( ! $product ) {
 			return;
 		}
-		$qty = max( 1, (int) $item->get_quantity() );
-		self::record( $product->get_id(), 'restored', (int) $new_stock - (int) $old_stock, (int) $old_stock, (int) $new_stock, array(
+		$qty = (float) $item->get_quantity();
+		$qty = $qty > 0 ? $qty : 1;
+		self::record( $product->get_id(), 'restored', (float) $new_stock - (float) $old_stock, (float) $old_stock, (float) $new_stock, array(
 			'order_id'  => $order->get_id(),
 			// The cost and price it went out at, so a cancelled sale
 			// comes off the month's sales and cost of sales exactly.

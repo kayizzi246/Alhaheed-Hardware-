@@ -552,7 +552,7 @@ class AH_Books {
 				'creditSales'      => $sum( $wpdb->prepare( "SELECT COALESCE(SUM(amount),0) FROM {$ce} WHERE kind = 'sale' AND entry_date = %s", $today ) ),
 				'collections'      => $sum( $wpdb->prepare( "SELECT COALESCE(SUM(-amount),0) FROM {$ce} WHERE kind = 'payment' AND entry_date = %s", $today ) ),
 				'supplierPayments' => $sum( $wpdb->prepare( 'SELECT COALESCE(SUM(amount),0) FROM ' . self::t( 'bill_payments' ) . ' WHERE paid_on = %s', $today ) ),
-				'cashSales'        => $sum( $wpdb->prepare( 'SELECT COALESCE(SUM(LEAST(amount_paid, amount_due)),0) FROM ' . self::t( 'payments' ) . " WHERE method <> 'credit' AND verified <> -1 AND DATE(created_at) = %s", $today ) ),
+				'cashSales'        => $sum( $wpdb->prepare( 'SELECT COALESCE(SUM(LEAST(amount_paid, amount_due)),0) FROM ' . self::t( 'payments' ) . " WHERE method <> 'credit' AND verified = 1 AND DATE(created_at) = %s", $today ) ),
 				'supplierBills'    => $sum( $wpdb->prepare( 'SELECT COALESCE(SUM(amount),0) FROM ' . self::t( 'supplier_bills' ) . " WHERE kind = 'bill' AND bill_date = %s", $today ) ),
 			),
 			'receivable'  => $receivable,
@@ -740,7 +740,7 @@ class AH_Books {
 						$rows[ $k ][ $field ] += (int) $r['v'];
 					}
 				};
-				$add( $wpdb->prepare( 'SELECT DATE(created_at) d, SUM(LEAST(amount_paid, amount_due)) v FROM ' . self::t( 'payments' ) . " WHERE method <> 'credit' AND verified <> -1 AND DATE(created_at) BETWEEN %s AND %s GROUP BY d", $from, $to ), 'cashSales' );
+				$add( $wpdb->prepare( 'SELECT DATE(created_at) d, SUM(LEAST(amount_paid, amount_due)) v FROM ' . self::t( 'payments' ) . " WHERE method <> 'credit' AND verified = 1 AND DATE(created_at) BETWEEN %s AND %s GROUP BY d", $from, $to ), 'cashSales' );
 				$add( $wpdb->prepare( "SELECT entry_date d, SUM(amount) v FROM {$ce} WHERE kind IN ('sale','reversal') AND entry_date BETWEEN %s AND %s GROUP BY d", $from, $to ), 'creditSales' );
 				$add( $wpdb->prepare( "SELECT entry_date d, SUM(-amount) v FROM {$ce} WHERE kind = 'payment' AND entry_date BETWEEN %s AND %s GROUP BY d", $from, $to ), 'collections' );
 				$add( $wpdb->prepare( 'SELECT bill_date d, SUM(amount) v FROM ' . self::t( 'supplier_bills' ) . ' WHERE bill_date BETWEEN %s AND %s GROUP BY d', $from, $to ), 'supplierBills' );

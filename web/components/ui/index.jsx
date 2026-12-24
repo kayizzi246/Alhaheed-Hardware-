@@ -94,7 +94,7 @@ IconButton.displayName = 'IconButton';
 export const Card = React.forwardRef(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn('overflow-hidden rounded-[12px] border border-line bg-surface', className)}
+    className={cn('overflow-hidden rounded-[14px] border border-line bg-surface shadow-sm', className)}
     {...props}
   />
 ));
@@ -349,8 +349,8 @@ export function Segmented({ value, onChange, options, label }) {
             aria-checked={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              'rounded-[7px] px-3.5 py-2 text-[12.5px] font-semibold transition-colors duration-150 ease-out',
-              on ? 'bg-fill text-on-fill' : 'text-ink-muted hover:text-ink'
+              'rounded-[7px] px-3.5 py-2 text-[12.5px] font-semibold transition-[color,background-color,box-shadow] duration-150 ease-out',
+              on ? 'bg-fill text-on-fill shadow-sm ring-1 ring-inset ring-black/5' : 'text-ink-muted hover:text-ink'
             )}
           >
             {o.label}
@@ -375,8 +375,8 @@ export const Table = ({ className, ...props }) => (
 export const Th = ({ className, num, ...props }) => (
   <th
     className={cn(
-      'whitespace-nowrap border-b border-line bg-surface-sunk/60 px-3 py-2 sm:first:pl-4 sm:last:pr-4',
-      'text-[11px] font-semibold uppercase tracking-[.07em] text-ink-faint',
+      'whitespace-nowrap border-b border-line-firm bg-surface-2 px-3 py-2.5 sm:first:pl-4 sm:last:pr-4',
+      'text-[11px] font-bold uppercase tracking-[.08em] text-ink-faint',
       num ? 'text-right' : 'text-left',
       className
     )}
@@ -386,7 +386,7 @@ export const Th = ({ className, num, ...props }) => (
 
 export const Td = ({ className, num, ...props }) => (
   <td
-    className={cn('border-b border-line/70 px-3 py-2 align-middle text-[12.5px] sm:first:pl-4 sm:last:pr-4 text-ink-2', num && 'tnum text-right', className)}
+    className={cn('border-b border-line/70 px-3 py-2.5 align-middle text-[12.5px] sm:first:pl-4 sm:last:pr-4 text-ink-2', num && 'tnum text-right', className)}
     {...props}
   />
 );
@@ -530,7 +530,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
         'group relative isolate flex min-w-0 flex-col overflow-hidden rounded-[16px] p-3.5 [container-type:inline-size]',
         'transition-[transform,border-color,filter] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
         big
-          ? 'ah-run'
+          ? 'ah-run shadow ring-1 ring-inset ring-white/15'
           : 'ah-tile',
         href && (big
           ? 'hover:brightness-[1.06] active:scale-[0.985]'
@@ -740,8 +740,8 @@ export const TabsList = ({ className, ...props }) => (
 export const TabsTrigger = ({ className, ...props }) => (
   <TabsPrimitive.Trigger
     className={cn(
-      'rounded-[7px] px-3.5 py-1.5 text-[12.5px] font-semibold text-ink-muted transition-colors duration-150',
-      'data-[state=active]:bg-fill data-[state=active]:text-on-fill',
+      'rounded-[7px] px-3.5 py-1.5 text-[12.5px] font-semibold text-ink-muted transition-[color,background-color,box-shadow] duration-150 hover:text-ink',
+      'data-[state=active]:bg-fill data-[state=active]:text-on-fill data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-inset data-[state=active]:ring-black/5 data-[state=active]:hover:text-on-fill',
       className
     )}
     {...props}

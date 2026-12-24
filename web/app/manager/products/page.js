@@ -116,13 +116,17 @@ export default function ManagerProducts() {
   // here, so the page still opens before the new plugin is uploaded.
   const s = data && (data.summary || (() => {
     const on = products.filter((p) => p.active);
-    const sum = (k) => on.reduce((n, p) => n + (Number(p[k]) || 0), 0);
+    const held = (p) => Math.max(0, Number(p.stock_available) || 0);
     const low = (p) => p.stock_available > 0 && p.reorder_level > 0 && p.stock_available <= p.reorder_level;
+    // Work the money out from quantity × cost / price, so the three cards
+    // (stock value, sale value, profit) always agree instead of one reading 0.
+    const stockValue = on.reduce((n, p) => n + held(p) * (Number(p.cost) || 0), 0);
+    const retailValue = on.reduce((n, p) => n + held(p) * (Number(p.price) || 0), 0);
     return {
       products: on.length,
-      stockValue: sum('stock_value'),
-      retailValue: on.reduce((n, p) => n + Math.max(0, p.stock_available || 0) * (p.price || 0), 0),
-      profitInStock: 0,
+      stockValue,
+      retailValue,
+      profitInStock: retailValue - stockValue,
       low: on.filter(low).length,
       out: on.filter((p) => p.stock_available <= 0).length,
       noCost: on.filter((p) => !p.cost).length,

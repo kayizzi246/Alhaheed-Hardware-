@@ -142,8 +142,11 @@ class AH_Purchasing {
 		$received = 0;
 		$out      = array();
 		foreach ( $lines as $l ) {
-			$ordered  += (int) $l['qty_ordered'] * (int) $l['unit_cost'];
-			$received += (int) $l['qty_received'] * (int) $l['unit_cost'];
+			// Steel is bought in half-sheets, so the quantity is a float.
+			// Keep the fraction, then round the money to whole shillings —
+			// (int) here dropped the half and flagged honest bills as over-billed.
+			$ordered  += (int) round( (float) $l['qty_ordered'] * (int) $l['unit_cost'] );
+			$received += (int) round( (float) $l['qty_received'] * (int) $l['unit_cost'] );
 			$out[]     = array(
 				'id'          => (int) $l['id'],
 				'productId'   => (int) $l['product_id'],

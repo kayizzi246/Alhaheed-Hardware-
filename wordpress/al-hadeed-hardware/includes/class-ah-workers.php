@@ -525,9 +525,28 @@ class AH_Workers {
 
 		$done  = 0;
 		$total = 0;
+		// What each worker still owes in advances, before this batch.
+		$owed  = self::advances_owed();
 		foreach ( $drafts as $s ) {
 			$w   = $workers[ (int) $s['worker_id'] ] ?? null;
 			$now = current_time( 'mysql' );
+			$wid = (int) $s['worker_id'];
+
+			// A payslip can only take back as much advance as the worker
+			// still owes right now. Two months drafted before either was
+			// approved each held the full advance, which would recover it
+			// twice; cap it here and give the difference back to net pay.
+			$want = (int) $s['advance_recovered'];
+			if ( $want > 0 ) {
+				$can  = max( 0, (int) ( $owed[ $wid ] ?? 0 ) );
+				$take = min( $want, $can );
+				if ( $take !== $want ) {
+					$s['advance_recovered'] = $take;
+					$s['net']               = (int) $s['net'] + ( $want - $take );
+					$wpdb->update( $t, array( 'advance_recovered' => $take, 'net' => (int) $s['net'] ), array( 'id' => (int) $s['id'] ) );
+				}
+				$owed[ $wid ] = $can - $take;
+			}
 
 			// All of it went back against advances: nothing to hand over.
 			if ( (int) $s['net'] <= 0 ) {
