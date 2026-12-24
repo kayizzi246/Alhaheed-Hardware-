@@ -370,8 +370,8 @@ class AH_Credit {
 		}
 		$t     = self::t( 'credit_entries' );
 		$items = array();
-		// The store's reversals and returns live in the credit book.
-		foreach ( (array) $wpdb->get_results( "SELECT id, created_at FROM {$t} WHERE kind IN ('reversal','return','discount')", ARRAY_A ) as $e ) {
+		// Only notes with no number yet: a number, once given, never changes.
+		foreach ( (array) $wpdb->get_results( "SELECT id, created_at FROM {$t} WHERE kind IN ('reversal','return','discount') AND ( ref IS NULL OR ref = '' )", ARRAY_A ) as $e ) {
 			$items[] = array( 'date' => (string) $e['created_at'], 'entry' => (int) $e['id'] );
 		}
 		// The Accounts desk's cuts are an order meta. Read the ids straight
@@ -386,17 +386,17 @@ class AH_Credit {
 		}
 		foreach ( (array) $ids as $oid ) {
 			$o = wc_get_order( (int) $oid );
-			if ( ! $o || (int) $o->get_meta( '_ah_desk_cut' ) <= 0 ) {
+			if ( ! $o || (int) $o->get_meta( '_ah_desk_cut' ) <= 0 || '' !== (string) $o->get_meta( '_ah_desk_cut_cn' ) ) {
 				continue;
 			}
 			$d       = $o->get_date_created();
 			$items[] = array( 'date' => $d ? $d->date( 'Y-m-d H:i:s' ) : '', 'order' => (int) $oid );
 		}
-		// Oldest first, so CN-1 is the earliest credit note of either kind.
+		// Oldest first. The running counter is never reset, so numbers that
+		// were already given keep exactly the number they had.
 		usort( $items, function ( $a, $b ) {
 			return strcmp( $a['date'], $b['date'] ) ?: ( ( $a['entry'] ?? 0 ) <=> ( $b['entry'] ?? 0 ) );
 		} );
-		update_option( 'ah_cn_seq', 0, false );
 		foreach ( $items as $it ) {
 			$cn = self::next_cn();
 			if ( isset( $it['entry'] ) ) {

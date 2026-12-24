@@ -182,7 +182,7 @@ function CashierQueue() {
                           {f && <span className={cn('mt-1 inline-block rounded-full px-2 py-0.5 text-[11.5px] font-semibold', tone[f[0]])}>{f[1]}</span>}
                         </span>
                         <b className="tnum shrink-0 text-[14.5px] font-black text-ink">{money(o.total)}</b>
-                        <span className="ah-run shrink-0 rounded-xl px-3 py-2 text-[12.5px] font-semibold text-[#102108] max-sm:hidden">Show Order</span>
+                        <span className="ah-run shrink-0 rounded-xl px-4 py-2.5 text-[13.5px] font-bold text-[#102108] max-sm:hidden">Show Order</span>
                       </button>
                     </li>
                   );

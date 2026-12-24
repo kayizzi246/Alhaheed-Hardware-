@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 class AH_Install {
 
 	/** Bumped when the tables change, so an upgrade re-runs dbDelta. */
-	const DB_VERSION = '1.23.0';
+	const DB_VERSION = '1.24.0';
 
 	public static function activate() {
 		self::tables();

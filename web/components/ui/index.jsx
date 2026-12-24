@@ -33,10 +33,10 @@ const buttonVariants = cva(
   // The press is on every variant. Without it the screen does not feel
   // like it heard you.
   // Square-ish with soft corners, a clear label, no shadow.
-  'group/btn relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-[8px] font-semibold tracking-[-0.005em] ' +
+  'group/btn relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-[9px] font-[700] tracking-[-0.005em] ' +
     'transition-[transform,background-color,border-color,color,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ' +
     'active:scale-[.97] disabled:pointer-events-none disabled:opacity-45 ' +
-    '[&_svg]:size-[17px] [&_svg]:shrink-0 [&_svg]:pointer-events-none',
+    '[&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:pointer-events-none',
   {
     variants: {
       variant: {
@@ -47,10 +47,10 @@ const buttonVariants = cva(
         good: 'bg-navy text-white hover:bg-navy-soft',
       },
       size: {
-        sm: 'h-9 px-3.5 text-[12.5px]',
-        md: 'h-10 px-[18px] text-[13.5px]',
-        lg: 'h-12 px-6 text-[14.5px]',
-        icon: 'h-10 w-10',
+        sm: 'h-10 px-4 text-[13px]',
+        md: 'h-11 px-5 text-[14.5px]',
+        lg: 'h-[52px] px-7 text-[16px]',
+        icon: 'h-11 w-11',
       },
       block: { true: 'w-full' },
     },
@@ -349,7 +349,7 @@ export function Segmented({ value, onChange, options, label }) {
             aria-checked={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              'rounded-[7px] px-3.5 py-2 text-[12.5px] font-semibold transition-[color,background-color,box-shadow] duration-150 ease-out',
+              'rounded-[8px] px-4 py-2.5 text-[13.5px] font-bold transition-[color,background-color,box-shadow] duration-150 ease-out',
               on ? 'bg-fill text-on-fill shadow-sm ring-1 ring-inset ring-black/5' : 'text-ink-muted hover:text-ink'
             )}
           >
@@ -583,7 +583,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
         className={cn(
           'tnum block font-display font-black leading-none tracking-[-0.03em]',
           icon ? 'mt-2.5' : 'mt-2',
-          String(value ?? '').length > 11 ? 'text-[clamp(13px,7cqi,15px)]' : 'text-[clamp(14px,9cqi,16px)]',
+          String(value ?? '').length > 11 ? 'text-[clamp(16px,9cqi,20px)]' : 'text-[clamp(18px,11cqi,23px)]',
           big ? 'text-on-fill' : !icon && tone === 'ok' ? 'text-ok' : !icon && tone === 'bad' ? 'text-bad' : 'text-ink'
         )}
       >
@@ -740,7 +740,7 @@ export const TabsList = ({ className, ...props }) => (
 export const TabsTrigger = ({ className, ...props }) => (
   <TabsPrimitive.Trigger
     className={cn(
-      'rounded-[7px] px-3.5 py-1.5 text-[12.5px] font-semibold text-ink-muted transition-[color,background-color,box-shadow] duration-150 hover:text-ink',
+      'rounded-[8px] px-4 py-2 text-[13.5px] font-bold text-ink-muted transition-[color,background-color,box-shadow] duration-150 hover:text-ink',
       'data-[state=active]:bg-fill data-[state=active]:text-on-fill data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-inset data-[state=active]:ring-black/5 data-[state=active]:hover:text-on-fill',
       className
     )}

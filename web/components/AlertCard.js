@@ -89,9 +89,9 @@ export function AlertRow({ n, role, earlier = [], onRemove, onOpen, busy, childr
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
           <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-semibold leading-snug text-ink">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15.5px] font-bold leading-snug text-ink">
               {n.title}
-              {!!no && !String(n.title).includes(no) && <span className="tnum rounded-md bg-ink px-1.5 py-0.5 text-[11.5px] font-semibold text-surface">{no}</span>}
+              {!!no && !String(n.title).includes(no) && <span className="tnum rounded-md bg-ink px-2 py-0.5 text-[12px] font-bold text-surface">{no}</span>}
             </p>
             {who && <p className="mt-0.5 text-[12.5px] text-ink-2 [overflow-wrap:anywhere]">{who}</p>}
           </div>
@@ -124,7 +124,7 @@ export function AlertRow({ n, role, earlier = [], onRemove, onOpen, busy, childr
           <span className="tnum text-[12.5px] text-ink-muted">{ago(n.created_at)}{n.by && n.by !== n.customer && ` · by ${n.by}`}</span>
           <span className="flex items-center gap-2">
             {onRemove && (
-              <button type="button" disabled={busy} onClick={onRemove} className="rounded-full px-2.5 py-1.5 text-[12.5px] font-semibold text-ink-muted transition-colors hover:bg-surface-sunk hover:text-bad">
+              <button type="button" disabled={busy} onClick={onRemove} className="rounded-[9px] border border-bad/25 bg-bad-bg px-3.5 py-2 text-[13px] font-bold text-bad transition-[transform,border-color] duration-150 hover:border-bad/55 active:scale-[.97]">
                 Delete
               </button>
             )}
