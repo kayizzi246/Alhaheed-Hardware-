@@ -307,22 +307,18 @@ Widget _rise(Widget w, [int i = 0]) => w
 
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
-    _font(size >= 18 ? size * 1.04 : size,
+    _font((size >= 18 ? size * 1.04 : size) * 1.08,
         weight: FontWeight.w900, color: color, height: 1.15, family: _display);
 
 TextStyle _txt(double size,
         {FontWeight weight = FontWeight.w400,
         Color color = _inkSoft,
         double height = 1.35}) =>
-    _font(size, weight: _calm(weight), color: color, height: height);
+    _font(size * 1.15, weight: _calm(weight), color: color, height: height);
 
 /// Only headings (_title) are heavy. Other words sit a step lighter
 /// than asked, like the web panel.
-FontWeight _calm(FontWeight w) => w.index >= FontWeight.w700.index
-    ? FontWeight.w600
-    : w == FontWeight.w600
-        ? FontWeight.w500
-        : w;
+FontWeight _calm(FontWeight w) => w;
 
 BoxDecoration _liquid({
   Color? tint,
@@ -618,15 +614,15 @@ class _Field extends StatelessWidget {
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             borderSide: const BorderSide(color: _brand, width: 2),
           ),
           errorStyle: _txt(12, color: _ember),
@@ -3074,8 +3070,20 @@ void _toast(BuildContext context, String message, {bool bad = false}) =>
         behavior: SnackBarBehavior.floating,
         elevation: 0,
         backgroundColor: bad ? _ember : _ink,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        content: Text(message, style: _txt(13.5, color: _white)),
+        margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        content: Row(
+          children: [
+            Icon(bad ? Icons.error_rounded : Icons.check_circle_rounded,
+                color: _white, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(message,
+                  style: _txt(14, weight: FontWeight.w600, color: _white)),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -4929,7 +4937,7 @@ class _ProfileSheetState extends State<_ProfileSheet> {
           children: [
             // Who it is.
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 color: _brandPale,
                 borderRadius: BorderRadius.circular(16),
@@ -4981,7 +4989,7 @@ class _ProfileSheetState extends State<_ProfileSheet> {
             // What they have bought.
             if (orders == null)
               const Padding(
-                padding: EdgeInsets.all(12),
+                padding: EdgeInsets.all(16),
                 child: Center(
                     child: CircularProgressIndicator(
                         strokeWidth: 2, color: _brand)),

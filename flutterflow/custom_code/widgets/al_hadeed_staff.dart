@@ -310,22 +310,18 @@ Widget _rise(Widget w, [int i = 0]) => w
 
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
-    _font(size >= 18 ? size * 1.04 : size,
+    _font((size >= 18 ? size * 1.04 : size) * 1.08,
         weight: FontWeight.w900, color: color, height: 1.15, family: _display);
 
 TextStyle _txt(double size,
         {FontWeight weight = FontWeight.w400,
         Color color = _inkSoft,
         double height = 1.35}) =>
-    _font(size, weight: _calm(weight), color: color, height: height);
+    _font(size * 1.15, weight: _calm(weight), color: color, height: height);
 
 /// Only headings (_title) are heavy. Other words sit a step lighter
 /// than asked, like the web panel.
-FontWeight _calm(FontWeight w) => w.index >= FontWeight.w700.index
-    ? FontWeight.w600
-    : w == FontWeight.w600
-        ? FontWeight.w500
-        : w;
+FontWeight _calm(FontWeight w) => w;
 
 BoxDecoration _liquid({
   Color? tint,
@@ -589,15 +585,15 @@ class _Field extends StatelessWidget {
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             borderSide: const BorderSide(color: _brand, width: 2),
           ),
           errorStyle: _txt(12, color: _ember),
@@ -3501,7 +3497,7 @@ class _PlainCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         decoration: _cardBox(),
         child: Row(
           children: [
@@ -3610,7 +3606,7 @@ class _OrderCard extends StatelessWidget {
       onTap: () => _open(context),
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         decoration: _cardBox(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -4200,7 +4196,7 @@ class _OrderSheetState extends State<_OrderSheet> {
       if (blocked != null && !waiting) ...[
         const SizedBox(height: 10),
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: _emberPale, borderRadius: BorderRadius.circular(12)),
           child: Text(
               boss ? blocked : '$blocked The owner can still approve it.',
@@ -4210,7 +4206,7 @@ class _OrderSheetState extends State<_OrderSheet> {
       if (waiting) ...[
         const SizedBox(height: 10),
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: _bluePale, borderRadius: BorderRadius.circular(12)),
           child: Text('Waiting for the owner to approve this credit. The goods stay in the shop until then.',
               style: _txt(12.5, weight: FontWeight.w600, color: _blue)),
@@ -4219,7 +4215,7 @@ class _OrderSheetState extends State<_OrderSheet> {
       if (ap?['status'] == 'rejected') ...[
         const SizedBox(height: 10),
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: _emberPale, borderRadius: BorderRadius.circular(12)),
           child: Text('The owner refused this credit${'${ap?['note'] ?? ''}'.isNotEmpty ? ': “${ap!['note']}”' : '.'} Take the money another way.',
               style: _txt(12.5, weight: FontWeight.w600, color: _ember)),
@@ -4317,7 +4313,7 @@ class _OrderSheetState extends State<_OrderSheet> {
   void _showProof(String url) => showDialog<void>(
         context: context,
         builder: (c) => Dialog(
-          insetPadding: const EdgeInsets.all(12),
+          insetPadding: const EdgeInsets.all(16),
           backgroundColor: Colors.black,
           child: Stack(children: [
             InteractiveViewer(
@@ -4359,7 +4355,7 @@ class _OrderSheetState extends State<_OrderSheet> {
           children: [
             // The order at a glance.
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 color: sbg,
                 borderRadius: BorderRadius.circular(16),
@@ -4696,7 +4692,7 @@ class _RequestCardState extends State<_RequestCard> {
     final status = '${e['status']}';
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: _cardBox(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -6566,7 +6562,7 @@ class _WorkersTabState extends State<_WorkersTab> {
 
   Widget _workerCard(Map<String, dynamic> w) => Container(
             margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(18),
             decoration: _cardBox(),
             child: Row(
               children: [
@@ -6640,7 +6636,7 @@ class _WorkersTabState extends State<_WorkersTab> {
       else ...[
         if (slips.isNotEmpty)
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(18),
             decoration: _cardBox(),
             child: Row(
               children: [
@@ -6700,7 +6696,7 @@ class _WorkersTabState extends State<_WorkersTab> {
                 : null,
             child: Container(
               margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(18),
               decoration: _cardBox(),
               child: Row(
                 children: [
@@ -7440,7 +7436,7 @@ class _AccountTabState extends State<_AccountTab> {
             children: [
               // Who it is.
               Container(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   color: _brandPale,
                   borderRadius: BorderRadius.circular(16),
@@ -7496,7 +7492,7 @@ class _AccountTabState extends State<_AccountTab> {
 
               // What this desk does.
               Container(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(18),
                 decoration: _box,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -7918,7 +7914,7 @@ class _StockInSheetState extends State<_StockInSheet> {
       final less = _num(i['less']);
       return Container(
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: less > 0 ? _amberPale : _white,
           borderRadius: BorderRadius.circular(14),
@@ -7943,7 +7939,7 @@ class _StockInSheetState extends State<_StockInSheet> {
     final over = c > sent + 0.001;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: less > 0.001 || over ? _amberPale : _white,
         borderRadius: BorderRadius.circular(14),
@@ -8006,7 +8002,7 @@ class _StockInSheetState extends State<_StockInSheet> {
             for (final i in _items) _line(i),
             if (!widget.store) ...[
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(14)),
                 child: Row(children: [
                   Expanded(child: Text('Total', style: _txt(15, weight: FontWeight.w800, color: _ink))),
@@ -8310,7 +8306,7 @@ class _DeliveryState extends State<_Delivery> {
           if (o['collector'] is Map) ...[
             const SizedBox(height: 10),
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: _bluePale,
                 borderRadius: BorderRadius.circular(12),
@@ -8335,7 +8331,7 @@ class _DeliveryState extends State<_Delivery> {
           ],
           const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: can ? _greenPale : _emberPale,
               borderRadius: BorderRadius.circular(12),
@@ -8437,7 +8433,7 @@ class _DeliveryState extends State<_Delivery> {
             _error != null
                 ? _BigButton('Try again', _markReceived, busy: _busy, tint: _green)
                 : const Padding(
-                    padding: EdgeInsets.all(12),
+                    padding: EdgeInsets.all(16),
                     child: Center(child: CircularProgressIndicator(color: _brand)),
                   ),
           ],
@@ -9298,8 +9294,20 @@ void _toast(BuildContext context, String message, {bool bad = false}) =>
         behavior: SnackBarBehavior.floating,
         elevation: 0,
         backgroundColor: bad ? _ember : _ink,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        content: Text(message, style: _txt(13.5, color: _white)),
+        margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        content: Row(
+          children: [
+            Icon(bad ? Icons.error_rounded : Icons.check_circle_rounded,
+                color: _white, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(message,
+                  style: _txt(14, weight: FontWeight.w600, color: _white)),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -9608,7 +9616,7 @@ class _LoansListState extends State<_LoansList> with _Live<_LoansList> {
             Row(children: [
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(color: _navy, borderRadius: BorderRadius.circular(16)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('Not paid', style: _txt(11, color: _white.withOpacity(0.65))),
@@ -9621,7 +9629,7 @@ class _LoansListState extends State<_LoansList> with _Live<_LoansList> {
               const SizedBox(width: 8),
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: _bn(s['overdue']) > 0 ? _emberPale : _greenPale,
                     borderRadius: BorderRadius.circular(16),
@@ -9638,7 +9646,7 @@ class _LoansListState extends State<_LoansList> with _Live<_LoansList> {
               const SizedBox(width: 8),
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(color: _white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _hairline)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('Paid in today', style: _txt(11, color: _mid)),
@@ -9695,7 +9703,7 @@ class _LoansListState extends State<_LoansList> with _Live<_LoansList> {
       onTap: () => _open(a),
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: _white,
           borderRadius: BorderRadius.circular(16),
@@ -10004,7 +10012,7 @@ class _PayChecksState extends State<_PayChecks> with _Live<_PayChecks> {
     final done = n['status'] == 'confirmed';
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: _white,
         borderRadius: BorderRadius.circular(16),
@@ -10140,7 +10148,7 @@ class _LimitEditorState extends State<_LimitEditor> {
     }
     return Container(
       margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(color: _white, borderRadius: BorderRadius.circular(16),),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -10319,7 +10327,7 @@ class _LoanSheetState extends State<_LoanSheet> {
               if (_done != null) ...[
                 const SizedBox(height: 10),
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(color: _greenPale, borderRadius: BorderRadius.circular(14)),
                   child: Row(children: [
                     const Icon(Icons.check_circle_rounded, size: 20, color: _green),
@@ -10331,7 +10339,7 @@ class _LoanSheetState extends State<_LoanSheet> {
               if ('${a['blocked'] ?? ''}'.isNotEmpty && _bn(a['owed']) > 0) ...[
                 const SizedBox(height: 10),
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(color: _emberPale, borderRadius: BorderRadius.circular(14)),
                   child: Text('${a['blocked']}', style: _txt(12.5, weight: FontWeight.w600, color: _ember)),
                 ),
@@ -10408,7 +10416,7 @@ class _LoanSheetState extends State<_LoanSheet> {
     ];
     final ok = !_busy && _n > 0 && (_how == 'cash' || _ref.text.trim().length >= 3);
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: _white,
         borderRadius: BorderRadius.circular(16),
