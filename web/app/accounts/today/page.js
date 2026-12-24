@@ -61,7 +61,7 @@ export default function AccountsToday() {
           <span className="text-[12.5px] text-ink-muted">{lines.length} {lines.length === 1 ? 'line' : 'lines'}</span>
         </CardHead>
         {lines.length === 0 ? (
-          <Empty title="No money yet today">Each payment you take shows here by itself.</Empty>
+          <Empty title="No money yet today">Payments show here.</Empty>
         ) : (
           <ul className="divide-y divide-line">
             {lines.map((l) => (

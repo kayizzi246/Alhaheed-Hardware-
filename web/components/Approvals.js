@@ -75,7 +75,7 @@ export default function Approvals() {
 
   return (
     <>
-      <PageHead title="Owner approval" sub="Loans and big supplier payments wait here for your yes or no." />
+      <PageHead title="Owner approval" sub="Approve loans and big payments." />
       <Alert>{error}</Alert>
       {note && <Alert kind="ok" onDone={() => setNote('')}>{note}</Alert>}
 
@@ -102,7 +102,7 @@ export default function Approvals() {
 
       {!d && !error && <Card><Loading /></Card>}
       {d && !d.approvals.length && (
-        <Card><Empty title={tab === 'pending' ? 'Nothing waiting' : 'Nothing here'}>{tab === 'pending' ? 'When Accounts sells on loan, it comes here. You say yes or no.' : 'Try another tab.'}</Empty></Card>
+        <Card><Empty title={tab === 'pending' ? 'Nothing waiting' : 'Nothing here'}>{tab === 'pending' ? 'Accounts loans wait here for your yes or no.' : 'Try another tab.'}</Empty></Card>
       )}
       <div className="grid gap-3 xl:grid-cols-2">
         {list(d?.approvals).map((a) => (

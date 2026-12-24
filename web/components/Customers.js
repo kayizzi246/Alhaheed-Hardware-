@@ -142,7 +142,7 @@ export default function Customers({ canAdd = false, from = '/api/customers', can
 
       <Card>
         {!customers ? (
-          error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading customers…</Loading>
+          error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading…</Loading>
         ) : rows.length === 0 ? (
           <Empty
             title={q ? 'Nobody matches' : where === 'shop' ? 'Nobody has bought in the shop yet' : where === 'app' ? 'Nobody has bought on the app yet' : 'No customers yet'}
@@ -480,7 +480,7 @@ function CounterSale({ start, onClose, onAdded, onSold }) {
       title={known ? `New sale for ${known.fullName}` : 'Add a customer'}
       description={
         known
-          ? 'Tap what they are taking, then take the money.'
+          ? 'Tap items, then take the money.'
           : 'Name and phone. Add items, or leave empty.'
       }
       onClose={onClose}
@@ -633,7 +633,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
       }
     >
       {!data ? (
-        error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading what they have bought…</Loading>
+        error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading…</Loading>
       ) : (
         <div className="space-y-4">
           <Segmented

@@ -169,6 +169,7 @@ function ManagerOrders() {
                           ? <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[11.5px] font-semibold text-warn">{notPaid} not paid</span>
                           : <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11.5px] font-semibold text-ok">All paid</span>}
                       </span>
+                      <span className="ah-run ml-1 hidden shrink-0 rounded-xl px-4 py-2.5 text-[13.5px] font-bold text-[#102108] sm:inline-flex">Open</span>
                     </button>
                   </li>
                 );

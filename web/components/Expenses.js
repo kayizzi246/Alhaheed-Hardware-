@@ -256,7 +256,7 @@ export default function Expenses() {
             action={<Button variant="outline" onClick={() => setRaising(true)}>Add expense</Button>}
           >
             {status === 'raised'
-              ? 'No expense is waiting on anybody.'
+              ? 'Nothing waiting.'
               : 'Try a different filter.'}
           </Empty>
         ) : (
@@ -443,7 +443,7 @@ function RaiseDialog({ who, boss, onClose, onDone }) {
     <Modal
       title="Add expense"
       description={boss
-        ? 'You are the manager, so it is approved as you save it.'
+        ? 'Approved as you save it.'
         : 'The manager approves it first.'}
       onClose={onClose}
       footer={

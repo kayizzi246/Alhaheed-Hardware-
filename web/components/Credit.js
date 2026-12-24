@@ -115,14 +115,14 @@ export default function Credit() {
 
   return (
     <>
-      <PageHead title="Loans" sub="Customers take goods now and pay later, up to their limit.">
+      <PageHead title="Loans" sub="Take now, pay later.">
         {manager && <SalesReportButton />}
         {manager && <Button size="sm" onClick={() => setGiving(true)}>Set a limit</Button>}
       </PageHead>
       <Alert>{error}</Alert>
       {note && <Alert kind="ok" onDone={() => setNote('')}>{note}</Alert>}
 
-      {!data && !error && <Card><Loading>Adding up the loans…</Loading></Card>}
+      {!data && !error && <Card><Loading>Loading…</Loading></Card>}
       {!data && error && !manager && (
         <Card><p className="p-4 text-[13px] text-ink-2">Find the customer under <b>Customers</b> to take a payment on their loan.</p></Card>
       )}
@@ -405,7 +405,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
       )}
     >
       <Alert>{error}</Alert>
-      {!d && !error && <Loading>Opening the account…</Loading>}
+      {!d && !error && <Loading>Loading…</Loading>}
       {a && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">

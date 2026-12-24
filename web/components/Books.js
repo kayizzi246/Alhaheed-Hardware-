@@ -194,7 +194,7 @@ export default function Books() {
 
   return (
     <>
-      <PageHead title="Debts & books" sub="Who has not paid the shop, and who the shop must pay." />
+      <PageHead title="Debts & books" sub="Who owes you, and who you owe." />
       <Alert>{error}</Alert>
       {note && <Alert kind="ok" onDone={() => setNote('')}>{note}</Alert>}
 
@@ -213,7 +213,7 @@ export default function Books() {
         />
       </div>
 
-      {tab === 'overview' && (data ? <Overview d={data} onCustomer={setCustomer} onSupplier={setSupplier} /> : !error && <Card><Loading>Adding up the books…</Loading></Card>)}
+      {tab === 'overview' && (data ? <Overview d={data} onCustomer={setCustomer} onSupplier={setSupplier} /> : !error && <Card><Loading>Loading…</Loading></Card>)}
       {tab === 'debtors' && <ReportView type="debtors" onRow={(r) => setCustomer(r.customerId)} />}
       {tab === 'creditors' && <ReportView type="creditors" onRow={(r) => setSupplier(r.supplier)} />}
       {tab === 'reports' && <Reports />}
@@ -254,7 +254,7 @@ function Overview({ d, onCustomer, onSupplier }) {
       <div className="mb-3 grid gap-3 xl:grid-cols-[1fr_1fr]">
         <Card>
           <CardHead><CardTitle>Late customers</CardTitle><span className="text-[12.5px] text-ink-muted">tap one to see the statement</span></CardHead>
-          {!list(d.overdueCustomers).length ? <Empty title="Nobody is late">Every customer is within their days.</Empty> : (
+          {!list(d.overdueCustomers).length ? <Empty title="Nobody is late">Everyone is on time.</Empty> : (
             <TableWrap className="max-h-[300px] overflow-y-auto">
               <Table>
                 <thead><tr><Th>Customer</Th><Th num>Late</Th><Th num>Not paid</Th><Th>Oldest</Th></tr></thead>

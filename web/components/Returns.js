@@ -64,7 +64,7 @@ export default function Returns() {
 
   return (
     <>
-      <PageHead title="Returns" sub="Goods customers bring back. The store receives them, then you approve." />
+      <PageHead title="Returns" sub="Store receives, you approve." />
       <Alert>{error}</Alert>
       <Alert kind="ok" onDone={() => setNotice('')}>{notice}</Alert>
 

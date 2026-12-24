@@ -150,9 +150,9 @@ export default function Payments() {
       </div>
 
       {!data ? (
-        error ? <LoadFailed onRetry={refresh}>{error}</LoadFailed> : <Loading>Loading the payments…</Loading>
+        error ? <LoadFailed onRetry={refresh}>{error}</LoadFailed> : <Loading>Loading…</Loading>
       ) : rows.length === 0 ? (
-        <Card><Empty title="No payments here">Try other days, or other words.</Empty></Card>
+        <Card><Empty title="No payments here">Try other days.</Empty></Card>
       ) : (
         <>
           {byDay(rows).map(([label, items]) => (

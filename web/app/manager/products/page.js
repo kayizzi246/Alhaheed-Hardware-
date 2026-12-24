@@ -262,7 +262,7 @@ export default function ManagerProducts() {
           )}
 
           {!data ? (
-            error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading the products…</Loading>
+            error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading…</Loading>
           ) : shown.length === 0 ? (
             <Empty
               title="Nothing here"
@@ -270,7 +270,7 @@ export default function ManagerProducts() {
                 <Button variant="outline" onClick={() => { setSearch(''); setCategory(''); setShow('all'); }}>Show everything</Button>
               )}
             >
-              {show === 'low' ? 'Nothing is at or below its reorder level.' : 'Try a different search or filter.'}
+              {show === 'low' ? 'Nothing is low.' : 'Try another search.'}
             </Empty>
           ) : (
             // Tap a heading to sort; 50 a page so a long list stays quick.

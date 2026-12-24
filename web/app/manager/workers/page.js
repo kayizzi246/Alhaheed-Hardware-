@@ -162,7 +162,7 @@ function WorkersTab({ data, error, reload, say }) {
           Add everyone the shop pays: desk staff, loaders, the driver, the guard.
         </Empty>
       ) : shown.length === 0 ? (
-        <Empty title="Nobody matches">Try another search, or show everyone.</Empty>
+        <Empty title="Nobody matches">Try another search.</Empty>
       ) : (
         <TableWrap>
           <Table>
@@ -326,7 +326,7 @@ function WorkerForm({ worker, desks, onClose, onDone, onDelete, onAdvance }) {
     <Modal
       wide
       title={editing ? worker.fullName : 'Add a worker'}
-      description={editing ? `${worker.job || 'Worker'} · on the payroll since ${worker.startedOn || worker.createdAt?.slice(0, 10) || 'their start'}` : 'Anyone the shop pays, with or without a desk login.'}
+      description={editing ? `${worker.job || 'Worker'} · on the payroll since ${worker.startedOn || worker.createdAt?.slice(0, 10) || 'their start'}` : 'Anyone the shop pays.'}
       onClose={onClose}
       footer={
         <div className="flex w-full flex-wrap items-center gap-2">

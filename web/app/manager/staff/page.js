@@ -64,7 +64,7 @@ export default function ManagerStaff() {
     <>
       <PageHead
         title="Staff logins"
-        sub="Workers who can sign in, and what each one does."
+        sub="Who can sign in, and their job."
       >
         <Button onClick={() => setHiring(true)}>Hire someone</Button>
       </PageHead>
@@ -311,7 +311,7 @@ function HireDialog({ onClose, onDone }) {
         <Field
           label="Pick from your workers"
           hint={
-            workers === null ? 'Loading your workers…'
+            workers === null ? 'Loading…'
               : workers.length ? 'Their name and phone fill in, and the login is linked to them.'
                 : 'Type the details below.'
           }
