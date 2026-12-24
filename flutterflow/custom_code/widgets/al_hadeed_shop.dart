@@ -1086,7 +1086,7 @@ Color _categoryColour(String? name) {
     };
 
 String _statusLabel(String status) => switch (status) {
-      'pending_payment' => 'Not paid yet',
+      'pending_payment' => 'With Accounts',
       'paid' => 'Paid',
       'payment_verified' => 'Ready at the store',
       'packed' => 'Being packed',

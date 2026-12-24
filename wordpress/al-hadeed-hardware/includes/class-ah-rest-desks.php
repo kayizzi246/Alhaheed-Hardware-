@@ -876,7 +876,7 @@ class AH_Rest_Desks {
 			case 'placed':
 				return "New order received {$no}";
 			case 'payment_received':
-				return "Payment received for {$no}";
+				return "Order processed by Accounts · {$no}";
 			case 'verified':
 				return "Payment checked for {$no}";
 			case 'rejected':
