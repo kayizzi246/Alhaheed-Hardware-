@@ -918,7 +918,15 @@ class AH_Docs {
 				case 'return':
 				case 'discount':
 					$o      = $oid ? wc_get_order( $oid ) : null;
-					$rows[] = array( $day, '' !== (string) $e['ref'] ? (string) $e['ref'] : AH_Credit::line_ref( $e['kind'], (int) $e['id'] ), 'return' === $e['kind'] ? 'Credit Note from Store' : 'Credit Note from Discount', ( 'return' === $e['kind'] ? 'Goods returned' : 'Discount' ) . ( $o ? ' ' . AH_Shape::order_no( $o ) : '' ), max( 0, $amt ), max( 0, -$amt ) );
+					$cnref  = '' !== (string) $e['ref'] ? (string) $e['ref'] : AH_Credit::line_ref( $e['kind'], (int) $e['id'] );
+					$cntype = 'return' === $e['kind'] ? 'Credit Note from Store' : 'Credit Note from Discount';
+					$rows[] = array( $day, $cnref, $cntype, ( 'return' === $e['kind'] ? 'Goods returned' : 'Discount' ) . ( $o ? ' ' . AH_Shape::order_no( $o ) : '' ), max( 0, $amt ), max( 0, -$amt ) );
+					// Full details: every product on the order, one line each.
+					if ( 'discount' === $e['kind'] && $o ) {
+						foreach ( AH_Credit::item_lines( $o ) as $dl ) {
+							$rows[] = array( $day, $cnref, $cntype, $dl, 0, 0 );
+						}
+					}
 					break;
 				case 'writeoff':
 					$rows[] = array( $day, AH_Credit::line_ref( 'writeoff', (int) $e['id'] ), 'Write off', (string) ( $e['note'] ?: 'Written off' ), max( 0, $amt ), max( 0, -$amt ) );

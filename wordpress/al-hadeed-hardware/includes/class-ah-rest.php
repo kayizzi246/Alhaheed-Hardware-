@@ -1674,7 +1674,8 @@ class AH_Rest {
 			$cut   += (int) round( $each * ( $was - $qty ) );
 			$cuts[] = AH_Stock::qty_text( $was - $qty ) . ' ' . $it->get_name();
 			if ( $qty <= 0 ) {
-				$changes[] = sprintf( '%s none (ordered %s)', $it->get_name(), AH_Stock::qty_text( $was ) );
+				// The whole item is taken off: say it plainly, "cancelled".
+				$changes[] = sprintf( '%s cancelled (ordered %s)', $it->get_name(), AH_Stock::qty_text( $was ) );
 			} else {
 				$changes[] = sprintf( '%s %s → %s', $it->get_name(), AH_Stock::qty_text( $was ), AH_Stock::qty_text( $qty ) );
 			}

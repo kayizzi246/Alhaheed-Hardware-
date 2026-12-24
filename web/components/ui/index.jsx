@@ -615,7 +615,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
 // Two across even on a phone. One per row filled the whole first screen
 // with figures and pushed the actual work — the queue — out of sight.
 export const Stats = ({ children, className }) => (
-  <div className={cn('mb-4 grid grid-cols-2 gap-3 lg:gap-3 xl:grid-cols-4', className)}>{children}</div>
+  <div className={cn('mb-4 grid grid-cols-2 gap-3 lg:gap-3 lg:grid-cols-4', className)}>{children}</div>
 );
 
 /** When the screen last checked. It polls; it does not pretend to push. */

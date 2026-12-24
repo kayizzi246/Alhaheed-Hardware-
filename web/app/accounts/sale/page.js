@@ -41,6 +41,9 @@ export default function CounterSale() {
   const [who, setWho] = useState(null);
   const [how, setHow] = useState('pickup');
   const [address, setAddress] = useState('');
+  // The picked customer's loan account, so the till can show what is left
+  // and stop an on-credit sale before it is even sent.
+  const [credit, setCredit] = useState(null);
 
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -57,6 +60,19 @@ export default function CounterSale() {
   }, [attempt]);
 
   useEffect(() => { search.current?.focus(); }, []);
+
+  // Load the loan account whenever a saved customer is picked.
+  const knownId = who && !who.isNew ? who.id : 0;
+  useEffect(() => {
+    let live = true;
+    setCredit(null);
+    if (knownId) {
+      api(`/api/credit/${knownId}`)
+        .then((r) => { if (live) setCredit(r.account && r.account.status !== 'none' ? r.account : null); })
+        .catch(() => {});
+    }
+    return () => { live = false; };
+  }, [knownId]);
 
   function add(p) {
     setProblem('');
@@ -99,6 +115,20 @@ export default function CounterSale() {
     !busy &&
     (!isNew || (name.trim().length >= 2 && who.phone.replace(/\D/g, '').length >= 9)) &&
     (how !== 'delivery' || address.trim().length > 0);
+
+  // Whether this customer can take this order on credit right now. The
+  // server checks the same, but the till says it before "On credit" so a
+  // full-limit customer is stopped up front, not after a failed try.
+  const creditLeft = credit ? Math.max(0, Number(credit.limit) - Number(credit.owed)) : 0;
+  const creditBlock = !known
+    ? 'Add a customer first'
+    : !credit || credit.status !== 'active'
+    ? 'No loan for this customer'
+    : Number(credit.overdue) > 0
+    ? `${money(credit.overdue)} is late — pay that first`
+    : Number(credit.owed) + total > Number(credit.limit)
+    ? `Limit full — only ${money(creditLeft)} left`
+    : null;
 
   async function ring(method, override) {
     if (!ready) return;
@@ -167,6 +197,19 @@ export default function CounterSale() {
       {how === 'delivery' && (
         <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Deliver to: Ntinda, behind the church" className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[12.5px] outline-none focus:border-brand" />
       )}
+      {/* The loan account at a glance: what is left, or why credit is shut. */}
+      {known && (
+        <div className={cn('rounded-md px-2.5 py-1.5 text-[12px] font-semibold',
+          !credit || credit.status !== 'active' ? 'bg-surface text-ink-muted'
+          : (basket.length > 0 && creditBlock) ? 'bg-bad-bg text-bad' : 'bg-ok-bg text-ok')}>
+          {!credit || credit.status !== 'active'
+            ? 'No loan for this customer'
+            : <>Loan left <span className="tnum">{money(creditLeft)}</span> of <span className="tnum">{money(credit.limit)}</span></>}
+          {credit && credit.status === 'active' && basket.length > 0 && creditBlock && (
+            <span className="mt-0.5 block font-semibold">Cannot sell on credit: {creditBlock}</span>
+          )}
+        </div>
+      )}
     </div>
   );
 
@@ -211,7 +254,7 @@ export default function CounterSale() {
             { key: 'cash', primary: true, icon: ICON.cash, label: `Cash · ${money(total)}`, onClick: () => ring('cash'), disabled: !ready },
             { key: 'momo', icon: ICON.momo, label: 'Mobile Money', onClick: () => ring('mobile_money'), disabled: !ready },
             { key: 'card', icon: ICON.card, label: 'Card', onClick: () => ring('card'), disabled: !ready },
-            { key: 'loan', icon: ICON.loan, label: known ? 'On credit' : 'On credit (needs customer)', onClick: () => ring('credit'), disabled: !ready || !known },
+            { key: 'loan', icon: ICON.loan, label: !known ? 'On credit (needs customer)' : creditBlock && basket.length > 0 ? creditBlock : 'On credit', onClick: () => ring('credit'), disabled: !ready || !known || !!creditBlock },
           ]}
         />
       </div>

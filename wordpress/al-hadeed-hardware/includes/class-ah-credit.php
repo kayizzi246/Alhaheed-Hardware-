@@ -524,9 +524,12 @@ class AH_Credit {
 				'theirRef' => $r['order_id'] && ( $o = wc_get_order( (int) $r['order_id'] ) ) ? ( trim( (string) $o->get_meta( '_ah_their_ref' ) ) ?: AH_Shape::order_no( $o ) ) : ( $pay ? $pay['no'] : '' ),
 				'method'  => $r['method'],
 				'note'    => $r['note'],
-				// Goods on credit: every product on the order, so the
-				// statement shows the full details, not just the total.
-				'details' => ( 'sale' === $r['kind'] && $co ) ? self::item_lines( $co ) : null,
+				// Goods on credit, or a discount on an order: every product on
+				// the order, so the statement shows the full details, not just
+				// the total.
+				'details' => ( $r['order_id'] && in_array( $r['kind'], array( 'sale', 'discount' ), true ) )
+					? self::item_lines( $co ?: wc_get_order( (int) $r['order_id'] ) )
+					: null,
 				'due'     => $r['due_on'],
 				'by'      => $r['user_name'],
 			);
@@ -840,7 +843,7 @@ class AH_Credit {
 	 * discount given after the order was booked. Never cash out of the
 	 * till; what is more than they owe is kept for their next order.
 	 */
-	public static function refund( $customer_id, $amount, $order_id, $note, $kind = 'return' ) {
+	public static function refund( $customer_id, $amount, $order_id, $note, $kind = 'return', $ref = '' ) {
 		$amount = abs( (int) $amount );
 		if ( ! $amount ) {
 			return 0;
@@ -848,6 +851,9 @@ class AH_Credit {
 		$id = self::entry( $customer_id, in_array( $kind, array( 'return', 'discount' ), true ) ? $kind : 'return', -$amount, array(
 			'order_id' => (int) $order_id,
 			'note'     => $note,
+			// A given ref keeps the credit-note number: a discount shares the
+			// order's existing number instead of taking a new one.
+			'ref'      => $ref ?: null,
 		) );
 		if ( class_exists( 'AH_Books' ) ) {
 			AH_Books::sync();

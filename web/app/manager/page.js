@@ -89,7 +89,7 @@ export default function ManagerConsole() {
         {orders.isError && <Alert kind="warn">Latest orders did not load.</Alert>}
 
         {/* Today in four figures, half on the green band. */}
-        <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+        <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
           <Cell href="/manager/reports" Icon={Banknote} label="Sales today" value={d.salesToday} format={shortMoney}
             note={delta === null ? (d.salesToday ? 'First this week' : 'Nothing yet') : `${Math.abs(delta)}% ${delta >= 0 ? 'up' : 'down'}`} />
           <Cell href="/manager/orders" Icon={ShoppingCart} label="Orders today" value={d.ordersToday}
@@ -120,7 +120,7 @@ export default function ManagerConsole() {
         </div>
 
         {/* Where the orders are now. */}
-        <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+        <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
           <Cell plain href="/manager/orders" Icon={Wallet} label="To pay" value={toPay} note={`${share(toPay)}% at Accounts`} />
           <Cell plain href="/manager/orders" Icon={Store} label="At the store" value={atStore} note={`${share(atStore)}% to give out`} />
           <Cell plain href="/manager/orders" Icon={CircleCheck} label="Finished" value={done} note={`${share(done)}% given out`} />
@@ -562,7 +562,7 @@ const None = ({ children }) => (
 function ConsoleSkeleton() {
   return (
     <>
-      <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => <div key={i} className="space-y-2.5 rounded-[18px] bg-surface-2 px-5 py-5"><Skeleton className="h-5 w-4/5" /><Skeleton className="h-3.5 w-1/2" /></div>)}
       </div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">

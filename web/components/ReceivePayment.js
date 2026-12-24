@@ -61,13 +61,16 @@ function ChangeQuantity({ order, items, onClose, onChanged }) {
     >
       <div className="space-y-3">
         <Alert>{error}</Alert>
-        <p className="text-[13px] text-ink-2">Not enough? Give less. 0 takes it off.</p>
+        <p className="text-[13px] text-ink-2">Not enough? Give less. 0 cancels the item.</p>
         <ul className="divide-y divide-line rounded-sm border border-line">
           {items.map((i) => (
             <li key={i.id} className="flex items-center gap-3 px-3 py-2.5">
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-[13.5px] font-semibold text-ink">{i.product_name}</b>
                 <span className="text-[12.5px] text-ink-muted">Ordered {was[i.id]} {i.unit || ''}</span>
+                {Number(now[i.id]) <= 0 && was[i.id] > 0 && (
+                  <span className="mt-0.5 inline-block rounded-full bg-bad-bg px-2 py-0.5 text-[11.5px] font-semibold text-bad">Cancelled</span>
+                )}
               </span>
               <Input
                 type="number"

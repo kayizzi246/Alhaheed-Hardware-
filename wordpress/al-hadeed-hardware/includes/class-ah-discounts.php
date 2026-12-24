@@ -84,7 +84,15 @@ class AH_Discounts {
 			$order->calculate_totals( false );
 		} else {
 			AH_Credit::ensure_account( $cid );
-			AH_Credit::refund( $cid, $give, $order->get_id(), 'Discount on ' . AH_Shape::order_no( $order ), 'discount' );
+			// The discount belongs to this order. If the order already has a
+			// credit-note number (goods not given), the discount shares it:
+			// one order, one credit-note number, not two.
+			$cn = (string) $order->get_meta( '_ah_desk_cut_cn' );
+			if ( '' === $cn ) {
+				$cn = AH_Credit::next_cn();
+				$order->update_meta_data( '_ah_desk_cut_cn', $cn );
+			}
+			AH_Credit::refund( $cid, $give, $order->get_id(), 'Discount on ' . AH_Shape::order_no( $order ), 'discount', $cn );
 		}
 
 		$wpdb->insert( self::t(), array(
