@@ -964,8 +964,29 @@ class AH_Docs {
 			$no     = AH_Shape::order_no( $o );
 			$why    = trim( (string) $o->get_meta( '_ah_cancel_reason' ) );
 			$word   = 'cancelled' === $o->get_status() ? 'Cancelled' : 'Rejected';
-			$rows[] = array( self::venus_day( $when ), preg_replace( '/^[A-Z]+-/i', '', $no ), $word, $word . ' ' . $no . ' - UGX ' . number_format( AH_Credit::asked_total( $o ) ) . ( '' !== $why ? ' - ' . $why : '' ), 0, 0, $their( $o->get_id() ) );
-			$keys[] = $when . sprintf( '|9999999999|%04d', count( $keys ) );
+			$dref   = self::venus_day( $when );
+			$iref   = $ecn( $o->get_id() );
+			$their6 = $their( $o->get_id() );
+			// The order was placed, then stopped. It shows as the invoice
+			// (goods, in the owe column) and the cancel (the same price, in
+			// the reduction column), one pair per product, so the price and
+			// its minus both show and the balance is unchanged.
+			$pairs = array();
+			foreach ( AH_Shape::items( $o ) as $it ) {
+				$q    = $it['qty_ordered'] ?: $it['quantity'];
+				$each = (int) $it['unit_price'];
+				$line = (int) round( $each * (float) $q );
+				$pairs[] = array( $it['product_name'] . ' - ' . $qty( $q ) . ' @ ' . number_format( $each ), $line );
+			}
+			if ( ! $pairs ) {
+				$pairs[] = array( $no, (int) AH_Credit::asked_total( $o ) );
+			}
+			foreach ( $pairs as $pr ) {
+				$rows[] = array( $dref, $iref, 'Invoice', $pr[0], $pr[1], 0, $their6 );
+				$keys[] = $when . sprintf( '|9999999998|%04d', count( $keys ) );
+				$rows[] = array( $dref, preg_replace( '/^[A-Z]+-/i', '', $no ), $word, 'Cancelled: ' . $pr[0] . ( '' !== $why ? ' - ' . $why : '' ), 0, $pr[1], $their6 );
+				$keys[] = $when . sprintf( '|9999999999|%04d', count( $keys ) );
+			}
 		}
 		// In date order, B/F first.
 		$bf_row = array_shift( $rows );
