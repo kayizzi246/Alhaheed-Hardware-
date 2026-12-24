@@ -437,7 +437,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
 
           {list(d.bills).length > 0 && (
             <div>
-              <h3 className="mb-1.5 text-[14.5px] font-bold uppercase tracking-wide text-ink-muted">Bills not paid</h3>
+              <h3 className="mb-1.5 text-[14.5px] font-bold tracking-wide text-ink-muted">Bills not paid</h3>
               <TableWrap className="rounded-lg border border-line">
                 <Table>
                   <thead><tr><Th>Date</Th><Th>Receipt</Th><Th num>Bill</Th><Th num>Not paid yet</Th><Th>Due</Th></tr></thead>
@@ -461,7 +461,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
           )}
 
           <div>
-            <h3 className="mb-0.5 text-[14.5px] font-bold uppercase tracking-wide text-ink-muted">Statement</h3>
+            <h3 className="mb-0.5 text-[14.5px] font-bold tracking-wide text-ink-muted">Statement</h3>
             <p className="mb-1.5 text-[12.5px] text-ink-muted"><b className="text-ink">Credit</b> = goods they took. <b className="text-ink">Debit</b> = money they paid. <b className="text-ink">Balance</b> = what they owe now.</p>
             <TableWrap className="max-h-[320px] overflow-y-auto rounded-lg border border-line">
               <Table>

@@ -130,7 +130,7 @@ export default function CounterSale() {
     return (
       <Card className="mx-auto mt-4 max-w-md overflow-hidden">
         <div className="bg-navy px-4 py-4 text-center text-white">
-          <p className="text-[12px] font-bold uppercase tracking-[.12em] text-white/60">{done.cancelled ? 'Cancelled' : done.waiting ? 'Saved · not paid' : 'Paid'}</p>
+          <p className="text-[12px] font-bold tracking-[.12em] text-white/60">{done.cancelled ? 'Cancelled' : done.waiting ? 'Saved · not paid' : 'Paid'}</p>
           <p className="tnum mt-1 font-mono text-[20px] font-bold text-lime">{done.orderNo}</p>
         </div>
         <div className="px-4 py-4 text-center">

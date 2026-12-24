@@ -174,7 +174,7 @@ function AddStock({ onClose, onSent }) {
 
         {/* Right: the summary */}
         <div className="flex min-w-0 flex-col rounded-sm border border-line bg-surface-2">
-          <div className="border-b border-line px-3 py-2.5 text-[12.5px] font-bold uppercase tracking-[.07em] text-ink-muted">
+          <div className="border-b border-line px-3 py-2.5 text-[12.5px] font-bold tracking-[.07em] text-ink-muted">
             Summary · {lines.length} {lines.length === 1 ? 'item' : 'items'}
           </div>
           {!lines.length ? (

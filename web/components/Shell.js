@@ -224,7 +224,7 @@ export default function Shell({ allow, children }) {
             <span className="block truncate text-[12.5px] text-white/55">{user.phone || DESK_LABEL[user.role]}</span>
           </span>
         </Link>
-        <p className="rail-words shrink-0 px-6 pb-2 text-[12px] font-semibold uppercase tracking-[.08em] text-white/45">Main menu</p>
+        <p className="rail-words shrink-0 px-6 pb-2 text-[12px] font-semibold tracking-[.08em] text-white/45">Main menu</p>
 
         {/* The one thing done most, at the top; so it is not in the list again. */}
         {action && (
@@ -588,7 +588,7 @@ function Alerts({ unread, role, onSeen }) {
             {rows !== null && rows.length > 0 &&
               groupByDay(rows.slice(0, SHOWN)).map(([day, items], g) => (
                 <section key={day}>
-                  <p className="sticky top-0 z-[1] border-y border-line bg-surface-2/90 px-4 py-1.5 font-display text-[11.5px] font-bold uppercase tracking-[.07em] text-ink-faint backdrop-blur">
+                  <p className="sticky top-0 z-[1] border-y border-line bg-surface-2/90 px-4 py-1.5 font-display text-[11.5px] font-bold tracking-[.07em] text-ink-faint backdrop-blur">
                     {day}
                   </p>
                   {items.map((n, i) => (

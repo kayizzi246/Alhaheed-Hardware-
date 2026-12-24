@@ -315,7 +315,7 @@ function NewPo({ suppliers, products, onClose, onDone }) {
         )}
         {lines.some((l) => l.auto) && (
           <div className="overflow-hidden rounded-xl border border-line">
-            <div className="grid grid-cols-[minmax(0,1fr)_96px_130px_28px] gap-2 border-b border-line bg-surface-2 px-3 py-1.5 text-[12px] font-bold uppercase tracking-wide text-ink-muted">
+            <div className="grid grid-cols-[minmax(0,1fr)_96px_130px_28px] gap-2 border-b border-line bg-surface-2 px-3 py-1.5 text-[12px] font-bold tracking-wide text-ink-muted">
               <span>Item</span><span className="text-right">How many</span><span className="text-right">Price for one</span><span />
             </div>
             <ul className="max-h-[46vh] divide-y divide-line overflow-y-auto">
@@ -458,7 +458,7 @@ function ShowPo({ id, onClose, onBill }) {
           </TableWrap>
           {!!list(po.deliveries).length && (
             <div>
-              <h3 className="mb-1 text-[14.5px] font-bold uppercase tracking-[0.06em] text-ink-muted">Deliveries</h3>
+              <h3 className="mb-1 text-[14.5px] font-bold tracking-[0.06em] text-ink-muted">Deliveries</h3>
               <ul className="space-y-0.5 text-[12.5px] text-ink-2">
                 {po.deliveries.map((d) => <li key={d.id}>{d.day} · {d.ref} · {d.qty} {d.name} · {d.user_name}</li>)}
               </ul>

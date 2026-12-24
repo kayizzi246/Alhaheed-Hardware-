@@ -633,7 +633,7 @@ function PayDialog({ expense, onClose, onDone }) {
         <Alert>{error}</Alert>
 
         <div className="rounded-sm border border-line bg-surface-2 px-4 py-3">
-          <span className="block text-[12px] font-bold uppercase tracking-[.07em] text-ink-muted">
+          <span className="block text-[12px] font-bold tracking-[.07em] text-ink-muted">
             Approved amount
           </span>
           <strong className="tnum mt-1 block font-display text-[18px] font-extrabold leading-none text-ink">

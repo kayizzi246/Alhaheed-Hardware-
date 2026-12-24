@@ -376,7 +376,7 @@ export const Th = ({ className, num, ...props }) => (
   <th
     className={cn(
       'whitespace-nowrap border-b border-line-firm bg-surface-2 px-3 py-2.5 sm:first:pl-4 sm:last:pr-4',
-      'text-[11px] font-bold uppercase tracking-[.08em] text-ink-faint',
+      'text-[11px] font-bold tracking-[.08em] text-ink-faint',
       num ? 'text-right' : 'text-left',
       className
     )}
@@ -493,7 +493,7 @@ export const PageHead = ({ title, sub, eyebrow, children }) => (
     <div className="flex min-w-0 items-center gap-3.5">
       <div className="min-w-0">
         {/* The band already names the page: only a real second name shows. */}
-        {eyebrow && <p className="text-[11px] font-semibold uppercase tracking-[.12em] text-ink-faint">{eyebrow}</p>}
+        {eyebrow && <p className="text-[11px] font-semibold tracking-[.12em] text-ink-faint">{eyebrow}</p>}
         <h1 className="font-display text-[26px] font-black leading-none tracking-[-0.025em] text-ink sm:text-[30px]">{title}</h1>
         {sub && <p className="mt-1.5 text-[13px] text-ink-muted">{sub}</p>}
       </div>

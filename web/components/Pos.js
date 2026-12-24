@@ -202,7 +202,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
     <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface">
       {/* The display. */}
       <div className="bg-navy px-4 pb-3 pt-3 text-white">
-        <div className="flex items-center justify-between text-[12px] font-semibold uppercase tracking-[.08em] text-white/55">
+        <div className="flex items-center justify-between text-[12px] font-semibold tracking-[.08em] text-white/55">
           <span>{title}</span>
           <span className="tnum normal-case tracking-normal">{now}</span>
         </div>
@@ -271,7 +271,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
         <div className="flex justify-between text-[12.5px] text-ink-muted"><span>Items</span><span className="tnum font-mono">{qtyText(count)}</span></div>
         <div className="flex justify-between text-[12.5px] text-ink-muted"><span>Subtotal</span><span className="tnum font-mono">{money(total)}</span></div>
         <div className="mt-1 flex items-baseline justify-between">
-          <span className="text-[13px] font-extrabold uppercase tracking-[.06em] text-ink">Total</span>
+          <span className="text-[13px] font-extrabold tracking-[.06em] text-ink">Total</span>
           <span className="tnum font-mono text-[16px] font-extrabold text-ink">{money(total)}</span>
         </div>
         {keypad && basket.length > 0 && !pad && (

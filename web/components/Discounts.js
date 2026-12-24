@@ -93,7 +93,7 @@ export function DiscountsCard() {
             <p className="text-[13px] text-ink-2">{open.d.customer} · {open.d.orderNo} · {money(open.d.total)}. They asked for {money(open.d.asked)} off{open.d.item ? ` on ${open.d.item}` : ''}.</p>
             {/* The whole order, so the manager sees what they bought. */}
             <div className="overflow-hidden rounded-sm border border-line">
-              <div className="bg-surface-2 px-3 py-2 text-[12.5px] font-bold uppercase tracking-[.07em] text-ink-muted">The order</div>
+              <div className="bg-surface-2 px-3 py-2 text-[12.5px] font-bold tracking-[.07em] text-ink-muted">The order</div>
               <ul className="max-h-[260px] divide-y divide-line overflow-y-auto">
                 {open.d.items.map((it, n) => {
                   const on = open.d.itemId ? Number(it.productId) === Number(open.d.itemId) : open.d.item && open.d.item === it.name;

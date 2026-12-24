@@ -373,7 +373,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
 
         {/* What they bought, then what they pay. */}
         <div className="overflow-hidden rounded-sm border border-line">
-          <div className="flex items-center justify-between gap-2 bg-surface-2 px-4 py-2 text-[12.5px] font-bold uppercase tracking-[.07em] text-ink-muted">
+          <div className="flex items-center justify-between gap-2 bg-surface-2 px-4 py-2 text-[12.5px] font-bold tracking-[.07em] text-ink-muted">
             What they bought
             {items.length > 0 && (
               <Button
@@ -604,7 +604,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
                 autoComplete="off"
                 spellCheck={false}
                 required
-                className="tnum uppercase tracking-wide"
+                className="tnum tracking-wide"
               />
             </Field>
 

@@ -104,7 +104,7 @@ export function DataTable({
                             type="button"
                             onClick={h.column.getToggleSortingHandler()}
                             className={cn(
-                              'inline-flex items-center gap-1 uppercase tracking-[.07em] transition-colors hover:text-ink',
+                              'inline-flex items-center gap-1 tracking-[.07em] transition-colors hover:text-ink',
                               dir && 'text-ink',
                               c.num && 'flex-row-reverse'
                             )}

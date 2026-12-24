@@ -67,7 +67,7 @@ export function ThemeChoice() {
 
   return (
     <div className="border-b border-line px-3.5 py-3">
-      <span className="mb-2 block font-display text-[11.5px] font-bold uppercase tracking-[.07em] text-ink-faint">
+      <span className="mb-2 block font-display text-[11.5px] font-bold tracking-[.07em] text-ink-faint">
         Appearance
       </span>
       <div className="grid grid-cols-3 gap-1 rounded-sm bg-surface-sunk p-[3px]" role="radiogroup" aria-label="Appearance">

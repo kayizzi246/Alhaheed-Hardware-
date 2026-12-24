@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, ChevronLeft, ChevronRight, Clock, Undo2, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Clock, TriangleAlert, Undo2, X } from 'lucide-react';
 import { api, getUser, peek } from '@/lib/api';
 import { usePoll } from '@/lib/live';
 import { money, time, methodLabel, list } from '@/lib/format';
@@ -93,25 +93,46 @@ export default function Payments() {
       </PageHead>
       <Alert>{data ? error : ''}</Alert>
 
-      {s && (
-        <Card className="mb-3 p-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-[12.5px] text-ink-muted">{status ? STATE[status].word : 'Received'}</p>
-              <p className={cn('tnum font-display text-[clamp(20px,6.5vw,28px)] font-extrabold leading-none [overflow-wrap:anywhere]', status ? STATE[status].amount.replace(/line-through.*/, '') : 'text-ink')}>{money(shown?.amount || 0)}</p>
-              <p className="mt-1 text-[12.5px] text-ink-muted">{shown?.count || 0} {Number(shown?.count) === 1 ? 'payment' : 'payments'}</p>
+      {s && (() => {
+        const st = status ? STATE[status] : STATE.received;
+        const Ic = st?.Icon || Check;
+        return (
+        <Card className="mb-3 overflow-hidden">
+          <div className="flex flex-wrap items-start justify-between gap-4 p-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className={cn('grid size-11 shrink-0 place-items-center rounded-[12px] [&>svg]:size-[22px]', st?.pill || 'bg-ok-bg text-ok')}>
+                <Ic strokeWidth={2.4} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[12.5px] font-semibold text-ink-muted">{st?.word || 'Received'}</p>
+                <p className={cn('tnum font-display text-[clamp(22px,6.8vw,30px)] font-black leading-none tracking-[-0.025em] [overflow-wrap:anywhere]', status ? st.amount.replace(/line-through.*/, '') : 'text-ink')}>{money(shown?.amount || 0)}</p>
+                <p className="mt-1.5 text-[12.5px] font-semibold text-ink-muted">{shown?.count || 0} {Number(shown?.count) === 1 ? 'payment' : 'payments'}</p>
+              </div>
             </div>
             {!status && Number(s.waiting?.count) > 0 && (
-              <button type="button" onClick={() => { setStatus('waiting'); setPage(1); }} className="rounded-xl bg-warn-bg px-3 py-2 text-left text-[13px] font-semibold text-warn active:scale-[.98]">
-                {s.waiting.count} not checked yet · {money(s.waiting.amount)} →
+              <button
+                type="button"
+                onClick={() => { setStatus('waiting'); setPage(1); }}
+                className="group flex items-center gap-2.5 rounded-[12px] border border-warn/30 bg-warn-bg px-3.5 py-2.5 text-left text-warn shadow-sm transition-transform active:scale-[.98]"
+              >
+                <span className="tnum grid size-7 shrink-0 place-items-center rounded-full bg-warn text-[12.5px] font-bold text-white">{s.waiting.count}</span>
+                <span className="leading-tight">
+                  <span className="block text-[13px] font-semibold">Not checked yet</span>
+                  <span className="tnum block text-[12px] font-bold">{money(s.waiting.amount)}</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
               </button>
             )}
           </div>
           {s.missing > 0 && (
-            <p className="mt-3 rounded-xl bg-bad-bg px-3 py-2 text-[13px] font-semibold text-bad">Customers said {money(s.missing)} more than came.</p>
+            <div className="flex items-center gap-2 border-t border-bad/20 bg-bad-bg px-4 py-2.5 text-[13px] font-semibold text-bad">
+              <TriangleAlert className="size-4 shrink-0" strokeWidth={2.3} aria-hidden="true" />
+              <span>Customers said {money(s.missing)} more than came.</span>
+            </div>
           )}
         </Card>
-      )}
+        );
+      })()}
 
       <div className="mb-4 space-y-2">
         {s && <div className="-mx-1 overflow-x-auto px-1 pb-1 [&_button]:whitespace-nowrap"><Segmented label="Show" value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={tabs} /></div>}

@@ -310,15 +310,15 @@ function ProofModal({ order, onClose, onVerify, onReject }) {
     >
       <dl className="mb-3 grid grid-cols-3 gap-2 rounded-sm border border-line bg-surface-2 px-3 py-2.5 text-[12.5px]">
         <div>
-          <dt className="text-[12px] font-bold uppercase tracking-[.07em] text-ink-muted">Amount</dt>
+          <dt className="text-[12px] font-bold tracking-[.07em] text-ink-muted">Amount</dt>
           <dd className="tnum mt-0.5 font-semibold text-ink">{money(order.amount_paid)}</dd>
         </div>
         <div>
-          <dt className="text-[12px] font-bold uppercase tracking-[.07em] text-ink-muted">Method</dt>
+          <dt className="text-[12px] font-bold tracking-[.07em] text-ink-muted">Method</dt>
           <dd className="mt-0.5 font-semibold text-ink">{methodLabel(order.method)}</dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-[12px] font-bold uppercase tracking-[.07em] text-ink-muted">Code in the SMS</dt>
+          <dt className="text-[12px] font-bold tracking-[.07em] text-ink-muted">Code in the SMS</dt>
           <dd className="tnum whitespace-normal mt-0.5 break-all font-semibold text-ink">{order.transaction_ref}</dd>
         </div>
       </dl>

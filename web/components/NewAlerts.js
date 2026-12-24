@@ -74,7 +74,7 @@ export function NewAlerts({ skip = [], folded = false }) {
     <section aria-label="New alerts" className={`ah-glow overflow-hidden rounded-[12px] animate-rise-in ${folded ? 'mb-3' : 'mb-6'}`}>
       <div className={`flex flex-wrap items-center justify-between gap-3 px-5 ${open ? 'border-b border-line py-3.5' : 'py-2.5'}`}>
         <h2 className="flex items-center gap-2.5 font-display text-[17px] font-bold tracking-[-0.02em] text-ink">
-          <span className="ah-run rounded-[6px] px-2.5 py-1 font-sans text-[12.5px] font-bold uppercase tracking-[.03em]">New</span>
+          <span className="ah-run rounded-[6px] px-2.5 py-1 font-sans text-[12.5px] font-bold tracking-[.03em]">New</span>
           {cards.length} {cards.length === 1 ? 'alert' : 'alerts'}
           {todo > 0 && <span className="rounded-full bg-warn-bg px-2.5 py-1 font-sans text-[12px] font-semibold tracking-normal text-warn">{todo} to do</span>}
         </h2>
