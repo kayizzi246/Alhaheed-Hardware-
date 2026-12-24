@@ -89,6 +89,7 @@ function AddStock({ onClose, onSent }) {
   const [lines, setLines] = useState([]);
   const [pick, setPick] = useState(null);
   const [note, setNote] = useState('');
+  const [bulkQty, setBulkQty] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -127,6 +128,12 @@ function AddStock({ onClose, onSent }) {
   function setQtyFor(id, v) {
     const nq = Math.max(0, Math.round((Number(v) || 0) * 100) / 100);
     setLines((ls) => ls.map((l) => (l.productId === id ? { ...l, qty: nq } : l)));
+  }
+
+  // Put the same quantity on every item on the list, in one go.
+  function setAllQty(v) {
+    const nq = Math.max(0, Math.round((Number(v) || 0) * 100) / 100);
+    setLines((ls) => ls.map((l) => ({ ...l, qty: nq })));
   }
 
   const ready = lines.filter((l) => l.qty > 0);
@@ -199,8 +206,17 @@ function AddStock({ onClose, onSent }) {
 
         {/* Right: the summary */}
         <div className="flex min-w-0 flex-col rounded-sm border border-line bg-surface-2">
-          <div className="border-b border-line px-3 py-2.5 text-[12.5px] font-bold tracking-[.07em] text-ink-muted">
-            Summary · {lines.length} {lines.length === 1 ? 'item' : 'items'}
+          <div className="border-b border-line px-3 py-2.5">
+            <p className="text-[12.5px] font-bold tracking-[.07em] text-ink-muted">
+              Summary · {lines.length} {lines.length === 1 ? 'item' : 'items'}
+            </p>
+            {lines.length > 0 && (
+              <div className="mt-2 flex items-center gap-2">
+                <span className="text-[12.5px] text-ink-2">Set every item to</span>
+                <Input type="number" inputMode="decimal" min={0} step="0.5" value={bulkQty} placeholder="0" aria-label="Quantity for every item" onChange={(e) => setBulkQty(e.target.value)} className="h-9 w-20 text-right tnum" />
+                <Button size="sm" variant="outline" disabled={bulkQty === ''} onClick={() => setAllQty(bulkQty)}>Apply to all</Button>
+              </div>
+            )}
           </div>
           {!lines.length ? (
             <p className="px-3 py-8 text-center text-[13px] text-ink-muted">Nothing yet. Tap Add on an item.</p>
