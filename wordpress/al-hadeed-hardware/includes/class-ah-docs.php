@@ -804,11 +804,16 @@ class AH_Docs {
 		}
 		$rows[] = array( self::venus_day( $from ), '0', 'B/F', 'B/F', max( 0, $bf ), max( 0, -$bf ) );
 
-		// An order's lines carry its own number (AH-123): the same number
-		// the app, the panel and the receipt show.
+		// The invoice number Accounts typed when the order was finished (the
+		// ECN from Venus). That is what the customer looks the line up by. If
+		// an old order has none saved, its order number (AH-123) stands in.
 		$ecn = function ( $order_id ) {
 			$o = $order_id ? wc_get_order( (int) $order_id ) : null;
-			return $o ? AH_Shape::order_no( $o ) : '';
+			if ( ! $o ) {
+				return '';
+			}
+			$inv = trim( (string) $o->get_meta( '_ah_ecn' ) );
+			return '' !== $inv ? $inv : AH_Shape::order_no( $o );
 		};
 		$qty = function ( $q ) {
 			return rtrim( rtrim( number_format( (float) $q, 2, '.', '' ), '0' ), '.' );
@@ -886,14 +891,16 @@ class AH_Docs {
 				case 'payment':
 					$how    = self::method( $e['method'] );
 					$pay    = AH_Credit::pay_line( $e, $told );
-					// The PD number is the Ref.; a bank or Mobile Money code, and an
-					// old receipt number, go with the detail.
-					$more   = array_diff( array_filter( array( (string) $e['ref'], (string) $e['receipt_no'] ) ), array( $pay['no'] ) );
+					// The Invoice number is the payment's own INV; the receipt
+					// number, a bank or Mobile Money code, and any old receipt
+					// go with the detail so nothing is lost.
+					$invno  = '' !== (string) $e['inv_no'] ? (string) $e['inv_no'] : $pay['no'];
+					$more   = array_values( array_unique( array_diff( array_filter( array( (string) $e['ref'], (string) $pay['no'], (string) $e['receipt_no'] ) ), array( $invno ) ) ) );
 					$amt   -= $pay['short'];
-					$rows[] = array( $day, $pay['no'], 'Cash Received', trim( 'Payment' . ( $how ? ' - ' . $how : '' ) . ( $more ? ' ' . implode( ' ', array_unique( $more ) ) : '' ) ), max( 0, $amt ), max( 0, -$amt ) );
+					$rows[] = array( $day, $invno, 'Cash Received', trim( 'Payment' . ( $how ? ' - ' . $how : '' ) . ( $more ? ' ' . implode( ' ', $more ) : '' ) ), max( 0, $amt ), max( 0, -$amt ) );
 					// Less came than the customer said: what did not come goes back.
 					if ( $pay['short'] > 0 ) {
-						$rows[] = array( $day, $pay['no'], 'Cash Not Received', AH_Credit::short_note( $e, $pay['short'] ), $pay['short'], 0 );
+						$rows[] = array( $day, $invno, 'Cash Not Received', AH_Credit::short_note( $e, $pay['short'] ), $pay['short'], 0 );
 					}
 					break;
 				case 'reversal':
@@ -1005,7 +1012,7 @@ class AH_Docs {
 				$p->line( $x[0], $y, $R, $y, $ink, 0.9 );
 				$f = false;
 				$p->text( $x[0] + 9, $base, 'Date', 9, $f, $ink );
-				$p->text( ( $x[1] + $x[2] ) / 2, $base, 'Ref.', 9, $f, $ink, 'center' );
+				$p->text( ( $x[1] + $x[2] ) / 2, $base, 'Invoice', 9, $f, $ink, 'center' );
 				$p->text( $x[2] + 6, $base, 'Type', 9, $f, $ink );
 				$p->text( $x[3] + 4, $base, 'Detail', 9, $f, $ink );
 				$p->text( $x[4] + 4, $base, 'Order / Your no.', 9, $f, $ink );

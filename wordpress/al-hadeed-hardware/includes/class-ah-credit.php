@@ -424,6 +424,49 @@ class AH_Credit {
 		self::renumber_notes();
 	}
 
+	/**
+	 * The next invoice number for a payment, from its own running sequence:
+	 * INV-00001, INV-00002 … Separate from the PD receipt the payment also
+	 * gets, and from the order's Venus invoice. One atomic step, so two
+	 * payments at the same instant never share a number.
+	 */
+	public static function next_inv() {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare(
+			"INSERT INTO {$wpdb->options} (option_name, option_value, autoload)
+			 VALUES (%s, %d, 'no')
+			 ON DUPLICATE KEY UPDATE option_value = option_value + 1",
+			'ah_inv_seq',
+			1
+		) );
+		wp_cache_delete( 'ah_inv_seq', 'options' );
+		$n = (int) get_option( 'ah_inv_seq', 1 );
+		return 'INV-' . str_pad( $n, 5, '0', STR_PAD_LEFT );
+	}
+
+	/**
+	 * One-time, on upgrade: give every payment already in the books an
+	 * invoice number, oldest first, so none is left without one. A number,
+	 * once given, never changes.
+	 */
+	public static function fill_invoices() {
+		global $wpdb;
+		$t   = self::t( 'credit_entries' );
+		$ids = (array) $wpdb->get_col( "SELECT id FROM {$t} WHERE kind = 'payment' AND ( inv_no IS NULL OR inv_no = '' ) ORDER BY id ASC" );
+		foreach ( $ids as $id ) {
+			$wpdb->update( $t, array( 'inv_no' => self::next_inv() ), array( 'id' => (int) $id ) );
+		}
+	}
+
+	/** Runs the one-time invoice backfill once, gated by an option. */
+	public static function maybe_fill_invoices() {
+		if ( ! get_option( 'ah_inv_fill' ) ) {
+			return;
+		}
+		delete_option( 'ah_inv_fill' );
+		self::fill_invoices();
+	}
+
 	public static function line_ref( $kind, $entry_id, $order_id = 0 ) {
 		switch ( $kind ) {
 			case 'payment':
@@ -515,7 +558,7 @@ class AH_Credit {
 				'balance' => $bal,
 				// Every line has a number. Goods on credit: the order number
 				// (AH-123). A payment: its receipt (PD-00845).
-				'ref'     => $pay ? $pay['no'] : ( 'sale' === $r['kind'] && $r['order_id'] ? self::ref( (int) $r['order_id'], (int) $r['id'] ) : ( $r['receipt_no'] ?: ( $r['ref'] ?: self::line_ref( $r['kind'], (int) $r['id'], (int) $r['order_id'] ) ) ) ),
+				'ref'     => $pay ? ( ! empty( $r['inv_no'] ) ? $r['inv_no'] : $pay['no'] ) : ( 'sale' === $r['kind'] && $r['order_id'] ? ( $co && '' !== trim( (string) $co->get_meta( '_ah_ecn' ) ) ? trim( (string) $co->get_meta( '_ah_ecn' ) ) : self::ref( (int) $r['order_id'], (int) $r['id'] ) ) : ( $r['receipt_no'] ?: ( $r['ref'] ?: self::line_ref( $r['kind'], (int) $r['id'], (int) $r['order_id'] ) ) ) ),
 				// The money that really came, for adding up.
 				'received' => $pay ? -(int) $r['amount'] : 0,
 				'creditRef' => in_array( $r['kind'], array( 'payment', 'reversal' ), true ) ? '' : self::ref( (int) $r['order_id'], (int) $r['id'] ),
@@ -820,6 +863,11 @@ class AH_Credit {
 		if ( empty( $args['ref'] ) && in_array( $kind, array( 'reversal', 'return', 'discount' ), true ) ) {
 			$args['ref'] = self::next_cn();
 		}
+		// Every payment gets its own invoice number (INV-00001 …), its own
+		// running sequence, so the statement can show one for each.
+		if ( empty( $args['inv_no'] ) && 'payment' === $kind ) {
+			$args['inv_no'] = self::next_inv();
+		}
 		$wpdb->insert( self::t( 'credit_entries' ), array(
 			'customer_id' => (int) $customer_id,
 			'kind'        => $kind,
@@ -828,6 +876,7 @@ class AH_Credit {
 			'method'      => $args['method'] ?? null,
 			'ref'         => $args['ref'] ?? null,
 			'receipt_no'  => $args['receipt_no'] ?? null,
+			'inv_no'      => $args['inv_no'] ?? null,
 			'note'        => $args['note'] ?? null,
 			'due_on'      => $args['due_on'] ?? null,
 			'user_id'     => $user ? (int) $user->ID : 0,
