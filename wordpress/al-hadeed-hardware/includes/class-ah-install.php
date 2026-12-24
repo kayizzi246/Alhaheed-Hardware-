@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 class AH_Install {
 
 	/** Bumped when the tables change, so an upgrade re-runs dbDelta. */
-	const DB_VERSION = '1.22.0';
+	const DB_VERSION = '1.23.0';
 
 	public static function activate() {
 		self::tables();
@@ -643,6 +643,10 @@ class AH_Install {
 		if ( class_exists( 'AH_Books' ) ) {
 			AH_Books::seed_accounts();
 		}
+		// Give every credit note already in the books a number from the one
+		// sequence, so none still shows the order number. WooCommerce's order
+		// functions are not ready this early, so it runs on the next `init`.
+		update_option( 'ah_cn_renumber', 1, false );
 		// Cashier and Accounts are one desk now: every cashier becomes Accounts.
 		foreach ( get_users( array( 'role' => 'ah_cashier' ) ) as $u ) {
 			$u->set_role( 'ah_accounts' );
@@ -745,3 +749,5 @@ class AH_Install {
 }
 
 add_action( 'plugins_loaded', array( 'AH_Install', 'maybe_upgrade' ), 20 );
+// The credit-note renumber waits for WooCommerce to be ready.
+add_action( 'init', array( 'AH_Credit', 'maybe_renumber' ), 20 );

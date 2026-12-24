@@ -357,6 +357,73 @@ class AH_Credit {
 		return 'CN-' . $n;
 	}
 
+	/**
+	 * One-time, on upgrade: give every credit note already in the books a
+	 * number from the one sequence, oldest first — the store's reversals
+	 * and returns, and the Accounts desk's cuts — so none is left showing
+	 * the order number (CN-247) and no two ever share a number.
+	 */
+	public static function renumber_notes() {
+		global $wpdb;
+		if ( ! function_exists( 'wc_get_order' ) ) {
+			return;
+		}
+		$t     = self::t( 'credit_entries' );
+		$items = array();
+		// The store's reversals and returns live in the credit book.
+		foreach ( (array) $wpdb->get_results( "SELECT id, created_at FROM {$t} WHERE kind IN ('reversal','return','discount')", ARRAY_A ) as $e ) {
+			$items[] = array( 'date' => (string) $e['created_at'], 'entry' => (int) $e['id'] );
+		}
+		// The Accounts desk's cuts are an order meta. Read the ids straight
+		// from whichever table this site keeps order meta in (the new
+		// orders table, or the old post meta), so none is missed.
+		$hpos = $wpdb->prefix . 'wc_orders_meta';
+		$ids  = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $hpos ) ) === $hpos )
+			? $wpdb->get_col( "SELECT DISTINCT order_id FROM {$hpos} WHERE meta_key = '_ah_desk_cut'" )
+			: array();
+		if ( ! $ids ) {
+			$ids = $wpdb->get_col( "SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_ah_desk_cut'" );
+		}
+		foreach ( (array) $ids as $oid ) {
+			$o = wc_get_order( (int) $oid );
+			if ( ! $o || (int) $o->get_meta( '_ah_desk_cut' ) <= 0 ) {
+				continue;
+			}
+			$d       = $o->get_date_created();
+			$items[] = array( 'date' => $d ? $d->date( 'Y-m-d H:i:s' ) : '', 'order' => (int) $oid );
+		}
+		// Oldest first, so CN-1 is the earliest credit note of either kind.
+		usort( $items, function ( $a, $b ) {
+			return strcmp( $a['date'], $b['date'] ) ?: ( ( $a['entry'] ?? 0 ) <=> ( $b['entry'] ?? 0 ) );
+		} );
+		update_option( 'ah_cn_seq', 0, false );
+		foreach ( $items as $it ) {
+			$cn = self::next_cn();
+			if ( isset( $it['entry'] ) ) {
+				$wpdb->update( $t, array( 'ref' => $cn ), array( 'id' => (int) $it['entry'] ) );
+			} else {
+				$o = wc_get_order( (int) $it['order'] );
+				if ( $o ) {
+					$o->update_meta_data( '_ah_desk_cut_cn', $cn );
+					$o->save_meta_data();
+				}
+			}
+		}
+	}
+
+	/**
+	 * Runs the one-time renumber once, on `init`, where WooCommerce's order
+	 * functions are ready (they are not yet on `plugins_loaded`, where the
+	 * upgrade itself runs). Gated by an option so it happens only once.
+	 */
+	public static function maybe_renumber() {
+		if ( ! get_option( 'ah_cn_renumber' ) || ! function_exists( 'wc_get_order' ) ) {
+			return;
+		}
+		delete_option( 'ah_cn_renumber' );
+		self::renumber_notes();
+	}
+
 	public static function line_ref( $kind, $entry_id, $order_id = 0 ) {
 		switch ( $kind ) {
 			case 'payment':
@@ -723,7 +790,7 @@ class AH_Credit {
 		// Every credit note takes the next number in one running sequence —
 		// CN-1, CN-2, CN-3 … — so the Accounts desk's and the Store's never
 		// share a number.
-		if ( empty( $args['ref'] ) && in_array( $kind, array( 'reversal', 'return' ), true ) ) {
+		if ( empty( $args['ref'] ) && in_array( $kind, array( 'reversal', 'return', 'discount' ), true ) ) {
 			$args['ref'] = self::next_cn();
 		}
 		$wpdb->insert( self::t( 'credit_entries' ), array(
