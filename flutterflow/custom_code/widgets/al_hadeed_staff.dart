@@ -7657,7 +7657,7 @@ class _FindOrderTabState extends State<_FindOrderTab> {
                   Expanded(
                     child: _Field(
                       controller: _no,
-                      hint: 'Order number, e.g. AH-115',
+                      hint: 'Order number, e.g. ORD-115',
                       capitalisation: TextCapitalization.characters,
                     ),
                   ),

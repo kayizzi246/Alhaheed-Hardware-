@@ -92,7 +92,7 @@ const G = {
     title: 'All orders',
     steps: [
       ['receipt', 'How an order moves', 'Accounts takes the money. The store gives the goods.', ['Accounts', 'Store', 'Done']],
-      ['search', 'Find one', 'Type the order number, like AH-204, or the customer name.'],
+      ['search', 'Find one', 'Type the order number, like ORD-204, or the customer name.'],
     ],
   },
   '/accounts/today': {

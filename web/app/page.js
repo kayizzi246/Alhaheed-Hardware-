@@ -428,7 +428,7 @@ const SLIDES = [
  */
 function OrderFlowArt() {
   const desks = [
-    ['Customer', 'orders on the app', 'AH-204'],
+    ['Customer', 'orders on the app', 'ORD-204'],
     ['Accounts', 'takes the money, approves', 'UGX 185,000'],
     ['Store', 'releases the goods', 'Collected'],
   ];

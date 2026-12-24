@@ -116,13 +116,30 @@ function AddStock({ onClose, onSent }) {
     setPick(null);
   }
 
+  // Put every product on the list at once, at zero, with its buying and
+  // selling price from the catalogue — the manager then just types how
+  // many of each came in. Items left at zero are not sent.
+  function addAll() {
+    setLines((ls) => (products || []).map((p) => ls.find((l) => l.productId === p.id)
+      || { productId: p.id, name: p.name, unit: p.unit, qty: 0, cost: Number(p.cost) || 0, price: Number(p.price) || 0 }));
+  }
+
+  function setQtyFor(id, v) {
+    const nq = Math.max(0, Math.round((Number(v) || 0) * 100) / 100);
+    setLines((ls) => ls.map((l) => (l.productId === id ? { ...l, qty: nq } : l)));
+  }
+
+  const ready = lines.filter((l) => l.qty > 0);
+
   async function send() {
+    const bad = ready.find((l) => !(l.cost > 0) || !(l.price > 0));
+    if (bad) { setError(`Type the buying and selling price for ${bad.name}.`); return; }
     setBusy(true);
     setError('');
     try {
       const r = await api('/api/manager/stock-in', {
         method: 'POST',
-        body: { items: lines.map((l) => ({ productId: l.productId, qty: l.qty, cost: l.cost, price: l.price })), note: note.trim() },
+        body: { items: ready.map((l) => ({ productId: l.productId, qty: l.qty, cost: l.cost, price: l.price })), note: note.trim() },
       });
       onSent(r.list);
     } catch (e) { setError(e.message); setBusy(false); }
@@ -136,8 +153,8 @@ function AddStock({ onClose, onSent }) {
       onClose={onClose}
       footer={<>
         <Button variant="outline" onClick={onClose}>Close</Button>
-        <Button disabled={busy || !lines.length} onClick={send}>
-          {busy ? 'Sending…' : `Send to the store (${lines.length})`}
+        <Button disabled={busy || !ready.length} onClick={send}>
+          {busy ? 'Sending…' : `Send to the store (${ready.length})`}
         </Button>
       </>}
     >
@@ -146,6 +163,14 @@ function AddStock({ onClose, onSent }) {
         {/* Left: the items */}
         <div className="min-w-0">
           <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search item name or code" />
+          <div className="mt-2 flex items-center gap-3">
+            <Button size="sm" variant="outline" disabled={!products || !products.length} onClick={addAll}>
+              Add all{products ? ` (${products.length})` : ''}
+            </Button>
+            {lines.length > 0 && (
+              <button type="button" className="text-[12.5px] font-semibold text-ink-muted hover:text-bad" onClick={() => setLines([])}>Clear the list</button>
+            )}
+          </div>
           <div className="mt-2 max-h-[58vh] overflow-y-auto rounded-sm border border-line">
             {!products ? (
               <p className="px-3 py-4 text-[13px] text-ink-muted">Loading items…</p>
@@ -187,13 +212,16 @@ function AddStock({ onClose, onSent }) {
                     <b className="min-w-0 flex-1 text-[13px] text-ink">{l.name}</b>
                     <button type="button" className="text-[12.5px] font-semibold text-bad" onClick={() => setLines((ls) => ls.filter((x) => x.productId !== l.productId))}>Remove</button>
                   </div>
-                  <p className="tnum text-[12.5px] text-ink-muted">
-                    In: {qty(l.qty)} {l.unit} · Buy {money(l.cost)} · Sell {money(l.price)}
-                  </p>
-                  <div className="flex items-center justify-between">
-                    {l.price < l.cost ? <span className="text-[12px] font-bold text-bad">Sells below cost</span> : <span />}
-                    <b className="tnum text-[13px] text-ink">{money(l.qty * l.cost)}</b>
+                  <div className="mt-1 flex items-center gap-2">
+                    <Input type="number" inputMode="decimal" min={0} step="0.5" value={l.qty || ''} placeholder="0" aria-label={`How many ${l.name} came in`} onChange={(e) => setQtyFor(l.productId, e.target.value)} className="h-9 w-20 text-right tnum" />
+                    <span className="text-[12.5px] text-ink-muted">{l.unit}</span>
+                    <button type="button" className="ml-auto text-right text-[12px] font-semibold text-brand-dark hover:underline" onClick={() => setPick(products?.find((p) => p.id === l.productId) || { id: l.productId, name: l.name, unit: l.unit, cost: l.cost, price: l.price, have: 0 })}>
+                      Buy {money(l.cost)} · Sell {money(l.price)}
+                    </button>
                   </div>
+                  {l.qty > 0 && (!(l.cost > 0) || !(l.price > 0)) && <span className="mt-1 block text-[12px] font-bold text-bad">Tap the price to set buy &amp; sell</span>}
+                  {l.cost > 0 && l.price > 0 && l.price < l.cost && <span className="mt-1 block text-[12px] font-bold text-bad">Sells below cost</span>}
+                  {l.qty > 0 && <div className="mt-1 text-right"><b className="tnum text-[13px] text-ink">{money(l.qty * l.cost)}</b></div>}
                 </li>
               ))}
             </ul>

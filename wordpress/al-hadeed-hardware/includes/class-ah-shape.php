@@ -350,7 +350,7 @@ class AH_Shape {
 		if ( $custom ) {
 			return $custom;
 		}
-		return 'AH-' . $order->get_order_number();
+		return 'ORD-' . $order->get_order_number();
 	}
 
 	public static function items( $order ) {

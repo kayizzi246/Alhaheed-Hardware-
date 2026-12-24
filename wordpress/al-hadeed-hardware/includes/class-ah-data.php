@@ -245,14 +245,7 @@ class AH_Data {
 			return $saved;
 		}
 
-		// 2. The stock on the shelf now, so it stays after the stock book goes.
-		$shelf = array();
-		$ids   = $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status IN ('publish','private','draft')" );
-		foreach ( $ids as $pid ) {
-			$shelf[ (int) $pid ] = max( 0, (float) AH_Ledger::book( (int) $pid ) );
-		}
-
-		// 3. Every order, refund included.
+		// 2. Every order, refund included.
 		$orders = wc_get_orders( array( 'limit' => -1, 'return' => 'ids', 'type' => array( 'shop_order', 'shop_order_refund' ), 'status' => array_keys( wc_get_order_statuses() ) ) );
 		foreach ( (array) $orders as $oid ) {
 			$o = wc_get_order( $oid );
@@ -262,38 +255,48 @@ class AH_Data {
 			}
 		}
 
-		// 4. The test money and its paperwork.
-		foreach ( self::SALES_TABLES as $t ) {
+		// 3. All the money and its paperwork, the loan accounts and limits,
+		//    and the whole stock book — everything but the people, the
+		//    products and the settings.
+		$clear = array_merge( self::SALES_TABLES, array( 'credit_accounts', 'stock_in', 'stock_moves' ) );
+		foreach ( $clear as $t ) {
 			$name = AH_Install::table( $t );
 			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $name ) ) ) {
 				$wpdb->query( "TRUNCATE TABLE `{$name}`" );
 			}
 		}
-		// Loans: the accounts and limits stay; nothing is owed. Workers'
-		// advances were expenses, so none are owed now either.
 
-		// 5. The stock book starts again from what is on the shelf.
-		$wpdb->query( 'TRUNCATE TABLE `' . AH_Install::table( 'stock_moves' ) . '`' );
-		foreach ( $shelf as $pid => $qty ) {
-			$product = wc_get_product( $pid );
+		// 4. Every product counted back to zero, so the shop counts it in
+		//    fresh. The product and its price stay; only the number goes.
+		$ids = $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status IN ('publish','private','draft')" );
+		foreach ( $ids as $pid ) {
+			$product = wc_get_product( (int) $pid );
 			if ( ! $product ) {
 				continue;
 			}
-			if ( $qty > 0 ) {
-				AH_Stock::record( $pid, 'opening', $qty, 0, $qty, array(
-					'unit_cost' => AH_Stock::cost_of( $pid ),
-					'note'      => 'Stock on the shelf when the shop started fresh',
-				) );
-			}
-			AH_Stock::sync_shelf( $product );
+			$product->set_manage_stock( true );
+			$product->set_stock_quantity( 0 );
+			$product->set_stock_status( 'outofstock' );
+			$product->save();
 		}
+
+		// 5. The running numbers start over: receipts (PD), invoices (INV)
+		//    and credit notes (CN) all begin again.
+		delete_option( 'ah_receipt_counter' );
+		delete_option( 'ah_pd_series' );
+		delete_option( 'ah_inv_seq' );
+		update_option( 'ah_cn_seq', 0, false );
+		delete_option( 'ah_sms_last' );
+
 		if ( class_exists( 'AH_Books' ) ) {
 			AH_Books::sync();
 		}
-		delete_option( 'ah_sms_last' );
+		if ( function_exists( 'wc_delete_product_transients' ) ) {
+			wc_delete_product_transients();
+		}
 
 		$me = AH_Auth::current();
-		AH_Flow::log_event( 0, 'manager', 'started_fresh', null, null, $me ? $me->ID : null, sprintf( 'Test sales deleted: %d orders. Backup kept as %s', count( (array) $orders ), $saved ) );
+		AH_Flow::log_event( 0, 'manager', 'started_fresh', null, null, $me ? $me->ID : null, sprintf( 'Reset to a fresh start: %d orders deleted, stock set to 0, loans cleared, numbers restarted. Backup kept as %s', count( (array) $orders ), $saved ) );
 		return array( 'ok' => true, 'orders' => count( (array) $orders ), 'backup' => $saved );
 	}
 }

@@ -104,7 +104,7 @@ class AH_Payments {
 			$like = '%' . $wpdb->esc_like( $word ) . '%';
 			$or   = 'x.number LIKE %s OR x.receipt LIKE %s OR x.customer LIKE %s OR x.phone LIKE %s OR x.ref LIKE %s';
 			array_push( $args, $like, $like, $like, $like, $like );
-			if ( preg_match( '/^AH-?(\d+)$/i', $word, $m ) ) {
+			if ( preg_match( '/^(?:ORD|AH)-?(\d+)$/i', $word, $m ) ) {
 				$or    .= ' OR x.order_id = %d';
 				$args[] = (int) $m[1];
 			}

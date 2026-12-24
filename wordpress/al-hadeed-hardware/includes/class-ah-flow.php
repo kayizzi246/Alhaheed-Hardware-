@@ -51,7 +51,7 @@ class AH_Flow {
 			return; // already handled
 		}
 
-		$order->update_meta_data( '_ah_order_no', 'AH-' . $order->get_order_number() );
+		$order->update_meta_data( '_ah_order_no', 'ORD-' . $order->get_order_number() );
 
 		// Only if nobody has already said where it came from. This used
 		// to overwrite unconditionally, and since it runs after the
