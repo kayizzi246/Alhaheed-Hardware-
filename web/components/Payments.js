@@ -254,7 +254,7 @@ function One({ p, onClose }) {
         <Row k={p.status === 'not' ? 'Checked by' : 'Taken by'} v={p.by} />
         <Row k="Why" v={p.status === 'not' ? p.reason : ''} />
       </dl>
-      {manager && p.orderId && <Link href={`/manager/orders/${p.orderId}`} className="mt-3 inline-block text-[13px] font-semibold text-brand hover:underline">Open order {p.orderNo}</Link>}
+      {manager && p.orderId && <Link href={`/manager/orders/${p.orderId}`} className="mt-3 inline-block text-[13px] font-semibold text-brand hover:underline">Open Order {p.orderNo}</Link>}
     </Modal>
   );
 }

@@ -190,6 +190,14 @@
     @apply bg-bg text-ink font-sans;
     font-size: 13px;
     line-height: 1.5;
+    /* Every word starts with a capital, across the whole panel. */
+    text-transform: capitalize;
+  }
+
+  /* What must stay exactly as entered: what you type, the figures,
+     order and receipt numbers, codes, times and e-mails. */
+  input, textarea, select, .tnum, code, kbd, samp, [data-no-caps] {
+    text-transform: none;
   }
 
   /* Headings: Inter Black (900), slightly tight. */

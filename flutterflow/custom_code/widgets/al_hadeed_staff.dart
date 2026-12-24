@@ -3680,9 +3680,9 @@ class _OrderCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                       switch (action) {
-                        'pay' => 'Take money',
-                        'verify' => 'Check payment',
-                        'release' => 'Give out',
+                        'pay' => 'Show Order',
+                        'verify' => 'Check Payment',
+                        'release' => 'Give Out',
                         _ => 'Open',
                       },
                       style: _txt(15, weight: FontWeight.w800, color: _onLime)),
