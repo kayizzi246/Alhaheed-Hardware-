@@ -70,11 +70,11 @@ export default {
 
       fontFamily: {
         // Set in app/layout.js.
-        sans: ['var(--font-inter)', 'var(--font-host)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-geist-sans)', 'var(--font-inter)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         // One family now. 'display' stays as a name so the markup that
         // asks for it keeps working, and so a second face can be put
         // back in one line if it is ever wanted.
-        display: ['var(--font-inter)', 'var(--font-host)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['var(--font-geist-sans)', 'var(--font-inter)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
 
       // A calm page: the words sit one step lighter than the class name

@@ -1,4 +1,5 @@
 import localFont from 'next/font/local';
+import { GeistSans } from 'geist/font/sans';
 import { THEME_SCRIPT } from '@/components/Theme';
 import { AGAIN_SCRIPT } from '@/lib/again';
 import Providers from '@/components/Providers';
@@ -25,7 +26,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${host.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${GeistSans.variable} ${host.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
         {/* Sets the theme before the first paint. Anything later than
             this is a white flash in a dark room. */}
