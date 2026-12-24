@@ -293,10 +293,13 @@ export default function ManagerProducts() {
                 {
                   id: 'name', header: 'Product', className: 'min-w-[220px]', sort: (p) => (p.name || '').toLowerCase(),
                   cell: (p) => (
-                    <button type="button" onClick={() => setHistory(p)} className="text-left">
-                      <span className="block font-semibold text-ink hover:text-brand-dark">{p.name}</span>
-                      <span className="tnum block text-[12.5px] text-ink-muted">
-                        {[p.code, p.category_name, p.shelf && `shelf ${p.shelf}`].filter(Boolean).join(' · ')}
+                    <button type="button" onClick={() => setHistory(p)} className="flex items-center gap-2.5 text-left">
+                      <Thumb src={p.picture} />
+                      <span className="min-w-0">
+                        <span className="block font-semibold text-ink hover:text-brand-dark">{p.name}</span>
+                        <span className="tnum block text-[12.5px] text-ink-muted">
+                          {[p.code, p.category_name, p.shelf && `shelf ${p.shelf}`].filter(Boolean).join(' · ')}
+                        </span>
                       </span>
                     </button>
                   ),
@@ -1280,6 +1283,29 @@ function ImportSheet({ onClose, onDone }) {
         )}
       </div>
     </Modal>
+  );
+}
+
+/**
+ * A small product thumbnail for the list. Shows the picture if there is
+ * one, otherwise a simple photo placeholder so every row lines up.
+ */
+function Thumb({ src }) {
+  const [gone, setGone] = useState(false);
+  const show = src && !gone;
+  return (
+    <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-sm border border-line bg-surface-sunk">
+      {show ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" className="size-full object-cover" onError={() => setGone(true)} />
+      ) : (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="size-4 text-ink-faint" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <circle cx="8.5" cy="9.5" r="1.5" />
+          <path d="m4 17 5-5 5 5 2-2 4 4" />
+        </svg>
+      )}
+    </span>
   );
 }
 
