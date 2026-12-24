@@ -207,6 +207,9 @@ function Body({ o, lines }) {
                     <td className="py-1.5 pr-3 text-ink [overflow-wrap:anywhere]">
                       <b className="font-semibold">{l.what}</b> {l.ref && <span className="tnum text-ink-muted">· {l.ref}</span>}
                       {l.note && <span className="block text-[12px] text-ink-muted">{l.note}</span>}
+                      {list(l.details).map((d, k) => (
+                        <span key={k} className="block text-[12px] text-ink-muted">{d}</span>
+                      ))}
                     </td>
                     <td className="tnum whitespace-nowrap py-1.5 pr-3 text-right">{n(l.debit) ? money(l.debit) : ''}</td>
                     <td className="tnum whitespace-nowrap py-1.5 text-right text-ok">{n(l.credit) ? money(l.credit) : ''}</td>

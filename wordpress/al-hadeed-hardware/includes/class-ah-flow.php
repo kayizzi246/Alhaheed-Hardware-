@@ -251,8 +251,14 @@ class AH_Flow {
 
 		global $wpdb;
 		$cashier    = get_user_by( 'id', $cashier_id );
-		$receipt_no = self::next_receipt_no();
 		$now        = current_time( 'mysql' );
+		// A credit sale takes no money, so it is not a payment: it must
+		// not burn a PD receipt number and must not mark the order paid.
+		// The loan itself is the record. The payments row still needs a
+		// reference for its own unique key, so on credit it carries the
+		// order number, which is never shown as a receipt (receipts and
+		// the Payments list skip credit rows) and never counted as money.
+		$receipt_no = ( 'credit' === $method ) ? AH_Shape::order_no( $order ) : self::next_receipt_no();
 
 		$wpdb->insert(
 			AH_Install::table( 'payments' ),
@@ -312,7 +318,11 @@ class AH_Flow {
 		if ( 'credit' !== $method && class_exists( 'AH_Approvals' ) ) {
 			AH_Approvals::withdraw_for_order( $order->get_id(), 'Paid by ' . $method . ' instead' );
 		}
-		$order->update_meta_data( '_ah_receipt_no', $receipt_no );
+		// Only a real payment stamps a receipt on the order. A credit
+		// sale leaves it unstamped, so nothing counts the order as paid.
+		if ( 'credit' !== $method ) {
+			$order->update_meta_data( '_ah_receipt_no', $receipt_no );
+		}
 		$order->update_meta_data( '_ah_ecn', $ecn );
 		if ( 'credit' === $method ) {
 			$order->update_meta_data( '_ah_on_credit', 'yes' );
@@ -323,7 +333,8 @@ class AH_Flow {
 		// One desk now: Accounts takes the money, and that is the check.
 		// The order goes straight to the store, with one SMS to the
 		// customer (the "checked, ready" one), not two.
-		self::log_event( $order->get_id(), 'cashier', 'payment_received', 'pending_payment', 'paid', $cashier_id, "Receipt {$receipt_no} · ECN {$ecn}" );
+		$flow_note = ( 'credit' === $method ) ? "On loan · ECN {$ecn}" : "Receipt {$receipt_no} · ECN {$ecn}";
+		self::log_event( $order->get_id(), 'cashier', 'payment_received', 'pending_payment', 'paid', $cashier_id, $flow_note );
 		self::verify_payment( $order->get_id(), true, 'Taken and checked by Accounts', $cashier_id );
 		return AH_Shape::order( wc_get_order( $order->get_id() ), true );
 	}

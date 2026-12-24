@@ -462,6 +462,24 @@ class AH_Credit {
 		);
 	}
 
+	/**
+	 * Every product on an order, one short line each: "Name - qty @ price".
+	 * The statement uses this to show the full details of a line, not just
+	 * its total. Quantities are the amount ordered.
+	 */
+	public static function item_lines( $order ) {
+		if ( ! $order instanceof WC_Order ) {
+			return array();
+		}
+		$out = array();
+		foreach ( AH_Shape::items( $order ) as $it ) {
+			$qty  = ( $it['qty_ordered'] ?: $it['quantity'] );
+			$qty  = rtrim( rtrim( number_format( (float) $qty, 2, '.', '' ), '0' ), '.' );
+			$out[] = sprintf( '%s - %s @ %s', $it['product_name'], $qty, number_format( (int) $it['unit_price'] ) );
+		}
+		return $out;
+	}
+
 	public static function statement( $customer_id, $limit = 500 ) {
 		global $wpdb;
 		$rows = $wpdb->get_results( $wpdb->prepare(
@@ -472,6 +490,7 @@ class AH_Credit {
 		$out  = array();
 		$told = AH_PayNotices::by_receipt( (int) $customer_id );
 		foreach ( (array) $rows as $r ) {
+			$co  = null;
 			$a   = (int) $r['amount'];
 			$pay = 'payment' === $r['kind'] ? self::pay_line( $r, $told ) : null;
 			// Less came than they said: the line shows what they said, and
@@ -505,6 +524,9 @@ class AH_Credit {
 				'theirRef' => $r['order_id'] && ( $o = wc_get_order( (int) $r['order_id'] ) ) ? ( trim( (string) $o->get_meta( '_ah_their_ref' ) ) ?: AH_Shape::order_no( $o ) ) : ( $pay ? $pay['no'] : '' ),
 				'method'  => $r['method'],
 				'note'    => $r['note'],
+				// Goods on credit: every product on the order, so the
+				// statement shows the full details, not just the total.
+				'details' => ( 'sale' === $r['kind'] && $co ) ? self::item_lines( $co ) : null,
 				'due'     => $r['due_on'],
 				'by'      => $r['user_name'],
 			);
@@ -562,6 +584,8 @@ class AH_Credit {
 				'theirRef'  => trim( (string) $o->get_meta( '_ah_their_ref' ) ) ?: AH_Shape::order_no( $o ),
 				'method'    => null,
 				'note'      => $o->get_meta( '_ah_cancel_reason' ) ?: null,
+				// Full details of the cancelled order: every product on it.
+				'details'   => self::item_lines( $o ),
 				'due'       => null,
 				'by'        => '',
 			) ) );
