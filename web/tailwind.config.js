@@ -77,12 +77,13 @@ export default {
         display: ['var(--font-geist-sans)', 'var(--font-inter)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
 
-      // A calm page: the words sit one step lighter than the class name
-      // says, and headings are medium (app/globals.css).
+      // Geist reads thin at light weights, so the scale is nudged up a
+      // step: clearer and friendlier on the eyes, headings still 900.
       fontWeight: {
-        semibold: '500',
-        bold: '600',
-        extrabold: '600',
+        medium: '500',
+        semibold: '600',
+        bold: '700',
+        extrabold: '800',
       },
 
       borderRadius: {

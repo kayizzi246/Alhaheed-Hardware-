@@ -191,6 +191,8 @@
     @apply bg-bg text-ink font-sans;
     font-size: 13px;
     line-height: 1.5;
+    /* A touch heavier than book weight: Geist at 400 reads thin. */
+    font-weight: 450;
     /* Every word starts with a capital, across the whole panel. */
     text-transform: capitalize;
   }

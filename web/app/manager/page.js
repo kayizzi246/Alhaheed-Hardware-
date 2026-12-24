@@ -91,13 +91,13 @@ export default function ManagerConsole() {
         {/* Today in four figures, half on the green band. */}
         <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
           <Cell href="/manager/reports" Icon={Banknote} label="Sales today" value={d.salesToday} format={shortMoney}
-            note={delta === null ? (d.salesToday ? 'First sales this week' : 'Nothing sold yet') : `${Math.abs(delta)}% ${delta >= 0 ? 'more' : 'less'} than usual`} />
+            note={delta === null ? (d.salesToday ? 'First this week' : 'Nothing yet') : `${Math.abs(delta)}% ${delta >= 0 ? 'up' : 'down'}`} />
           <Cell href="/manager/orders" Icon={ShoppingCart} label="Orders today" value={d.ordersToday}
-            note={toPay + atStore ? `${toPay + atStore} not finished` : 'All finished'} />
+            note={toPay + atStore ? `${toPay + atStore} not done` : 'All done'} />
           <Cell href="/manager/credit" Icon={HandCoins} label="Credit not paid" value={owed} format={shortMoney} bad={late > 0}
-            note={late ? `${shortMoney(late)} is late` : 'Nothing late'} />
+            note={late ? `${shortMoney(late)} late` : 'Nothing late'} />
           <Cell href="/manager/stock" Icon={PackageOpen} label="Low on stock" value={low.length} bad={out > 0}
-            note={out ? `${out} finished (0 left)` : low.length ? 'Order more soon' : 'All stocked'} />
+            note={out ? `${out} out` : low.length ? 'Buy soon' : 'All stocked'} />
         </div>
 
         {/* Red, and they stay: orders the store did not give in full. */}
@@ -110,7 +110,7 @@ export default function ManagerConsole() {
         {/* Everything else, folded: open when needed. */}
         <details className="group mt-2">
           <summary className="mb-3 flex cursor-pointer list-none items-center justify-between rounded-2xl border border-line bg-surface px-5 py-3.5 text-[14px] font-semibold text-ink">
-            More: sales, credit, latest orders, stock
+            More
             <span className="text-ink-muted transition-transform group-open:rotate-180">▾</span>
           </summary>
         {/* The sales line, and who owes the most. */}
@@ -121,10 +121,10 @@ export default function ManagerConsole() {
 
         {/* Where the orders are now. */}
         <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
-          <Cell plain href="/manager/orders" Icon={Wallet} label="To pay" value={toPay} note={`${share(toPay)}% of orders, at Accounts`} />
-          <Cell plain href="/manager/orders" Icon={Store} label="At the store" value={atStore} note={`${share(atStore)}% of orders, to give out`} />
-          <Cell plain href="/manager/orders" Icon={CircleCheck} label="Finished" value={done} note={`${share(done)}% given to customers`} />
-          <Cell plain href="/manager/reports" Icon={Receipt} label="Payments" value={payments} note="In the last 7 days" />
+          <Cell plain href="/manager/orders" Icon={Wallet} label="To pay" value={toPay} note={`${share(toPay)}% at Accounts`} />
+          <Cell plain href="/manager/orders" Icon={Store} label="At the store" value={atStore} note={`${share(atStore)}% to give out`} />
+          <Cell plain href="/manager/orders" Icon={CircleCheck} label="Finished" value={done} note={`${share(done)}% given out`} />
+          <Cell plain href="/manager/reports" Icon={Receipt} label="Payments" value={payments} note="Last 7 days" />
         </div>
 
         <OrdersTable rows={orders.data} />
@@ -501,7 +501,7 @@ function SalesCard({ week }) {
           <b className="tnum mt-1.5 block text-[23px] font-medium leading-tight tracking-[-0.02em] text-ink">
             {points ? <CountUp value={sum} format={money} /> : '…'}
           </b>
-          <span className="text-[12.5px] text-ink-muted">Money taken in the last {range === 7 ? '7 days' : range === 365 ? 'year' : `${range} days`}</span>
+          <span className="text-[12.5px] text-ink-muted">Last {range === 7 ? '7 days' : range === 365 ? 'year' : `${range} days`}</span>
         </div>
         <Segmented label="How long" value={range} onChange={setRange} options={RANGES} />
       </CardHead>
