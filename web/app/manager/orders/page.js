@@ -61,7 +61,7 @@ function ManagerOrders() {
     const paid = chosen.some((o) => !['pending_payment', 'cancelled', 'rejected'].includes(o.status));
     const ok = await confirmAction({
       title: one ? `Delete order ${chosen[0]?.order_no || ''}?` : `Delete ${ids.length} orders?`,
-      body: 'It goes from everywhere. You cannot get it back.',
+      body: 'This cannot be undone.',
       points: [
         'Goods taken from stock go back to stock.',
         ...(paid ? ['Orders with money on them are kept.'] : []),
@@ -139,7 +139,7 @@ function ManagerOrders() {
       {!orders ? (
         <Card>{error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading orders…</Loading>}</Card>
       ) : orders.length === 0 ? (
-        <Card><Empty title="No orders here">Try another tab, or clear the search box.</Empty></Card>
+        <Card><Empty title="No orders here">Try another tab.</Empty></Card>
       ) : (
         <>
           {/* One line per customer. Tap: their orders. */}

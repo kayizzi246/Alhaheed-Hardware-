@@ -27,7 +27,7 @@ import {
 /** useSearchParams needs a Suspense boundary for the static build. */
 export default function CashierPage() {
   return (
-    <Suspense fallback={<Loading>Loading the order queue…</Loading>}>
+    <Suspense fallback={<Loading>Loading…</Loading>}>
       <CashierQueue />
     </Suspense>
   );
@@ -100,7 +100,7 @@ function CashierQueue() {
   }, [want, data, fresh, router]);
 
   // Never "queue is clear" because the queue could not be fetched.
-  if (!data) return error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading the order queue…</Loading>;
+  if (!data) return error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading…</Loading>;
 
   const user = getUser();
   const s = data.summary || {};
@@ -161,7 +161,7 @@ function CashierQueue() {
 
           <Card className="mb-4">
             {orders.length === 0 ? (
-              <Empty title="Nobody is waiting">New orders come here by themselves.</Empty>
+              <Empty title="Nobody is waiting">New orders arrive here.</Empty>
             ) : (
               <ul className="divide-y divide-line">
                 {orders.map((o) => {
@@ -203,7 +203,7 @@ function CashierQueue() {
           {!all ? (
             <Card><Loading>Loading orders…</Loading></Card>
           ) : all.length === 0 ? (
-            <Card><Empty title="No orders here">Try another word, or clear the search box.</Empty></Card>
+            <Card><Empty title="No orders here">Try another word.</Empty></Card>
           ) : (
             <Card className="mb-4">
               <ul className="divide-y divide-line">
