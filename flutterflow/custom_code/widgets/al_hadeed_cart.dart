@@ -195,11 +195,11 @@ TextStyle _font(
 // whatever version it has. Until it arrives, the phone's own font
 // shows; the text changes by itself.
 const Map<int, String> _hostFiles = {
-  400: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuefOzhY',
-  500: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PudXOzhY',
-  600: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuTnJzhY',
-  700: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuQDJzhY',
-  800: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuWfJzhY',
+  400: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0C4n',
+  500: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjr0C4n',
+  600: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1y4n',
+  700: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1y4n',
+  800: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgshZ1y4n',
 };
 final Set<int> _hostAsked = {};
 
@@ -213,7 +213,7 @@ String _host(FontWeight weight) {
 }
 
 Future<void> _loadHost(int w) async {
-  final key = 'alhadeed.font.host$w';
+  final key = 'alhadeed.font.osans$w';
   try {
     Uint8List? file;
     SharedPreferences? prefs;
@@ -227,7 +227,7 @@ Future<void> _loadHost(int w) async {
     if (file == null) {
       final res = await http
           .get(Uri.parse(
-              'https://fonts.gstatic.com/s/hostgrotesk/v5/${_hostFiles[w]}.ttf'))
+              'https://fonts.gstatic.com/s/opensans/v44/${_hostFiles[w]}.ttf'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
         throw Exception('No font');
@@ -249,21 +249,21 @@ Future<void> _loadHost(int w) async {
 // Page titles and headings: Inter Black (900), like the web panel's
 // headings. Fetched and kept on the phone the same way as Host Grotesk.
 const Map<int, String> _interFiles = {
-  700: 'UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYMZg',
-  800: 'UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuDyYMZg',
-  900: 'UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuBWYMZg',
+  700: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1y4n',
+  800: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgshZ1y4n',
 };
 final Set<int> _interAsked = {};
 
 String _inter(FontWeight weight) {
   var w = (weight.index + 1) * 100;
   if (w < 700) w = 700;
+  if (w > 800) w = 800;
   if (_interAsked.add(w)) _loadInter(w);
   return 'Inter$w';
 }
 
 Future<void> _loadInter(int w) async {
-  final key = 'alhadeed.font.inter$w';
+  final key = 'alhadeed.font.osansh$w';
   try {
     Uint8List? file;
     SharedPreferences? prefs;
@@ -276,7 +276,7 @@ Future<void> _loadInter(int w) async {
     if (file == null) {
       final res = await http
           .get(Uri.parse(
-              'https://fonts.gstatic.com/s/inter/v21/${_interFiles[w]}.ttf'))
+              'https://fonts.gstatic.com/s/opensans/v44/${_interFiles[w]}.ttf'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
         throw Exception('No font');
@@ -3131,16 +3131,28 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         if (_delivery == 'own_transport') 'collector': _collector,
         if (_theirRef.text.trim().isNotEmpty) 'theirRef': _theirRef.text.trim(),
       });
-      if (_delivery == 'own_transport') await _Drivers.remember(_collector);
-      _theirRef.clear();
-      final order = (r['order'] as Map).cast<String, dynamic>();
+      // The order is in. Everything after this only decorates it, so no
+      // small failure here may leave the button spinning or lose the order.
+      final order = (r['order'] as Map?)?.cast<String, dynamic>();
+      if (order == null) {
+        throw _ApiError('The order did not come back. Check your orders before sending again.');
+      }
       final smsSent = r['smsSent'] != false;
-
-      await _Details().save(
-        fullName: _name.text.trim(),
-        location: _location.text.trim(),
-      );
-      await _CartStore().clear();
+      if (_delivery == 'own_transport') {
+        try {
+          await _Drivers.remember(_collector);
+        } catch (_) {}
+      }
+      _theirRef.clear();
+      try {
+        await _Details().save(
+          fullName: _name.text.trim(),
+          location: _location.text.trim(),
+        );
+      } catch (_) {}
+      try {
+        await _CartStore().clear();
+      } catch (_) {}
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       setState(() => _placing = false);
@@ -3177,6 +3189,14 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         _placing = false;
       });
       await _checkStock();
+    } catch (_) {
+      // Anything unexpected: never leave the button spinning. The order
+      // may well have gone in, so send them to check rather than retry.
+      if (!mounted) return;
+      setState(() {
+        _placing = false;
+        _error = 'Something went wrong. Check your orders before sending again.';
+      });
     }
   }
 
@@ -4560,10 +4580,20 @@ class _OrderPlacedSheet extends StatelessWidget {
                 decoration: const BoxDecoration(
                     color: _greenPale, shape: BoxShape.circle),
                 child: const Icon(Icons.check_rounded, size: 34, color: _green),
-              ),
+              )
+                  .animate()
+                  .scale(
+                      begin: const Offset(0.5, 0.5),
+                      end: const Offset(1, 1),
+                      duration: 420.ms,
+                      curve: Curves.easeOutBack)
+                  .fadeIn(duration: 220.ms),
             ),
             const SizedBox(height: 16),
-            Center(child: Text('Order placed', style: _title(22))),
+            Center(child: Text('Order placed', style: _title(22)))
+                .animate()
+                .fadeIn(delay: 120.ms, duration: 260.ms)
+                .slideY(begin: 0.2, end: 0, curve: _ease),
             const SizedBox(height: 6),
             Center(
               child: Text('#${order['order_no'] ?? ''}',

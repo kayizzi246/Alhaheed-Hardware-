@@ -6,18 +6,18 @@ import Providers from '@/components/Providers';
 import Splash from '@/components/Splash';
 import './globals.css';
 
-const host = localFont({ src: './fonts/HostGrotesk.woff2', variable: '--font-host', weight: '300 800', display: 'swap' });
-// Headings and the line under them: Inter.
-const inter = localFont({ src: './fonts/Inter.woff2', variable: '--font-inter', weight: '400 900', display: 'swap' });
+// One typeface across the whole site and app: Open Sans. Both the body
+// variable and the headings variable point at it, so nothing else needs
+// to change.
+const host = localFont({ src: './fonts/OpenSans.woff2', variable: '--font-host', weight: '300 800', display: 'swap' });
+const inter = localFont({ src: './fonts/OpenSans.woff2', variable: '--font-inter', weight: '300 800', display: 'swap' });
 const SHOP = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 /**
- * Two typefaces: Inter for headings and the line under them; Host
- * Grotesk for everything else (body, forms, tables).
- *
- * One variable file carries every weight from 300 to 800 and is served
- * from this site (app/fonts): no request to Google, not even while
- * building. It sets --font-host, which tailwind.config.js reads.
+ * Open Sans everywhere (body, forms, tables and headings), to match the
+ * app. One variable file carries every weight from 300 to 800 and is
+ * served from this site (app/fonts): no request to Google, not even while
+ * building. It sets --font-host and --font-inter, which tailwind reads.
  */
 export const metadata = {
   title: 'Al Hadeed Hardware - Staff Panel',

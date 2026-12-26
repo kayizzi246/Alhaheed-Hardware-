@@ -196,11 +196,11 @@ TextStyle _font(
 // whatever version it has. Until it arrives, the phone's own font
 // shows; the text changes by itself.
 const Map<int, String> _hostFiles = {
-  400: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuefOzhY',
-  500: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PudXOzhY',
-  600: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuTnJzhY',
-  700: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuQDJzhY',
-  800: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuWfJzhY',
+  400: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0C4n',
+  500: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjr0C4n',
+  600: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1y4n',
+  700: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1y4n',
+  800: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgshZ1y4n',
 };
 final Set<int> _hostAsked = {};
 
@@ -214,7 +214,7 @@ String _host(FontWeight weight) {
 }
 
 Future<void> _loadHost(int w) async {
-  final key = 'alhadeed.font.host$w';
+  final key = 'alhadeed.font.osans$w';
   try {
     Uint8List? file;
     SharedPreferences? prefs;
@@ -228,7 +228,7 @@ Future<void> _loadHost(int w) async {
     if (file == null) {
       final res = await http
           .get(Uri.parse(
-              'https://fonts.gstatic.com/s/hostgrotesk/v5/${_hostFiles[w]}.ttf'))
+              'https://fonts.gstatic.com/s/opensans/v44/${_hostFiles[w]}.ttf'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
         throw Exception('No font');
@@ -250,21 +250,21 @@ Future<void> _loadHost(int w) async {
 // Page titles and headings: Inter Black (900), like the web panel's
 // headings. Fetched and kept on the phone the same way as Host Grotesk.
 const Map<int, String> _interFiles = {
-  700: 'UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYMZg',
-  800: 'UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuDyYMZg',
-  900: 'UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuBWYMZg',
+  700: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1y4n',
+  800: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgshZ1y4n',
 };
 final Set<int> _interAsked = {};
 
 String _inter(FontWeight weight) {
   var w = (weight.index + 1) * 100;
   if (w < 700) w = 700;
+  if (w > 800) w = 800;
   if (_interAsked.add(w)) _loadInter(w);
   return 'Inter$w';
 }
 
 Future<void> _loadInter(int w) async {
-  final key = 'alhadeed.font.inter$w';
+  final key = 'alhadeed.font.osansh$w';
   try {
     Uint8List? file;
     SharedPreferences? prefs;
@@ -277,7 +277,7 @@ Future<void> _loadInter(int w) async {
     if (file == null) {
       final res = await http
           .get(Uri.parse(
-              'https://fonts.gstatic.com/s/inter/v21/${_interFiles[w]}.ttf'))
+              'https://fonts.gstatic.com/s/opensans/v44/${_interFiles[w]}.ttf'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
         throw Exception('No font');

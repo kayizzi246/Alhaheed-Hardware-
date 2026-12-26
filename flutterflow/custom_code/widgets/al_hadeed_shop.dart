@@ -198,11 +198,11 @@ TextStyle _font(
 // whatever version it has. Until it arrives, the phone's own font
 // shows; the text changes by itself.
 const Map<int, String> _hostFiles = {
-  400: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuefOzhY',
-  500: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PudXOzhY',
-  600: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuTnJzhY',
-  700: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuQDJzhY',
-  800: 'co3UmWBnlCJ3U42vbbfdwMjzqHAXOdFzqU5PuWfJzhY',
+  400: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0C4n',
+  500: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjr0C4n',
+  600: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1y4n',
+  700: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1y4n',
+  800: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgshZ1y4n',
 };
 final Set<int> _hostAsked = {};
 
@@ -216,7 +216,7 @@ String _host(FontWeight weight) {
 }
 
 Future<void> _loadHost(int w) async {
-  final key = 'alhadeed.font.host$w';
+  final key = 'alhadeed.font.osans$w';
   try {
     Uint8List? file;
     SharedPreferences? prefs;
@@ -230,7 +230,7 @@ Future<void> _loadHost(int w) async {
     if (file == null) {
       final res = await http
           .get(Uri.parse(
-              'https://fonts.gstatic.com/s/hostgrotesk/v5/${_hostFiles[w]}.ttf'))
+              'https://fonts.gstatic.com/s/opensans/v44/${_hostFiles[w]}.ttf'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
         throw Exception('No font');
@@ -252,21 +252,21 @@ Future<void> _loadHost(int w) async {
 // Page titles and headings: Inter Black (900), like the web panel's
 // headings. Fetched and kept on the phone the same way as Host Grotesk.
 const Map<int, String> _interFiles = {
-  700: 'UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYMZg',
-  800: 'UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuDyYMZg',
-  900: 'UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuBWYMZg',
+  700: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1y4n',
+  800: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgshZ1y4n',
 };
 final Set<int> _interAsked = {};
 
 String _inter(FontWeight weight) {
   var w = (weight.index + 1) * 100;
   if (w < 700) w = 700;
+  if (w > 800) w = 800;
   if (_interAsked.add(w)) _loadInter(w);
   return 'Inter$w';
 }
 
 Future<void> _loadInter(int w) async {
-  final key = 'alhadeed.font.inter$w';
+  final key = 'alhadeed.font.osansh$w';
   try {
     Uint8List? file;
     SharedPreferences? prefs;
@@ -279,7 +279,7 @@ Future<void> _loadInter(int w) async {
     if (file == null) {
       final res = await http
           .get(Uri.parse(
-              'https://fonts.gstatic.com/s/inter/v21/${_interFiles[w]}.ttf'))
+              'https://fonts.gstatic.com/s/opensans/v44/${_interFiles[w]}.ttf'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
         throw Exception('No font');
@@ -3246,6 +3246,8 @@ final ValueNotifier<int> _stockTick = ValueNotifier<int>(0);
 
 class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver {
   bool _sessionRead = false;
+  // True while the full-page sign-in gate is up, so it is never shown twice.
+  bool _gateShown = false;
   final _search = TextEditingController();
 
   List<Map<String, dynamic>> _products = [];
@@ -3328,6 +3330,11 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
     // this is the first screen the app opens.
     unawaited(_startPush());
     setState(() => _sessionRead = true);
+    // Not signed in: the shop draws, then a full-page sign-in covers it
+    // until they sign in. Staff are already signed in, so they skip it.
+    if (!_Session().signedIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _requireSignIn());
+    }
     if (_Session().isStaff) return;
     await _CartStore().load();
     await _Favs().load();
@@ -3337,6 +3344,39 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
     // public, so it loads whether or not anyone has signed in; the phone
     // number is wanted at the point of ordering and not before.
     await _load();
+  }
+
+  /// The full-page sign-in. It covers the shop and closes only once the
+  /// person has signed in. If anything did close it without a sign-in,
+  /// it opens again, so the shop is never left to a stranger.
+  Future<void> _requireSignIn() async {
+    if (_gateShown || !mounted || _Session().signedIn) return;
+    _gateShown = true;
+    await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (_) => const _SignInSheet(gate: true),
+    );
+    _gateShown = false;
+    if (!mounted) return;
+    if (_Session().signedIn) {
+      // Staff: the build swaps to the desk by itself. Customer: load their
+      // cart, saved items, credit and the shop afresh.
+      if (_Session().isStaff) {
+        setState(() {});
+      } else {
+        await _CartStore().load();
+        await _Favs().load();
+        _LoanStore().load(force: true);
+        await _load();
+      }
+    } else {
+      _requireSignIn();
+    }
   }
 
   Future<void> _load({bool quiet = false}) async {
@@ -4115,7 +4155,11 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
 /// with a password. Whose account it turns out to be decides which side
 /// of the app opens. Pops `true` once signed in.
 class _SignInSheet extends StatefulWidget {
-  const _SignInSheet();
+  const _SignInSheet({this.gate = false});
+
+  /// A full-page sign-in the shop opens when nobody is signed in. It
+  /// covers the whole page and closes only once the person signs in.
+  final bool gate;
 
   @override
   State<_SignInSheet> createState() => _SignInSheetState();
@@ -4310,13 +4354,7 @@ class _SignInSheetState extends State<_SignInSheet> {
                 ? 'New number. Type your name.'
                 : 'Type your phone. We send a code.';
 
-    return _Sheet(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+    final body = <Widget>[
             Text('Sign in', style: _title(22, weight: FontWeight.w800)),
             const SizedBox(height: 14),
             Container(
@@ -4473,7 +4511,63 @@ class _SignInSheetState extends State<_SignInSheet> {
                 ),
               ),
             SizedBox(height: mq.padding.bottom + 4),
-          ],
+    ];
+
+    // The full-page gate: a dark hello, then the form on a white sheet
+    // that fills the screen. The back button cannot get round it.
+    if (widget.gate) {
+      return PopScope(
+        canPop: false,
+        child: Material(
+          color: _navy,
+          child: SizedBox(
+            width: double.infinity,
+            height: mq.size.height,
+            child: Column(
+              children: [
+                Padding(
+                  padding:
+                      EdgeInsets.fromLTRB(26, mq.padding.top + 44, 26, 28),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('Hello',
+                        style: _title(34,
+                            weight: FontWeight.w900, color: _white)),
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: _white,
+                      borderRadius:
+                          BorderRadius.vertical(top: Radius.circular(34)),
+                    ),
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(
+                          22, 26, 22, mq.viewInsets.bottom + 24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: body,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ).animate().fadeIn(duration: 220.ms, curve: _ease),
+      );
+    }
+
+    return _Sheet(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: body,
         ),
       ),
     );
