@@ -1054,6 +1054,28 @@ class AH_Rest {
 			);
 		}
 
+		// The app may send the same order twice when its connection drops
+		// on the way back — it tries again rather than nag the customer.
+		// A one-time key (clientRef) lets us answer the retry with the
+		// order we already made, instead of making a second one.
+		$cref = sanitize_text_field( (string) $req->get_param( 'clientRef' ) );
+		$cref_key = '' === $cref
+			? ''
+			: 'ah_cref_' . md5( ( $user ? $user->ID : 0 ) . '|' . $cref );
+		if ( '' !== $cref_key ) {
+			$seen = get_transient( $cref_key );
+			if ( $seen ) {
+				$prev = wc_get_order( (int) $seen );
+				if ( $prev && (int) $prev->get_customer_id() === (int) ( $user ? $user->ID : 0 ) ) {
+					return array(
+						'order'     => AH_Shape::order( $prev, true ),
+						'smsSent'   => true,
+						'duplicate' => true,
+					);
+				}
+			}
+		}
+
 		$items = (array) $req->get_param( 'items' );
 		if ( ! $items ) {
 			return self::err( 'ah_empty', 'Your order is empty', 400 );
@@ -1097,9 +1119,16 @@ class AH_Rest {
 		}
 		$name  = $user->display_name ? $user->display_name : trim( (string) $req->get_param( 'fullName' ) );
 
-		$order = self::build_order( $user, $items, $phone, $name, $how, $where );
+		$want_reward = filter_var( $req->get_param( 'useReward' ), FILTER_VALIDATE_BOOLEAN );
+		$order = self::build_order( $user, $items, $phone, $name, $how, $where, 'app', '', $want_reward );
 		if ( is_wp_error( $order ) ) {
 			return $order;
+		}
+
+		// Remember the key at once, so a retry that arrives while this one
+		// is still finishing is answered with this order, not a new one.
+		if ( '' !== $cref_key ) {
+			set_transient( $cref_key, $order->get_id(), 20 * MINUTE_IN_SECONDS );
 		}
 
 		// A company's buyer: over their limit the order is refused, under
@@ -1348,7 +1377,7 @@ class AH_Rest {
 	 *
 	 * @return WC_Order|WP_Error
 	 */
-	private static function build_order( $user, $items, $phone, $name, $how, $where, $source = 'app', $override = '' ) {
+	private static function build_order( $user, $items, $phone, $name, $how, $where, $source = 'app', $override = '', $use_reward = false ) {
 		$checked = self::check_sale( $items, $source, $override );
 		if ( is_wp_error( $checked ) ) {
 			return $checked;
@@ -1388,8 +1417,8 @@ class AH_Rest {
 
 		// Reward used as money off, if the customer asked and has some saved.
 		// Added as a negative line, so the total drops by it.
-		$use_reward = 0;
-		if ( $user && $req->get_param( 'useReward' ) && class_exists( 'AH_Rewards' ) ) {
+		$reward_spent = 0;
+		if ( $user && $use_reward && class_exists( 'AH_Rewards' ) ) {
 			$sub = 0;
 			foreach ( $order->get_items() as $it ) {
 				$sub += (float) $it->get_total();
@@ -1400,7 +1429,7 @@ class AH_Rest {
 				$fee->set_name( 'Reward used' );
 				$fee->set_total( -$want );
 				$order->add_item( $fee );
-				$use_reward = $want;
+				$reward_spent = $want;
 			}
 		}
 
@@ -1408,9 +1437,9 @@ class AH_Rest {
 		$order->set_status( 'pending' );
 		$order->save();
 
-		if ( $use_reward > 0 ) {
-			AH_Rewards::spend( (int) $user->ID, $order->get_id(), $use_reward, 'Money off ' . AH_Shape::order_no( $order ) );
-			$order->update_meta_data( '_ah_reward_used', $use_reward );
+		if ( $reward_spent > 0 ) {
+			AH_Rewards::spend( (int) $user->ID, $order->get_id(), $reward_spent, 'Money off ' . AH_Shape::order_no( $order ) );
+			$order->update_meta_data( '_ah_reward_used', $reward_spent );
 			$order->save();
 		}
 

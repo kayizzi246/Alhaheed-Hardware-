@@ -632,10 +632,15 @@ class _Field extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════
 
 class _ApiError implements Exception {
-  _ApiError(this.message, {this.unauthorised = false, this.code});
+  _ApiError(this.message,
+      {this.unauthorised = false, this.code, this.transport = false});
   final String message;
   final String? code;
   final bool unauthorised;
+  /// True when the shop could not be reached at all (no reply, timed out,
+  /// connection dropped). These are the only failures worth trying again:
+  /// the shop never saw the request, or its reply was lost on the way back.
+  final bool transport;
   @override
   String toString() => message;
 }
@@ -685,7 +690,8 @@ Future<Map<String, dynamic>> _apiGet(String path) async {
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError('Cannot reach the shop. Check your internet.');
+    throw _ApiError('Cannot reach the shop. Check your internet.',
+        transport: true);
   }
 }
 
@@ -705,7 +711,8 @@ Future<Map<String, dynamic>> _apiSend(
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError('Cannot reach the shop. Check your internet.');
+    throw _ApiError('Cannot reach the shop. Check your internet.',
+        transport: true);
   }
 }
 
@@ -3075,6 +3082,31 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     return limit != null && _CartStore().subtotal > limit;
   }
 
+  /// Sends the order, and tries again — quietly — a few times if the
+  /// connection drops on the way. The clientRef in the order means a try
+  /// that already reached the shop is answered with the same order, so
+  /// trying again can never place it twice. Only a lost connection is
+  /// retried; the shop saying no (out of stock, over the limit) is shown
+  /// at once, because trying again would only hear the same no.
+  Future<Map<String, dynamic>> _postWithRetry(
+      String path, Map<String, dynamic> body) async {
+    _ApiError? last;
+    for (var attempt = 0; attempt < 4; attempt++) {
+      try {
+        return await _apiPost(path, body);
+      } on _ApiError catch (e) {
+        if (!e.transport) rethrow;
+        last = e;
+        if (mounted) {
+          setState(() => _error = 'Still sending… one moment.');
+        }
+        await Future<void>.delayed(
+            Duration(milliseconds: 700 * (attempt + 1)));
+      }
+    }
+    throw last ?? _ApiError('Cannot reach the shop. Check your internet.');
+  }
+
   Future<void> _place() async {
     // One last look before it goes: Cancel leaves the cart as it is.
     final n = _CartStore().lines.length;
@@ -3114,12 +3146,18 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         {'productId': l['productId'], 'quantity': l['quantity']},
     ];
 
+    // One key for this whole send. If the connection drops after the shop
+    // has the order but before we hear back, the next try carries the same
+    // key and the shop answers with that order — never a second one.
+    final clientRef = 'o${DateTime.now().microsecondsSinceEpoch}'
+        '${(_Session().token?.hashCode ?? 0).toRadixString(36)}';
     try {
-      final r = await _apiPost('/api/orders', {
+      final r = await _postWithRetry('/api/orders', {
         'items': items,
         'fulfilment': 'own_transport',
         'phone': _Details().phone.trim(),
         'fullName': _name.text.trim(),
+        'clientRef': clientRef,
         if (_onCredit) 'onCredit': true,
         if (_useReward) 'useReward': true,
         if (_askDiscount && _discWanted > 0)
@@ -3155,7 +3193,10 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
       } catch (_) {}
       if (!mounted) return;
       HapticFeedback.mediumImpact();
-      setState(() => _placing = false);
+      setState(() {
+        _placing = false;
+        _error = null;
+      });
 
       await showModalBottomSheet<void>(
         context: context,

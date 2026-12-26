@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Al Hadeed Hardware — Ordering & Cash Booking
  * Description:       The shop's order flow inside WordPress: a website order goes Cashier → Accounts → Store Manager, with receipts, a cash book, stock and an audit trail. Runs on the hosting you already pay for.
- * Version:           1.52.23
+ * Version:           1.52.24
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Kayizzi Badru

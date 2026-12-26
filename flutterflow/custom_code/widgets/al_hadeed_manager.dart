@@ -600,10 +600,14 @@ class _Field extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════
 
 class _ApiError implements Exception {
-  _ApiError(this.message, {this.unauthorised = false, this.code});
+  _ApiError(this.message,
+      {this.unauthorised = false, this.code, this.transport = false});
   final String message;
   final String? code;
   final bool unauthorised;
+  /// True when the shop could not be reached at all (no reply, timed
+  /// out, connection dropped) — the only failures worth trying again.
+  final bool transport;
   @override
   String toString() => message;
 }
@@ -653,7 +657,8 @@ Future<Map<String, dynamic>> _apiGet(String path) async {
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError('Cannot reach the shop. Check your internet.');
+    throw _ApiError('Cannot reach the shop. Check your internet.',
+        transport: true);
   }
 }
 
@@ -673,7 +678,8 @@ Future<Map<String, dynamic>> _apiSend(
   } on _ApiError {
     rethrow;
   } catch (_) {
-    throw _ApiError('Cannot reach the shop. Check your internet.');
+    throw _ApiError('Cannot reach the shop. Check your internet.',
+        transport: true);
   }
 }
 
