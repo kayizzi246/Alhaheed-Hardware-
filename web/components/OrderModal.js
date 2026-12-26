@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { api, getUser } from '@/lib/api';
 import { money, dateTime, statusLabel, methodLabel, list } from '@/lib/format';
 import { ordered } from '@/components/OrderLine';
-import { Alert, Button, Loading, Modal, StatusChip } from '@/components/ui';
+import { Alert, Button, Field, Input, Loading, Modal, StatusChip } from '@/components/ui';
 
 const q = (n) => (Math.round(Number(n || 0) * 100) / 100).toString();
 const n = (v) => Number(v || 0);
@@ -19,6 +19,7 @@ export default function OrderModal({ id, onClose }) {
   const [o, setO] = useState(null);
   const [lines, setLines] = useState(null);
   const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const manager = getUser()?.role === 'manager';
 
   useEffect(() => {
@@ -43,7 +44,7 @@ export default function OrderModal({ id, onClose }) {
       }
     })();
     return () => { live = false; };
-  }, [id]);
+  }, [id, reloadKey]);
 
   return (
     <Modal
@@ -58,15 +59,19 @@ export default function OrderModal({ id, onClose }) {
     >
       <Alert>{error}</Alert>
       {!o && !error && <Loading>Loading the order…</Loading>}
-      {o && <Body o={o} lines={lines} />}
+      {o && <Body o={o} lines={lines} onDone={() => setReloadKey((k) => k + 1)} />}
     </Modal>
   );
 }
 
-function Body({ o, lines }) {
+function Body({ o, lines, onDone }) {
   const items = list(o.items);
   const cancelled = ['cancelled', 'refunded'].includes(o.status);
   const notPaid = ['pending_payment', 'rejected'].includes(o.status);
+  const [returning, setReturning] = useState(false);
+  // Goods have gone out and can come back: any item with some given out, on
+  // an order that is not cancelled. Covers walk-ins (no account) too.
+  const canReturn = !cancelled && !notPaid && items.some((i) => n(i.qty_released) > 0);
 
   // The order: ordered − not given − discount = to pay.
   const orderedTotal = o.ordered_total != null ? n(o.ordered_total) : n(o.total) + n(o.not_given_total);
@@ -176,6 +181,17 @@ function Body({ o, lines }) {
         </Box>
       </div>
 
+      {/* Return goods: a walk-in brings something back, or a customer
+          returns at the counter. Goods to stock, money back. */}
+      {canReturn && !returning && (
+        <div>
+          <Button variant="outline" onClick={() => setReturning(true)}>Return goods</Button>
+        </div>
+      )}
+      {returning && (
+        <ReturnGoods order={o} items={items} onClose={() => setReturning(false)} onDone={() => { setReturning(false); onDone && onDone(); }} />
+      )}
+
       {/* The check: the books against the order. */}
       {checked && (
         gap === 0 ? (
@@ -254,6 +270,71 @@ const Box = ({ title, children }) => (
     <div className="space-y-1.5">{children}</div>
   </section>
 );
+
+/**
+ * Take goods back at the desk: pick how many of each come back and say why.
+ * Goods go to stock and the money goes back (off the loan, or cash out).
+ */
+function ReturnGoods({ order, items, onClose, onDone }) {
+  // Only items that were actually given out can come back.
+  const out = items.filter((i) => n(i.qty_released) > 0);
+  const [qty, setQty] = useState({});
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const back = out.reduce((s, i) => s + n(qty[i.id]) * n(i.unit_price), 0);
+  const chose = out.some((i) => n(qty[i.id]) > 0);
+  const ok = chose && reason.trim().length >= 3;
+
+  async function go() {
+    setBusy(true);
+    setError('');
+    try {
+      const lines = {};
+      out.forEach((i) => { if (n(qty[i.id]) > 0) lines[i.id] = n(qty[i.id]); });
+      await api(`/api/orders/${order.id}/return`, { method: 'POST', body: { lines, reason: reason.trim() } });
+      onDone();
+    } catch (e) {
+      setError(/no route/i.test(e.message) ? 'Upload the new plugin first.' : e.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Box title="Return goods">
+      <Alert>{error}</Alert>
+      <p className="text-[12.5px] text-ink-muted">How many of each are coming back? Goods go back to stock and the money is given back.</p>
+      <ul className="divide-y divide-line rounded-[10px] border border-line">
+        {out.map((i) => (
+          <li key={i.id} className="flex items-center gap-3 px-3 py-2">
+            <span className="min-w-0 flex-1">
+              <b className="block truncate text-[13px] font-semibold text-ink">{i.product_name}</b>
+              <span className="text-[12px] text-ink-muted">Given {q(i.qty_released)} {i.unit} · {money(i.unit_price)} each</span>
+            </span>
+            <Input
+              type="number" inputMode="decimal" min={0} max={n(i.qty_released)} step="0.5"
+              value={qty[i.id] || ''} placeholder="0"
+              aria-label={`How many ${i.product_name} come back`}
+              onChange={(e) => setQty({ ...qty, [i.id]: e.target.value })}
+              className="h-9 w-20 text-right tnum"
+            />
+          </li>
+        ))}
+      </ul>
+      <Field label="Why are they coming back?">
+        <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. wrong size, customer changed mind" />
+      </Field>
+      <div className="flex items-center justify-between pt-1">
+        <span className="text-[13px] text-ink-muted">Money back <b className="tnum text-ink">{money(back)}</b></span>
+        <span className="flex gap-2">
+          <Button variant="outline" onClick={onClose} disabled={busy}>Back</Button>
+          <Button variant="good" onClick={go} disabled={!ok || busy}>{busy ? 'Saving…' : 'Return & give money back'}</Button>
+        </span>
+      </div>
+    </Box>
+  );
+}
 
 const Line = ({ k, v, strong, bad, ok, soft }) => (
   <p className={`flex justify-between gap-3 ${strong ? 'border-t border-line pt-1.5' : ''}`}>

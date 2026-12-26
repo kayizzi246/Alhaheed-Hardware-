@@ -146,7 +146,18 @@ function ManagerOrders() {
           <Card>
             <ul className="divide-y divide-line">
               {byCustomer(orders).map((c) => {
-                const notPaid = c.rows.filter((o) => o.status === 'pending_payment').length;
+                // A true summary of the customer's orders, not just "paid".
+                const live = c.rows.filter((o) => o.status !== 'cancelled' && o.status !== 'rejected');
+                const notPaid = c.rows.filter((o) => o.status === 'pending_payment' || o.status === 'paid').length;
+                const atStore = c.rows.filter((o) => o.status === 'payment_verified').length;
+                const givenOut = c.rows.filter((o) => o.status === 'released').length;
+                const badge = notPaid > 0
+                  ? { text: `${notPaid} not paid`, cls: 'bg-warn-bg text-warn' }
+                  : atStore > 0
+                    ? { text: `${atStore} to give out`, cls: 'bg-warn-bg text-warn' }
+                    : live.length > 0 && givenOut === live.length
+                      ? { text: 'All given out', cls: 'bg-ok-bg text-ok' }
+                      : { text: 'All cancelled', cls: 'bg-bad-bg text-bad' };
                 return (
                   <li key={c.key}>
                     <button
@@ -165,9 +176,7 @@ function ManagerOrders() {
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-1">
                         <b className="tnum text-[14.5px] text-ink">{money(c.rows.reduce((n, o) => n + (Number(o.total) || 0), 0))}</b>
-                        {notPaid > 0
-                          ? <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[11.5px] font-semibold text-warn">{notPaid} not paid</span>
-                          : <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11.5px] font-semibold text-ok">All paid</span>}
+                        <span className={`rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${badge.cls}`}>{badge.text}</span>
                       </span>
                       <span className="ah-run ml-1 hidden shrink-0 rounded-xl px-4 py-2.5 text-[13.5px] font-bold text-[#102108] sm:inline-flex">Open</span>
                     </button>

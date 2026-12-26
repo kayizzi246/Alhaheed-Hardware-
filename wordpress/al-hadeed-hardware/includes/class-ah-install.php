@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 class AH_Install {
 
 	/** Bumped when the tables change, so an upgrade re-runs dbDelta. */
-	const DB_VERSION = '1.25.0';
+	const DB_VERSION = '1.26.0';
 
 	public static function activate() {
 		self::tables();
@@ -448,6 +448,22 @@ class AH_Install {
 			KEY customer_id (customer_id),
 			KEY order_id (order_id),
 			KEY entry_date (entry_date)
+		) {$charset};";
+
+		// Rewards: the buyer earns a small percent of what they pay, kept
+		// here and used as money off a later order. Positive = earned,
+		// negative = used.
+		$sql[] = "CREATE TABLE {$p}ah_rewards (
+			id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			customer_id   BIGINT UNSIGNED NOT NULL,
+			order_id      BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			kind          VARCHAR(16)     NOT NULL,
+			amount        BIGINT          NOT NULL DEFAULT 0,
+			note          VARCHAR(191)    NULL,
+			created_at    DATETIME        NOT NULL,
+			PRIMARY KEY (id),
+			KEY customer_id (customer_id),
+			KEY order_id (order_id)
 		) {$charset};";
 
 		// The books in double entry. Every money or stock line the shop

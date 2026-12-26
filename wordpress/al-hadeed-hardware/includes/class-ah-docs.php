@@ -891,16 +891,16 @@ class AH_Docs {
 				case 'payment':
 					$how    = self::method( $e['method'] );
 					$pay    = AH_Credit::pay_line( $e, $told );
-					// The Invoice number is the payment's own INV; the receipt
-					// number, a bank or Mobile Money code, and any old receipt
-					// go with the detail so nothing is lost.
-					$invno  = '' !== (string) $e['inv_no'] ? (string) $e['inv_no'] : $pay['no'];
-					$more   = array_values( array_unique( array_diff( array_filter( array( (string) $e['ref'], (string) $pay['no'], (string) $e['receipt_no'] ) ), array( $invno ) ) ) );
+					// Money received gets its PD receipt number, the one the
+					// customer saw when they paid -- never an INV. A bank or
+					// Mobile Money code goes in the detail so nothing is lost.
+					$pdno   = $pay['no'];
+					$more   = array_values( array_unique( array_diff( array_filter( array( (string) $e['ref'], (string) $e['receipt_no'] ) ), array( $pdno ) ) ) );
 					$amt   -= $pay['short'];
-					$rows[] = array( $day, $invno, 'Cash Received', trim( 'Payment' . ( $how ? ' - ' . $how : '' ) . ( $more ? ' ' . implode( ' ', $more ) : '' ) ), max( 0, $amt ), max( 0, -$amt ) );
+					$rows[] = array( $day, $pdno, 'Cash Received', trim( 'Payment' . ( $how ? ' - ' . $how : '' ) . ( $more ? ' ' . implode( ' ', $more ) : '' ) ), max( 0, $amt ), max( 0, -$amt ) );
 					// Less came than the customer said: what did not come goes back.
 					if ( $pay['short'] > 0 ) {
-						$rows[] = array( $day, $invno, 'Cash Not Received', AH_Credit::short_note( $e, $pay['short'] ), $pay['short'], 0 );
+						$rows[] = array( $day, $pdno, 'Cash Not Received', AH_Credit::short_note( $e, $pay['short'] ), $pay['short'], 0 );
 					}
 					break;
 				case 'reversal':
@@ -1033,7 +1033,7 @@ class AH_Docs {
 				$p->line( $x[0], $y, $R, $y, $ink, 0.9 );
 				$f = false;
 				$p->text( $x[0] + 9, $base, 'Date', 9, $f, $ink );
-				$p->text( ( $x[1] + $x[2] ) / 2, $base, 'Invoice', 9, $f, $ink, 'center' );
+				$p->text( ( $x[1] + $x[2] ) / 2, $base, 'Invoice / Receipt', 8, $f, $ink, 'center' );
 				$p->text( $x[2] + 6, $base, 'Type', 9, $f, $ink );
 				$p->text( $x[3] + 4, $base, 'Detail', 9, $f, $ink );
 				$p->text( $x[4] + 4, $base, 'Order / Your no.', 9, $f, $ink );

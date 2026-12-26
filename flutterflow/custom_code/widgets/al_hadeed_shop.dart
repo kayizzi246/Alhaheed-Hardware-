@@ -175,8 +175,8 @@ TextStyle _font(
   String? family,
 }) {
   // Small and neat, but never too small to read on a phone.
-  final small = size * _ui * 0.82;
-  final s = small < 10.5 ? 10.5 : small;
+  final small = size * _ui * 0.90;
+  final s = small < 11.5 ? 11.5 : small;
   final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
@@ -603,16 +603,16 @@ class _Field extends StatelessWidget {
         onChanged: onChanged,
         textCapitalization: capitalisation,
         cursorColor: _brand,
-        style: _txt(16, weight: FontWeight.w600, color: _ink),
+        style: _txt(17.5, weight: FontWeight.w600, color: _ink),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: _txt(15.5, color: _light),
+          hintStyle: _txt(16.5, color: _light),
           counterText: '',
           // White with a clear edge: it always looks like a box to type in.
           filled: true,
           fillColor: _white,
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
@@ -3710,10 +3710,10 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
               controller: _search,
               onChanged: (v) => setState(() => _query = v),
               cursorColor: _brand,
-              style: _txt(16, weight: FontWeight.w600, color: _ink),
+              style: _txt(17.5, weight: FontWeight.w600, color: _ink),
               decoration: InputDecoration(
                 hintText: 'Search cement, iron bars, paint…',
-                hintStyle: _txt(15.5, color: _light),
+                hintStyle: _txt(16.5, color: _light),
                 prefixIcon: const Padding(
                   padding: EdgeInsets.only(left: 14, right: 8),
                   child: Icon(Icons.search_rounded, size: 24, color: _ink),

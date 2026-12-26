@@ -31,12 +31,16 @@ const METHODS = [
  */
 function ChangeQuantity({ order, items, onClose, onChanged }) {
   const was = Object.fromEntries(items.map((i) => [i.id, Number(i.quantity)]));
+  // A half item can be rounded up one step when the store has no half:
+  // a 0.5 order may be given as 1, a 2.5 as 3. The customer returns the
+  // extra later. Whole orders have no extra (ceil of a whole is itself).
+  const cap = Object.fromEntries(items.map((i) => [i.id, Math.ceil(was[i.id])]));
   const [now, setNow] = useState(was);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const changed = items.filter((i) => Math.abs(Number(now[i.id]) - was[i.id]) > 0.001);
   const ok = changed.length > 0 && items.some((i) => Number(now[i.id]) > 0)
-    && items.every((i) => Number(now[i.id]) >= 0 && Number(now[i.id]) <= was[i.id]);
+    && items.every((i) => Number(now[i.id]) >= 0 && Number(now[i.id]) <= cap[i.id] + 0.001);
 
   async function save() {
     setBusy(true);
@@ -61,7 +65,7 @@ function ChangeQuantity({ order, items, onClose, onChanged }) {
     >
       <div className="space-y-3">
         <Alert>{error}</Alert>
-        <p className="text-[13px] text-ink-2">Not enough? Give less. 0 cancels the item.</p>
+        <p className="text-[13px] text-ink-2">Not enough? Give less. 0 cancels the item. No half? Round a half up to the next whole.</p>
         <ul className="divide-y divide-line rounded-sm border border-line">
           {items.map((i) => (
             <li key={i.id} className="flex items-center gap-3 px-3 py-2.5">
@@ -76,7 +80,7 @@ function ChangeQuantity({ order, items, onClose, onChanged }) {
                 type="number"
                 inputMode="decimal"
                 min={0}
-                max={was[i.id]}
+                max={cap[i.id]}
                 step="0.5"
                 value={now[i.id]}
                 onChange={(e) => setNow({ ...now, [i.id]: e.target.value })}
@@ -86,7 +90,7 @@ function ChangeQuantity({ order, items, onClose, onChanged }) {
             </li>
           ))}
         </ul>
-        <p className="text-[12.5px] text-ink-muted">You can only give less than was ordered, not more.</p>
+        <p className="text-[12.5px] text-ink-muted">Give less than was ordered, or round a half up to the next whole pc.</p>
       </div>
     </Modal>
   );

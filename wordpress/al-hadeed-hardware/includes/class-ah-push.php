@@ -209,6 +209,9 @@ class AH_Push {
 				break;
 			case 'released':
 				// The manager hears through tell_manager(), with the store's comment.
+				// Accounts also hears, so the desk sees an order finish without
+				// watching the queue.
+				self::send( self::desk( 'accounts' ), 'Given out ' . $no, sprintf( '%s · %s', $who, $sum ), $data );
 				break;
 			case 'rejected':
 				self::send( array_merge( self::desk( 'cashier' ), self::desk( 'manager' ) ), 'Payment sent back ' . $no, sprintf( '%s · %s. Check it.', $who, $sum ), $data );

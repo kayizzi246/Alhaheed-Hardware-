@@ -138,6 +138,7 @@ class AH_Credit {
 				}
 			}
 			if ( $a > 0 ) {
+				$o_bill  = $r['order_id'] ? wc_get_order( (int) $r['order_id'] ) : null;
 				$bills[] = array(
 					'id'      => (int) $r['id'],
 					'left'    => $a,
@@ -147,7 +148,9 @@ class AH_Credit {
 					'ref'     => $r['receipt_no'],
 					'creditRef' => self::ref( (int) $r['order_id'], (int) $r['id'] ),
 					'orderId' => (int) $r['order_id'],
-					'orderNo' => $r['order_id'] && ( $o = wc_get_order( (int) $r['order_id'] ) ) ? AH_Shape::order_no( $o ) : null,
+					'orderNo' => $o_bill ? AH_Shape::order_no( $o_bill ) : null,
+					// The Venus invoice number (ECN), if the cashier typed one.
+					'venus'   => $o_bill ? trim( (string) $o_bill->get_meta( '_ah_ecn' ) ) : '',
 				);
 			} else {
 				$paid += -$a;
@@ -557,8 +560,15 @@ class AH_Credit {
 				'credit'  => $a < 0 ? -$a : 0,
 				'balance' => $bal,
 				// Every line has a number. Goods on credit: the order number
-				// (AH-123). A payment: its receipt (PD-00845).
-				'ref'     => $pay ? ( ! empty( $r['inv_no'] ) ? $r['inv_no'] : $pay['no'] ) : ( 'sale' === $r['kind'] && $r['order_id'] ? ( $co && '' !== trim( (string) $co->get_meta( '_ah_ecn' ) ) ? trim( (string) $co->get_meta( '_ah_ecn' ) ) : self::ref( (int) $r['order_id'], (int) $r['id'] ) ) : ( $r['receipt_no'] ?: ( $r['ref'] ?: self::line_ref( $r['kind'], (int) $r['id'], (int) $r['order_id'] ) ) ) ),
+				// (AH-123). A payment: its receipt (PD-00845) -- the same PD
+				// the customer saw while it waited at Accounts, never an INV.
+				'ref'     => $pay ? $pay['no'] : ( 'sale' === $r['kind'] && $r['order_id'] ? ( $co && '' !== trim( (string) $co->get_meta( '_ah_ecn' ) ) ? trim( (string) $co->get_meta( '_ah_ecn' ) ) : self::ref( (int) $r['order_id'], (int) $r['id'] ) ) : ( $r['receipt_no'] ?: ( $r['ref'] ?: self::line_ref( $r['kind'], (int) $r['id'], (int) $r['order_id'] ) ) ) ),
+				// A recorded payment has a receipt to download; its number is
+				// what /docs/link?type=receipt wants. Empty when there is none.
+				'receipt' => $pay ? (string) $r['receipt_no'] : '',
+				// The Venus invoice number (ECN) the cashier typed, if any, so
+				// the app can show it on a goods-on-credit line. Empty when none.
+				'venus'   => ( 'sale' === $r['kind'] && $co ) ? trim( (string) $co->get_meta( '_ah_ecn' ) ) : '',
 				// The money that really came, for adding up.
 				'received' => $pay ? -(int) $r['amount'] : 0,
 				'creditRef' => in_array( $r['kind'], array( 'payment', 'reversal' ), true ) ? '' : self::ref( (int) $r['order_id'], (int) $r['id'] ),
@@ -606,7 +616,25 @@ class AH_Credit {
 		// Orders cancelled or sent back that never touched the loan: a line
 		// with no money, so the customer sees what happened to them.
 		$touched = array_flip( array_map( 'intval', wp_list_pluck( (array) $rows, 'order_id' ) ) );
-		foreach ( wc_get_orders( array( 'customer_id' => (int) $customer_id, 'status' => array( 'cancelled', 'ah-rejected' ), 'limit' => 100 ) ) as $o ) {
+		// Match the customer's cancelled orders by account AND by phone: an
+		// order placed before the account was linked (or as a guest) carries
+		// the phone but not the customer id, and would otherwise go missing.
+		$cancelled = array();
+		$seen_oid  = array();
+		$collect   = static function ( $list ) use ( &$cancelled, &$seen_oid ) {
+			foreach ( (array) $list as $o ) {
+				if ( ! isset( $seen_oid[ $o->get_id() ] ) ) {
+					$seen_oid[ $o->get_id() ] = true;
+					$cancelled[] = $o;
+				}
+			}
+		};
+		$collect( wc_get_orders( array( 'customer_id' => (int) $customer_id, 'status' => array( 'cancelled', 'ah-rejected' ), 'limit' => 100 ) ) );
+		$cust_phone = get_user_meta( (int) $customer_id, 'ah_phone', true ) ?: get_user_meta( (int) $customer_id, 'billing_phone', true );
+		if ( $cust_phone ) {
+			$collect( wc_get_orders( array( 'billing_phone' => $cust_phone, 'status' => array( 'cancelled', 'ah-rejected' ), 'limit' => 100 ) ) );
+		}
+		foreach ( $cancelled as $o ) {
 			if ( isset( $touched[ $o->get_id() ] ) ) {
 				continue;
 			}
@@ -648,6 +676,7 @@ class AH_Credit {
 					'credit'    => 0,
 					'balance'   => $prev,
 					'ref'       => $inv,
+					'venus'     => trim( (string) $o->get_meta( '_ah_ecn' ) ),
 					'creditRef' => '',
 					'orderNo'   => $ono,
 					'theirRef'  => $their,
@@ -831,8 +860,13 @@ class AH_Credit {
 	public static function mine( $req ) {
 		$user = AH_Auth::current( $req );
 		$acc  = self::ensure_account( $user->ID );
+		$reward = class_exists( 'AH_Rewards' ) ? array(
+			'balance' => AH_Rewards::balance( $user->ID ),
+			'pct'     => AH_Rewards::pct(),
+			'history' => AH_Rewards::history( $user->ID ),
+		) : null;
 		if ( ! $acc && 0 === self::balance( $user->ID ) ) {
-			return array( 'account' => null );
+			return array( 'account' => null, 'reward' => $reward );
 		}
 		$waiting = self::waiting_orders( $user->ID );
 		$owed    = self::balance( $user->ID );
@@ -860,6 +894,8 @@ class AH_Credit {
 			// Loan orders taken but not yet booked at Accounts.
 			'waitingOrders' => self::waiting_list( $user->ID ),
 			'statement' => self::statement( $user->ID, 100 ),
+			// The buyer's reward: what they have saved, and the percent.
+			'reward'    => $reward,
 		);
 	}
 

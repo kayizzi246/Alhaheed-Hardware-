@@ -16,6 +16,9 @@ import {
 } from '@/components/ui';
 import DateInput from '@/components/DateInput';
 
+// How a payment came in, for the statement detail.
+const PAY_METHOD = { cash: 'Cash', mobile_money: 'Mobile Money', bank: 'Bank', card: 'Card' };
+
 /**
  * Customers who buy on credit.
  *
@@ -471,7 +474,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
                     <Tr key={l.id}>
                       <Td className="whitespace-nowrap">{day(l.date)}</Td>
                       <Td>
-                        <span className="text-ink">{l.what}</span>
+                        <span className="text-ink">{l.what}{l.kind === 'payment' && PAY_METHOD[l.method] ? ` · ${PAY_METHOD[l.method]}` : ''}</span>
                         {(l.note || l.by) && <span className="block text-[12px] text-ink-muted">{[l.orderNo, l.note && l.note !== l.orderNo ? l.note : null, l.by].filter(Boolean).join(' · ')}</span>}
                       </Td>
                       <Td className="tnum text-[12.5px]">{l.ref || '-'}</Td>

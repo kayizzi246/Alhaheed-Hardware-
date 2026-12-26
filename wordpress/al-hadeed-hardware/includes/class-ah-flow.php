@@ -709,6 +709,15 @@ class AH_Flow {
 		// in the day's takings. A loan is undone by the loan book.
 		self::money_back_on_cancel( $order, $user_id );
 
+		// Reward the customer used on this order goes back to them, so a
+		// cancelled order does not eat their reward.
+		$used = (int) $order->get_meta( '_ah_reward_used' );
+		if ( $used > 0 && '' === (string) $order->get_meta( '_ah_reward_undone' ) && class_exists( 'AH_Rewards' ) ) {
+			AH_Rewards::earn_back( (int) $order->get_customer_id(), $order->get_id(), $used, 'Order ' . AH_Shape::order_no( $order ) . ' cancelled' );
+			$order->update_meta_data( '_ah_reward_undone', 1 );
+			$order->save();
+		}
+
 		self::after_move( $order, 'manager', 'cancelled', $status, 'cancelled', $user_id, $reason );
 		return AH_Shape::order( $order, true );
 	}

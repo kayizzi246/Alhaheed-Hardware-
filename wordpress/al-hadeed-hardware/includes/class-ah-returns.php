@@ -56,6 +56,14 @@ class AH_Returns {
 			'permission_callback' => AH_Rest::desk( array( 'store', 'cashier', 'accounts', 'manager' ) ),
 			'callback'            => array( __CLASS__, 'refuse' ),
 		) );
+		// A desk starts a return in person: a walk-in (no app account) brings
+		// goods back, or a customer returns at the counter. Goods in hand, so
+		// it is done in one step -- goods to stock, money back.
+		register_rest_route( $ns, '/orders/(?P<id>\d+)/return', array(
+			'methods'             => $post,
+			'permission_callback' => AH_Rest::desk( array( 'accounts', 'manager', 'store' ) ),
+			'callback'            => array( __CLASS__, 'desk_return' ),
+		) );
 		register_rest_route( $ns, '/returns/(?P<id>\d+)/photo', array(
 			'methods'             => $get,
 			'permission_callback' => AH_Rest::desk( array( 'store', 'cashier', 'accounts', 'manager' ) ),
@@ -416,6 +424,116 @@ class AH_Returns {
 		self::tell_customer( $r, $order, sprintf( '%s: your return is approved. UGX %s is off your loan.', AH_Sms::shop_name(), number_format( $amount ) ) );
 		self::tell_desk( 'store', 'Return approved', AH_Shape::order_no( $order ) . ': return approved. Goods back in stock.', $order );
 		return array( 'return' => self::shape( self::row( (int) $r['id'] ) ) );
+	}
+
+	/**
+	 * A desk starts and finishes a return in one step, with the goods in
+	 * hand: a walk-in brings a pipe back, or a customer returns at the
+	 * counter. Goods go back to stock; the money goes off the loan for a
+	 * credit account, or is paid out in cash for a cash sale / walk-in.
+	 */
+	public static function desk_return( $req ) {
+		global $wpdb;
+		$me    = AH_Auth::current();
+		$order = wc_get_order( (int) $req['id'] );
+		if ( ! $order ) {
+			return self::err( 'ah_not_found', 'Order not found', 404 );
+		}
+		// Only an order that has been paid and given out can come back.
+		$stage = class_exists( 'AH_Statuses' ) ? AH_Statuses::to_api( $order->get_status() ) : $order->get_status();
+		if ( ! in_array( $stage, array( 'released', 'payment_verified', 'paid' ), true ) ) {
+			return self::err( 'ah_not_out', 'Only an order that has been paid and given out can be returned.' );
+		}
+		$reason = trim( sanitize_text_field( (string) $req->get_param( 'reason' ) ) );
+		if ( mb_strlen( $reason ) < 3 ) {
+			return self::err( 'ah_need_reason', 'Say why the goods are coming back.' );
+		}
+
+		$want    = (array) $req->get_param( 'lines' );
+		$already = self::already( $order->get_id() );
+		$lines   = array();
+		$amount  = 0;
+		foreach ( $order->get_items() as $item_id => $item ) {
+			$q = isset( $want[ $item_id ] ) ? round( (float) $want[ $item_id ], 2 ) : 0;
+			if ( $q <= 0 ) {
+				continue;
+			}
+			// What was given out, less what already came back. An older cash
+			// sale may have nothing recorded as released: then allow up to what
+			// was sold.
+			$out = (float) $item->get_meta( '_ah_qty_released' ) - ( $already[ $item_id ] ?? 0 );
+			if ( $out <= 0 ) {
+				$out = (float) $item->get_quantity() - ( $already[ $item_id ] ?? 0 );
+			}
+			if ( $q > $out + 0.001 ) {
+				return self::err( 'ah_too_many', sprintf( 'You can return at most %s of %s.', AH_Stock::qty_text( max( 0, $out ) ), $item->get_name() ) );
+			}
+			$lines[ $item_id ] = $q;
+			$amount           += (int) round( self::unit_price( $item ) * $q );
+		}
+		if ( ! $lines ) {
+			return self::err( 'ah_nothing', 'Choose what is coming back.' );
+		}
+
+		$cid = (int) $order->get_customer_id();
+		$wpdb->insert( self::t(), array(
+			'order_id'     => $order->get_id(),
+			'customer_id'  => $cid,
+			'goods'        => wp_json_encode( $lines ),
+			'amount'       => $amount,
+			'reason'       => $reason,
+			'status'       => 'refunded',
+			'created_at'   => current_time( 'mysql' ),
+			'decided_by'   => (int) $me->ID,
+			'decided_name' => $me->display_name,
+			'decided_at'   => current_time( 'mysql' ),
+		) );
+		$rid = (int) $wpdb->insert_id;
+
+		// The goods: back into stock.
+		foreach ( $order->get_items() as $item_id => $item ) {
+			if ( empty( $lines[ $item_id ] ) || ! $item->get_product() ) {
+				continue;
+			}
+			AH_Stock::adjust( $item->get_product(), (float) $lines[ $item_id ], 'returned', array(
+				'order_id'   => $order->get_id(),
+				'unit_price' => self::unit_price( $item ),
+				'note'       => 'Returned at the desk',
+			) );
+		}
+
+		// The money: off the loan for a credit account, else cash out of the
+		// drawer for a cash sale or a walk-in with no account.
+		$on_credit = 'yes' === $order->get_meta( '_ah_on_credit' );
+		if ( $cid && $on_credit ) {
+			AH_Credit::ensure_account( $cid );
+			AH_Credit::refund( $cid, $amount, $order->get_id(), 'Goods returned, ' . AH_Shape::order_no( $order ) );
+			$how = 'off the loan';
+		} else {
+			$wpdb->insert( AH_Install::table( 'cash_book' ), array(
+				'entry_date'  => current_time( 'Y-m-d' ),
+				'details'     => sprintf( 'Return · Order %s · money back', AH_Shape::order_no( $order ) ),
+				'cash_in'     => 0,
+				'cash_out'    => $amount,
+				'method'      => 'cash',
+				'order_id'    => $order->get_id(),
+				'recorded_by' => (int) $me->ID,
+				'created_at'  => current_time( 'mysql' ),
+			) );
+			if ( class_exists( 'AH_Books' ) ) {
+				AH_Books::sync();
+			}
+			$how = 'paid back in cash';
+		}
+
+		$desk = class_exists( 'AH_Roles' ) ? AH_Roles::desk_of( $me ) : 'accounts';
+		AH_Flow::log_event( $order->get_id(), $desk, 'return_refunded', null, null, $me->ID, 'Desk return (' . $how . '): ' . $reason );
+		$r = self::row( $rid );
+		if ( $cid ) {
+			self::tell_customer( $r, $order, sprintf( '%s: your return is done. UGX %s %s.', AH_Sms::shop_name(), number_format( $amount ), $how ) );
+		}
+		self::tell_desk( 'store', 'Return done', AH_Shape::order_no( $order ) . ': goods back in stock.', $order );
+		return array( 'return' => self::shape( $r ) );
 	}
 
 	public static function refuse( $req ) {

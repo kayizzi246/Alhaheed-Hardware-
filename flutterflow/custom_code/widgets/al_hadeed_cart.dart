@@ -172,8 +172,8 @@ TextStyle _font(
   String? family,
 }) {
   // Small and neat, but never too small to read on a phone.
-  final small = size * _ui * 0.82;
-  final s = small < 10.5 ? 10.5 : small;
+  final small = size * _ui * 0.90;
+  final s = small < 11.5 ? 11.5 : small;
   final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
@@ -600,16 +600,16 @@ class _Field extends StatelessWidget {
         onChanged: onChanged,
         textCapitalization: capitalisation,
         cursorColor: _brand,
-        style: _txt(16, weight: FontWeight.w600, color: _ink),
+        style: _txt(17.5, weight: FontWeight.w600, color: _ink),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: _txt(15.5, color: _light),
+          hintStyle: _txt(16.5, color: _light),
           counterText: '',
           // White with a clear edge: it always looks like a box to type in.
           filled: true,
           fillColor: _white,
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
@@ -2886,6 +2886,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   /// The customer's credit account, when the shop gives them one.
   Map<String, dynamic>? _credit;
   bool _onCredit = false;
+  // Use the saved reward as money off this order.
+  bool _useReward = false;
   // At the limit: the part of what is owed to pay back before buying more.
   int _pct = 0;
   // Asking the manager for a discount on this order.
@@ -3119,6 +3121,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         'phone': _Details().phone.trim(),
         'fullName': _name.text.trim(),
         if (_onCredit) 'onCredit': true,
+        if (_useReward) 'useReward': true,
         if (_askDiscount && _discWanted > 0)
           'discount': {
             'amount': _discWanted,
@@ -3646,8 +3649,43 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
             ],
           ),
         ),
+        if (_Session().signedIn) _rewardToggle(),
         if (_Session().signedIn) _placeBar(),
       ],
+    );
+  }
+
+  /// "Use my reward" — money off this order. Shows only when the customer
+  /// has some reward saved.
+  Widget _rewardToggle() {
+    final r = (_LoanStore().data?['reward'] as Map?)?.cast<String, dynamic>();
+    final bal = r == null ? 0 : _n(r['balance']);
+    if (bal <= 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: _Pressable(
+        scale: 0.99,
+        onTap: () => setState(() => _useReward = !_useReward),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: BoxDecoration(
+            color: _useReward ? _brandPale : _white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _useReward ? _brand : _hairline),
+          ),
+          child: Row(children: [
+            Icon(Icons.card_giftcard_rounded,
+                size: 20, color: _useReward ? _brandDark : _mid),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text('Use my reward (${_ugx(bal)})',
+                  style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
+            ),
+            Icon(_useReward ? Icons.check_circle_rounded : Icons.circle_outlined,
+                size: 22, color: _useReward ? _brand : _light),
+          ]),
+        ),
+      ),
     );
   }
 

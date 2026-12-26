@@ -174,8 +174,8 @@ TextStyle _font(
   String? family,
 }) {
   // Small and neat, but never too small to read on a phone.
-  final small = size * _ui * 0.82;
-  final s = small < 10.5 ? 10.5 : small;
+  final small = size * _ui * 0.90;
+  final s = small < 11.5 ? 11.5 : small;
   final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
@@ -570,16 +570,16 @@ class _Field extends StatelessWidget {
         onChanged: onChanged,
         textCapitalization: capitalisation,
         cursorColor: _brand,
-        style: _txt(16, weight: FontWeight.w600, color: _ink),
+        style: _txt(17.5, weight: FontWeight.w600, color: _ink),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: _txt(15.5, color: _light),
+          hintStyle: _txt(16.5, color: _light),
           counterText: '',
           // White with a clear edge: it always looks like a box to type in.
           filled: true,
           fillColor: _white,
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
@@ -2807,6 +2807,13 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
     return 'CR-E${m['id'] ?? m['orderId'] ?? ''}';
   }
 
+  /// The Venus invoice number the shop typed for this order, if any.
+  /// Blank when none was typed, so no empty "Invoice" shows.
+  String _venus(Map<String, dynamic> m) {
+    final v = '${m['venus'] ?? ''}'.trim();
+    return v == 'null' ? '' : v;
+  }
+
   List<Map<String, dynamic>> _list(String key) => [
         for (final x in (_LoanStore().data?[key] as List? ?? const []))
           (x as Map).cast<String, dynamic>(),
@@ -2854,7 +2861,9 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
     }
     final a = _LoanStore().account;
     final statement = _list('statement');
-    if (a == null && statement.isEmpty) {
+    final reward = (_LoanStore().data?['reward'] as Map?)?.cast<String, dynamic>();
+    final hasReward = reward != null && _n(reward['balance']) > 0;
+    if (a == null && statement.isEmpty && !hasReward) {
       return const _Empty(
         icon: Icons.account_balance_wallet_outlined,
         title: 'No credit',
@@ -2885,6 +2894,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
               ]),
             ),
           ),
+          _rewardCard(),
           ...(_tab == 'wait' ? _waitRows() : [..._openRows(), ..._paidRows()]),
         ],
       ),
@@ -2995,6 +3005,60 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
   }
 
   /// Approved: on the credit, still to pay.
+  /// The buyer's reward: what they have saved, and a plain line on how it
+  /// works. Shows nothing until the shop turns rewards on.
+  Widget _rewardCard() {
+    final r = (_LoanStore().data?['reward'] as Map?)?.cast<String, dynamic>();
+    if (r == null) return const SizedBox.shrink();
+    final bal = _n(r['balance']);
+    final pct = r['pct'];
+    final pctText = pct is num
+        ? (pct == pct.roundToDouble() ? '${pct.toInt()}' : '$pct')
+        : '1';
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: _brand,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: _white.withOpacity(0.18),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: const Icon(Icons.card_giftcard_rounded,
+                color: _white, size: 25),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('YOUR REWARD',
+                    style: _txt(10.5,
+                        weight: FontWeight.w800,
+                        color: _white.withOpacity(0.85))),
+                const SizedBox(height: 2),
+                Text(_ugx(bal),
+                    style: _title(22, weight: FontWeight.w900, color: _white)),
+                const SizedBox(height: 2),
+                Text('You get $pctText% back. Use it as money off your next order.',
+                    style: _txt(11.5,
+                        color: _white.withOpacity(0.9), height: 1.3)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   List<Widget> _openRows() {
     final today = DateTime.now().toIso8601String().substring(0, 10);
     final rows = <Widget>[];
@@ -3011,7 +3075,10 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
         tone: late ? _ember : _green,
         pale: late ? _emberPale : _greenPale,
         title: 'Credit ${_cref(b)}',
-        line: '${late ? 'Late. Was due' : 'Pay by'} ${_loanDay(b['due'])}',
+        line: [
+          '${late ? 'Late. Was due' : 'Pay by'} ${_loanDay(b['due'])}',
+          if (_venus(b).isNotEmpty) 'Invoice ${_venus(b)}',
+        ].join(' · '),
         amount: left,
         sub: left < all ? 'of ${_ugx(all)}' : null,
         chip: 'Approved',
@@ -3060,6 +3127,8 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
         final ref = '${s['ref'] ?? ''}'.isNotEmpty
             ? '${s['ref']}'
             : '${pay ? 'RC' : 'CN'}-${s['id'] ?? ''}';
+        // A recorded payment has a receipt to download (its PD number).
+        final receipt = '${s['receipt'] ?? ''}';
         rows.add(_rise(_row(
           icon: pay ? Icons.check_circle_rounded : Icons.assignment_return_rounded,
           tone: _green,
@@ -3074,6 +3143,9 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
           amount: _n(s['credit']),
           chip: 'Paid',
           kind: 'Debit',
+          onReceipt: pay && receipt.isNotEmpty
+              ? () => _openDoc(context, 'receipt', receipt, download: true)
+              : null,
         ), i++));
       } else if (_n(s['debit']) > 0 &&
           !open.contains('${s['creditRef'] ?? s['ref']}')) {
@@ -3083,7 +3155,11 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
           pale: _greenPale,
           title:
               'Credit ${_cref(s)}',
-          line: 'Taken ${_loanDay(s['date'])} · Paid off',
+          line: [
+            'Taken ${_loanDay(s['date'])}',
+            if (_venus(s).isNotEmpty) 'Invoice ${_venus(s)}',
+            'Paid off',
+          ].join(' · '),
           amount: _n(s['debit']),
           chip: 'Paid',
           kind: 'Credit',
@@ -3115,8 +3191,10 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
     String? sub,
     /// 'Credit' (goods taken) or 'Debit' (money paid), over the amount.
     String? kind,
-  }) =>
-      Container(
+    /// When set, the card can be tapped to download the receipt PDF.
+    VoidCallback? onReceipt,
+  }) {
+      final card = Container(
         margin: const EdgeInsets.only(top: 10),
         padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
         decoration: BoxDecoration(
@@ -3146,6 +3224,16 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: _txt(12, color: _mid, height: 1.35)),
+                  if (onReceipt != null) ...[
+                    const SizedBox(height: 7),
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.download_rounded, size: 15, color: _brandDark),
+                      const SizedBox(width: 4),
+                      Text('Get receipt',
+                          style: _txt(12,
+                              weight: FontWeight.w800, color: _brandDark)),
+                    ]),
+                  ],
                 ],
               ),
             ),
@@ -3175,6 +3263,9 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
           ],
         ),
       );
+      if (onReceipt == null) return card;
+      return _Pressable(scale: 0.99, onTap: onReceipt, child: card);
+  }
 }
 
 /// "27 Nov 2026" from "2026-11-27" (or a full date and time).
@@ -3188,4 +3279,34 @@ String _loanDay(Object? stamp) {
   final m = int.tryParse(s.substring(5, 7)) ?? 1;
   final d = int.tryParse(s.substring(8, 10)) ?? 1;
   return '$d ${months[m - 1]} ${s.substring(0, 4)}';
+}
+
+/// Opens a PDF from the shop. A phone's in-app browser cannot draw a
+/// PDF and shows a white page, so on a phone the file is handed to the
+/// phone itself: it downloads and opens in the PDF viewer.
+Future<void> _openPdf(String url) async {
+  if (kIsWeb) {
+    await launchURL(url);
+    return;
+  }
+  final u = Uri.parse(url.contains('download=') ? url : '$url&download=1');
+  try {
+    if (await launchUrl(u, mode: LaunchMode.externalApplication)) return;
+  } catch (_) {}
+  await launchURL(u.toString());
+}
+
+/// Asks the shop for a link to one of the customer's own documents and
+/// opens it. The phone's browser shows the PDF, with Download, Share and
+/// Print. The link works for ten minutes only.
+Future<void> _openDoc(BuildContext context, String type, String id,
+    {bool download = false}) async {
+  try {
+    final r = await _apiGet(
+        '/api/docs/link?type=$type&id=${Uri.encodeQueryComponent(id)}');
+    final url = '${r['url']}';
+    await _openPdf(download ? '$url&download=1' : url);
+  } on _ApiError catch (e) {
+    if (context.mounted) _toast(context, e.message, bad: true);
+  }
 }

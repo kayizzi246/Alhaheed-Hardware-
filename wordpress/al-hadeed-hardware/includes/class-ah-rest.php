@@ -466,6 +466,7 @@ class AH_Rest {
 		AH_Order_Delete::routes();
 		AH_Bulk_Delete::routes();
 		AH_Returns::routes();
+		AH_Rewards::routes();
 		AH_Data::routes();
 		AH_Tracker::routes();
 		AH_Push::routes();
@@ -1384,9 +1385,34 @@ class AH_Rest {
 		}
 
 		$order->set_customer_note( self::delivery_note( $how, $where ) );
+
+		// Reward used as money off, if the customer asked and has some saved.
+		// Added as a negative line, so the total drops by it.
+		$use_reward = 0;
+		if ( $user && $req->get_param( 'useReward' ) && class_exists( 'AH_Rewards' ) ) {
+			$sub = 0;
+			foreach ( $order->get_items() as $it ) {
+				$sub += (float) $it->get_total();
+			}
+			$want = min( AH_Rewards::balance( $user->ID ), (int) round( $sub ) );
+			if ( $want > 0 ) {
+				$fee = new WC_Order_Item_Fee();
+				$fee->set_name( 'Reward used' );
+				$fee->set_total( -$want );
+				$order->add_item( $fee );
+				$use_reward = $want;
+			}
+		}
+
 		$order->calculate_totals();
 		$order->set_status( 'pending' );
 		$order->save();
+
+		if ( $use_reward > 0 ) {
+			AH_Rewards::spend( (int) $user->ID, $order->get_id(), $use_reward, 'Money off ' . AH_Shape::order_no( $order ) );
+			$order->update_meta_data( '_ah_reward_used', $use_reward );
+			$order->save();
+		}
 
 		// The manager's reasons, now there is an order to pin them to.
 		foreach ( $checked['overrides'] as $o ) {
@@ -1649,8 +1675,11 @@ class AH_Rest {
 			return self::err( 'ah_empty', 'At least one item must stay. To stop the whole order, cancel it.' );
 		}
 		foreach ( $said as $id => $qty ) {
-			if ( $qty > (float) $items[ $id ]->get_quantity() + 0.001 ) {
-				return self::err( 'ah_more', sprintf( '%s: you can only lower it, not raise it.', $items[ $id ]->get_name() ) );
+			// A half may be rounded up one step to the next whole pc when the
+			// store has no half (0.5 -> 1, 2.5 -> 3). Nothing higher.
+			$max = (float) ceil( round( (float) $items[ $id ]->get_quantity(), 2 ) );
+			if ( $qty > $max + 0.001 ) {
+				return self::err( 'ah_more', sprintf( '%s: at most %s. A half may be rounded up to the next whole pc, nothing more.', $items[ $id ]->get_name(), AH_Stock::qty_text( $max ) ) );
 			}
 		}
 
@@ -1670,9 +1699,15 @@ class AH_Rest {
 				$it->update_meta_data( '_ah_qty_ordered', $was );
 				$it->update_meta_data( '_ah_total_ordered', (float) $it->get_total() );
 			}
-			$it->update_meta_data( '_ah_qty_not_given', max( 0, (float) $it->get_meta( '_ah_qty_not_given' ) + ( $was - $qty ) ) );
-			$cut   += (int) round( $each * ( $was - $qty ) );
-			$cuts[] = AH_Stock::qty_text( $was - $qty ) . ' ' . $it->get_name();
+			// Shortfall below what was ordered, never negative: raising a half
+			// up to the next whole is extra goods, not a "not given" credit.
+			$prev_ng = (float) $it->get_meta( '_ah_qty_not_given' );
+			$new_ng  = max( 0, $prev_ng + ( $was - $qty ) );
+			$it->update_meta_data( '_ah_qty_not_given', $new_ng );
+			$cut   += (int) round( $each * ( $new_ng - $prev_ng ) );
+			if ( $new_ng > $prev_ng ) {
+				$cuts[] = AH_Stock::qty_text( $new_ng - $prev_ng ) . ' ' . $it->get_name();
+			}
 			if ( $qty <= 0 ) {
 				// The whole item is taken off: say it plainly, "cancelled".
 				$changes[] = sprintf( '%s cancelled (ordered %s)', $it->get_name(), AH_Stock::qty_text( $was ) );
@@ -1697,13 +1732,16 @@ class AH_Rest {
 		if ( '' === (string) $order->get_meta( '_ah_desk_cut_cn' ) && class_exists( 'AH_Credit' ) ) {
 			$order->update_meta_data( '_ah_desk_cut_cn', AH_Credit::next_cn() );
 		}
-		$note = 'Changed by ' . $user->display_name . ' (not enough stock): ' . implode( '; ', $changes );
+		// "Not enough stock" only when something was actually given short;
+		// a plain round-up is just a change.
+		$short = $cut > 0;
+		$note  = 'Changed by ' . $user->display_name . ( $short ? ' (not enough stock): ' : ': ' ) . implode( '; ', $changes );
 		$order->add_order_note( $note );
 		$order->save();
 		AH_Flow::log_event( $order->get_id(), 'cashier', 'quantity_changed', null, null, $user->ID, implode( '; ', $changes ) );
 
 		// The customer hears what changed and the new price.
-		$text  = sprintf( '%s: order %s changed, not enough stock. %s. You now pay UGX %s.', AH_Sms::shop_name(), AH_Shape::order_no( $order ), implode( '; ', $changes ), number_format( AH_Shape::money( $order->get_total() ) ) );
+		$text  = sprintf( '%s: order %s changed%s. %s. You now pay UGX %s.', AH_Sms::shop_name(), AH_Shape::order_no( $order ), $short ? ', not enough stock' : '', implode( '; ', $changes ), number_format( AH_Shape::money( $order->get_total() ) ) );
 		$phone = $order->get_billing_phone();
 		if ( $phone ) {
 			AH_Sms::send( $phone, $text );

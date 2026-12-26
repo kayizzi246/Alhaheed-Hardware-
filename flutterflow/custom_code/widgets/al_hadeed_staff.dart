@@ -178,8 +178,8 @@ TextStyle _font(
   String? family,
 }) {
   // Small and neat, but never too small to read on a phone.
-  final small = size * _ui * 0.82;
-  final s = small < 10.5 ? 10.5 : small;
+  final small = size * _ui * 0.90;
+  final s = small < 11.5 ? 11.5 : small;
   final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
@@ -574,16 +574,16 @@ class _Field extends StatelessWidget {
         onChanged: onChanged,
         textCapitalization: capitalisation,
         cursorColor: _brand,
-        style: _txt(16, weight: FontWeight.w600, color: _ink),
+        style: _txt(17.5, weight: FontWeight.w600, color: _ink),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: _txt(15.5, color: _light),
+          hintStyle: _txt(16.5, color: _light),
           counterText: '',
           // White with a clear edge: it always looks like a box to type in.
           filled: true,
           fillColor: _white,
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
@@ -2784,6 +2784,18 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
             )
           ),
           (
+            'All orders',
+            Icons.receipt_long_outlined,
+            Icons.receipt_long_rounded,
+            orders('All orders', '/api/orders?limit=100', 'No orders yet')
+          ),
+          (
+            'New sale',
+            Icons.point_of_sale_outlined,
+            Icons.point_of_sale_rounded,
+            const _NewSaleTab()
+          ),
+          (
             'Receipts',
             Icons.receipt_outlined,
             Icons.receipt_rounded,
@@ -3530,7 +3542,11 @@ class _GivenRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = _int(order['item_count']);
+    // A fractional order (e.g. 0.5 pc given out) must not round down to
+    // "0 items": keep the half.
+    final itemsN = _num(order['item_count']);
+    final items = _qtyText(itemsN);
+    final oneItem = itemsN == 1;
     return _Pressable(
       scale: 0.98,
       onTap: () => showModalBottomSheet<bool>(
@@ -3560,7 +3576,7 @@ class _GivenRow extends StatelessWidget {
               Text(
                   [
                     '${order['company_name'] ?? order['ordered_by_name'] ?? ''}',
-                    '$items ${items == 1 ? 'item' : 'items'}',
+                    '$items ${oneItem ? 'item' : 'items'}',
                   ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -3808,6 +3824,71 @@ class _OrderSheetState extends State<_OrderSheet> {
           .map((x) => (x as Map).cast<String, dynamic>())
           .toList();
 
+  /// Cancel an order with no money on it. Accounts and the manager can do
+  /// this; the customer is told why.
+  Widget _cancelButton() => _Pressable(
+        scale: 0.98,
+        onTap: _busy ? null : _cancelOrder,
+        child: Container(
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: _emberPale,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Text('Cancel order',
+              style: _txt(14.5, weight: FontWeight.w800, color: _ember)),
+        ),
+      );
+
+  Future<void> _cancelOrder() async {
+    final why = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          scrollable: true,
+          elevation: 0,
+          backgroundColor: _white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Cancel this order?',
+              style: _title(18, weight: FontWeight.w800)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Only an order with no money on it. The customer is told why.',
+                  style: _txt(13, color: _mid)),
+              const SizedBox(height: 10),
+              _Field(
+                controller: why,
+                hint: 'Why? The customer reads this.',
+                maxLines: 2,
+                autofocus: true,
+                onChanged: (_) => set(() {}),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => _Shut(c).pop(),
+                child: Text('Back',
+                    style: _txt(14, weight: FontWeight.w700, color: _mid))),
+            TextButton(
+                onPressed: why.text.trim().length < 3
+                    ? null
+                    : () => _Shut(c).pop(why.text.trim()),
+                child: Text('Cancel order',
+                    style: _txt(14, weight: FontWeight.w800, color: _ember))),
+          ],
+        ),
+      ),
+    );
+    Future.delayed(const Duration(milliseconds: 400), why.dispose);
+    if (reason == null || !mounted) return;
+    await _send('/api/orders/$_id/cancel', {'reason': reason});
+  }
+
   /// "Not enough stock? Change quantity": stands out when paying failed
   /// because the shelf is short.
   Widget _changeQtyButton() {
@@ -4021,6 +4102,12 @@ class _OrderSheetState extends State<_OrderSheet> {
                 : null,
             busy: _busy,
           ),
+          // Nothing paid yet: Accounts can cancel it (e.g. the customer
+          // walked away). The customer is told why.
+          if (_int(widget.order['paid_amount']) == 0) ...[
+            const SizedBox(height: 10),
+            _cancelButton(),
+          ],
         ];
       case 'verify':
         if (_rejecting) {
@@ -9831,7 +9918,7 @@ class _PayChecksState extends State<_PayChecks> with _Live<_PayChecks> {
   Future<void> _received(Map<String, dynamic> n) async {
     final amount = TextEditingController(text: _MoneyFormatter.show(_bn(n['amount'])));
     int typed() => int.tryParse(amount.text.replaceAll(RegExp('[^0-9]'), '')) ?? 0;
-    final ok = await showDialog<bool>(
+    final ok = await showDialog<String>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
@@ -9869,10 +9956,14 @@ class _PayChecksState extends State<_PayChecks> with _Live<_PayChecks> {
           ),
           actions: [
             TextButton(
-                onPressed: () => _Shut(c).pop(false),
+                onPressed: () => _Shut(c).pop('later'),
                 child: Text('Not yet', style: _txt(14, weight: FontWeight.w700, color: _mid))),
+            // No money came -- a mistake, or the same payment told twice.
             TextButton(
-                onPressed: typed() < 1 ? null : () => _Shut(c).pop(true),
+                onPressed: () => _Shut(c).pop('none'),
+                child: Text('No money', style: _txt(14, weight: FontWeight.w800, color: _ember))),
+            TextButton(
+                onPressed: typed() < 1 ? null : () => _Shut(c).pop('yes'),
                 child: Text('Yes, it came', style: _txt(14, weight: FontWeight.w800, color: _green))),
           ],
         ),
@@ -9880,7 +9971,14 @@ class _PayChecksState extends State<_PayChecks> with _Live<_PayChecks> {
     );
     final got = typed();
     _later(amount);
-    if (ok != true || !mounted) return;
+    if (!mounted) return;
+    // "No money" opens the reason box, so the customer is told why nothing
+    // was taken off (for example a payment sent twice by mistake).
+    if (ok == 'none') {
+      await _notFound(n);
+      return;
+    }
+    if (ok != 'yes') return;
     setState(() => _busy = _bn(n['id']));
     try {
       final r = await _apiPost('/api/credit/notices/${n['id']}/confirm', {'amount': got});
@@ -11222,6 +11320,309 @@ class _CalendarState extends State<_Calendar> {
           ],
         ),
       ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  NEW SALE — the counter till on the Accounts phone
+//
+//  Pick items, type the Venus number, take cash. A walk-in needs no
+//  account; type a phone only if the customer wants one.
+// ═══════════════════════════════════════════════════════════════
+class _NewSaleTab extends StatefulWidget {
+  const _NewSaleTab();
+
+  @override
+  State<_NewSaleTab> createState() => _NewSaleTabState();
+}
+
+class _NewSaleTabState extends State<_NewSaleTab> {
+  List<Map<String, dynamic>>? _products;
+  String? _error;
+  bool _busy = false;
+  final _search = TextEditingController();
+  final _ecn = TextEditingController();
+  final _phone = TextEditingController();
+  final _name = TextEditingController();
+  final Map<int, num> _cart = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _search.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_search, _ecn, _phone, _name]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await _apiGet('/api/products');
+      if (!mounted) return;
+      setState(() {
+        _products = ((r['products'] as List?) ?? const [])
+            .map((x) => (x as Map).cast<String, dynamic>())
+            .toList();
+        _error = null;
+      });
+    } on _ApiError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  Map<String, dynamic>? _prod(int id) {
+    for (final p in _products ?? const []) {
+      if (_int(p['id']) == id) return p;
+    }
+    return null;
+  }
+
+  int _price(int id) => _int(_prod(id)?['price']);
+  int get _total =>
+      _cart.entries.fold(0, (n, e) => n + (_price(e.key) * e.value).round());
+
+  void _add(Map<String, dynamic> p) {
+    final id = _int(p['id']);
+    final have = _num(p['stock_available']);
+    setState(() {
+      final q = (_cart[id] ?? 0) + 1;
+      if (q <= have) _cart[id] = q;
+    });
+  }
+
+  void _setQty(int id, num q) => setState(() {
+        if (q <= 0) {
+          _cart.remove(id);
+        } else {
+          _cart[id] = q;
+        }
+      });
+
+  Future<void> _typeQty(Map<String, dynamic> p) async {
+    final id = _int(p['id']);
+    final have = _num(p['stock_available']);
+    final c = TextEditingController(text: _qtyText(_cart[id] ?? 0));
+    final v = await showDialog<num>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: _white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('How many?', style: _title(18)),
+        content: _Field(
+          controller: c,
+          hint: 'e.g. 0.5',
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => _Shut(ctx).pop(),
+              child: Text('Back',
+                  style: _txt(14, weight: FontWeight.w700, color: _mid))),
+          TextButton(
+              onPressed: () =>
+                  _Shut(ctx).pop(num.tryParse(c.text.trim()) ?? 0),
+              child: Text('OK',
+                  style: _txt(14, weight: FontWeight.w800, color: _brandDark))),
+        ],
+      ),
+    );
+    Future.delayed(const Duration(milliseconds: 400), c.dispose);
+    if (v == null) return;
+    // Snap to halves, and never more than the shelf holds.
+    final snapped = (v * 2).round() / 2;
+    _setQty(id, snapped < 0 ? 0 : (snapped > have ? have : snapped));
+  }
+
+  Future<void> _takeCash() async {
+    if (_cart.isEmpty || _ecn.text.trim().length < 3) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final body = <String, dynamic>{
+        'items': [
+          for (final e in _cart.entries)
+            {'productId': e.key, 'quantity': e.value}
+        ],
+        'fulfilment': 'collect',
+        if (_phone.text.trim().isNotEmpty) 'phone': _phone.text.trim(),
+        if (_phone.text.trim().isNotEmpty && _name.text.trim().isNotEmpty)
+          'name': _name.text.trim(),
+        if (_phone.text.trim().isNotEmpty) 'welcome': true,
+      };
+      final r = await _apiPost('/api/cashier/orders', body);
+      final order = (r['order'] as Map).cast<String, dynamic>();
+      final oid = _int(order['id']);
+      await _apiPost('/api/cashier/orders/$oid/payment', {
+        'method': 'cash',
+        'amountPaid': _int(order['total']),
+        'ecn': _ecn.text.trim(),
+      });
+      HapticFeedback.mediumImpact();
+      if (!mounted) return;
+      final no = '${order['order_no'] ?? ''}';
+      setState(() {
+        _busy = false;
+        _cart.clear();
+        _ecn.clear();
+        _phone.clear();
+        _name.clear();
+      });
+      _toast(context, 'Sale done. $no');
+      _load();
+    } on _ApiError catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
+    }
+  }
+
+  Widget _roundBtn(IconData icon, VoidCallback? onTap, {bool filled = false}) =>
+      _Pressable(
+        scale: 0.9,
+        onTap: onTap,
+        child: Container(
+          width: 40,
+          height: 40,
+          margin: const EdgeInsets.only(left: 6),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: onTap == null ? _tile : (filled ? _lime : _tile),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon,
+              size: 22,
+              color: onTap == null ? _light : (filled ? _onLime : _ink)),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _search.text.trim().toLowerCase();
+    final all = _products ?? const <Map<String, dynamic>>[];
+    final shown = q.isEmpty
+        ? all
+        : all
+            .where((p) =>
+                '${p['name']} ${p['code']} ${p['category_name'] ?? ''}'
+                    .toLowerCase()
+                    .contains(q))
+            .toList();
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          child: _Field(
+              controller: _search,
+              hint: 'Find an item by name or code',
+              onChanged: (_) {}),
+        ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(_error!, style: _txt(13, color: _ember)),
+          ),
+        Expanded(
+          child: _products == null
+              ? const Center(child: CircularProgressIndicator())
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+                  itemCount: shown.length,
+                  itemBuilder: (_, i) {
+                    final p = shown[i];
+                    final id = _int(p['id']);
+                    final inCart = _cart[id] ?? 0;
+                    final have = _num(p['stock_available']);
+                    final price = _int(p['price']);
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                      decoration: _cardBox(),
+                      child: Row(children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${p['name']}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _txt(13.5,
+                                      weight: FontWeight.w700, color: _ink)),
+                              const SizedBox(height: 2),
+                              Text(
+                                  [
+                                    price > 0 ? _ugx(price) : 'No price',
+                                    '${_qtyText(have)} ${p['unit'] ?? ''} left',
+                                  ].join(' · '),
+                                  style: _txt(12, color: _mid)),
+                            ],
+                          ),
+                        ),
+                        if (inCart > 0) ...[
+                          _roundBtn(Icons.remove_rounded,
+                              () => _setQty(id, inCart - 1)),
+                          _Pressable(
+                            scale: 0.95,
+                            onTap: () => _typeQty(p),
+                            child: Container(
+                              width: 44,
+                              alignment: Alignment.center,
+                              child:
+                                  Text(_qtyText(inCart), style: _title(15)),
+                            ),
+                          ),
+                          _roundBtn(Icons.add_rounded,
+                              inCart < have ? () => _setQty(id, inCart + 1) : null),
+                        ] else
+                          _roundBtn(Icons.add_rounded,
+                              price > 0 && have > 0 ? () => _add(p) : null,
+                              filled: true),
+                      ]),
+                    );
+                  },
+                ),
+        ),
+        if (_cart.isNotEmpty)
+          Container(
+            padding: EdgeInsets.fromLTRB(
+                14, 12, 14, MediaQuery.paddingOf(context).bottom + 12),
+            decoration: const BoxDecoration(
+              color: _white,
+              border: Border(top: BorderSide(color: _hairline)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _Field(
+                  controller: _ecn,
+                  hint: 'Venus number (ECN)',
+                  capitalisation: TextCapitalization.characters,
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 10),
+                _BigButton(
+                  _ecn.text.trim().length < 3
+                      ? 'Type the Venus number first'
+                      : 'Cash · ${_ugx(_total)}',
+                  _ecn.text.trim().length >= 3 ? _takeCash : null,
+                  busy: _busy,
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

@@ -173,8 +173,8 @@ TextStyle _font(
   String? family,
 }) {
   // Small and neat, but never too small to read on a phone.
-  final small = size * _ui * 0.82;
-  final s = small < 10.5 ? 10.5 : small;
+  final small = size * _ui * 0.90;
+  final s = small < 11.5 ? 11.5 : small;
   final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
@@ -569,16 +569,16 @@ class _Field extends StatelessWidget {
         onChanged: onChanged,
         textCapitalization: capitalisation,
         cursorColor: _brand,
-        style: _txt(16, weight: FontWeight.w600, color: _ink),
+        style: _txt(17.5, weight: FontWeight.w600, color: _ink),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: _txt(15.5, color: _light),
+          hintStyle: _txt(16.5, color: _light),
           counterText: '',
           // White with a clear edge: it always looks like a box to type in.
           filled: true,
           fillColor: _white,
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
@@ -3668,6 +3668,23 @@ class _TrackingSheetState extends State<_TrackingSheet> {
                                       '− ${_ugx((_num(items[i]['qty_not_given']) * _num(items[i]['unit_price'])).round())}',
                                       style: _txt(12, weight: FontWeight.w700, color: _amber),
                                     ),
+                                  // What the store has handed over so far.
+                                  if (_num(items[i]['qty_released']) > 0)
+                                    Builder(builder: (_) {
+                                      final given =
+                                          _num(items[i]['qty_released']);
+                                      final due = _num(items[i]['quantity']);
+                                      final left = due - given;
+                                      final unit = '${items[i]['unit'] ?? ''}';
+                                      return Text(
+                                        left > 0.001
+                                            ? 'Given ${_CartStore.text(given)} $unit · ${_CartStore.text(left)} to come'
+                                            : 'Given ${_CartStore.text(given)} $unit ✓',
+                                        style: _txt(12,
+                                            weight: FontWeight.w700,
+                                            color: _green),
+                                      );
+                                    }),
                                 ],
                               ),
                             ),

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { money } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
@@ -198,8 +198,25 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
     setTyped((t) => (t + k).slice(0, 7));
   }
 
+  // The physical keyboard drives the pad too: digits, dot, backspace to
+  // delete, Enter to set the quantity, Esc to close.
+  useEffect(() => {
+    if (!pad || !selected) return undefined;
+    function onKey(e) {
+      if (e.key >= '0' && e.key <= '9') press(e.key);
+      else if (e.key === '.') press('.');
+      else if (e.key === 'Backspace') press('⌫');
+      else if (e.key === 'Enter') press('QTY');
+      else if (e.key === 'Escape') { setPad(false); return; }
+      else return;
+      e.preventDefault();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }); // every render: press() closes over the latest typed/selected
+
   return (
-    <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface">
+    <div className="flex min-h-0 min-w-0 flex-col overflow-y-auto rounded-xl border border-line bg-surface">
       {/* The display. */}
       <div className="bg-navy px-4 pb-3 pt-3 text-white">
         <div className="flex items-center justify-between text-[12px] font-semibold tracking-[.08em] text-white/55">
@@ -218,8 +235,9 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
 
       {top}
 
-      {/* The lines, as they print. */}
-      <div className="min-h-[120px] flex-1 overflow-y-auto bg-[repeating-linear-gradient(0deg,transparent,transparent_31px,rgba(15,27,51,.03)_31px,rgba(15,27,51,.03)_32px)]">
+      {/* The lines, as they print. The whole ticket scrolls (root), so the
+          number pad and pay keys below are always reachable on a short screen. */}
+      <div className="min-h-[120px] flex-1 bg-[repeating-linear-gradient(0deg,transparent,transparent_31px,rgba(15,27,51,.03)_31px,rgba(15,27,51,.03)_32px)]">
         {!basket.length ? (
           <div className="grid h-full min-h-[140px] place-items-center p-4 text-center">
             <div>
