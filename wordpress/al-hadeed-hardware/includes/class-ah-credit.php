@@ -853,6 +853,10 @@ class AH_Credit {
 			'account'   => self::summary( $id ),
 			'bills'     => self::open_bills( $id ),
 			'statement' => self::statement( $id ),
+			'reward'    => class_exists( 'AH_Rewards' ) ? array(
+				'balance' => AH_Rewards::balance( $id ),
+				'pct'     => AH_Rewards::pct(),
+			) : null,
 		);
 	}
 

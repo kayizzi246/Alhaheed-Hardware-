@@ -2887,9 +2887,18 @@ class _AlHadeedManagerState extends State<AlHadeedManager> with _Live<AlHadeedMa
           const SizedBox(height: 14),
           // Red, and they stay: orders the store did not give in full.
           const _StoreAlerts(),
-          // The day at a glance: deep green glass, the money split by
-          // how it came in.
-          Container(
+          // The day at a glance: deep green glass. Tap for the full breakdown.
+          _Pressable(
+            scale: 0.99,
+            onTap: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              useSafeArea: true,
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              builder: (_) => _TodaySheet(d),
+            ),
+            child: Container(
             width: double.infinity,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
@@ -2944,11 +2953,22 @@ class _AlHadeedManagerState extends State<AlHadeedManager> with _Live<AlHadeedMa
                         child: Text(_ugx((d['salesToday'] as num?)?.toInt() ?? 0),
                             style: _title(32, weight: FontWeight.w900, color: _white)),
                       ),
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        Text('Tap to see the day',
+                            style: _txt(11.5,
+                                weight: FontWeight.w700,
+                                color: _white.withOpacity(0.7))),
+                        const SizedBox(width: 4),
+                        Icon(Icons.arrow_forward_rounded,
+                            size: 14, color: _white.withOpacity(0.7)),
+                      ]),
                     ],
                   ),
                 ),
               ],
             ),
+          ),
           ),
           const SizedBox(height: 12),
 
@@ -6801,5 +6821,116 @@ mixin _Live<T extends StatefulWidget> on State<T> {
   void dispose() {
     _Pulse().removeListener(_heard);
     super.dispose();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TODAY — the day's money in full, from the dashboard the home
+//  screen already loaded. Opens when the money card is tapped.
+// ═══════════════════════════════════════════════════════════════
+class _TodaySheet extends StatelessWidget {
+  const _TodaySheet(this.d);
+  final Map<String, dynamic> d;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget line(IconData icon, String label, String value, Color tone,
+            {String? sub}) =>
+        Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          decoration: BoxDecoration(
+            color: _white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: _hairline),
+          ),
+          child: Row(children: [
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  color: tone.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(11)),
+              child: Icon(icon, size: 19, color: tone),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label,
+                      style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
+                  if (sub != null) Text(sub, style: _txt(11.5, color: _mid)),
+                ],
+              ),
+            ),
+            Text(value, style: _title(16, weight: FontWeight.w800, color: tone)),
+          ]),
+        );
+
+    final recv = _bn(d['receivable']);
+    final pay = _bn(d['payable']);
+    final lateIn = _bn(d['overdueIn']);
+    final lateOut = _bn(d['overdueOut']);
+
+    return _Sheet(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+            18, 6, 18, MediaQuery.paddingOf(context).bottom + 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Today', style: _title(22, weight: FontWeight.w900)),
+            const SizedBox(height: 12),
+            // The day's sales, big, on the shop's green.
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+              decoration: BoxDecoration(
+                  color: _navy, borderRadius: BorderRadius.circular(20)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Sales today',
+                      style: _txt(12.5,
+                          weight: FontWeight.w700,
+                          color: _white.withOpacity(0.8))),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(_ugx(_bn(d['salesToday'])),
+                        style:
+                            _title(30, weight: FontWeight.w900, color: _white)),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('${d['ordersToday'] ?? 0} orders today',
+                      style: _txt(12.5, color: _white.withOpacity(0.75))),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text('MONEY COMING IN',
+                style: _txt(11.5, weight: FontWeight.w800, color: _mid)),
+            const SizedBox(height: 8),
+            line(Icons.south_west_rounded, 'Owed to the shop', _ugx(recv),
+                _green, sub: 'What customers still owe on credit'),
+            if (lateIn > 0)
+              line(Icons.error_outline_rounded, 'Late coming in', _ugx(lateIn),
+                  _ember, sub: 'Credit past its pay-by day'),
+            const SizedBox(height: 10),
+            Text('MONEY GOING OUT',
+                style: _txt(11.5, weight: FontWeight.w800, color: _mid)),
+            const SizedBox(height: 8),
+            line(Icons.north_east_rounded, 'The shop owes', _ugx(pay), _amber,
+                sub: 'Suppliers and bills not yet paid'),
+            if (lateOut > 0)
+              line(Icons.error_outline_rounded, 'Late going out', _ugx(lateOut),
+                  _ember, sub: 'Bills past their due day'),
+          ],
+        ),
+      ),
+    );
   }
 }

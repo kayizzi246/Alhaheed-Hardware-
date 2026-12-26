@@ -3630,6 +3630,21 @@ class _OrderCard extends StatelessWidget {
             Row(children: [
               Text('${order['order_no']}',
                   style: _title(16, weight: FontWeight.w800)),
+              // Quick action: call the customer without opening the order.
+              if ('${order['ordered_by_phone'] ?? ''}'.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () => launchURL('tel:${order['ordered_by_phone']}'),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                        color: _greenPale, borderRadius: BorderRadius.circular(11)),
+                    child: const Icon(Icons.call_rounded, size: 18, color: _green),
+                  ),
+                ),
+              ],
               const Spacer(),
               if (_seesMoney)
                 Text(_ugx(_int(order['total'])),
@@ -5412,6 +5427,41 @@ class _StockTabState extends State<_StockTab> {
                               ],
                             ),
                           ),
+                          const SizedBox(height: 10),
+
+                          // See what sells, what sits, and what to buy.
+                          _Pressable(
+                            scale: 0.98,
+                            onTap: () => showModalBottomSheet<void>(
+                              context: context,
+                              isScrollControlled: true,
+                              useSafeArea: true,
+                              backgroundColor: Colors.transparent,
+                              elevation: 0,
+                              builder: (_) => _StockInsights(all),
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 13),
+                              decoration: BoxDecoration(
+                                color: _navy,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Row(children: [
+                                const Icon(Icons.insights_rounded,
+                                    size: 20, color: _lime),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text('See what sells and what to buy',
+                                      style: _txt(14,
+                                          weight: FontWeight.w800,
+                                          color: _white)),
+                                ),
+                                Icon(Icons.chevron_right_rounded,
+                                    size: 22, color: _white.withOpacity(0.7)),
+                              ]),
+                            ),
+                          ),
                           const SizedBox(height: 12),
 
                           // Search and sort.
@@ -5618,6 +5668,149 @@ class _StockTabState extends State<_StockTab> {
                     ),
         ),
       ],
+    );
+  }
+}
+
+/// Stock insights: what sells best, what is sitting on the shelf, and
+/// what to buy again — worked out from the product list the shop already
+/// loaded, so it needs nothing new from the server.
+class _StockInsights extends StatelessWidget {
+  const _StockInsights(this.products);
+  final List<Map<String, dynamic>> products;
+
+  @override
+  Widget build(BuildContext context) {
+    final best = [
+      for (final p in products)
+        if (_num(p['sold_30']) > 0) p
+    ]..sort((a, b) => _num(b['sold_30']).compareTo(_num(a['sold_30'])));
+    // On the shelf, worth something, but nothing sold in 30 days.
+    final slow = [
+      for (final p in products)
+        if (_num(p['stock_available']) > 0 &&
+            _int(p['stock_value']) > 0 &&
+            _num(p['sold_30']) <= 0)
+          p
+    ]..sort((a, b) => _int(b['stock_value']).compareTo(_int(a['stock_value'])));
+    final buy = [
+      for (final p in products)
+        if ('${p['state']}' == 'low' || '${p['state']}' == 'out') p
+    ]..sort((a, b) => _num(a['stock_available']).compareTo(_num(b['stock_available'])));
+
+    num _suggest(Map<String, dynamic> p) {
+      final want = _num(p['reorder_qty']);
+      if (want > 0) return want;
+      final level = _num(p['reorder_level']);
+      final have = _num(p['stock_available']);
+      final gap = level * 2 - have;
+      return gap > 0 ? gap : (level > 0 ? level : 1);
+    }
+
+    Widget section(String title, IconData icon, Color tone, Color pale,
+            List<Widget> rows, String empty) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const SizedBox(height: 16),
+          Row(children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  color: pale, borderRadius: BorderRadius.circular(11)),
+              child: Icon(icon, size: 19, color: tone),
+            ),
+            const SizedBox(width: 10),
+            Text(title, style: _title(17)),
+          ]),
+          const SizedBox(height: 8),
+          if (rows.isEmpty)
+            Text(empty, style: _txt(13, color: _mid))
+          else
+            ...rows,
+        ]);
+
+    Widget row(String name, String right, Color rightColor, {String? sub}) =>
+        Container(
+          margin: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: _cardBox(),
+          child: Row(children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
+                  if (sub != null)
+                    Text(sub, style: _txt(11.5, color: _mid)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(right,
+                style: _txt(13.5, weight: FontWeight.w800, color: rightColor)),
+          ]),
+        );
+
+    return _Sheet(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+            18, 6, 18, MediaQuery.paddingOf(context).bottom + 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Stock insights', style: _title(22, weight: FontWeight.w900)),
+            Text('From what has sold in the last 30 days.',
+                style: _txt(13, color: _mid)),
+            section(
+              'Best sellers',
+              Icons.local_fire_department_rounded,
+              _ember,
+              _emberPale,
+              [
+                for (final p in best.take(8))
+                  row('${p['name']}',
+                      'Sold ${_qtyText(_num(p['sold_30']))}', _ink,
+                      sub:
+                          '${_qtyText(_num(p['stock_available']))} ${p['unit'] ?? ''} left'),
+              ],
+              'Nothing sold in 30 days yet.',
+            ),
+            section(
+              'To buy again',
+              Icons.add_shopping_cart_rounded,
+              _amber,
+              _amberPale,
+              [
+                for (final p in buy.take(10))
+                  row('${p['name']}',
+                      'Buy ${_qtyText(_suggest(p))}', _amber,
+                      sub:
+                          '${'${p['state']}' == 'out' ? 'Out of stock' : '${_qtyText(_num(p['stock_available']))} left'}'),
+              ],
+              'Nothing to buy again.',
+            ),
+            section(
+              'Sitting on the shelf',
+              Icons.hourglass_bottom_rounded,
+              _blue,
+              _bluePale,
+              [
+                for (final p in slow.take(8))
+                  row('${p['name']}',
+                      _shortUgx(_int(p['stock_value'])), _blue,
+                      sub:
+                          '${_qtyText(_num(p['stock_available']))} ${p['unit'] ?? ''} · not sold in 30 days'),
+              ],
+              'Everything on the shelf is selling.',
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -10412,6 +10605,20 @@ class _LoanSheetState extends State<_LoanSheet> {
                     Text('${a!['phone']}', style: _txt(12, color: _mid)),
                 ]),
               ),
+              // Call the customer straight from their profile.
+              if ('${a?['phone'] ?? ''}'.isNotEmpty)
+                _Pressable(
+                  scale: 0.9,
+                  onTap: () => launchURL('tel:${a!['phone']}'),
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                        color: _greenPale, borderRadius: BorderRadius.circular(14)),
+                    child: const Icon(Icons.call_rounded, size: 21, color: _green),
+                  ),
+                ),
             ]),
             const SizedBox(height: 12),
             if (_d == null && _error == null)
@@ -10422,6 +10629,30 @@ class _LoanSheetState extends State<_LoanSheet> {
             if (_error != null) Text(_error!, style: _txt(13, color: _ember)),
             if (a != null) ...[
               _bLoanCard(a),
+              // The buyer's reward, if the shop gives rewards and they have some.
+              Builder(builder: (_) {
+                final rw = (_d?['reward'] as Map?)?.cast<String, dynamic>();
+                final bal = rw == null ? 0 : _bn(rw['balance']);
+                if (bal <= 0) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                        color: _brandPale, borderRadius: BorderRadius.circular(14)),
+                    child: Row(children: [
+                      const Icon(Icons.card_giftcard_rounded, size: 20, color: _brand),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text('Reward saved',
+                            style: _txt(13, weight: FontWeight.w700, color: _brandDark)),
+                      ),
+                      Text(_ugx(bal),
+                          style: _title(15, weight: FontWeight.w800, color: _brandDark)),
+                    ]),
+                  ),
+                );
+              }),
               if (_done != null) ...[
                 const SizedBox(height: 10),
                 Container(

@@ -91,7 +91,6 @@ export default function Shell({ allow, children }) {
 
   const [user, setUser] = useState(null);
   // The pages used now and then wait under More, closed.
-  const [moreOpen, setMoreOpen] = useState(false);
   const [unread, setUnread] = useState(() => countNew(list(peek('/api/notifications')?.notifications)));
   const [menuOpen, setMenuOpen] = useState(false); // the phone rail
   const [accountOpen, setAccountOpen] = useState(false);
@@ -242,28 +241,10 @@ export default function Shell({ allow, children }) {
         )}
 
         <nav className="flex-1 overflow-y-auto overflow-x-hidden py-6 pb-5 pl-3 lg:pr-0 max-lg:pr-3" aria-label="Menu">
-          {items.filter((i) => i.href && !i.more && i !== action).map((item) => (
+          {/* Every page shows straight away: no "More" to open first. */}
+          {items.filter((i) => i.href && i !== action).map((item) => (
             <NavLink key={item.href} item={item} on={item === current} big />
           ))}
-          {items.some((i) => i.more) && (
-            <>
-              <button
-                type="button"
-                title="More"
-                onClick={() => setMoreOpen((m) => !m)}
-                aria-expanded={moreOpen || !!current?.more}
-                className="rail-row mb-1 flex h-12 w-full items-center gap-3 rounded-l-full px-4 text-[14.5px] font-medium text-white/75 transition-colors duration-150 hover:bg-white/[.06] hover:text-white"
-              >
-                <svg viewBox="0 0 20 20" className="size-5 shrink-0" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.5" /><circle cx="10" cy="10" r="1.5" /><circle cx="16" cy="10" r="1.5" /></svg>
-                <span className="rail-words flex-1 text-left">More</span>
-                <svg viewBox="0 0 20 20" className={cn('rail-words size-4 transition-transform duration-200', moreOpen || current?.more ? '' : 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 7.5l5 5" /></svg>
-              </button>
-              {(moreOpen || current?.more) &&
-                items.filter((i) => i.href && i.more).map((item) => (
-                  <NavLink key={item.href} item={item} on={item === current} />
-                ))}
-            </>
-          )}
         </nav>
 
         <div
