@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 class AH_Install {
 
 	/** Bumped when the tables change, so an upgrade re-runs dbDelta. */
-	const DB_VERSION = '1.26.0';
+	const DB_VERSION = '1.26.1';
 
 	public static function activate() {
 		self::tables();
@@ -668,6 +668,10 @@ class AH_Install {
 		// (INV-00001, INV-00002 …) from its own running sequence, in the
 		// order they happened. Runs on the next `init`, same as the notes.
 		update_option( 'ah_inv_fill', 1, false );
+		// Orders half-saved by the old build_order fault kept their items but
+		// a zero total (the fatal struck before calculate_totals ran). Add
+		// their totals back from the lines, once, on the next `init`.
+		update_option( 'ah_fix_totals', 1, false );
 		// Cashier and Accounts are one desk now: every cashier becomes Accounts.
 		foreach ( get_users( array( 'role' => 'ah_cashier' ) ) as $u ) {
 			$u->set_role( 'ah_accounts' );
@@ -676,6 +680,43 @@ class AH_Install {
 			}
 		}
 		update_option( 'ah_db_version', self::DB_VERSION );
+	}
+
+	/**
+	 * Give back a total to any order that has priced items but a stored
+	 * total of zero — the mark of an order half-saved before the
+	 * build_order fault was fixed. The lines still carry their prices, so
+	 * calculate_totals() simply adds them up again. An order that is truly
+	 * zero (no priced lines) is left alone. One-time, gated by an option,
+	 * run on `init` where WooCommerce's order functions are ready.
+	 */
+	public static function maybe_fix_totals() {
+		if ( ! get_option( 'ah_fix_totals' ) || ! function_exists( 'wc_get_orders' ) ) {
+			return;
+		}
+		delete_option( 'ah_fix_totals' );
+
+		$ids = (array) wc_get_orders( array(
+			'limit'  => -1,
+			'return' => 'ids',
+			'status' => array_keys( wc_get_order_statuses() ),
+		) );
+		foreach ( $ids as $id ) {
+			$order = wc_get_order( $id );
+			if ( ! $order || (float) $order->get_total() > 0 ) {
+				continue;
+			}
+			$sum = 0;
+			foreach ( $order->get_items() as $it ) {
+				$sum += (float) $it->get_total();
+			}
+			// Only touch an order that really has money on its lines.
+			if ( $sum <= 0 ) {
+				continue;
+			}
+			$order->calculate_totals( false );
+			$order->save();
+		}
 	}
 
 	/**
@@ -774,3 +815,5 @@ add_action( 'plugins_loaded', array( 'AH_Install', 'maybe_upgrade' ), 20 );
 add_action( 'init', array( 'AH_Credit', 'maybe_renumber' ), 20 );
 // The one-time invoice-number backfill for payments already in the books.
 add_action( 'init', array( 'AH_Credit', 'maybe_fill_invoices' ), 20 );
+// The one-time repair of zero-total orders left by the old build_order fault.
+add_action( 'init', array( 'AH_Install', 'maybe_fix_totals' ), 20 );
