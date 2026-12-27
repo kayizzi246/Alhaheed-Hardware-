@@ -2,7 +2,10 @@
 /**
  * Owner approval.
  *
- * A sale on loan made by a cashier is a request until somebody allowed to
+ * A sale on credit, from the app or at the counter, is finished by
+ * Accounts, also when it is late or over the limit; the manager is told.
+ * It becomes a request only when the owner refused it before, or the
+ * customer's credit is stopped. Then it waits until somebody allowed to
  * approve it says yes: the owner, or a staff member the owner has trusted
  * with loans up to an amount. Nobody ever approves their own request.
  * Until then nothing happens: no loan line, no receipt, no stock off the
@@ -12,8 +15,8 @@
  * manager who is not the owner records them.
  *
  * What may be done without asking is the owner's to set: per employee,
- * whether they may sell on loan at all, how much they may put on loan
- * without asking, and how much they may approve for others.
+ * whether they may sell on loan at all, and how much they may approve
+ * for others.
  *
  * Every request and decision is a row here and a line in History.
  *
@@ -195,15 +198,26 @@ class AH_Approvals {
 		if ( self::is_owner( $by ) ) {
 			return null;
 		}
-		$rules = self::rules( $by );
+		$rules    = self::rules( $by );
+		$customer = (int) $order->get_customer_id();
+		if ( $customer ) {
+			$first = AH_Credit::to_pay_first( $customer, $on_loan, $order->get_id() );
+			// The customer took it on account in the app, within the limit
+			// the manager set: that limit is the approval. Nothing waits.
+			if ( 0 === $first && 'yes' === $order->get_meta( '_ah_wants_credit' ) ) {
+				return null;
+			}
+			// At the counter, or late, or over the limit: Accounts
+			// finishes it too, and the manager is told. Not when the owner
+			// already refused this order, took away this person's right to
+			// sell on loan, or the credit is stopped or closed (null).
+			$answer = (array) $order->get_meta( '_ah_credit_approval' );
+			if ( null !== $first && $rules['canRequest'] && 'rejected' !== ( $answer['status'] ?? '' ) ) {
+				return null;
+			}
+		}
 		if ( self::pending_for( 'credit_sale', $order->get_id() ) ) {
 			return self::err( 'ah_waiting', 'This loan is already waiting for the owner.', 409 );
-		}
-		$customer = (int) $order->get_customer_id();
-		// The customer took it on account in the app, within the limit the
-		// manager set: that limit is the approval. Nothing waits.
-		if ( $customer && 'yes' === $order->get_meta( '_ah_wants_credit' ) && 0 === AH_Credit::to_pay_first( $customer, $on_loan, $order->get_id() ) ) {
-			return null;
 		}
 		if ( ! $rules['canRequest'] ) {
 			return self::err( 'ah_no_loan_right', 'You are not allowed to sell on loan. Take cash, or ask the owner.', 403 );

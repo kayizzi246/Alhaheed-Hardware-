@@ -338,6 +338,16 @@ class AH_Rest {
 			)
 		);
 
+		// The ECN from Venus was typed wrong: put the right one.
+		register_rest_route(
+			$ns, '/cashier/orders/(?P<id>\d+)/ecn',
+			array(
+				'methods'             => $post,
+				'permission_callback' => self::desk( array( 'cashier', 'accounts', 'manager' ) ),
+				'callback'            => array( __CLASS__, 'correct_ecn' ),
+			)
+		);
+
 		// ── Accounts ──────────────────────────────────────────────────
 		register_rest_route(
 			$ns, '/accounts/queue',
@@ -1165,19 +1175,13 @@ class AH_Rest {
 			$order->save();
 		}
 
-		// Over the limit or late: refused until some of the loan is paid,
-		// and the customer is told how much. Stopped or no credit: refused,
-		// because paying would not help.
+		// Late or over the limit: taken, with a warning; Accounts can
+		// finish it. Stopped or no credit: refused.
 		if ( filter_var( $req->get_param( 'onCredit' ), FILTER_VALIDATE_BOOLEAN ) ) {
-			$first = AH_Credit::to_pay_first( $user->ID, AH_Shape::money( $order->get_total() ), $order->get_id() );
-			if ( null === $first ) {
+			if ( null === AH_Credit::late_first( $user->ID ) ) {
 				$refused = AH_Credit::check( $order, AH_Shape::money( $order->get_total() ) );
 				self::refuse_order( $order );
 				return $refused ?: self::err( 'ah_credit_refused', 'A loan cannot be used for this order.', 409 );
-			}
-			if ( $first > 0 ) {
-				self::refuse_order( $order );
-				return new WP_Error( 'ah_pay_first', sprintf( 'Your loan is full. Make a payment of UGX %s first, then order.', number_format( $first ) ), array( 'status' => 409, 'payFirst' => $first ) );
 			}
 			$order->update_meta_data( '_ah_wants_credit', 'yes' );
 			$order->save();
@@ -1204,6 +1208,10 @@ class AH_Rest {
 		if ( '' !== $note ) {
 			$order->set_customer_note( $order->get_customer_note() . "\n" . sanitize_textarea_field( $note ) );
 			$order->save();
+		}
+
+		if ( 'yes' === $order->get_meta( '_ah_wants_credit' ) ) {
+			AH_Credit::warn_limit( $order );
 		}
 
 		// A customer with no number on the account is not an error —
@@ -1779,6 +1787,11 @@ class AH_Rest {
 			AH_Push::send( array( (int) $order->get_customer_id() ), 'Order changed', $text, array( 'kind' => 'order', 'orderId' => $order->get_id() ) );
 		}
 		return array( 'order' => AH_Shape::order( $order, true ), 'changes' => $changes );
+	}
+
+	/** Body: { ecn: <the right number> } */
+	public static function correct_ecn( $req ) {
+		return self::wrap( AH_Flow::correct_ecn( (int) $req['id'], (string) $req->get_param( 'ecn' ), AH_Auth::current()->ID ), 'order' );
 	}
 
 	public static function take_payment( $req ) {

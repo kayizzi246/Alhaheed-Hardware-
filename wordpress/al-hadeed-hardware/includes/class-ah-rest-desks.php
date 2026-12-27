@@ -110,7 +110,7 @@ class AH_Rest_Desks {
 
 		return array(
 			'stage'  => $stage,
-			'orders' => AH_Flow::queue_for( $stage, 100 ),
+			'orders' => AH_Flow::queue_for( $stage ),
 		);
 	}
 
@@ -786,6 +786,7 @@ class AH_Rest_Desks {
 	public static function event_title( $event, $order ) {
 		$no    = $order ? AH_Shape::order_no( $order ) : 'an order';
 		$plain = array(
+			'ecn_changed'          => 'Venus number corrected',
 			'store_short'          => 'Store did not have it all',
 			'store_closed'         => 'Store closed the order. Not all was given',
 			'store_cancelled'      => 'Store closed the order. Nothing was given',
@@ -822,6 +823,7 @@ class AH_Rest_Desks {
 			'stock_in_store'       => 'Store checked the stock',
 			'stock_in_done'        => 'Stock added',
 			'stock_in_cancelled'   => 'Stock list cancelled',
+			'stock_in_invoice'     => 'Stock invoice corrected',
 			'po_created'           => 'Purchase order made',
 			'po_received'          => 'Goods received from a supplier',
 			'po_closed'            => 'Purchase order closed',

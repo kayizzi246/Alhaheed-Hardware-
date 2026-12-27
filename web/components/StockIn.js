@@ -15,15 +15,68 @@ const qty = (n) => {
  * Accounts: stock the store has counted. Approve only with the invoice
  * number from Venus; then the stock goes up by itself.
  */
+/**
+ * The invoice on stock already approved, and a way to correct it when it
+ * was typed wrong. Only the number changes; History keeps the old one.
+ */
+export function InvoiceFix({ l, onDone }) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  if (l.status !== 'done') return null;
+
+  async function save(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/api/accounts/stock-in/${l.id}/invoice`, { method: 'POST', body: { invoice: value.trim() } });
+      setOpen(false);
+      onDone?.(`${l.number}: invoice corrected.`);
+    } catch (err) {
+      setError(/no route/i.test(err.message) ? 'Upload the new plugin first.' : err.message);
+    }
+    setBusy(false);
+  }
+
+  if (!open) {
+    return (
+      <span className="tnum inline-flex items-center gap-2 text-[13px] text-ink-muted">
+        Invoice {l.invoice || 'none'}
+        <button type="button" className="font-semibold text-brand hover:underline" onClick={() => { setValue(l.invoice || ''); setError(''); setOpen(true); }}>
+          Correct
+        </button>
+      </span>
+    );
+  }
+  return (
+    <form onSubmit={save} className="w-full space-y-2">
+      <Alert>{error}</Alert>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input value={value} onChange={(e) => setValue(e.target.value.toUpperCase())} placeholder="Right invoice from Venus" aria-label="Right invoice from Venus" className="tnum w-52" autoFocus />
+        <Button type="submit" size="sm" disabled={busy || value.trim().length < 2 || value.trim() === l.invoice}>{busy ? 'Saving…' : 'Save'}</Button>
+        <Button type="button" size="sm" variant="outline" onClick={() => setOpen(false)} disabled={busy}>Back</Button>
+      </div>
+    </form>
+  );
+}
+
 export function StockInChecks({ onDone }) {
   const [rows, setRows] = useState([]);
+  const [past, setPast] = useState([]);
+  const [showPast, setShowPast] = useState(false);
   const [open, setOpen] = useState(null);
   const [invoice, setInvoice] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    try { setRows(list((await api('/api/accounts/stock-in')).lists)); } catch { setRows([]); }
+    try {
+      const r = await api('/api/accounts/stock-in');
+      setRows(list(r.lists));
+      setPast(list(r.done));
+    } catch { setRows([]); }
   }, []);
   useEffect(() => {
     load();
@@ -43,8 +96,34 @@ export function StockInChecks({ onDone }) {
     setBusy(false);
   }
 
-  if (!rows.length) return null;
+  const fix = past.length > 0 && (
+    <div className="mb-3 text-right">
+      <button type="button" className="text-[13px] font-semibold text-brand hover:underline" onClick={() => setShowPast(true)}>
+        Correct a stock invoice
+      </button>
+      {showPast && (
+        <Modal
+          wide
+          title="Stock invoices"
+          description="Typed wrong? Put the right number. The stock does not change."
+          onClose={() => setShowPast(false)}
+          footer={<Button variant="outline" onClick={() => setShowPast(false)}>Close</Button>}
+        >
+          <ul className="max-h-[55vh] divide-y divide-line overflow-y-auto text-left">
+            {past.map((l) => (
+              <li key={l.id} className="space-y-1 px-1 py-2.5">
+                <p className="text-[13px] font-semibold text-ink">{l.number} · {l.count} {l.count === 1 ? 'item' : 'items'} · {money(l.total)}</p>
+                <InvoiceFix l={l} onDone={load} />
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      )}
+    </div>
+  );
+  if (!rows.length) return fix || null;
   return (
+    <>
     <Card className="mb-3 border-brand/40">
       <CardHead><CardTitle>Approve stock · {rows.length}</CardTitle></CardHead>
       <ul className="divide-y divide-line">
@@ -102,5 +181,7 @@ export function StockInChecks({ onDone }) {
         </Modal>
       )}
     </Card>
+    {fix}
+    </>
   );
 }

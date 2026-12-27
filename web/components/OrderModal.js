@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { api, getUser } from '@/lib/api';
 import { money, dateTime, statusLabel, methodLabel, list } from '@/lib/format';
 import { ordered } from '@/components/OrderLine';
+import EcnFix from '@/components/EcnFix';
 import { Alert, Button, Field, Input, Loading, Modal, StatusChip } from '@/components/ui';
 
 const q = (n) => (Math.round(Number(n || 0) * 100) / 100).toString();
@@ -106,7 +107,7 @@ function Body({ o, lines, onDone }) {
       <div className="flex flex-wrap items-center gap-2">
         <StatusChip status={o.status}>{statusLabel(o.status)}</StatusChip>
         <span className="text-ink-muted">{o.fulfilment === 'delivery' ? 'We deliver' : 'Customer collects'}</span>
-        {o.ecn && <span className="tnum text-ink-muted">· ECN {o.ecn}</span>}
+        <EcnFix order={o} onDone={onDone} />
       </div>
 
       {/* Every item: ordered, given, not given. */}

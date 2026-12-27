@@ -42,7 +42,7 @@ export default function CounterSale() {
   const [how, setHow] = useState('pickup');
   const [address, setAddress] = useState('');
   // The picked customer's loan account, so the till can show what is left
-  // and stop an on-credit sale before it is even sent.
+  // and warn when a sale on credit goes over it.
   const [credit, setCredit] = useState(null);
 
   const [busy, setBusy] = useState(false);
@@ -67,7 +67,7 @@ export default function CounterSale() {
     let live = true;
     setCredit(null);
     if (knownId) {
-      api(`/api/credit/${knownId}`)
+      api(`/api/credit/${knownId}?forSale=1`)
         .then((r) => { if (live) setCredit(r.account && r.account.status !== 'none' ? r.account : null); })
         .catch(() => {});
     }
@@ -116,18 +116,21 @@ export default function CounterSale() {
     (!isNew || (name.trim().length >= 2 && who.phone.replace(/\D/g, '').length >= 9)) &&
     (how !== 'delivery' || address.trim().length > 0);
 
-  // Whether this customer can take this order on credit right now. The
-  // server checks the same, but the till says it before "On credit" so a
-  // full-limit customer is stopped up front, not after a failed try.
+  // Who can take it on credit: a saved customer whose credit is not
+  // stopped. Late or above the limit only warns; the sale still goes.
   const creditLeft = credit ? Math.max(0, Number(credit.limit) - Number(credit.owed)) : 0;
   const creditBlock = !known
     ? 'Add a customer first'
     : !credit || credit.status !== 'active'
     ? 'No loan for this customer'
+    : null;
+  const creditOver = credit ? Number(credit.owed) + total - Number(credit.limit) : 0;
+  const creditWarn = creditBlock || !basket.length
+    ? null
     : Number(credit.overdue) > 0
-    ? `${money(credit.overdue)} is late — pay that first`
-    : Number(credit.owed) + total > Number(credit.limit)
-    ? `Limit full — only ${money(creditLeft)} left`
+    ? `${money(credit.overdue)} is late`
+    : creditOver > 0
+    ? `Above limit by ${money(creditOver)}`
     : null;
 
   async function ring(method, override) {
@@ -168,7 +171,7 @@ export default function CounterSale() {
             {done.cancelled
               ? 'This sale is cancelled. Nothing was paid.'
               : done.waiting
-              ? 'Saved. Take the money from Orders.'
+              ? done.owner ? 'Waiting for the owner to allow the credit. It stays in Orders until they answer.' : 'Saved. Take the money from Orders.'
               : <>Receipt <strong className="tnum text-ink">{done.receiptNo}</strong>. The order went to the store.</>}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -201,13 +204,11 @@ export default function CounterSale() {
       {known && (
         <div className={cn('rounded-md px-2.5 py-1.5 text-[12px] font-semibold',
           !credit || credit.status !== 'active' ? 'bg-surface text-ink-muted'
-          : (basket.length > 0 && creditBlock) ? 'bg-bad-bg text-bad' : 'bg-ok-bg text-ok')}>
+          : creditWarn ? 'bg-bad-bg text-bad' : 'bg-ok-bg text-ok')}>
           {!credit || credit.status !== 'active'
             ? 'No loan for this customer'
             : <>Loan left <span className="tnum">{money(creditLeft)}</span> of <span className="tnum">{money(credit.limit)}</span></>}
-          {credit && credit.status === 'active' && basket.length > 0 && creditBlock && (
-            <span className="mt-0.5 block font-semibold">Cannot sell on credit: {creditBlock}</span>
-          )}
+          {creditWarn && <span className="mt-0.5 block font-semibold">{creditWarn}. You can still sell on credit.</span>}
         </div>
       )}
     </div>
@@ -269,8 +270,8 @@ export default function CounterSale() {
             setDone({ orderNo: paying.order.order_no, waiting: true });
             setPaying(null);
           }}
-          onDone={(receiptNo) => {
-            setDone({ orderNo: paying.order.order_no, receiptNo });
+          onDone={(receiptNo, more) => {
+            setDone({ orderNo: paying.order.order_no, receiptNo, waiting: !!more?.waiting, owner: !!more?.waiting });
             setPaying(null);
           }}
           onCancelled={(orderNo) => {

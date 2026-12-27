@@ -15,10 +15,11 @@ import {
 /**
  * Owner approval.
  *
- * A cashier's sale on loan waits here until the owner (or someone the
- * owner trusts up to an amount) says yes or no. Nobody decides their own
- * request. The owner also sets, per employee, who may sell on loan, how
- * much they may finish without asking, and how much they may approve.
+ * A sale on loan waits here only when the owner refused it before, or the
+ * customer's credit is stopped. The owner (or someone the owner trusts up
+ * to an amount) says yes or no. Nobody decides their own request. The
+ * owner also sets, per employee, who may sell on loan and how much they
+ * may approve.
  */
 
 const when = (s) => (s ? new Date(s.replace(' ', 'T')).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
@@ -102,7 +103,7 @@ export default function Approvals() {
 
       {!d && !error && <Card><Loading /></Card>}
       {d && !d.approvals.length && (
-        <Card><Empty title={tab === 'pending' ? 'Nothing waiting' : 'Nothing here'}>{tab === 'pending' ? 'Accounts loans wait here for your yes or no.' : 'Try another tab.'}</Empty></Card>
+        <Card><Empty title={tab === 'pending' ? 'Nothing waiting' : 'Nothing here'}>{tab === 'pending' ? 'Loans that need your yes or no come here.' : 'Try another tab.'}</Empty></Card>
       )}
       <div className="grid gap-3 xl:grid-cols-2">
         {list(d?.approvals).map((a) => (
@@ -211,7 +212,7 @@ function Refuse({ a, busy, onClose, onDone }) {
   );
 }
 
-/** The owner's rules: who may sell on loan, without asking up to how much, and who may approve. */
+/** The owner's rules: who may sell on loan, and who may approve. */
 function Rules() {
   const [p, setP] = useState(null);
   const [error, setError] = useState('');
@@ -246,19 +247,18 @@ function Rules() {
         <Alert>{error}</Alert>
         {saved && <Alert kind="ok" onDone={() => setSaved('')}>{saved}</Alert>}
         <p className="text-[12.5px] text-ink-2">
-          0 means always ask. A loan is only finished without asking when it is under the amount <b>and</b> within the customer&apos;s own limit.
+          Accounts finishes sales on credit without asking, also above the limit. You are told each time. To stop a person, set &quot;May sell on loan&quot; to No.
           {!p.owners.length && ' No owner is named yet, so every manager counts as owner.'}
         </p>
         <TableWrap>
           <Table>
-            <thead><tr><Th>Person</Th><Th>Owner</Th><Th>May sell on loan</Th><Th>Finish without asking, up to</Th><Th>May approve others, up to</Th></tr></thead>
+            <thead><tr><Th>Person</Th><Th>Owner</Th><Th>May sell on loan</Th><Th>May approve others, up to</Th></tr></thead>
             <tbody>
               {p.staff.map((s) => (
                 <Tr key={s.id}>
                   <Td><b className="block text-ink">{s.name}</b><span className="text-[12.5px] capitalize text-ink-muted">{s.desk}</span></Td>
                   <Td>{s.desk === 'manager' ? <Checkbox label="" checked={p.owners.includes(s.id)} disabled={!p.canEdit} onChange={(e) => owner(s.id, e.target.checked)} /> : <span className="text-ink-faint">-</span>}</Td>
                   <Td><Checkbox label={s.canRequest ? 'Yes' : 'No'} checked={!!s.canRequest} disabled={!p.canEdit} onChange={(e) => set(s.id, 'canRequest', e.target.checked)} /></Td>
-                  <Td><Input className="tnum w-[150px]" inputMode="numeric" disabled={!p.canEdit} value={num(s.autoUpTo)} placeholder="0" onChange={(e) => set(s.id, 'autoUpTo', Number(num(e.target.value)) || 0)} /></Td>
                   <Td><Input className="tnum w-[150px]" inputMode="numeric" disabled={!p.canEdit} value={num(s.approveUpTo)} placeholder="0" onChange={(e) => set(s.id, 'approveUpTo', Number(num(e.target.value)) || 0)} /></Td>
                 </Tr>
               ))}

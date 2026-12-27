@@ -141,9 +141,13 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
 
   // What they bought, so Accounts sees the goods before taking the money.
   const [full, setFull] = useState(null);
-  useEffect(() => {
-    api(`/api/orders/${order.id}`).then((r) => setFull(r.order)).catch(() => setFull({ items: [] }));
-  }, [order.id]);
+  // Not loaded: say so. An empty list would look like an empty order.
+  const [itemsError, setItemsError] = useState('');
+  const loadItems = () => {
+    setItemsError('');
+    return api(`/api/orders/${order.id}`).then((r) => setFull(r.order)).catch((e) => setItemsError(e.message));
+  };
+  useEffect(() => { loadItems(); }, [order.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const items = full?.items || [];
   // The total as the shop has it now: it drops when Accounts gives less.
   const total = full?.total != null ? Number(full.total) : Number(order.total);
@@ -185,6 +189,12 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
     : credit.overdue > 0 ? `${money(credit.overdue)} is late. It was due within ${credit.termsDays} days. Pay that first.`
     : after > credit.limit ? `Then the loan would be ${money(after)}. The loan limit is ${money(credit.limit)}. Only ${money(Math.max(0, credit.limit - credit.owed))} is left.`
     : null;
+  // Late or over the limit, from the app or at the counter: finished
+  // here, without the owner, unless the owner already refused it.
+  // Stopped or closed credit cannot be used.
+  const free = credit?.status === 'active' && order.credit_approval?.status !== 'rejected';
+  const askOwner = !isManager && !free && !!blocked && credit?.status === 'active';
+  const waiting = !free && order.credit_approval?.status === 'pending';
   const [amount, setAmount] = useState(String(order.total));
   useEffect(() => { setAmount(String(total)); }, [total]);
   const [ref, setRef] = useState('');
@@ -292,7 +302,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
           },
         });
         if (res.order?.credit_approval?.status === 'pending') {
-          onDone(`${order.order_no} is waiting for the owner to say yes to the loan. It stays in the list until then.`);
+          onDone('', { waiting: true });
           return;
         }
         const no = res.order?.payment?.receipt_no || '';
@@ -358,10 +368,10 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
             type="submit"
             form="pay"
             disabled={!ecnOk || (onCredit
-              ? busy || !partOk || order.credit_approval?.status === 'pending' || (blocked && !(isManager && override.trim().length >= 5))
+              ? busy || !partOk || waiting || (blocked && !free && !askOwner && !(isManager && override.trim().length >= 5))
               : busy || reading !== null || paid < total || (needsRef && paid > total) || (needsRef && (!normaliseRef(ref) || dupe)))}
           >
-            {busy ? 'Recording…' : onCredit ? (isManager ? (partNow ? `Take ${money(partNow)}, ${money(onLoan)} on credit` : 'Approve') : 'Approve') : 'OK, send to the store'}
+            {busy ? 'Recording…' : onCredit ? (isManager ? (partNow ? `Take ${money(partNow)}, ${money(onLoan)} on credit` : 'Approve') : askOwner ? 'Ask the owner' : 'Approve') : 'OK, send to the store'}
           </Button>
           </>)}
         </>
@@ -394,7 +404,12 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
               </Button>
             )}
           </div>
-          {!full ? (
+          {!full && itemsError ? (
+            <p className="flex items-center gap-3 px-4 py-3 text-[13.5px] text-bad">
+              <span className="flex-1">The items did not load. {itemsError}</span>
+              <Button type="button" size="sm" variant="outline" onClick={loadItems}>Try again</Button>
+            </p>
+          ) : !full ? (
             <p className="px-4 py-3 text-[13.5px] text-ink-muted">Loading…</p>
           ) : (
             <ul className="divide-y divide-line">
@@ -459,7 +474,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
           <Alert kind="warn">No credit for this customer. Take the money.</Alert>
         )}
 
-        {onCredit && order.credit_approval?.status === 'pending' && (
+        {onCredit && waiting && (
           <Alert kind="warn">Waiting for the owner. Take cash, or wait.</Alert>
         )}
         {onCredit && order.credit_approval?.status === 'rejected' && (
@@ -470,8 +485,8 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
             {first.done && <p className="rounded-lg bg-ok-bg px-3 py-2 text-[12.5px] font-semibold text-ok">{first.done}</p>}
             {blocked && payFirst > 0 && (
               <div className="space-y-2 rounded-lg border border-warn/30 bg-warn-bg/60 p-3">
-                <p className="text-[13px] font-bold text-ink">Take {money(payFirst)} from them first</p>
-                <p className="text-[12.5px] text-ink-2">That clears what is late. Then put it on credit.</p>
+                <p className="text-[13px] font-bold text-ink">{free ? `You can take ${money(payFirst)} from them first` : `Take ${money(payFirst)} from them first`}</p>
+                {!free && <p className="text-[12.5px] text-ink-2">That clears what is late. Then put it on credit.</p>}
                 <div className="flex flex-wrap items-end gap-2">
                   <Input className="w-[140px]" inputMode="numeric" value={first.amount} placeholder={String(payFirst)} onChange={(e) => setFirst((x) => ({ ...x, amount: e.target.value.replace(/\D/g, '') }))} />
                   <Segmented label="Paid by" value={first.method} onChange={(v) => setFirst((x) => ({ ...x, method: v }))} options={[{ value: 'cash', label: 'Cash' }, { value: 'mobile_money', label: 'MoMo' }, { value: 'bank', label: 'Bank' }]} />
@@ -485,13 +500,17 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
             )}
             {blocked && (
               <div className="space-y-2">
-                <p className="rounded-lg bg-bad-bg px-3 py-2 text-[12.5px] font-semibold text-bad">{blocked}</p>
-                {isManager ? (
+                <p className="rounded-lg bg-bad-bg px-3 py-2 text-[12.5px] font-semibold text-bad">
+                  {!free ? blocked : credit.overdue > 0 ? `${money(credit.overdue)} is late. You can still approve it.` : `Above limit by ${money(after - credit.limit)}. You can still approve it.`}
+                </p>
+                {free ? null : isManager ? (
                   <Field label="Allow it anyway? Say why" hint="Written in History with your name.">
                     <Input value={override} onChange={(e) => setOverride(e.target.value)} placeholder="Ben pays on Friday, agreed by phone" />
                   </Field>
                 ) : (
-                  <p className="text-[12.5px] text-ink-muted">Ask them to pay some first, take cash, or call the manager.</p>
+                  <p className="text-[12.5px] text-ink-muted">
+                    {askOwner ? 'Type the ECN and press Ask the owner. The order stays in your list until they answer.' : 'Take the money another way, or call the manager.'}
+                  </p>
                 )}
               </div>
             )}

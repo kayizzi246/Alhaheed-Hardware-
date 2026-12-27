@@ -9,6 +9,7 @@ import ReleasePhoto from '@/components/ReleasePhoto';
 import { api, peek } from '@/lib/api';
 import { money, dateTime, statusLabel, methodLabel, list } from '@/lib/format';
 import { ordered } from '@/components/OrderLine';
+import EcnFix from '@/components/EcnFix';
 import {
   Alert, Button, Card, CardHead, CardTitle, Field, Input, Loading, Modal, StatusChip,
 } from '@/components/ui';
@@ -170,7 +171,7 @@ export default function ManagerOrderDetail() {
                 {methodLabel(p.method)} · {p.receipt_no}{p.cashier_name ? ` · ${p.cashier_name}` : ''}
               </p>
               {p.transaction_ref && <p className="tnum text-[13px] text-ink-muted">SMS code {p.transaction_ref}</p>}
-              {order.ecn && <p className="tnum text-[13px] text-ink-muted">Invoice {order.ecn}</p>}
+              <EcnFix order={order} onDone={load} />
               <p className="mt-1 text-[13px]">
                 {p.verified === 1 && <span className="font-semibold text-ok">✓ Checked by {p.verifier_name}</span>}
                 {p.verified === 0 && <span className="text-ink-muted">Not checked yet</span>}

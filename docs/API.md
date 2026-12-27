@@ -320,5 +320,13 @@ io('http://localhost:4000', { auth: { token } });
 | `GET /manager/credit/sales-report?from&to` | manager | Every line sold, cash and credit apart (the Cash and Credit Sales Detailed Report). |
 | `GET /me/credit` | the customer | Their own account, open bills and statement. |
 
+Correcting a wrong Venus number: `POST /cashier/orders/{id}/ecn` with `{ ecn }` (cashier, accounts, manager), on an approved order. Money and stock do not change. A number already on another order is refused with `409 ah_ecn_used`. History keeps the old and new number as `ecn_changed`.
+
+Correcting the Venus invoice on new stock: `POST /accounts/stock-in/{id}/invoice` with `{ invoice }` (accounts, cashier, manager), after it is approved. The stock and prices do not change. A number on another list is refused with `409 ah_invoice_used`. History: `stock_in_invoice`. `GET /accounts/stock-in` also gives `done`, the last 30 approved lists.
+
+`GET /cashier/queue` gives every order waiting at Accounts, without a limit: pending, on hold and sent back, also those late or over the credit limit.
+
+Order rows carry `item_names`, one line of what is in the order.
+
 Selling on credit: `POST /cashier/orders/{id}/payment` with `method: "credit"` (and `creditOverride` for the manager).
-Refused with `ah_credit_refused` when over the limit, late or stopped. App orders may send `onCredit: true`; it is checked when placed.
+Refused with `ah_credit_refused` when the credit is stopped or closed. App orders may send `onCredit: true`. When placed, they are refused only when the credit is stopped or closed. Late (`credit_pay_first` is what is late) or over the limit, the order is taken, the customer is warned at 80% and over 100%, and the order carries `credit_over`. Accounts can put it on credit without the owner, and a sale at the counter to a named customer works the same; it is written in History as `credit_override` and the manager is told. The owner is still asked for an order they already refused, and for stopped credit. A person whose "May sell on loan" is off cannot put a counter sale, or a late or over-limit order, on credit. `GET /credit/{id}?forSale=1` opens the account with the default limit when the customer has none.

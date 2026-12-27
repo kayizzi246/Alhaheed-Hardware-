@@ -42,6 +42,7 @@ class AH_Stock_In {
 		register_rest_route( $ns, '/store/stock-in/(?P<id>\d+)/approve', array( 'methods' => $post, 'permission_callback' => $store, 'callback' => array( __CLASS__, 'store_approve' ) ) );
 		register_rest_route( $ns, '/accounts/stock-in', array( 'methods' => $get, 'permission_callback' => $accounts, 'callback' => array( __CLASS__, 'for_accounts' ) ) );
 		register_rest_route( $ns, '/accounts/stock-in/(?P<id>\d+)/approve', array( 'methods' => $post, 'permission_callback' => $accounts, 'callback' => array( __CLASS__, 'accounts_approve' ) ) );
+		register_rest_route( $ns, '/accounts/stock-in/(?P<id>\d+)/invoice', array( 'methods' => $post, 'permission_callback' => $accounts, 'callback' => array( __CLASS__, 'correct_invoice' ) ) );
 	}
 
 	/** SI-00012 */
@@ -292,7 +293,59 @@ class AH_Stock_In {
 	// -----------------------------------------------------------------
 
 	public static function for_accounts() {
-		return array( 'lists' => self::list_where( "status = 'accounts'" ) );
+		return array(
+			'lists' => self::list_where( "status = 'accounts'" ),
+			// Approved ones, newest first: their invoice can be corrected.
+			'done'  => self::list_where( "status = 'done'", true, 30 ),
+		);
+	}
+
+	/** An invoice number as it is kept: no spaces, capital letters. */
+	private static function clean_invoice( $invoice ) {
+		return strtoupper( preg_replace( '/\s+/', '', sanitize_text_field( (string) $invoice ) ) );
+	}
+
+	/** One invoice belongs to one stock list. @return WP_Error|null */
+	private static function invoice_used( $invoice, $id ) {
+		global $wpdb;
+		$used = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::t() . " WHERE invoice = %s AND id <> %d AND status = 'done' LIMIT 1", $invoice, (int) $id ) );
+		return $used ? self::err( 'ah_invoice_used', sprintf( 'Invoice %s is already on %s. Check the number in Venus.', $invoice, self::number( $used ) ), 409 ) : null;
+	}
+
+	/**
+	 * The invoice was typed wrong: put the right one. Only the number
+	 * changes, on the list and on its lines in the stock book; the stock
+	 * and the prices stay. History keeps the old number.
+	 */
+	public static function correct_invoice( $req ) {
+		global $wpdb;
+		$r = self::row( (int) $req['id'] );
+		if ( ! $r ) {
+			return self::err( 'ah_not_found', 'That list was not found', 404 );
+		}
+		if ( 'done' !== $r['status'] ) {
+			return self::err( 'ah_not_approved', 'This stock is not approved yet. Type the invoice when you approve it.', 409 );
+		}
+		$invoice = self::clean_invoice( $req->get_param( 'invoice' ) );
+		if ( strlen( $invoice ) < 2 || strlen( $invoice ) > 64 ) {
+			return self::err( 'ah_no_invoice', 'Type the right invoice number from Venus.' );
+		}
+		$old = (string) $r['invoice'];
+		if ( $invoice === $old ) {
+			return self::err( 'ah_nothing', 'That is the number it has now.' );
+		}
+		$used = self::invoice_used( $invoice, $r['id'] );
+		if ( $used ) {
+			return $used;
+		}
+		if ( false === $wpdb->update( self::t(), array( 'invoice' => $invoice ), array( 'id' => (int) $r['id'] ) ) ) {
+			return self::err( 'ah_not_saved', 'The number was not saved. Try again.', 500 );
+		}
+		$no = self::number( $r['id'] );
+		$wpdb->update( AH_Install::table( 'stock_moves' ), array( 'ref' => $invoice ), array( 'kind' => 'received', 'note' => $no, 'ref' => $old ) );
+		$me = AH_Auth::current();
+		AH_Flow::log_event( 0, 'accounts', 'stock_in_invoice', null, null, $me->ID, sprintf( '%s · invoice %s → %s', $no, '' !== $old ? $old : 'none', $invoice ) );
+		return array( 'list' => self::shape( self::row( (int) $r['id'] ) ) );
 	}
 
 	public static function accounts_approve( $req ) {
@@ -309,13 +362,13 @@ class AH_Stock_In {
 			if ( 'accounts' !== $r['status'] ) {
 				return self::err( 'ah_moved', 'store' === $r['status'] ? 'The store has not counted it yet.' : 'This list is already finished.', 409 );
 			}
-			$invoice = strtoupper( preg_replace( '/\s+/', '', sanitize_text_field( (string) $req->get_param( 'invoice' ) ) ) );
+			$invoice = self::clean_invoice( $req->get_param( 'invoice' ) );
 			if ( strlen( $invoice ) < 2 ) {
 				return self::err( 'ah_no_invoice', 'Type the invoice number from Venus.' );
 			}
-			$used = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::t() . " WHERE invoice = %s AND status = 'done' LIMIT 1", $invoice ) );
+			$used = self::invoice_used( $invoice, $r['id'] );
 			if ( $used ) {
-				return self::err( 'ah_invoice_used', sprintf( 'Invoice %s is already on %s. Check the number in Venus.', $invoice, self::number( $used ) ), 409 );
+				return $used;
 			}
 			$me = AH_Auth::current();
 			$no = self::number( $r['id'] );

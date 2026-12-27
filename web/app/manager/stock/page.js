@@ -6,6 +6,7 @@ import { money, list, dateTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Alert, Button, Card, CardHead, CardTitle, Chip, Field, Input, Loading, LoadFailed, Modal, PageHead } from '@/components/ui';
 import { MoneyField } from '@/components/Fields';
+import { InvoiceFix } from '@/components/StockIn';
 
 /**
  * Stock: one job. The manager lists what came in, the store counts it,
@@ -345,7 +346,8 @@ function ViewList({ l, onClose, onChanged }) {
       <div className="mt-3 space-y-1 text-[12.5px] text-ink-2">
         {l.note && <p>Note: {l.note}</p>}
         <p>Store: {l.storeBy ? `${l.storeBy} · ${day(l.storeAt)}${l.storeNote ? ` · ${l.storeNote}` : ''}` : 'not counted yet'}</p>
-        <p>Accounts: {l.accountsBy ? `${l.accountsBy} · ${day(l.accountsAt)} · Invoice ${l.invoice}` : 'not approved yet'}</p>
+        <p>Accounts: {l.accountsBy ? `${l.accountsBy} · ${day(l.accountsAt)}` : 'not approved yet'}</p>
+        <InvoiceFix l={l} onDone={onChanged} />
       </div>
     </Modal>
   );

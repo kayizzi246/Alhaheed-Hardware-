@@ -14,6 +14,9 @@
  *     is past its days, or when the account is on hold. The customer can
  *     pay something off first, or pay cash. Only the manager can let it
  *     through anyway, with a reason that is written down.
+ *   - An order placed in the app is taken even when a bill is late
+ *     or the limit is passed: the customer is only warned, and Accounts can
+ *     finish it. The rule above holds for sales made at the counter.
  *   - A payment on account takes off what is owed, oldest bill first,
  *     and goes in the cash book as money in, with a receipt.
  *   - Every line is kept: date, bill, what was added, what was paid, and
@@ -240,6 +243,68 @@ class AH_Credit {
 		);
 	}
 
+	/** From this part of the limit on, the customer is warned. */
+	const NEAR_LIMIT = 0.8;
+
+	/** What is past its day to pay. */
+	private static function late( $customer_id ) {
+		$today = current_time( 'Y-m-d' );
+		$late  = 0;
+		foreach ( self::open_bills( $customer_id ) as $b ) {
+			if ( $b['due'] < $today ) {
+				$late += $b['left'];
+			}
+		}
+		return $late;
+	}
+
+	/**
+	 * What is late, for the warning in the app. Neither this nor the
+	 * limit stops an order there: it is taken, and Accounts finishes it.
+	 * Null when credit cannot be
+	 * used at all (stopped or closed).
+	 */
+	public static function late_first( $customer_id ) {
+		$acc = self::ensure_account( $customer_id );
+		return $acc && 'active' === $acc['status'] ? self::late( $customer_id ) : null;
+	}
+
+	/** How far over the limit $more takes this customer. 0 when it fits. */
+	public static function over_limit( $customer_id, $more, $except_order = 0 ) {
+		$acc = self::account( $customer_id );
+		if ( ! $acc ) {
+			return 0;
+		}
+		$owed = self::balance( $customer_id ) + self::waiting_orders( $customer_id, $except_order );
+		return max( 0, $owed + (int) $more - (int) $acc['credit_limit'] );
+	}
+
+	/**
+	 * An order was just taken on credit. Tell the customer when it is the
+	 * one that brings them near the limit, or over it: once each, not on
+	 * every order after. The app shows it all the time.
+	 */
+	public static function warn_limit( $order ) {
+		$customer = (int) $order->get_customer_id();
+		$acc      = self::account( $customer );
+		if ( ! $acc ) {
+			return;
+		}
+		$limit  = (int) $acc['credit_limit'];
+		$before = self::balance( $customer ) + self::waiting_orders( $customer, $order->get_id() );
+		$after  = $before + AH_Shape::money( $order->get_total() );
+		if ( $after > $limit ) {
+			if ( $before <= $limit ) {
+				self::tell( $customer, 'You are over your limit', sprintf( '%s: your credit is now UGX %s. That is UGX %s over your limit of UGX %s. You can still order. Please make a payment.', self::shop(), number_format( $after ), number_format( $after - $limit ), number_format( $limit ) ) );
+			}
+			return;
+		}
+		$near = $limit * self::NEAR_LIMIT;
+		if ( $after >= $near && $before < $near ) {
+			self::tell( $customer, 'You are near your limit', sprintf( '%s: your credit is now UGX %s. You have UGX %s left of your limit of UGX %s.', self::shop(), number_format( $after ), number_format( $limit - $after ), number_format( $limit ) ) );
+		}
+	}
+
 	/**
 	 * How much must be paid off before $more can go on credit: enough to
 	 * clear what is late, and enough to bring the new total under the
@@ -253,14 +318,8 @@ class AH_Credit {
 		}
 		// Orders taken in the app count from the moment they are placed,
 		// not only once the cashier books them.
-		$owed  = self::balance( $customer_id ) + self::waiting_orders( $customer_id, $except_order );
-		$today = current_time( 'Y-m-d' );
-		$late  = 0;
-		foreach ( self::open_bills( $customer_id ) as $b ) {
-			if ( $b['due'] < $today ) {
-				$late += $b['left'];
-			}
-		}
+		$owed = self::balance( $customer_id ) + self::waiting_orders( $customer_id, $except_order );
+		$late = self::late( $customer_id );
 		$over = $owed + (int) $more - (int) $acc['credit_limit'];
 		if ( $over <= 0 ) {
 			return $late > 0 ? $late : 0;
@@ -849,6 +908,11 @@ class AH_Credit {
 		if ( ! get_user_by( 'id', $id ) ) {
 			return self::err( 'ah_not_found', 'Customer not found', 404 );
 		}
+		// Picked for a sale at the counter: they get an account the same
+		// way as a customer who opens the app.
+		if ( $req->get_param( 'forSale' ) ) {
+			self::ensure_account( $id );
+		}
 		return array(
 			'account'   => self::summary( $id ),
 			'bills'     => self::open_bills( $id ),
@@ -882,9 +946,8 @@ class AH_Credit {
 		}
 		$limit = $acc ? (int) $acc['credit_limit'] : 0;
 		return array(
-			// What must be paid before anything more can go on the loan:
-			// what is late, and anything above the limit.
-			'payFirst'  => $acc && 'active' === $acc['status'] ? (int) self::to_pay_first( $user->ID, 0 ) : 0,
+			// What is late. The app warns with it; it stops nothing.
+			'payFirst'  => (int) self::late_first( $user->ID ),
 			// Orders taken but not yet booked by the cashier: already owed.
 			'waiting'   => $waiting,
 			'payTo'     => class_exists( 'AH_PayNotices' ) ? AH_PayNotices::pay_to() : null,
@@ -1227,6 +1290,14 @@ class AH_Credit {
 		}
 		$why = self::reason_not( $acc, $owed, $late, $due );
 		if ( null === $why ) {
+			return null;
+		}
+		// Accounts may finish it late or over the limit, from the app or at
+		// the counter (the gate in AH_Approvals ran first). It is written down, and the
+		// manager is told. Stopped or closed credit is still refused.
+		if ( $acc && 'active' === $acc['status'] ) {
+			$note = trim( sanitize_text_field( (string) $override ) );
+			AH_Flow::log_event( $order->get_id(), 'cashier', 'credit_override', null, null, (int) $by, AH_Shape::order_no( $order ) . ' · ' . $why . ( '' !== $note ? ' · Allowed: ' . $note : ' · Finished at Accounts.' ) );
 			return null;
 		}
 		// No account at all cannot be overridden: the manager opens one.

@@ -33,7 +33,7 @@ export function kindOf(action = '') {
   if (/^return_/.test(action)) return 'returns';
   if (/^store_(short|closed|cancelled)$|^(stock|product|po_)/.test(action)) return 'store';
   if (/payment|^credit|^expense|^till|^bill|^discount|^approval|^price/.test(action)) return 'money';
-  if (/^(placed|counter_sale|released|part_released|cancelled|rejected|verified|quantity_changed|store_received|order)/.test(action)) return 'orders';
+  if (/^(placed|counter_sale|released|part_released|cancelled|rejected|verified|quantity_changed|ecn_changed|store_received|order)/.test(action)) return 'orders';
   return 'other';
 }
 

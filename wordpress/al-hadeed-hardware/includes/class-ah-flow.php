@@ -129,15 +129,13 @@ class AH_Flow {
 
 		// The ECN number from Venus: every approved order carries one, and
 		// one ECN belongs to one order. Without it nothing is approved.
-		$ecn = strtoupper( preg_replace( '/\s+/', '', sanitize_text_field( (string) ( $args['ecn'] ?? '' ) ) ) );
+		$ecn = self::clean_ecn( $args['ecn'] ?? '' );
 		if ( '' === $ecn ) {
 			return new WP_Error( 'ah_ecn_required', 'Type the ECN number from Venus. You cannot finish the order without it.', array( 'status' => 400 ) );
 		}
-		global $wpdb;
-		$ecn_on = $wpdb->get_var( $wpdb->prepare( 'SELECT order_id FROM ' . AH_Install::table( 'payments' ) . ' WHERE ecn = %s AND order_id <> %d LIMIT 1', $ecn, $order->get_id() ) );
-		if ( $ecn_on ) {
-			$other = wc_get_order( (int) $ecn_on );
-			return new WP_Error( 'ah_ecn_used', sprintf( 'ECN %s is already on order %s. Check the number in Venus.', $ecn, $other ? AH_Shape::order_no( $other ) : '#' . $ecn_on ), array( 'status' => 409 ) );
+		$used = self::ecn_used( $ecn, $order->get_id() );
+		if ( $used ) {
+			return $used;
 		}
 		$args['ecn'] = $ecn;
 
@@ -194,10 +192,10 @@ class AH_Flow {
 		$due  = AH_Shape::money( $order->get_total() );
 		$paid = isset( $args['amount_paid'] ) ? (int) $args['amount_paid'] : $due;
 
-		// On account: no money now. Allowed only within the customer's
-		// credit limit and terms, or by the manager with a reason.
-		// Part paid now, the rest on the loan: only the rest has to fit
-		// under the limit. Everything about the part is checked here,
+		// On account: no money now. Late or over the limit is allowed and
+		// written down; stopped credit needs the manager.
+		// Part paid now, the rest on the loan: only the rest counts
+		// against the limit. Everything about the part is checked here,
 		// before anything is written.
 		$paid_now = 0;
 		if ( 'credit' === $method ) {
@@ -218,8 +216,8 @@ class AH_Flow {
 					return new WP_Error( 'ah_no_customer', 'This sale has no customer. Choose the customer first.', array( 'status' => 400 ) );
 				}
 			}
-			// A cashier's loan waits for the owner unless the owner's
-			// rules let them finish it.
+			// Waits for the owner only when they refused it before, or the
+			// credit is stopped.
 			$gate = AH_Approvals::credit_gate( $order, $args, $cashier_id, $due - $paid_now );
 			if ( is_wp_error( $gate ) ) {
 				return $gate;
@@ -314,9 +312,14 @@ class AH_Flow {
 			)
 		);
 
-		// Paid another way: a loan request for it is no longer needed.
-		if ( 'credit' !== $method && class_exists( 'AH_Approvals' ) ) {
-			AH_Approvals::withdraw_for_order( $order->get_id(), 'Paid by ' . $method . ' instead' );
+		// Finished without the owner: a loan request for it is no longer
+		// needed, and nothing says it still waits.
+		if ( empty( $args['approved'] ) && class_exists( 'AH_Approvals' ) ) {
+			AH_Approvals::withdraw_for_order( $order->get_id(), 'credit' === $method ? 'Finished at Accounts' : 'Paid by ' . $method . ' instead' );
+			$asked = (array) $order->get_meta( '_ah_credit_approval' );
+			if ( 'pending' === ( $asked['status'] ?? '' ) ) {
+				$order->delete_meta_data( '_ah_credit_approval' );
+			}
 		}
 		// Only a real payment stamps a receipt on the order. A credit
 		// sale leaves it unstamped, so nothing counts the order as paid.
@@ -812,14 +815,19 @@ class AH_Flow {
 	 */
 	public static function stages() {
 		return array(
-			'cashier'  => array( 'wc-pending', 'wc-ah-rejected' ),
+			// On hold reads "With Accounts" everywhere, so it is in their list.
+			'cashier'  => array( 'wc-pending', 'wc-on-hold', 'wc-ah-rejected' ),
 			'accounts' => array( 'wc-ah-paid' ),
 			'store'    => array( 'wc-ah-verified' ),
 			'done'     => array( 'wc-completed' ),
 		);
 	}
 
-	public static function queue_for( $stage, $limit = 100 ) {
+	/**
+	 * Accounts gets every order waiting, however many: the list is oldest
+	 * first, so a limit would hide the newest ones.
+	 */
+	public static function queue_for( $stage, $limit = null ) {
 		$by_stage = self::stages();
 		if ( ! isset( $by_stage[ $stage ] ) ) {
 			return array();
@@ -828,7 +836,7 @@ class AH_Flow {
 		$orders = wc_get_orders(
 			array(
 				'status'  => $by_stage[ $stage ],
-				'limit'   => $limit,
+				'limit'   => null !== $limit ? $limit : ( 'cashier' === $stage ? -1 : 100 ),
 				'orderby' => 'date',
 				'order'   => 'ASC', // oldest first: a queue, not a stack
 			)
@@ -875,6 +883,67 @@ class AH_Flow {
 			update_option( 'ah_pd_series', 1, false );
 		}
 		return 'PD-' . str_pad( $n, 5, '0', STR_PAD_LEFT );
+	}
+
+	/** An ECN as it is kept: no spaces, capital letters. */
+	private static function clean_ecn( $ecn ) {
+		return strtoupper( preg_replace( '/\s+/', '', sanitize_text_field( (string) $ecn ) ) );
+	}
+
+	/** One ECN belongs to one order. @return WP_Error|null */
+	private static function ecn_used( $ecn, $order_id ) {
+		global $wpdb;
+		$on = $wpdb->get_var( $wpdb->prepare( 'SELECT order_id FROM ' . AH_Install::table( 'payments' ) . ' WHERE ecn = %s AND order_id <> %d LIMIT 1', $ecn, $order_id ) );
+		if ( ! $on ) {
+			return null;
+		}
+		$other = wc_get_order( (int) $on );
+		return new WP_Error( 'ah_ecn_used', sprintf( 'ECN %s is already on order %s. Check the number in Venus.', $ecn, $other ? AH_Shape::order_no( $other ) : '#' . $on ), array( 'status' => 409 ) );
+	}
+
+	/**
+	 * The ECN from Venus was typed wrong: put the right one. No money or
+	 * goods change. Statements, receipts and the invoice report read the
+	 * number from here, so they all show the new one. History keeps the
+	 * old number, the new one and who changed it.
+	 */
+	public static function correct_ecn( $order_id, $new, $user_id ) {
+		global $wpdb;
+		$order = wc_get_order( $order_id );
+		if ( ! $order ) {
+			return new WP_Error( 'ah_not_found', 'Order not found', array( 'status' => 404 ) );
+		}
+		$pay = self::payment_for( $order->get_id() );
+		if ( ! $pay || in_array( AH_Statuses::to_api( $order->get_status() ), array( 'pending_payment', 'rejected' ), true ) ) {
+			return new WP_Error( 'ah_not_approved', 'This order is not approved yet. Type the ECN when you approve it.', array( 'status' => 409 ) );
+		}
+		$ecn = self::clean_ecn( $new );
+		if ( strlen( $ecn ) < 3 || strlen( $ecn ) > 64 ) {
+			return new WP_Error( 'ah_ecn_required', 'Type the right ECN number from Venus.', array( 'status' => 400 ) );
+		}
+		$old = (string) $order->get_meta( '_ah_ecn' ) ?: (string) $pay['ecn'];
+		if ( $ecn === $old && $ecn === (string) $pay['ecn'] ) {
+			return new WP_Error( 'ah_nothing', 'That is the number it has now.', array( 'status' => 400 ) );
+		}
+		$used = self::ecn_used( $ecn, $order->get_id() );
+		if ( $used ) {
+			return $used;
+		}
+
+		// The wrong number goes from every payment line of this order, so
+		// the order it really belongs to can use it.
+		$table = AH_Install::table( 'payments' );
+		$done  = $wpdb->update( $table, array( 'ecn' => $ecn ), array( 'id' => $pay['id'] ) );
+		if ( false === $done ) {
+			return new WP_Error( 'ah_not_saved', 'The number was not saved. Try again.', array( 'status' => 500 ) );
+		}
+		if ( '' !== $old ) {
+			$wpdb->update( $table, array( 'ecn' => $ecn ), array( 'order_id' => $order->get_id(), 'ecn' => $old ) );
+		}
+		$order->update_meta_data( '_ah_ecn', $ecn );
+		$order->save();
+		self::log_event( $order->get_id(), 'cashier', 'ecn_changed', null, null, $user_id, sprintf( 'ECN %s → %s', '' !== $old ? $old : 'none', $ecn ) );
+		return AH_Shape::order( wc_get_order( $order->get_id() ), true );
 	}
 
 	public static function payment_for( $order_id ) {

@@ -294,8 +294,10 @@ export default function Customers({ canAdd = false, from = '/api/customers', can
             afterSale(paying.customer, `Sale ${paying.order.order_no} for ${paying.customer.fullName} is saved. It is waiting in the order queue.`);
             setPaying(null);
           }}
-          onDone={(receiptNo) => {
-            afterSale(paying.customer, `${paying.customer.fullName} paid. Receipt ${receiptNo} is issued for ${paying.order.order_no}.`);
+          onDone={(receiptNo, more) => {
+            afterSale(paying.customer, more?.waiting
+              ? `${paying.order.order_no} is waiting for the owner. It stays in Orders until they answer.`
+              : `${paying.customer.fullName} paid. Receipt ${receiptNo} is issued for ${paying.order.order_no}.`);
             setPaying(null);
           }}
         />

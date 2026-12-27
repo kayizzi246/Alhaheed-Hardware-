@@ -202,6 +202,7 @@ class AH_Shape {
 			'ordered_by_name'  => $name,
 			'ordered_by_phone' => $order->get_billing_phone() ?: null,
 			'item_count'       => $order->get_item_count(),
+			'item_names'       => self::item_names( $order ),
 			'source'           => $order->get_meta( '_ah_source' ) ?: 'web',
 			'on_credit'        => 'yes' === $order->get_meta( '_ah_on_credit' ),
 			// Part paid at the counter on a loan sale, and its own receipt.
@@ -227,10 +228,15 @@ class AH_Shape {
 			// the customer's credit.
 			'short_reason'     => self::short_reason( $order ),
 			'short_off_credit' => (int) $order->get_meta( '_ah_short_loan' ),
-			// What the customer must pay off first for this to go on
-			// credit. Worked out now, so it falls as they pay.
+			// What this customer has late: Accounts sees it and can still
+			// finish the order. Worked out now, so it falls as they pay.
 			'credit_pay_first' => ( 'yes' === $order->get_meta( '_ah_wants_credit' ) && 'yes' !== $order->get_meta( '_ah_on_credit' ) && class_exists( 'AH_Credit' ) )
-				? (int) AH_Credit::to_pay_first( (int) $order->get_customer_id(), self::money( $order->get_total() ), $order->get_id() )
+				? (int) AH_Credit::late_first( (int) $order->get_customer_id() )
+				: 0,
+			// How far this order goes over the customer's limit: it was
+			// taken, and Accounts can finish it.
+			'credit_over'      => ( 'yes' === $order->get_meta( '_ah_wants_credit' ) && 'yes' !== $order->get_meta( '_ah_on_credit' ) && class_exists( 'AH_Credit' ) )
+				? (int) AH_Credit::over_limit( (int) $order->get_customer_id(), self::money( $order->get_total() ), $order->get_id() )
 				: 0,
 			'created_at'       => self::stamp( $order->get_date_created() ),
 			'updated_at'       => self::stamp( $order->get_date_modified() ),
@@ -305,7 +311,7 @@ class AH_Shape {
 		if ( ! $me || 'store' !== AH_Roles::desk_of( $me ) ) {
 			return $row;
 		}
-		foreach ( array( 'subtotal', 'delivery_fee', 'total', 'ordered_total', 'not_given_total', 'paid_now', 'paid_now_receipt', 'paid_amount', 'balance', 'discount', 'credit_pay_first', 'credit_approval', 'payment', 'moneyBack', 'short_off_credit' ) as $k ) {
+		foreach ( array( 'subtotal', 'delivery_fee', 'total', 'ordered_total', 'not_given_total', 'paid_now', 'paid_now_receipt', 'paid_amount', 'balance', 'discount', 'credit_pay_first', 'credit_over', 'credit_approval', 'payment', 'moneyBack', 'short_off_credit' ) as $k ) {
 			unset( $row[ $k ] );
 		}
 		if ( ! empty( $row['items'] ) && is_array( $row['items'] ) ) {
@@ -351,6 +357,19 @@ class AH_Shape {
 			return $custom;
 		}
 		return 'ORD-' . $order->get_order_number();
+	}
+
+	/** What is in the order, in one line for a list: "2 Cement, 1 Nails + 3 more". */
+	public static function item_names( $order ) {
+		$names = array();
+		foreach ( $order->get_items() as $item ) {
+			$qty = (float) $item->get_quantity();
+			if ( $qty > 0 ) {
+				$names[] = AH_Stock::qty_text( $qty ) . ' ' . self::text( $item->get_name() );
+			}
+		}
+		$more = count( $names ) - 3;
+		return implode( ', ', array_slice( $names, 0, 3 ) ) . ( $more > 0 ? " + {$more} more" : '' );
 	}
 
 	public static function items( $order ) {

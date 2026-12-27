@@ -1233,12 +1233,17 @@ class _BottomBar extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(label,
-                        style: _txt(11.5,
-                            weight: key == current
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: key == current ? _brand : _mid)),
+                    // Shrinks to fit: never wraps on a narrow phone.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(label,
+                          maxLines: 1,
+                          style: _txt(11.5,
+                              weight: key == current
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: key == current ? _brand : _mid)),
+                    ),
                   ],
                 ),
               ),
@@ -1429,6 +1434,10 @@ class _LoanStore extends ChangeNotifier with WidgetsBindingObserver {
   }
 }
 
+/// From this much of the limit on, the customer is warned. The same
+/// number as AH_Credit::NEAR_LIMIT on the server.
+const double _nearLimit = 0.8;
+
 /// Opens the "Make a payment" sheet. True when something was sent.
 Future<bool> _openPayLoan(BuildContext context, {int? suggest}) async {
   final sent = await showModalBottomSheet<bool>(
@@ -1441,6 +1450,90 @@ Future<bool> _openPayLoan(BuildContext context, {int? suggest}) async {
   );
   await _LoanStore().load(force: true);
   return sent == true;
+}
+
+/// The red line: how much of the limit is used, with a light that keeps
+/// running along it. Shown when a bill is late, near the limit and
+/// over it, until some is paid. Still when the phone is set to show no animations.
+class _LimitLine extends StatefulWidget {
+  const _LimitLine({required this.share, required this.track});
+
+  /// 0 to 1: how much of the line is red.
+  final double share;
+  final Color track;
+
+  @override
+  State<_LimitLine> createState() => _LimitLineState();
+}
+
+class _LimitLineState extends State<_LimitLine>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _run = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1400));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _run.stop();
+      _run.value = 0;
+    } else if (!_run.isAnimating) {
+      _run.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _run.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+        child: SizedBox(
+          height: 7,
+          width: double.infinity,
+          child: CustomPaint(
+              painter: _LimitLinePainter(_run, widget.share, widget.track)),
+        ),
+      );
+}
+
+class _LimitLinePainter extends CustomPainter {
+  _LimitLinePainter(this.run, this.share, this.track) : super(repaint: run);
+
+  final Animation<double> run;
+  final double share;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final round = Radius.circular(size.height / 2);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, round), Paint()..color = track);
+    final red = Rect.fromLTWH(0, 0, size.width * share.clamp(0.0, 1.0), size.height);
+    if (red.width <= 0) return;
+    canvas.save();
+    canvas.clipRRect(RRect.fromRectAndRadius(red, round));
+    canvas.drawRect(red, Paint()..color = const Color(0xFFF03A2E));
+    // Starts before the line and leaves after it, so the loop has no jump.
+    final glow = red.width * 0.4;
+    final at = Rect.fromLTWH(
+        -glow + (red.width + glow) * run.value, 0, glow, size.height);
+    canvas.drawRect(
+        at,
+        Paint()
+          ..shader = const LinearGradient(colors: [
+            Color(0x00FFFFFF),
+            Color(0xD9FFFFFF),
+            Color(0x00FFFFFF),
+          ]).createShader(at));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_LimitLinePainter old) =>
+      old.share != share || old.track != track;
 }
 
 /// The loan, in the header: what is owed against the limit the manager
@@ -1476,17 +1569,27 @@ class _LoanStripState extends State<_LoanStrip> {
           final atAccounts = _n(a['waiting']);
           final limit = _n(a['limit']);
           if (limit <= 0 && owed <= 0 && atAccounts <= 0) return const SizedBox.shrink();
-          final share = limit > 0 ? (owed / limit).clamp(0.0, 1.0) : 1.0;
+          // Orders still at Accounts count against the limit too.
+          final used = owed + atAccounts;
+          final share = limit > 0
+              ? (used / limit).clamp(0.0, 1.0).toDouble()
+              : used > 0
+                  ? 1.0
+                  : 0.0;
+          // Late, near the limit or over it: all of them only warn. The
+          // customer can keep ordering.
           final full = store.payFirst > 0;
-          final fill = full
-              ? _ember
-              : share >= 0.8
-                  ? _amber
-                  : _lime;
+          final over = used > limit;
+          final near = !over && share >= _nearLimit;
+          final alarm = full || over || near;
           final line = store.waiting > 0
               ? 'Payment being checked'
               : full
                   ? 'Pay ${_ugx(store.payFirst)} (late)'
+                  : over
+                  ? 'Over your limit by ${_ugx(used - limit)}'
+                  : near
+                  ? 'Near your limit. ${_ugx(limit - used)} left'
                   : owed < 0
                       ? 'Paid ${_ugx(-owed)} extra'
                       : owed == 0
@@ -1532,6 +1635,10 @@ class _LoanStripState extends State<_LoanStrip> {
                                   weight: FontWeight.w700,
                                   color: const Color(0xFFFFD27A))),
                         const SizedBox(height: 8),
+                        if (alarm)
+                          _LimitLine(
+                              share: share, track: _white.withOpacity(0.14))
+                        else
                         ClipRRect(
                           borderRadius: BorderRadius.circular(4),
                           child: Stack(
@@ -1540,11 +1647,11 @@ class _LoanStripState extends State<_LoanStrip> {
                                   height: 6,
                                   color: _white.withOpacity(0.14)),
                               FractionallySizedBox(
-                                widthFactor: share.toDouble(),
+                                widthFactor: share,
                                 child: Container(
                                   height: 6,
                                   decoration: BoxDecoration(
-                                    color: fill,
+                                    color: _lime,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                 ),
@@ -1562,11 +1669,11 @@ class _LoanStripState extends State<_LoanStrip> {
                             Icon(
                                 store.waiting > 0
                                     ? Icons.hourglass_top_rounded
-                                    : full
+                                    : alarm
                                         ? Icons.error_rounded
                                         : Icons.check_circle_rounded,
                                 size: 13,
-                                color: full && store.waiting == 0
+                                color: alarm && store.waiting == 0
                                     ? const Color(0xFFFF8A80)
                                     : _lime),
                             const SizedBox(width: 4),
@@ -1576,7 +1683,7 @@ class _LoanStripState extends State<_LoanStrip> {
                                   overflow: TextOverflow.ellipsis,
                                   style: _txt(11.5,
                                       weight: FontWeight.w700,
-                                      color: full && store.waiting == 0
+                                      color: alarm && store.waiting == 0
                                           ? const Color(0xFFFF8A80)
                                           : _white.withOpacity(0.85))),
                             ),
@@ -1800,7 +1907,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
                           color: _white, borderRadius: BorderRadius.circular(20)),
-                      child: Text('Pay ${_ugx(s.payFirst)} to order again',
+                      child: Text('${_ugx(s.payFirst)} is late. Please pay it',
                           style: _txt(12.5, weight: FontWeight.w800, color: _ember)),
                     ),
                   ],
@@ -2895,8 +3002,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   bool _onCredit = false;
   // Use the saved reward as money off this order.
   bool _useReward = false;
-  // At the limit: the part of what is owed to pay back before buying more.
-  int _pct = 0;
   // Asking the manager for a discount on this order.
   bool _askDiscount = false;
   // The item the discount is on (its productId), or 0 for the whole order.
@@ -2924,10 +3029,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     final d = _LoanStore().data;
     final a = _LoanStore().account;
     if (!mounted || d == null || a == null || !_ready) return;
-    setState(() {
-      _credit = a;
-      _pct = _n(d['paybackPct']);
-    });
+    setState(() => _credit = a);
   }
 
   @override
@@ -2979,7 +3081,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
       try {
         final r = await _apiGet('/api/me/credit');
         _credit = (r['account'] as Map?)?.cast<String, dynamic>();
-        _pct = _n(r['paybackPct']);
         // Every customer buys on their account unless they choose to
         // pay at Accounts.
         if (_creditProblem == null) _onCredit = true;
@@ -3040,8 +3141,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
       !_overLimit &&
       _collectorOk &&
       (!_onCredit || _creditProblem == null) &&
-      // Over the limit or late: no loan order until some is paid.
-      !(_onCredit && _payFirst > 0) &&
       _discountOk;
 
   int _n(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
@@ -3055,16 +3154,28 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     return null;
   }
 
-  /// How much to pay off first so this order fits: what is late, and
-  /// enough to bring the total under the limit. 0 when it fits now.
-  int get _payFirst {
+  /// What is late. It only warns, like the limit: they can still order,
+  /// and the shop decides before the goods go on credit.
+  int get _late {
     final c = _credit;
     if (c == null || _creditProblem != null) return 0;
-    final owed = _owedAll;
-    final over = owed + _CartStore().subtotal - _n(c['limit']);
-    if (over <= 0) return _n(c['overdue']);
-    final part = owed > 0 ? (owed * _pct / 100).ceil() : 0;
-    return [_n(c['overdue']), over, part].reduce((a, b) => a > b ? a : b);
+    return _n(c['overdue']);
+  }
+
+  int get _creditLimit => _n(_credit?['limit']);
+
+  /// What the credit comes to with this cart on it.
+  int get _afterCart => _owedAll + _CartStore().subtotal;
+
+  bool get _overCredit =>
+      _onCredit && _creditProblem == null && _afterCart > _creditLimit;
+
+  /// The few words shown when a bill is late or this cart takes them near
+  /// or over the limit, or null. They can order either way.
+  String? get _limitWarning {
+    if (_credit == null || !_onCredit || _creditProblem != null) return null;
+    if (_overCredit || _late > 0) return 'Above limit';
+    return _afterCart >= _creditLimit * _nearLimit ? 'Near limit' : null;
   }
 
   /// Owed on the books, plus orders taken and not yet booked.
@@ -3120,7 +3231,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         icon: Icons.check_circle_rounded,
         title: 'Send this order?',
         line: '$n ${n == 1 ? 'item' : 'items'} · ${_ugx(_CartStore().subtotal)}'
-            '${_onCredit ? ' · on credit' : ''}',
+            '${_onCredit ? ' · on credit' : ''}'
+            '${_overCredit ? ' · above limit' : ''}',
         confirm: 'Yes, send',
         keep: 'Cancel',
         good: true,
@@ -3191,6 +3303,8 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
       try {
         await _CartStore().clear();
       } catch (_) {}
+      // The order counts against the limit now: the red line moves at once.
+      unawaited(_LoanStore().load(force: true));
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       setState(() {
@@ -3682,9 +3796,9 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 ], done: _collectorOk),
 
                 // No choice to make: everything goes on the customer's
-                // account. Over the limit, this says what to pay first.
-                if (hasCredit && _onCredit && _payFirst > 0 && _creditProblem == null) ...[
-                  _payFirstBox(),
+                // account. Late, or near or over the limit: a warning, never a stop.
+                if (_limitWarning != null) ...[
+                  _limitBox(),
                   const SizedBox(height: 12),
                 ],
 
@@ -4154,66 +4268,25 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
         ],
       );
 
-  /// The loan is full or late: no checkout on loan. Says how much to
-  /// pay, and the button to pay it is right here.
-  Widget _payFirstBox() {
-    final waiting = _LoanStore().waiting > 0;
-    return Container(
-      margin: const EdgeInsets.only(top: 4),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: waiting ? _amberPale : _emberPale,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(waiting ? Icons.hourglass_top_rounded : Icons.block_rounded,
-                  size: 20, color: waiting ? _amber : _ember),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(waiting ? 'Checking your payment' : 'Pay first',
-                    style: _txt(14.5, weight: FontWeight.w800, color: waiting ? _amber : _ember)),
-              ),
-            ],
+  /// Late, near or over the limit: one small line, never a stop. The
+  /// amounts and the Pay button are in the header.
+  Widget _limitBox() => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(children: [
+          const Icon(Icons.warning_amber_rounded, size: 15, color: _ember),
+          const SizedBox(width: 5),
+          Text(_limitWarning ?? '',
+              style: _txt(12, weight: FontWeight.w700, color: _ember)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _LimitLine(
+                share: _overCredit || _late > 0 || _creditLimit <= 0
+                    ? 1
+                    : _afterCart / _creditLimit,
+                track: _ember.withOpacity(0.15)),
           ),
-          const SizedBox(height: 6),
-          Text(
-              waiting
-                  ? 'When the shop sees it, you can order.'
-                  : 'Pay ${_ugx(_payFirst)} first. Then you can order.',
-              style: _txt(13, color: _inkSoft, height: 1.45)),
-          const SizedBox(height: 12),
-          _Pressable(
-            scale: 0.97,
-            onTap: () async {
-              await _openPayLoan(context, suggest: _payFirst);
-              await _reloadCredit();
-            },
-            child: Container(
-              height: 46,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: _ink,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.payments_rounded, size: 18, color: _glow),
-                  const SizedBox(width: 8),
-                  Text('Pay',
-                      style: _txt(15.5, weight: FontWeight.w800, color: _white)),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+        ]),
+      );
 
   int get _discWanted =>
       int.tryParse(_discAmount.text.replaceAll(RegExp('[^0-9]'), '')) ?? 0;
@@ -4352,16 +4425,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
     );
   }
 
-  Future<void> _reloadCredit() async {
-    try {
-      final r = await _apiGet('/api/me/credit');
-      _credit = (r['account'] as Map?)?.cast<String, dynamic>();
-    } on _ApiError {
-      return;
-    }
-    if (mounted) setState(() {});
-  }
-
   Widget _notice({
     required IconData icon,
     required Color tone,
@@ -4427,14 +4490,7 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
                 scale: 0.98,
                 onTap: _canPlace
                     ? _place
-                    : () async {
-                        if (_onCredit && _payFirst > 0 && _LoanStore().waiting == 0) {
-                          await _openPayLoan(context, suggest: _payFirst);
-                          await _reloadCredit();
-                        } else {
-                          _toast(context, _whatIsMissing());
-                        }
-                      },
+                    : () => _toast(context, _whatIsMissing()),
                 child: Container(
                   height: 52,
                   padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -4473,7 +4529,6 @@ class _AlHadeedCartState extends State<AlHadeedCart> {
   String _whatIsMissing() {
     if (_overLimit) return 'Over your spending limit';
     if (_onCredit && _creditProblem != null) return 'Credit cannot be used';
-    if (_onCredit && _payFirst > 0) return 'Make a payment first';
     if (!_discountOk) return 'Type the discount you want';
     if (_Details().phone.trim().length < 9) return 'Add your phone number';
     if (_name.text.trim().length < 2) return 'Add your name';
@@ -4722,9 +4777,10 @@ class _OrderPlacedSheet extends StatelessWidget {
                   const Divider(height: 1, thickness: 1, color: _hairline),
                   const SizedBox(height: 12),
                   order['wants_credit'] == true
-                      ? ((order['credit_pay_first'] as num? ?? 0) > 0
-                          ? _step(1, 'Pay ${_ugx((order['credit_pay_first'] as num).toInt())} at Accounts first',
-                              'Then it goes on your credit.')
+                      ? ((order['credit_pay_first'] as num? ?? 0) > 0 ||
+                              (order['credit_over'] as num? ?? 0) > 0
+                          ? _step(1, 'Show your order number at Accounts',
+                              'The shop checks your credit, then gives out the goods.')
                           : _step(1, 'Show your order number at Accounts',
                               'It goes on your credit. Nothing to pay now.'))
                       : _step(1, 'Pay at Accounts',

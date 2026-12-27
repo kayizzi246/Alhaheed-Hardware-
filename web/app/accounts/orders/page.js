@@ -110,7 +110,7 @@ function CashierQueue() {
       : o.credit_approval?.status === 'rejected' ? ['bad', 'Credit refused']
         : o.discount?.status === 'pending' ? ['warn', 'Discount asked']
           : o.discount?.status === 'approved' ? ['ok', `${money(o.discount.given)} off`]
-            : o.wants_credit ? ['warn', o.credit_pay_first > 0 ? `Credit · pay ${money(o.credit_pay_first)} first` : 'Wants credit']
+            : o.wants_credit ? ['warn', o.credit_pay_first > 0 ? `Credit · ${money(o.credit_pay_first)} late` : o.credit_over > 0 ? `Credit · ${money(o.credit_over)} over limit` : 'Wants credit']
               : null
   );
   const tone = { info: 'bg-info-bg text-info', bad: 'bg-bad-bg text-bad', warn: 'bg-warn-bg text-warn', ok: 'bg-ok-bg text-ok' };
@@ -240,9 +240,11 @@ function CashierQueue() {
         <ReceivePayment
           order={paying}
           onClose={() => setPaying(null)}
-          onDone={(receiptNo) => {
+          onDone={(receiptNo, more) => {
+            setNotice(more?.waiting
+              ? `${paying.order_no} is waiting for the owner. It stays in the list until they answer.`
+              : `Order received. Receipt ${receiptNo}. The order went to the store.`);
             setPaying(null);
-            setNotice(`Order received. Receipt ${receiptNo}. The order went to the store.`);
             load();
             if (view === 'all') loadAll();
           }}
