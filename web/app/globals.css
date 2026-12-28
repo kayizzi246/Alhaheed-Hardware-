@@ -454,9 +454,21 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
   [data-rail="small"] .rail-row { justify-content: center; padding-left: 0; padding-right: 0; }
 }
 
-/* ---------- The frame: a green edge round one big white sheet ---------- */
+/* ---------- The menu and the frame: black, with a small grid. Both start
+   at the same corner, so the lines meet. ---------- */
+@media screen {
+  .ah-rail, .ah-frame {
+    background-color: #101211;
+    background-image:
+      linear-gradient(rgb(255 255 255 / .06) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / .06) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+}
+/* Dark screens: the edge goes fully black, so the page still stands out. */
+@media screen { :root[data-theme="dark"] :is(.ah-rail, .ah-frame) { background-color: #000; } }
+@media screen and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.ah-rail, .ah-frame) { background-color: #000; } }
 @media (min-width: 1024px) {
-  .ah-frame { background: #92d050; }
   .ah-sheet { box-shadow: 0 0 0 1px rgb(255 255 255 / .04); }
   /* The menu row you are on: a white tab that runs into the sheet,
      with soft inside curves above and below it. */
@@ -471,7 +483,7 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
 }
 :root[data-theme="dark"] .ah-tab-on { color: rgb(var(--brand)); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ah-tab-on { color: rgb(var(--brand)); } }
-@media (max-width: 1023px) { .ah-tab-on { background: rgb(255 255 255); color: rgb(var(--brand)); } }
+@media (max-width: 1023px) { .ah-rail .ah-tab-on { background: #fff; color: #1c211e; } }
 
 /* ---------- Number tiles: white cards, all alike. Only the small
    picture has a colour, and only a state (late, low, fine) changes it. ---------- */

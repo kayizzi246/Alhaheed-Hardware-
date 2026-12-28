@@ -212,22 +212,22 @@ export default function Shell({ allow, children }) {
       {/* ── The menu ──────────────────────────────────────────────── */}
       <aside
         className={cn(
-          'ah-rail fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col bg-navy text-on-fill lg:w-rail',
+          'ah-rail fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col text-white lg:w-rail',
           'transition-[transform,width] duration-200 ease-out',
           menuOpen ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full'
         )}
       >
         {/* Who is signed in, at the top of the menu. */}
         <Link href={HOME[user.role]} className="rail-row flex h-[92px] shrink-0 items-center gap-3 px-5">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white/45 ring-2 ring-white/80 ring-offset-2 ring-offset-navy">
-            <span className="bg-white text-on-fill grid size-10 place-items-center rounded-full text-[14px] font-bold">{initials(user.fullName)}</span>
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-fill/25 ring-2 ring-fill">
+            <span className="bg-fill text-on-fill grid size-10 place-items-center rounded-full text-[14px] font-extrabold">{initials(user.fullName)}</span>
           </span>
           <span className="rail-words min-w-0 leading-tight">
-            <b className="block truncate text-[16px] font-semibold capitalize text-on-fill">{user.fullName}</b>
-            <span className="block truncate text-[13px] text-on-fill/75">{user.phone || DESK_LABEL[user.role]}</span>
+            <b className="block truncate text-[17px] font-extrabold capitalize text-white">{user.fullName}</b>
+            <span className="block truncate text-[13px] font-semibold text-white/75">{user.phone || DESK_LABEL[user.role]}</span>
           </span>
         </Link>
-        <p className="rail-words shrink-0 px-6 pb-2 text-[12px] font-semibold tracking-[.08em] text-on-fill/75">Main menu</p>
+        <p className="rail-words shrink-0 px-6 pb-2 text-[12px] font-bold tracking-[.08em] text-white/70">Main menu</p>
 
         {/* The one thing done most, at the top; so it is not in the list again. */}
         {action && (
@@ -236,7 +236,7 @@ export default function Shell({ allow, children }) {
               href={action.href}
               title={action.label}
               onPointerEnter={() => warmPage(action.href)}
-              className="bg-white text-on-fill flex h-12 items-center justify-center gap-3 rounded-xl text-[15px] font-semibold transition-[filter,transform] duration-150 ease-out hover:bg-white/90 active:scale-[.98]"
+              className="bg-fill text-on-fill flex h-12 items-center justify-center gap-3 rounded-xl text-[16px] font-extrabold transition-[filter,transform] duration-150 ease-out hover:brightness-105 active:scale-[.98]"
             >
               <svg viewBox="0 0 20 20" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M10 3.5v13M3.5 10h13" /></svg>
               <span className="rail-words">{action.label}</span>
@@ -253,9 +253,9 @@ export default function Shell({ allow, children }) {
 
         <div
           title="These screens check the shop by themselves"
-          className="rail-row mx-4 mb-4 flex h-11 shrink-0 items-center gap-3 rounded-lg border border-on-fill/15 bg-white/45 px-3.5 text-[13px] text-on-fill/80"
+          className="rail-row mx-4 mb-4 flex h-11 shrink-0 items-center gap-3 rounded-lg border border-white/15 bg-white/10 px-3.5 text-[13px] font-bold text-white/85"
         >
-          <i className={cn('size-2 shrink-0 rounded-full ring-[3px]', failing ? 'bg-bad ring-bad/20' : 'bg-on-fill ring-on-fill/20')} />
+          <i className={cn('size-2 shrink-0 rounded-full ring-[3px]', failing ? 'bg-bad ring-bad/20' : 'bg-fill ring-fill/25')} />
           <span className="rail-words truncate">{freshness(at, failing)}</span>
         </div>
 
@@ -265,7 +265,7 @@ export default function Shell({ allow, children }) {
           onClick={resize}
           aria-label={small ? 'Make the menu wide' : 'Make the menu narrow'}
           title={small ? 'Make the menu wide' : 'Make the menu narrow'}
-          className="absolute bottom-[76px] right-3 hidden size-8 place-items-center rounded-full border border-on-fill/15 text-on-fill/80 transition-colors hover:bg-white/40 hover:text-on-fill lg:grid print:hidden"
+          className="absolute bottom-[76px] right-3 hidden size-8 place-items-center rounded-full border border-white/20 bg-[#101211] text-white/85 transition-colors hover:bg-[#2a2e2b] hover:text-white lg:grid print:hidden"
         >
           <svg viewBox="0 0 20 20" className={cn('size-3.5 transition-transform duration-200', small && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.5 5 4.5 10l5 5M15.5 5l-5 5 5 5" /></svg>
         </button>
@@ -709,8 +709,8 @@ function NavLink({ item, on, big }) {
       onFocus={() => warmPage(item.href)}
       className={cn(
         'rail-row relative mb-1 flex scroll-my-8 items-center gap-3.5 rounded-l-full px-4 transition-[background-color,color] duration-150 ease-out [&_svg]:shrink-0',
-        big ? 'h-12 text-[15px] font-medium [&_svg]:size-[22px]' : 'h-11 text-[14px] [&_svg]:size-5',
-        on ? 'ah-tab-on bg-bg font-bold text-ink max-lg:rounded-full' : 'text-on-fill hover:bg-white/35 max-lg:rounded-full'
+        big ? 'h-12 text-[16px] font-bold [&_svg]:size-[22px]' : 'h-11 text-[14px] [&_svg]:size-5',
+        on ? 'ah-tab-on bg-bg font-extrabold text-ink max-lg:rounded-full' : 'text-white hover:bg-white/10 max-lg:rounded-full'
       )}
     >
       {Icon[item.icon]?.()}
