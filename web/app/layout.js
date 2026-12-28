@@ -5,18 +5,24 @@ import Providers from '@/components/Providers';
 import Splash from '@/components/Splash';
 import './globals.css';
 
-// One typeface across the whole site and the phone app: Open Sans.
-const open = localFont({ src: './fonts/OpenSans.woff2', variable: '--font-open', weight: '300 800', display: 'swap' });
-// Page headings at a true 900: Open Sans stops at 800. Noto Sans is drawn by
-// the same hand. The phone app does the same.
-const head = localFont({ src: './fonts/NotoSans-900.woff2', variable: '--font-head', weight: '900', display: 'swap' });
+// One typeface across the whole site and the phone app: Figtree. Round, open
+// letters that are easy on the eyes, with a real 900 for page headings.
+// Drawn a little small, so it is shown 6% bigger (the app does the same).
+const figtree = localFont({
+  src: './fonts/Figtree.woff2',
+  variable: '--font-main',
+  weight: '300 900',
+  display: 'swap',
+  declarations: [{ prop: 'size-adjust', value: '106%' }],
+  adjustFontFallback: false,
+});
 const SHOP = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 /**
- * Open Sans everywhere (body, forms, tables and headings), to match the
- * app. One variable file carries every weight from 300 to 800 and is
- * served from this site (app/fonts): no request to Google, not even while
- * building. It sets --font-open, which tailwind reads.
+ * Figtree everywhere (body, forms, tables and headings), to match the app.
+ * One variable file carries every weight and is served from this site
+ * (app/fonts): no request to Google, not even while building. It sets
+ * --font-main, which tailwind reads.
  */
 export const metadata = {
   title: 'Al Hadeed Hardware - Staff Panel',
@@ -25,7 +31,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${open.variable} ${head.variable}`} suppressHydrationWarning>
+    <html lang="en" className={figtree.variable} suppressHydrationWarning>
       <head>
         {/* Sets the theme before the first paint. Anything later than
             this is a white flash in a dark room. */}

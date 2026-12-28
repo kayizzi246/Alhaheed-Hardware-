@@ -7,14 +7,14 @@ import { HOME } from '@/lib/roles';
 import { MARK_PATH } from '@/components/Mark';
 
 /**
- * The loading screen: the mark, a percent and a bar, while the panel
- * opens in the browser.
+ * The loading screen: black as the menu, the mark in a
+ * ring that fills up, the shop's name and a percent.
  *
  * It is plain HTML with a few lines of script, so it is on the screen
  * before React has arrived, which is the part worth covering. Moving
  * from one page to another inside the panel never shows it again.
  *
- * The bar creeps towards 90 while things load, and goes to 100 the
+ * The ring creeps towards 90 while things load, and goes to 100 the
  * moment the first screen has its numbers. It never holds anybody up:
  * about a second after the panel has started it goes whatever the shop
  * is doing, and if the panel does not start at all it goes after
@@ -26,19 +26,19 @@ import { MARK_PATH } from '@/components/Mark';
 const SCRIPT = `(function(){
 var d=document.getElementById('ah-splash');if(!d)return;
 var stuck=false,gone=false,at=0,goal=90,began=Date.now();
-function leave(){if(gone||stuck)return;gone=true;clearInterval(t);d.className+=' ah-splash-out';setTimeout(function(){d.style.display='none'},320)}
-function draw(){var n=Math.round(at);d.querySelector('b').textContent=n+'%';d.querySelector('i').style.transform='scaleX('+at/100+')';d.setAttribute('aria-valuenow',n)}
+function leave(){if(gone||stuck)return;gone=true;clearInterval(t);d.className+=' ah-splash-out';setTimeout(function(){d.style.display='none'},380)}
+function draw(){var n=Math.round(at);d.querySelector('em').textContent=n+'%';d.querySelector('.ah-splash-ring').style.strokeDashoffset=1-at/100;d.setAttribute('aria-valuenow',n)}
 if(/^\\/(privacy|terms|delete-account)/.test(location.pathname)){gone=true;d.style.display='none';window.__ahReady=function(){};return}
 var t=setInterval(function(){at+=goal===100?Math.max(5,(100-at)*.3):(goal-at)*.035;if(at>=100)at=100;draw();if(at===100)leave()},40);
 // Its files never came (lib/again.js): say so, with a way to try again.
-window.__ahStuck=function(){if(gone)return;stuck=true;clearInterval(t);d.querySelector('b').textContent='The page did not open';d.querySelector('.ah-splash-bar').style.display='none';d.querySelector('p').textContent='Check your internet.';d.querySelector('button').hidden=false};
+window.__ahStuck=function(){if(gone)return;stuck=true;clearInterval(t);d.className+=' ah-splash-stuck';d.querySelector('b').textContent='The page did not open';d.querySelector('p').textContent='Check your internet.';d.querySelector('button').hidden=false};
 window.__ahReady=function(){if(stuck){stuck=false;leave();return}setTimeout(function(){goal=100},Math.max(0,400-(Date.now()-began)))};
 setTimeout(leave,12000);
 })();`;
 
-// The mark (components/Mark.js) on a disc that turns slowly.
-const HTML = `<div class="ah-splash-mark"><span></span><svg viewBox="0 0 64 64" aria-hidden="true"><path transform="translate(-2 0)" d="${MARK_PATH}" fill="#151916"/></svg></div>
-<b>0%</b><div class="ah-splash-bar"><i></i></div><button type="button" hidden onclick="location.reload()">Try again</button><p>Loading Al Hadeed…</p>
+// The mark (components/Mark.js) on a green disc, inside the ring.
+const HTML = `<div class="ah-splash-mark"><span></span><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="4"/><circle class="ah-splash-ring" cx="60" cy="60" r="56" fill="none" stroke="#92d050" stroke-width="4" stroke-linecap="round" pathLength="1" transform="rotate(-90 60 60)"/><circle cx="60" cy="60" r="44" fill="#92d050"/><path transform="translate(13.25 16) scale(1.375)" d="${MARK_PATH}" fill="#151916"/></svg></div>
+<b>Al Hadeed</b><p>Loading <em>0%</em></p><button type="button" hidden onclick="location.reload()">Try again</button>
 <noscript><style>#ah-splash{display:none}</style></noscript>`;
 
 export default function Splash() {

@@ -70,21 +70,20 @@ export default {
 
       fontFamily: {
         // Set in app/layout.js.
-        sans: ['var(--font-open)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-main)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         // One family now. 'display' stays as a name so the markup that
         // asks for it keeps working, and so a second face can be put
         // back in one line if it is ever wanted.
-        display: ['var(--font-open)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['var(--font-main)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
 
-      // Open Sans stops at 800, and 700 already reads as a heading: heavier
-      // than that the letters close up.
+      // 900 is kept for page headings (globals.css).
       fontWeight: {
         medium: '500',
         semibold: '600',
         bold: '700',
-        extrabold: '700',
-        black: '700',
+        extrabold: '800',
+        black: '800',
       },
 
       borderRadius: {

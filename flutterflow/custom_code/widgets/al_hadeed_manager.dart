@@ -77,6 +77,11 @@ const Color _hairline = Color(0xFFE1E7E1);
 const Color _tile = Color(0xFFF0F3EF);
 // Words on the green when something is late, or nearly.
 const Color _lateDark = Color(0xFF8E1713);
+// The limit card: the black of the web panel's menu, and the two warnings
+// light enough to read on it.
+const Color _black = Color(0xFF101211);
+const Color _lateLight = Color(0xFFFF9A92);
+const Color _soonLight = Color(0xFFFFC46B);
 const Color _soonDark = Color(0xFF5E3300);
 // #92D050 is the shop's green. It is light, so what sits on it is dark
 // (_onLime). It is the only green: words and marks on white are ink.
@@ -155,7 +160,7 @@ bool get _isApple =>
         defaultTargetPlatform == TargetPlatform.macOS);
 
 double _trackingFor(double s) {
-  // Open Sans is spaced well already: only big words close up a little.
+  // Figtree is spaced well already: only big words close up a little.
   if (s >= 24) return -0.015;
   if (s >= 18) return -0.010;
   if (s >= 15) return -0.003;
@@ -181,9 +186,12 @@ TextStyle _font(
 }) {
   // Every size lands on the same short ladder, so two texts are either
   // clearly the same size or clearly not. Never too small to read.
-  final small = _snap(size * 0.90) * _ui;
+  // Figtree is drawn a little small: shown 6% bigger, as on the panel.
+  final small = _snap(size * 0.90) * _ui * 1.06;
   final s = small < 11.5 ? 11.5 : small;
-  // Open Sans stops at 800: asked for more, a phone smears it.
+  // 900 is kept for page names (_heading). Plain text is a little
+  // firmer than regular: easier to read.
+  if (weight.index < FontWeight.w500.index) weight = FontWeight.w500;
   if (weight.index > FontWeight.w800.index) weight = FontWeight.w800;
   final base = TextStyle(
     fontSize: s,
@@ -194,23 +202,23 @@ TextStyle _font(
   );
   // Each weight is its own font file, with its own name: that way bold
   // is the real bold and not a faked one.
-  // All of it Open Sans, the same as the web panel.
+  // All of it Figtree, the same as the web panel.
   return base.copyWith(
       fontFamily: family == _display ? _inter(weight) : _host(weight),
       fontFamilyFallback: family == _display ? [_host(weight)] : null);
 }
 
-// ── The Open Sans font ─────────────────────────────────────────
+// ── The Figtree font ─────────────────────────────────────────
 // The same font as the web panel. Fetched once from Google Fonts, then
 // kept on the phone. It needs no package, so FlutterFlow builds it
 // whatever version it has. Until it arrives, the phone's own font
 // shows; the text changes by itself.
 const Map<int, String> _hostFiles = {
-  400: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0C4n',
-  500: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjr0C4n',
-  600: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1y4n',
-  700: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1y4n',
-  800: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgshZ1y4n',
+  400: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_d_QF5e',
+  500: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_dNQF5e',
+  600: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_ehR15e',
+  700: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_eYR15e',
+  800: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_f_R15e',
 };
 final Set<int> _hostAsked = {};
 
@@ -224,7 +232,7 @@ String _host(FontWeight weight) {
 }
 
 Future<void> _loadHost(int w) async {
-  final key = 'alhadeed.font.osans$w';
+  final key = 'alhadeed.font.figtree$w';
   try {
     Uint8List? file;
     SharedPreferences? prefs;
@@ -238,7 +246,7 @@ Future<void> _loadHost(int w) async {
     if (file == null) {
       final res = await http
           .get(Uri.parse(
-              'https://fonts.gstatic.com/s/opensans/v44/${_hostFiles[w]}.ttf'))
+              'https://fonts.gstatic.com/s/figtree/v9/${_hostFiles[w]}.ttf'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
         throw Exception('No font');
@@ -257,11 +265,11 @@ Future<void> _loadHost(int w) async {
 }
 
 // ── The same font, for headings ────────────────────────────────
-// Page titles and headings: Open Sans bold. Fetched and kept on the
+// Page titles and headings: Figtree bold. Fetched and kept on the
 // phone the same way.
 const Map<int, String> _interFiles = {
-  700: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1y4n',
-  800: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgshZ1y4n',
+  700: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_eYR15e',
+  800: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_f_R15e',
 };
 final Set<int> _interAsked = {};
 
@@ -274,7 +282,7 @@ String _inter(FontWeight weight) {
 }
 
 Future<void> _loadInter(int w) async {
-  final key = 'alhadeed.font.osansh$w';
+  final key = 'alhadeed.font.figtreeh$w';
   try {
     Uint8List? file;
     SharedPreferences? prefs;
@@ -287,7 +295,7 @@ Future<void> _loadInter(int w) async {
     if (file == null) {
       final res = await http
           .get(Uri.parse(
-              'https://fonts.gstatic.com/s/opensans/v44/${_interFiles[w]}.ttf'))
+              'https://fonts.gstatic.com/s/figtree/v9/${_interFiles[w]}.ttf'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
         throw Exception('No font');
@@ -306,18 +314,22 @@ Future<void> _loadInter(int w) async {
 }
 
 // ── Page headings: weight 900 ──────────────────────────────────
-// Open Sans has no 900 of its own. Noto Sans is drawn by the same hand
-// and has a real one, so page names use it. Kept on the phone like the
-// others; until it arrives, Open Sans at its heaviest shows.
+// Kept on the phone like the others; until it arrives, the 800 shows.
 bool _blackAsked = false;
 
 Future<void> _loadBlack() async {
-  const key = 'alhadeed.font.notos900';
+  const key = 'alhadeed.font.figtree900';
   try {
     Uint8List? file;
     SharedPreferences? prefs;
     if (!kIsWeb) {
       prefs = await SharedPreferences.getInstance();
+      // The fonts used before are not needed on the phone any more.
+      for (final k in prefs.getKeys().toList()) {
+        if (k.startsWith('alhadeed.font.') && !k.contains('figtree')) {
+          await prefs.remove(k);
+        }
+      }
       final kept = prefs.getString(key);
       if (kept != null) file = base64Decode(kept);
     }
@@ -325,7 +337,7 @@ Future<void> _loadBlack() async {
     if (file == null) {
       final res = await http
           .get(Uri.parse(
-              'https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyBUBN9d.ttf'))
+              'https://fonts.gstatic.com/s/figtree/v9/_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_fWR15e.ttf'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
         throw Exception('No font');
@@ -354,7 +366,7 @@ TextStyle _heading(double size, {Color color = _ink}) {
       fontFamilyFallback: [_inter(FontWeight.w800)]);
 }
 
-/// Headings: Open Sans bold.
+/// Headings: Figtree bold.
 const String _display = 'display';
 
 /// Cards and rows rise into place, one after another.
@@ -1551,7 +1563,7 @@ class _LimitLinePainter extends CustomPainter {
     if (red.width <= 0) return;
     canvas.save();
     canvas.clipRRect(RRect.fromRectAndRadius(red, round));
-    canvas.drawRect(red, Paint()..color = const Color(0xFFB3201B));
+    canvas.drawRect(red, Paint()..color = const Color(0xFFE5443C));
     // Starts before the line and leaves after it, so the loop has no jump.
     final glow = red.width * 0.4;
     final at = Rect.fromLTWH(
@@ -1636,7 +1648,7 @@ class _LoanStripState extends State<_LoanStrip> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
               decoration: BoxDecoration(
-                color: _lime,
+                color: _black,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
@@ -1648,32 +1660,32 @@ class _LoanStripState extends State<_LoanStrip> {
                         Text('NOT PAID',
                             style: _txt(10.5,
                                 weight: FontWeight.w800,
-                                color: _onLime)),
+                                color: _white)),
                         const SizedBox(height: 2),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed),
                               style: _title(22,
-                                  weight: FontWeight.w800, color: _onLime)),
+                                  weight: FontWeight.w800, color: _white)),
                         ),
                         Text('Limit ${_ugx(limit)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _txt(11.5,
                                 weight: FontWeight.w600,
-                                color: _onLime.withOpacity(0.78))),
+                                color: _white.withOpacity(0.8))),
                         if (atAccounts > 0)
                           Text('+ ${_ugx(atAccounts)} waiting at Accounts',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: _txt(11.5,
                                   weight: FontWeight.w700,
-                                  color: _soonDark)),
+                                  color: _soonLight)),
                         const SizedBox(height: 8),
                         if (alarm)
                           _LimitLine(
-                              share: share, track: _white.withOpacity(0.55))
+                              share: share, track: _white.withOpacity(0.2))
                         else
                         ClipRRect(
                           borderRadius: BorderRadius.circular(4),
@@ -1681,13 +1693,13 @@ class _LoanStripState extends State<_LoanStrip> {
                             children: [
                               Container(
                                   height: 6,
-                                  color: _white.withOpacity(0.55)),
+                                  color: _white.withOpacity(0.2)),
                               FractionallySizedBox(
                                 widthFactor: share,
                                 child: Container(
                                   height: 6,
                                   decoration: BoxDecoration(
-                                    color: _onLime,
+                                    color: _lime,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                 ),
@@ -1710,8 +1722,8 @@ class _LoanStripState extends State<_LoanStrip> {
                                         : Icons.check_circle_rounded,
                                 size: 13,
                                 color: alarm && store.waiting == 0
-                                    ? _lateDark
-                                    : _onLime),
+                                    ? _lateLight
+                                    : _lime),
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(line,
@@ -1720,8 +1732,8 @@ class _LoanStripState extends State<_LoanStrip> {
                                   style: _txt(11.5,
                                       weight: FontWeight.w700,
                                       color: alarm && store.waiting == 0
-                                          ? _lateDark
-                                          : _onLime.withOpacity(0.78))),
+                                          ? _lateLight
+                                          : _white.withOpacity(0.8))),
                             ),
                           ],
                         ),
@@ -1736,7 +1748,7 @@ class _LoanStripState extends State<_LoanStrip> {
                       width: 74,
                       padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
                       decoration: BoxDecoration(
-                        color: _white,
+                        color: _lime,
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: Column(
@@ -1747,7 +1759,7 @@ class _LoanStripState extends State<_LoanStrip> {
                             height: 30,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: _lime,
+                              color: _white.withOpacity(0.55),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Icon(Icons.payments_rounded,

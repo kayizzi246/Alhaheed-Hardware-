@@ -17,7 +17,7 @@ import { useEffect, useState } from 'react';
 import { MARK_PATH } from '@/components/Mark';
 
 const CSS = `
-.tb{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;padding:32px 20px;background:#92d050;color:#151916;text-align:center;font-family:var(--font-open),system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.5}
+.tb{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;padding:32px 20px;background:#92d050;color:#151916;text-align:center;font-family:var(--font-main),system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.5}
 .tb *{box-sizing:border-box}
 .tb-in{min-height:min(640px,72vh);border-radius:16px}
 .tb-pic{width:min(320px,82vw);height:auto;display:block}
