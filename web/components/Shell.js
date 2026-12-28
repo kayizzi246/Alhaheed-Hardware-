@@ -212,7 +212,7 @@ export default function Shell({ allow, children }) {
       {/* ── The menu ──────────────────────────────────────────────── */}
       <aside
         className={cn(
-          'ah-rail fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col text-white lg:w-rail',
+          'ah-rail fixed inset-y-0 left-0 z-40 flex font-display w-[280px] flex-col text-white lg:w-rail',
           'transition-[transform,width] duration-200 ease-out',
           menuOpen ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full'
         )}
@@ -223,8 +223,8 @@ export default function Shell({ allow, children }) {
             <span className="bg-fill text-on-fill grid size-10 place-items-center rounded-full text-[14px] font-extrabold">{initials(user.fullName)}</span>
           </span>
           <span className="rail-words min-w-0 leading-tight">
-            <b className="block truncate text-[17px] font-extrabold capitalize text-white">{user.fullName}</b>
-            <span className="block truncate text-[13px] font-semibold text-white/75">{user.phone || DESK_LABEL[user.role]}</span>
+            <b className="block truncate text-[18px] font-extrabold capitalize text-white">{user.fullName}</b>
+            <span className="block truncate text-[14px] font-semibold text-white/75">{user.phone || DESK_LABEL[user.role]}</span>
           </span>
         </Link>
         <p className="rail-words shrink-0 px-6 pb-2 text-[12px] font-bold tracking-[.08em] text-white/70">Main menu</p>
@@ -253,7 +253,7 @@ export default function Shell({ allow, children }) {
 
         <div
           title="These screens check the shop by themselves"
-          className="rail-row mx-4 mb-4 flex h-11 shrink-0 items-center gap-3 rounded-lg border border-white/15 bg-white/10 px-3.5 text-[13px] font-bold text-white/85"
+          className="rail-row mx-4 mb-4 flex h-11 shrink-0 items-center gap-3 rounded-lg border border-white/15 bg-white/10 px-3.5 text-[14px] font-bold text-white/85"
         >
           <i className={cn('size-2 shrink-0 rounded-full ring-[3px]', failing ? 'bg-bad ring-bad/20' : 'bg-fill ring-fill/25')} />
           <span className="rail-words truncate">{freshness(at, failing)}</span>
@@ -284,7 +284,7 @@ export default function Shell({ allow, children }) {
             {home ? <><span className="sm:hidden">Hi</span><span className="hidden sm:inline">{greeting()}</span>, <span className="capitalize">{first}</span></> : title}
           </h1>
           {home && (
-            <Link href="/notifications" className="hidden shrink-0 text-[15px] text-ink-2 hover:text-ink md:inline">
+            <Link href="/notifications" className="hidden shrink-0 text-[16px] text-ink-2 hover:text-ink md:inline">
               {unread ? <>you have <b className="font-medium text-brand">{unread} new {unread === 1 ? 'alert' : 'alerts'}</b></> : 'No new alerts'}
             </Link>
           )}
@@ -302,7 +302,7 @@ export default function Shell({ allow, children }) {
               aria-label="Your account"
               className="flex h-[40px] items-center gap-2.5 rounded-full border border-line bg-surface p-1 text-ink transition-[background-color,transform] duration-150 ease-out hover:bg-surface-2 active:scale-[.98] sm:h-[48px] sm:pl-1 sm:pr-3"
             >
-              <span className="ah-run grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-bold sm:size-10">
+              <span className="ah-run grid size-8 shrink-0 place-items-center rounded-full text-[14px] font-bold sm:size-10">
                 {initials(user.fullName)}
               </span>
               <span className="hidden min-w-0 flex-col text-left leading-[1.25] sm:flex">
@@ -325,7 +325,7 @@ export default function Shell({ allow, children }) {
               >
                 <div className="border-b border-line px-4 py-3">
                   <b className="block truncate text-[14px] font-semibold capitalize text-ink">{user.fullName}</b>
-                  <span className="block truncate text-[13px] text-ink-muted">{user.phone || user.email}</span>
+                  <span className="block truncate text-[14px] text-ink-muted">{user.phone || user.email}</span>
                 </div>
 
                 <ThemeChoice />
@@ -336,7 +336,7 @@ export default function Shell({ allow, children }) {
                   type="button"
                   role="menuitem"
                   onClick={signOut}
-                  className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-[13px] font-medium text-bad transition-colors hover:bg-surface-2"
+                  className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-[14px] font-medium text-bad transition-colors hover:bg-surface-2"
                 >
                   {Icon.logout()} Sign out
                 </button>
@@ -533,8 +533,8 @@ function Alerts({ unread, role, onSeen }) {
         >
           <div className="flex items-center justify-between border-b border-line bg-surface-2 py-3 pl-4 pr-2.5">
             <div>
-              <b className="font-display text-[13px] font-bold text-ink">Alerts</b>
-              <span className="ml-2 text-[13px] text-ink-faint">
+              <b className="font-display text-[14px] font-bold text-ink">Alerts</b>
+              <span className="ml-2 text-[14px] text-ink-faint">
                 {rows === null ? '' : rows.length === 0 ? 'nothing new' : `last ${Math.min(rows.length, SHOWN)}`}
               </span>
             </div>
@@ -554,8 +554,8 @@ function Alerts({ unread, role, onSeen }) {
 
             {failed && (
               <p className="px-4 py-8 text-center">
-                <b className="block text-[13px] font-semibold text-ink">Could not reach the shop.</b>
-                <span className="mt-1.5 block text-[13px] leading-relaxed text-ink-muted">
+                <b className="block text-[14px] font-semibold text-ink">Could not reach the shop.</b>
+                <span className="mt-1.5 block text-[14px] leading-relaxed text-ink-muted">
                   The alerts are still there. Try again in a moment.
                 </span>
               </p>
@@ -563,8 +563,8 @@ function Alerts({ unread, role, onSeen }) {
 
             {rows !== null && rows.length === 0 && (
               <p className="px-4 py-8 text-center">
-                <b className="block text-[13px] font-semibold text-ink">Nothing to catch up on.</b>
-                <span className="mt-1.5 block text-[13px] leading-relaxed text-ink-muted">
+                <b className="block text-[14px] font-semibold text-ink">Nothing to catch up on.</b>
+                <span className="mt-1.5 block text-[14px] leading-relaxed text-ink-muted">
                   When an order moves between desks, it shows up here.
                 </span>
               </p>
@@ -681,7 +681,7 @@ function Offline() {
     <div
       role="status"
       className={cn(
-        'sticky top-14 z-20 px-4 py-2.5 text-center text-[13px] font-medium lg:px-8',
+        'sticky top-14 z-20 px-4 py-2.5 text-center text-[14px] font-medium lg:px-8',
         down ? 'bg-warn-bg text-warn' : 'bg-ok-bg text-ok'
       )}
     >
@@ -740,7 +740,7 @@ function SoundAsleep() {
         className="flex w-full items-center justify-between gap-3 rounded-2xl bg-warn-bg px-4 py-3 text-left text-[14px] font-semibold text-warn transition-transform duration-150 ease-out active:scale-[.99]"
       >
         <span>The alert sound is asleep.</span>
-        <span className="shrink-0 rounded-full bg-warn px-3.5 py-1.5 text-[13px] text-surface">Turn on sound</span>
+        <span className="shrink-0 rounded-full bg-warn px-3.5 py-1.5 text-[14px] text-surface">Turn on sound</span>
       </button>
     </div>
   );
@@ -762,7 +762,7 @@ function SoundChoice() {
       role="menuitemcheckbox"
       aria-checked={on}
       onClick={flip}
-      className="flex w-full items-center justify-between gap-2.5 border-b border-line px-4 py-3 text-left text-[13px] font-medium text-ink transition-colors hover:bg-surface"
+      className="flex w-full items-center justify-between gap-2.5 border-b border-line px-4 py-3 text-left text-[14px] font-medium text-ink transition-colors hover:bg-surface"
     >
       <span>Sounds</span>
       <span
@@ -803,7 +803,7 @@ function PopChoice() {
       type="button"
       role="menuitem"
       onClick={turnOn}
-      className="flex w-full items-center justify-between gap-2.5 border-b border-line px-4 py-3 text-left text-[13px] font-medium text-ink transition-colors hover:bg-surface"
+      className="flex w-full items-center justify-between gap-2.5 border-b border-line px-4 py-3 text-left text-[14px] font-medium text-ink transition-colors hover:bg-surface"
     >
       <span>Computer alerts</span>
       <span className={cn('text-[12px] font-semibold', state === 'on' ? 'text-ok' : state === 'blocked' ? 'text-bad' : 'text-brand')}>

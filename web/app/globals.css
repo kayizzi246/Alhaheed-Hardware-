@@ -202,11 +202,11 @@
     text-transform: none;
   }
 
-  /* Headings: Figtree bold, the same as the phone app. */
+  /* Headings: Inter bold, the same as the phone app. */
   h1, h2, h3, h4 {
     @apply font-display;
     font-weight: 700 !important;
-    letter-spacing: -0.012em;
+    letter-spacing: -0.017em;
   }
   b, strong { font-weight: 600; }
 
@@ -214,7 +214,7 @@
      unmistakably the heaviest. */
   h1 {
     font-weight: 900 !important;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.022em;
     line-height: 1.2;
   }
 
@@ -410,10 +410,10 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
 .ah-splash-ring { stroke-dasharray: 1 2; stroke-dashoffset: 1; }
 /* A soft green ring that opens and goes, so it never looks frozen. */
 .ah-splash-mark span { position: absolute; inset: 0; border-radius: 50%; border: 2px solid #92d050; opacity: 0; animation: ah-splash-wave 1.8s 500ms cubic-bezier(0.23, 1, 0.32, 1) infinite; }
-#ah-splash > b { margin-top: 32px; font-size: 32px; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; animation: ah-splash-in 520ms 70ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+#ah-splash > b { margin-top: 32px; font-family: var(--font-head), var(--font-main), system-ui, sans-serif; font-size: 32px; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; animation: ah-splash-in 520ms 70ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
 #ah-splash > p { margin: 10px 0 0; font-size: 16px; font-weight: 600; color: rgb(255 255 255 / .72); animation: ah-splash-in 520ms 130ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
 #ah-splash em { display: inline-block; min-width: 3em; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; color: #92d050; text-align: left; }
-#ah-splash > button { margin-top: 24px; min-height: 52px; padding: 0 32px; border-radius: 12px; background: #92d050; color: #151916; font-size: 17px; font-weight: 800; }
+#ah-splash > button { margin-top: 24px; min-height: 52px; padding: 0 32px; border-radius: 12px; background: #92d050; color: #151916; font-size: 16px; font-weight: 800; }
 #ah-splash > button[hidden] { display: none; }
 #ah-splash.ah-splash-out { opacity: 0; pointer-events: none; }
 .ah-splash-out .ah-splash-mark { transform: scale(1.08); }

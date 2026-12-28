@@ -36,7 +36,7 @@ export default function DocButtons({ orderId }) {
         ))}
         {d?.statement && <Doc type="statement" id={d.statement}>Statement</Doc>}
       </div>
-      {error && <p className="mt-2 text-[13px] text-bad">{error}</p>}
+      {error && <p className="mt-2 text-[14px] text-bad">{error}</p>}
     </div>
   );
 }

@@ -420,6 +420,7 @@ class AH_Returns {
 			) );
 		}
 
+		AH_Rewards::settle( $order );
 		AH_Flow::log_event( $order->get_id(), 'accounts', 'return_refunded', null, null, $me->ID, 'Return approved: off the loan, goods back in stock' );
 		self::tell_customer( $r, $order, sprintf( '%s: your return is approved. UGX %s is off your loan.', AH_Sms::shop_name(), number_format( $amount ) ) );
 		self::tell_desk( 'store', 'Return approved', AH_Shape::order_no( $order ) . ': return approved. Goods back in stock.', $order );
@@ -526,6 +527,7 @@ class AH_Returns {
 			$how = 'paid back in cash';
 		}
 
+		AH_Rewards::settle( $order );
 		$desk = class_exists( 'AH_Roles' ) ? AH_Roles::desk_of( $me ) : 'accounts';
 		AH_Flow::log_event( $order->get_id(), $desk, 'return_refunded', null, null, $me->ID, 'Desk return (' . $how . '): ' . $reason );
 		$r = self::row( $rid );

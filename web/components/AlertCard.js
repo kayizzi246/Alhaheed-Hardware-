@@ -57,12 +57,12 @@ function Goods({ n }) {
   return (
     <ul className="mt-2 flex flex-wrap gap-1.5">
       {items.map((i, k) => (
-        <li key={k} className="max-w-full rounded-lg bg-surface-sunk px-2 py-1 text-[13px] leading-snug text-ink-2 [overflow-wrap:anywhere]">
+        <li key={k} className="max-w-full rounded-lg bg-surface-sunk px-2 py-1 text-[14px] leading-snug text-ink-2 [overflow-wrap:anywhere]">
           <b className="tnum font-semibold text-ink">{qty(i.qty)} {i.unit}</b> {i.name}
           {i.missing > 0 && <span className="tnum font-semibold text-bad"> · {qty(i.missing)} not given</span>}
         </li>
       ))}
-      {n.more > 0 && <li className="px-1 py-1 text-[13px] text-ink-muted">+ {n.more} more</li>}
+      {n.more > 0 && <li className="px-1 py-1 text-[14px] text-ink-muted">+ {n.more} more</li>}
     </ul>
   );
 }
@@ -89,14 +89,14 @@ export function AlertRow({ n, role, earlier = [], onRemove, onOpen, busy, childr
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
           <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-bold leading-snug text-ink">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] font-bold leading-snug text-ink">
               {n.title}
               {!!no && !String(n.title).includes(no) && <span className="tnum rounded-md bg-ink px-2 py-0.5 text-[12px] font-bold text-surface">{no}</span>}
             </p>
-            {who && <p className="mt-0.5 text-[13px] text-ink-2 [overflow-wrap:anywhere]">{who}</p>}
+            {who && <p className="mt-0.5 text-[14px] text-ink-2 [overflow-wrap:anywhere]">{who}</p>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {n.amount > 0 && <span className="tnum text-[15px] font-semibold text-ink">{money(n.amount)}</span>}
+            {n.amount > 0 && <span className="tnum text-[16px] font-semibold text-ink">{money(n.amount)}</span>}
             {n.state && <span className={cn('whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold', TONE[n.tone] || TONE.off)}>{n.state}</span>}
           </div>
         </div>
@@ -104,7 +104,7 @@ export function AlertRow({ n, role, earlier = [], onRemove, onOpen, busy, childr
         <Goods n={n} />
 
         {(n.reason || note) && (
-          <p className="mt-2 text-[13px] leading-relaxed text-ink-2 [overflow-wrap:anywhere]">
+          <p className="mt-2 text-[14px] leading-relaxed text-ink-2 [overflow-wrap:anywhere]">
             {n.reason && <><span className="text-ink-muted">Why:</span> <b className="font-semibold text-ink">{n.reason}</b></>}
             {n.reason && note && note !== n.reason && ' · '}
             {note && note !== n.reason && note}
@@ -114,17 +114,17 @@ export function AlertRow({ n, role, earlier = [], onRemove, onOpen, busy, childr
         {earlier.length > 0 && (
           <ul className="mt-2 space-y-1 border-l-2 border-line pl-3">
             {earlier.slice(0, 3).map((e) => (
-              <li key={e.id} className="text-[13px] text-ink-muted">{e.title} · <span className="tnum">{ago(e.created_at)}</span></li>
+              <li key={e.id} className="text-[14px] text-ink-muted">{e.title} · <span className="tnum">{ago(e.created_at)}</span></li>
             ))}
-            {earlier.length > 3 && <li className="text-[13px] text-ink-muted">+ {earlier.length - 3} more before</li>}
+            {earlier.length > 3 && <li className="text-[14px] text-ink-muted">+ {earlier.length - 3} more before</li>}
           </ul>
         )}
 
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <span className="tnum text-[13px] text-ink-muted">{ago(n.created_at)}{n.by && n.by !== n.customer && ` · by ${n.by}`}</span>
+          <span className="tnum text-[14px] text-ink-muted">{ago(n.created_at)}{n.by && n.by !== n.customer && ` · by ${n.by}`}</span>
           <span className="flex items-center gap-2">
             {onRemove && (
-              <button type="button" disabled={busy} onClick={onRemove} className="rounded-lg border border-bad/25 bg-bad-bg px-3.5 py-2 text-[13px] font-bold text-bad transition-[transform,border-color] duration-150 hover:border-bad/55 active:scale-[.97]">
+              <button type="button" disabled={busy} onClick={onRemove} className="rounded-lg border border-bad/25 bg-bad-bg px-3.5 py-2 text-[14px] font-bold text-bad transition-[transform,border-color] duration-150 hover:border-bad/55 active:scale-[.97]">
                 Delete
               </button>
             )}

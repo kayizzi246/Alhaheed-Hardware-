@@ -85,7 +85,7 @@ export function DataTable({
         </div>
       )}
       {!rows.length ? (
-        empty || <p className="px-4 py-10 text-center text-[13px] text-ink-muted">Nothing found.</p>
+        empty || <p className="px-4 py-10 text-center text-[14px] text-ink-muted">Nothing found.</p>
       ) : (
         <TableWrap>
           <Table>
@@ -141,12 +141,12 @@ export function DataTable({
       )}
       {rows.length > pagination.pageSize && (
         <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5">
-          <span className="tnum text-[13px] text-ink-muted">{from}–{to} of {rows.length}</span>
+          <span className="tnum text-[14px] text-ink-muted">{from}–{to} of {rows.length}</span>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} aria-label="Back">
               <ChevronLeft />
             </Button>
-            <span className="tnum text-[13px] text-ink-2">{pagination.pageIndex + 1} / {pages}</span>
+            <span className="tnum text-[14px] text-ink-2">{pagination.pageIndex + 1} / {pages}</span>
             <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()} aria-label="Next">
               <ChevronRight />
             </Button>

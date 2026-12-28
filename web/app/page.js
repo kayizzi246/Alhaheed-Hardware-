@@ -161,7 +161,7 @@ export default function LoginPage() {
 
   const label = 'mb-2 block text-[14px] font-semibold text-ink';
   const box =
-    'box-solid h-[52px] rounded-xl bg-surface text-[15px] sm:text-[15px] shadow-none focus:ring-0';
+    'box-solid h-[52px] rounded-xl bg-surface text-[16px] sm:text-[16px] shadow-none focus:ring-0';
 
   return (
     <div className="flex min-h-dvh bg-surface lg:p-3">
@@ -175,10 +175,10 @@ export default function LoginPage() {
         </header>
 
         <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-10">
-          <h1 className="font-display text-[26px] font-black leading-[1.1] tracking-[-.03em] text-ink sm:text-[36px]">
+          <h1 className="font-display text-[28px] font-black leading-[1.1] tracking-[-.03em] text-ink sm:text-[36px]">
             Sign in
           </h1>
-          <p className="mt-2 text-[15px] text-ink-muted">
+          <p className="mt-2 text-[16px] text-ink-muted">
             {reachable === false ? 'The shop cannot be reached just now.' : 'Staff panel. Welcome back.'}
           </p>
 
@@ -199,7 +199,7 @@ export default function LoginPage() {
                   if (key === 'code') { setForgot(false); setNote(''); }
                 }}
                 className={[
-                  'flex h-11 items-center justify-center gap-2 rounded-lg text-[15px] font-semibold',
+                  'flex h-11 items-center justify-center gap-2 rounded-lg text-[16px] font-semibold',
                   'transition-[background-color,color,box-shadow] duration-150 ease-out [&_svg]:size-[18px]',
                   mode === key
                     ? 'bg-surface text-ink ring-1 ring-line'
@@ -285,7 +285,7 @@ export default function LoginPage() {
               <Button
                 size="lg"
                 block
-                className="h-[52px] rounded-xl text-[15px] font-bold"
+                className="h-[52px] rounded-xl text-[16px] font-bold"
                 disabled={busy || !identifier.trim() || !password}
               >
                 {busy && <Spinner />}
@@ -333,7 +333,7 @@ export default function LoginPage() {
               <Button
                 size="lg"
                 block
-                className="h-[52px] rounded-xl text-[15px] font-bold"
+                className="h-[52px] rounded-xl text-[16px] font-bold"
                 disabled={busy || (codeSent ? code.length !== 6 : phone.trim().length < 9)}
               >
                 {busy && <Spinner />}
@@ -358,7 +358,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <footer className="text-center text-[13px] text-ink-faint">© {new Date().getFullYear()} Al Hadeed Hardware</footer>
+        <footer className="text-center text-[14px] text-ink-faint">© {new Date().getFullYear()} Al Hadeed Hardware</footer>
       </main>
 
       {/* ── The shop: an inset, rounded panel ───────────────────── */}
@@ -369,7 +369,7 @@ export default function LoginPage() {
           <h2 className="mt-12 text-center font-display text-[24px] font-black leading-[1.15] tracking-[-.02em]">
             {SLIDES[slide].title}
           </h2>
-          <p className="mx-auto mt-3 max-w-sm text-center text-[15px] leading-relaxed text-on-fill/80">
+          <p className="mx-auto mt-3 max-w-sm text-center text-[16px] leading-relaxed text-on-fill/80">
             {SLIDES[slide].line}
           </p>
 
@@ -457,7 +457,7 @@ function OrderFlowArt() {
               <b className="block text-[14px] font-semibold leading-tight">{who}</b>
               <em className="block text-[14px] not-italic text-on-fill/75">{what}</em>
             </span>
-            <span className="tnum shrink-0 rounded-md bg-white/45 px-2 py-1 text-[13px] font-semibold text-on-fill/80">
+            <span className="tnum shrink-0 rounded-md bg-white/45 px-2 py-1 text-[14px] font-semibold text-on-fill/80">
               {badge}
             </span>
           </li>

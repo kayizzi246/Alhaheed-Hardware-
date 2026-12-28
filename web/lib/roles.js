@@ -45,6 +45,7 @@ export const NAV = {
     { href: '/manager/reports', label: 'Reports', icon: 'chart' },
 
     { href: '/manager/offers', label: 'Offers in the app', icon: 'tag', more: true },
+    { href: '/manager/rewards', label: 'Rewards', icon: 'tag', more: true },
     { href: '/manager/returns', label: 'Returns', icon: 'box', more: true },
     { href: '/manager/purchasing', label: 'Buying stock', icon: 'mail', more: true },
     { href: '/manager/expenses', label: 'Expenses', icon: 'cash', more: true },

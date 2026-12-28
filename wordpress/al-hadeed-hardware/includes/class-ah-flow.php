@@ -643,6 +643,9 @@ class AH_Flow {
 			}
 		}
 
+		// Fewer goods, less profit: the points follow.
+		AH_Rewards::settle( wc_get_order( $order->get_id() ) );
+
 		// Accounts and the manager look into it: the book said it was there.
 		if ( class_exists( 'AH_Push' ) ) {
 			$ids = array_values( array_unique( array_merge( AH_Push::desk( 'accounts' ), AH_Push::desk( 'manager' ) ) ) );

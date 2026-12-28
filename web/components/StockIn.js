@@ -42,7 +42,7 @@ export function InvoiceFix({ l, onDone }) {
 
   if (!open) {
     return (
-      <span className="tnum inline-flex items-center gap-2 text-[13px] text-ink-muted">
+      <span className="tnum inline-flex items-center gap-2 text-[14px] text-ink-muted">
         Invoice {l.invoice || 'none'}
         <button type="button" className="font-semibold text-brand hover:underline" onClick={() => { setValue(l.invoice || ''); setError(''); setOpen(true); }}>
           Correct
@@ -98,7 +98,7 @@ export function StockInChecks({ onDone }) {
 
   const fix = past.length > 0 && (
     <div className="mb-3 text-right">
-      <button type="button" className="text-[13px] font-semibold text-brand hover:underline" onClick={() => setShowPast(true)}>
+      <button type="button" className="text-[14px] font-semibold text-brand hover:underline" onClick={() => setShowPast(true)}>
         Correct a stock invoice
       </button>
       {showPast && (
@@ -112,7 +112,7 @@ export function StockInChecks({ onDone }) {
           <ul className="max-h-[55vh] divide-y divide-line overflow-y-auto text-left">
             {past.map((l) => (
               <li key={l.id} className="space-y-1 px-1 py-2.5">
-                <p className="text-[13px] font-semibold text-ink">{l.number} · {l.count} {l.count === 1 ? 'item' : 'items'} · {money(l.total)}</p>
+                <p className="text-[14px] font-semibold text-ink">{l.number} · {l.count} {l.count === 1 ? 'item' : 'items'} · {money(l.total)}</p>
                 <InvoiceFix l={l} onDone={load} />
               </li>
             ))}
@@ -130,8 +130,8 @@ export function StockInChecks({ onDone }) {
         {rows.map((l) => (
           <li key={l.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-semibold text-ink">{l.number} · {l.count} {l.count === 1 ? 'item' : 'items'}</p>
-              <p className="text-[13px] text-ink-muted">
+              <p className="text-[14px] font-semibold text-ink">{l.number} · {l.count} {l.count === 1 ? 'item' : 'items'}</p>
+              <p className="text-[14px] text-ink-muted">
                 Counted by {l.storeBy}{l.items.some((i) => i.less > 0) ? ' · Some came less' : ' · All came'}
               </p>
             </div>
@@ -156,13 +156,13 @@ export function StockInChecks({ onDone }) {
             <div className="overflow-hidden rounded-sm border border-line">
               <ul className="max-h-[45vh] divide-y divide-line overflow-y-auto">
                 {open.items.map((i) => (
-                  <li key={i.productId} className={cn('flex items-center gap-3 px-3 py-2.5 text-[13px]', i.less > 0 && 'bg-warn-bg')}>
+                  <li key={i.productId} className={cn('flex items-center gap-3 px-3 py-2.5 text-[14px]', i.less > 0 && 'bg-warn-bg')}>
                     <span className="min-w-0 flex-1">
                       <b className="block truncate text-ink">{i.name}</b>
-                      <span className="tnum text-[13px] text-ink-muted">
+                      <span className="tnum text-[14px] text-ink-muted">
                         Sent {qty(i.qty)} · Got {qty(i.received)} {i.unit} × {money(i.cost)} · Sell {money(i.price)}
                       </span>
-                      {i.note && <span className="block text-[13px] font-bold text-warn">{i.note}</span>}
+                      {i.note && <span className="block text-[14px] font-bold text-warn">{i.note}</span>}
                     </span>
                     <b className="tnum text-ink">{money(i.total)}</b>
                   </li>
@@ -170,10 +170,10 @@ export function StockInChecks({ onDone }) {
               </ul>
               <div className="flex items-center justify-between border-t border-line bg-surface-2 px-3 py-2.5">
                 <span className="font-bold text-ink">Total</span>
-                <b className="tnum text-[15px] text-ink">{money(open.total)}</b>
+                <b className="tnum text-[16px] text-ink">{money(open.total)}</b>
               </div>
             </div>
-            {open.storeNote && <p className="text-[13px] text-ink-2">Store note: {open.storeNote}</p>}
+            {open.storeNote && <p className="text-[14px] text-ink-2">Store note: {open.storeNote}</p>}
             <Field label="Invoice number from Venus" hint="You cannot approve without it.">
               <Input autoFocus value={invoice} onChange={(e) => setInvoice(e.target.value.toUpperCase())} placeholder="Invoice number" />
             </Field>

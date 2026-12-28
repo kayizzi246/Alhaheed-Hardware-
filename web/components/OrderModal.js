@@ -112,7 +112,7 @@ function Body({ o, lines, onDone }) {
 
       {/* Every item: ordered, given, not given. */}
       <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full text-[13px]">
+        <table className="w-full text-[14px]">
           <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
             <tr>
               <th className="px-3 py-2 font-semibold">Item</th>
@@ -208,7 +208,7 @@ function Body({ o, lines, onDone }) {
       {L.length > 0 && (
         <Box title="Statement lines for this order">
           <div className="overflow-x-auto">
-            <table className="w-full text-[13px]">
+            <table className="w-full text-[14px]">
               <thead className="text-left text-[12px] text-ink-muted">
                 <tr>
                   <th className="py-1.5 pr-3 font-semibold">Date</th>
@@ -253,7 +253,7 @@ function Body({ o, lines, onDone }) {
         <Box title="What happened">
           <ul className="space-y-1">
             {list(o.events).map((e) => (
-              <li key={e.id} className="text-[13px] text-ink-2">
+              <li key={e.id} className="text-[14px] text-ink-2">
                 <span className="tnum text-ink-muted">{dateTime(e.created_at)}</span> · <b className="font-semibold capitalize text-ink">{String(e.action).replace(/_/g, ' ')}</b>
                 {e.handler_name ? ` · ${e.handler_name}` : ''}{e.notes ? ` · ${e.notes}` : ''}
               </li>
@@ -305,12 +305,12 @@ function ReturnGoods({ order, items, onClose, onDone }) {
   return (
     <Box title="Return goods">
       <Alert>{error}</Alert>
-      <p className="text-[13px] text-ink-muted">How many of each are coming back? Goods go back to stock and the money is given back.</p>
+      <p className="text-[14px] text-ink-muted">How many of each are coming back? Goods go back to stock and the money is given back.</p>
       <ul className="divide-y divide-line rounded-lg border border-line">
         {out.map((i) => (
           <li key={i.id} className="flex items-center gap-3 px-3 py-2">
             <span className="min-w-0 flex-1">
-              <b className="block truncate text-[13px] font-semibold text-ink">{i.product_name}</b>
+              <b className="block truncate text-[14px] font-semibold text-ink">{i.product_name}</b>
               <span className="text-[12px] text-ink-muted">Given {q(i.qty_released)} {i.unit} · {money(i.unit_price)} each</span>
             </span>
             <Input
@@ -327,7 +327,7 @@ function ReturnGoods({ order, items, onClose, onDone }) {
         <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. wrong size, customer changed mind" />
       </Field>
       <div className="flex items-center justify-between pt-1">
-        <span className="text-[13px] text-ink-muted">Money back <b className="tnum text-ink">{money(back)}</b></span>
+        <span className="text-[14px] text-ink-muted">Money back <b className="tnum text-ink">{money(back)}</b></span>
         <span className="flex gap-2">
           <Button variant="outline" onClick={onClose} disabled={busy}>Back</Button>
           <Button variant="good" onClick={go} disabled={!ok || busy}>{busy ? 'Saving…' : 'Return & give money back'}</Button>

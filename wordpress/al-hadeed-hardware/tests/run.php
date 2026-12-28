@@ -105,5 +105,10 @@ echo "Till\n";
 check( 'counted 95,000 against 100,000 is 5,000 short', $M::over_short( 100000, 95000 ), -5000 );
 check( 'exact', $M::over_short( 100000, 100000 ), 0 );
 
+echo "Rewards\n";
+check( 'sold 100,000, bought 90,000, 8% of the profit without VAT', $M::reward( 100000, 90000, 8 ), 678 );
+check( 'prices without VAT are used as they are', $M::reward( 100000, 90000, 8, false ), 800 );
+check( 'sold at a loss gives nothing', $M::reward( 90000, 100000, 8 ), 0 );
+
 echo "\n{$passed} passed, {$failed} failed\n";
 exit( $failed ? 1 : 0 );

@@ -498,6 +498,22 @@ class AH_Ledger {
 		return $out;
 	}
 
+	/**
+	 * One month's profit without VAT over every sale in the shop, from
+	 * the goods whose buying price is known.
+	 */
+	public static function known_profit( $month ) {
+		global $wpdb;
+		$day = self::day_sql();
+		$sum = (int) $wpdb->get_var( $wpdb->prepare(
+			'SELECT COALESCE(SUM(-qty * (unit_price - unit_cost)),0) FROM ' . AH_Install::table( 'stock_moves' ) . "
+			  WHERE kind IN ('sold','restored') AND unit_cost > 0
+			    AND DATE_FORMAT({$day}, '%%Y-%%m') = %s",
+			$month
+		) );
+		return AH_Stock_Math::ex_vat( $sum, self::vat_included() );
+	}
+
 	/** This month against the six before it. */
 	private static function alert( array $months ) {
 		$list = array_values( $months );

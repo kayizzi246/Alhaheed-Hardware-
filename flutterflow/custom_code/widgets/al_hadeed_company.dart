@@ -161,21 +161,27 @@ bool get _isApple =>
         defaultTargetPlatform == TargetPlatform.macOS);
 
 double _trackingFor(double s) {
-  // Figtree is spaced well already: only big words close up a little.
-  if (s >= 24) return -0.015;
-  if (s >= 18) return -0.010;
-  if (s >= 15) return -0.003;
+  // Big words close up a little; small ones stay as they were drawn.
+  if (s >= 24) return -0.022;
+  if (s >= 20) return -0.017;
+  if (s >= 18) return -0.012;
   return 0;
 }
 
-/// The sizes the app uses, small to big, and no others.
-const List<double> _ladder = [12, 13, 14, 15, 16, 17, 18, 20, 22, 25, 28, 32];
+/// The standard text sizes, and no others:
+/// 12 small print, 14 text, 16 buttons and boxes to type in,
+/// 18, 20 and 24 headings, 28 and 32 page names and big money.
+const List<(double, double)> _ladder = [
+  // (up to this, becomes this)
+  (12.1, 12), (14.3, 14), (17.7, 16), (18.7, 18),
+  (21.4, 20), (24.8, 24), (28.8, 28),
+];
 
 double _snap(double s) {
-  for (final l in _ladder) {
-    if (s <= l + 0.4) return l;
+  for (final (upTo, size) in _ladder) {
+    if (s <= upTo) return size;
   }
-  return s;
+  return 32;
 }
 
 TextStyle _font(
@@ -185,150 +191,76 @@ TextStyle _font(
   double height = 1.3,
   String? family,
 }) {
-  // Every size lands on the same short ladder, so two texts are either
-  // clearly the same size or clearly not. Never too small to read.
-  // Figtree is drawn a little small: shown 6% bigger, as on the panel.
-  final small = _snap(size * 0.90) * _ui * 1.06;
-  final s = small < 11.5 ? 11.5 : small;
+  // Every size lands on the standard list. Only a narrow phone shows
+  // them a little smaller, always a whole number and never under 12.
+  final shown = (_snap(size * 0.90) * (_ui < 1 ? _ui : 1.0)).roundToDouble();
+  final s = shown < 12 ? 12.0 : shown;
   // 900 is kept for page names (_heading). Plain text is a little
   // firmer than regular: easier to read.
   if (weight.index < FontWeight.w500.index) weight = FontWeight.w500;
   if (weight.index > FontWeight.w800.index) weight = FontWeight.w800;
-  final base = TextStyle(
+  final head = family == _display;
+  // Each weight is its own font file, with its own name: that way bold
+  // is the real bold and not a faked one.
+  return TextStyle(
     fontSize: s,
     fontWeight: weight,
     color: color,
     height: height,
-    letterSpacing: s * _trackingFor(s),
+    letterSpacing: head ? s * _trackingFor(s) : 0,
+    fontFamily: head ? _inter(weight) : _manrope(weight),
+    fontFamilyFallback: head ? [_manrope(weight)] : null,
   );
-  // Each weight is its own font file, with its own name: that way bold
-  // is the real bold and not a faked one.
-  // All of it Figtree, the same as the web panel.
-  return base.copyWith(
-      fontFamily: family == _display ? _inter(weight) : _host(weight),
-      fontFamilyFallback: family == _display ? [_host(weight)] : null);
 }
 
-// ── The Figtree font ─────────────────────────────────────────
-// The same font as the web panel. Fetched once from Google Fonts, then
-// kept on the phone. It needs no package, so FlutterFlow builds it
-// whatever version it has. Until it arrives, the phone's own font
-// shows; the text changes by itself.
-const Map<int, String> _hostFiles = {
-  400: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_d_QF5e',
-  500: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_dNQF5e',
-  600: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_ehR15e',
-  700: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_eYR15e',
-  800: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_f_R15e',
+// ── The two fonts ─────────────────────────────────────────────
+// The same as the web panel: Inter for headings and menus, Manrope for
+// all other words. Each weight is its own file, fetched once from Google
+// Fonts, then kept on the phone. They need no package, so FlutterFlow
+// builds them whatever version it has. Until one arrives, the phone's
+// own font shows; the text changes by itself.
+const Map<int, String> _manropeFiles = {
+  500: 'manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk7PFN_C-bw',
+  600: 'manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk4jE9_C-bw',
+  700: 'manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk4aE9_C-bw',
+  800: 'manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk59E9_C-bw',
 };
-final Set<int> _hostAsked = {};
+const Map<int, String> _interFiles = {
+  600: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZ9hjQ',
+  700: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZ9hjQ',
+  800: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuDyYAZ9hjQ',
+  900: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuBWYAZ9hjQ',
+};
+final Set<String> _fontAsked = {};
+bool _fontsTidied = false;
 
-String _host(FontWeight weight) {
-  // 400 to 800 only: lighter shows as regular, heavier as 800.
-  var w = (weight.index + 1) * 100;
-  if (w < 400) w = 400;
-  if (w > 800) w = 800;
-  if (_hostAsked.add(w)) _loadHost(w);
-  return 'Host$w';
+/// The font's name for this weight, asking for its file the first time.
+String _face(String name, Map<int, String> files, FontWeight weight) {
+  final w = ((weight.index + 1) * 100).clamp(files.keys.first, files.keys.last);
+  final face = '$name$w';
+  if (_fontAsked.add(face)) _loadFace(face, files[w]!);
+  return face;
 }
 
-Future<void> _loadHost(int w) async {
-  final key = 'alhadeed.font.figtree$w';
+String _manrope(FontWeight weight) => _face('Manrope', _manropeFiles, weight);
+String _inter(FontWeight weight) => _face('Inter', _interFiles, weight);
+
+Future<void> _loadFace(String face, String path) async {
+  final key = 'alhadeed.font.v2.$face';
   try {
     Uint8List? file;
     SharedPreferences? prefs;
     // The browser keeps the file itself; a phone does not.
     if (!kIsWeb) {
       prefs = await SharedPreferences.getInstance();
-      final kept = prefs.getString(key);
-      if (kept != null) file = base64Decode(kept);
-    }
-    final fresh = file == null;
-    if (file == null) {
-      final res = await http
-          .get(Uri.parse(
-              'https://fonts.gstatic.com/s/figtree/v9/${_hostFiles[w]}.ttf'))
-          .timeout(const Duration(seconds: 30));
-      if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
-        throw Exception('No font');
-      }
-      file = res.bodyBytes;
-    }
-    final loader = FontLoader('Host$w')
-      ..addFont(Future.value(ByteData.sublistView(file)));
-    await loader.load();
-    if (fresh) await prefs?.setString(key, base64Encode(file));
-  } catch (_) {
-    // No internet: the phone's own font for now. Ask again later.
-    await Future<void>.delayed(const Duration(seconds: 20));
-    _hostAsked.remove(w);
-  }
-}
-
-// ── The same font, for headings ────────────────────────────────
-// Page titles and headings: Figtree bold. Fetched and kept on the
-// phone the same way.
-const Map<int, String> _interFiles = {
-  700: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_eYR15e',
-  800: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_f_R15e',
-};
-final Set<int> _interAsked = {};
-
-String _inter(FontWeight weight) {
-  var w = (weight.index + 1) * 100;
-  if (w < 700) w = 700;
-  if (w > 800) w = 800;
-  if (_interAsked.add(w)) _loadInter(w);
-  return 'Inter$w';
-}
-
-Future<void> _loadInter(int w) async {
-  final key = 'alhadeed.font.figtreeh$w';
-  try {
-    Uint8List? file;
-    SharedPreferences? prefs;
-    if (!kIsWeb) {
-      prefs = await SharedPreferences.getInstance();
-      final kept = prefs.getString(key);
-      if (kept != null) file = base64Decode(kept);
-    }
-    final fresh = file == null;
-    if (file == null) {
-      final res = await http
-          .get(Uri.parse(
-              'https://fonts.gstatic.com/s/figtree/v9/${_interFiles[w]}.ttf'))
-          .timeout(const Duration(seconds: 30));
-      if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
-        throw Exception('No font');
-      }
-      file = res.bodyBytes;
-    }
-    final loader = FontLoader('Inter$w')
-      ..addFont(Future.value(ByteData.sublistView(file)));
-    await loader.load();
-    if (fresh) await prefs?.setString(key, base64Encode(file));
-  } catch (_) {
-    // No internet: the phone's font for now.
-    await Future<void>.delayed(const Duration(seconds: 20));
-    _interAsked.remove(w);
-  }
-}
-
-// ── Page headings: weight 900 ──────────────────────────────────
-// Kept on the phone like the others; until it arrives, the 800 shows.
-bool _blackAsked = false;
-
-Future<void> _loadBlack() async {
-  const key = 'alhadeed.font.figtree900';
-  try {
-    Uint8List? file;
-    SharedPreferences? prefs;
-    if (!kIsWeb) {
-      prefs = await SharedPreferences.getInstance();
       // The fonts used before are not needed on the phone any more.
-      for (final k in prefs.getKeys().toList()) {
-        if (k.startsWith('alhadeed.font.') && !k.contains('figtree')) {
-          await prefs.remove(k);
+      if (!_fontsTidied) {
+        _fontsTidied = true;
+        for (final k in prefs.getKeys().toList()) {
+          if (k.startsWith('alhadeed.font.') &&
+              !k.startsWith('alhadeed.font.v2.')) {
+            await prefs.remove(k);
+          }
         }
       }
       final kept = prefs.getString(key);
@@ -337,37 +269,37 @@ Future<void> _loadBlack() async {
     final fresh = file == null;
     if (file == null) {
       final res = await http
-          .get(Uri.parse(
-              'https://fonts.gstatic.com/s/figtree/v9/_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_fWR15e.ttf'))
+          .get(Uri.parse('https://fonts.gstatic.com/s/$path.ttf'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
         throw Exception('No font');
       }
       file = res.bodyBytes;
     }
-    final loader = FontLoader('Head900')
+    final loader = FontLoader(face)
       ..addFont(Future.value(ByteData.sublistView(file)));
     await loader.load();
     if (fresh) await prefs?.setString(key, base64Encode(file));
   } catch (_) {
+    // No internet: the phone's own font for now. Ask again later.
     await Future<void>.delayed(const Duration(seconds: 20));
-    _blackAsked = false;
+    _fontAsked.remove(face);
   }
 }
 
 /// A page's name, at the top of the page: weight 900.
-TextStyle _heading(double size, {Color color = _ink}) {
-  if (!_blackAsked) {
-    _blackAsked = true;
-    _loadBlack();
-  }
-  return _title(size, color: color).copyWith(
-      fontFamily: 'Head900',
-      fontWeight: FontWeight.w900,
-      fontFamilyFallback: [_inter(FontWeight.w800)]);
-}
+TextStyle _heading(double size, {Color color = _ink}) =>
+    _title(size, color: color).copyWith(
+        fontFamily: _inter(FontWeight.w900),
+        fontWeight: FontWeight.w900,
+        fontFamilyFallback: [_inter(FontWeight.w800)]);
 
-/// Headings: Figtree bold.
+/// Words in a menu: the headings' font, at a text size.
+TextStyle _menu(double size,
+        {FontWeight weight = FontWeight.w600, Color color = _inkSoft}) =>
+    _font(size * 1.15, weight: _calm(weight), color: color, family: _display);
+
+/// Headings: Inter bold.
 const String _display = 'display';
 
 /// Cards and rows rise into place, one after another.
@@ -1288,7 +1220,7 @@ class _BottomBar extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(label,
                           maxLines: 1,
-                          style: _txt(11.5,
+                          style: _menu(11.5,
                               weight: key == current
                                   ? FontWeight.w700
                                   : FontWeight.w500,
@@ -5526,6 +5458,14 @@ class _CustomerHomeState extends State<_CustomerHome> {
               ]),
               1),
 
+          // ── Points ─────────────────────────────────────────────────
+          const SizedBox(height: 10),
+          _box(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            child: _link(Icons.card_giftcard_rounded, 'My points',
+                () => _openRewards(context)),
+          ),
+
           if (!_loaded)
             const Padding(
               padding: EdgeInsets.all(30),
@@ -6331,4 +6271,302 @@ class _VersionLine extends StatelessWidget {
           );
         },
       );
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  REWARDS — the customer's points: how many, their worth, how they
+//  came and went. The same page in al_hadeed_loans.dart and
+//  al_hadeed_company.dart.
+// ═══════════════════════════════════════════════════════════════
+
+/// Points from shillings: UGX 100 is 1 point, so 678 shows as 6.78.
+String _points(int ugx) {
+  final whole = ugx.abs() ~/ 100, part = ugx.abs() % 100;
+  final left = part == 0
+      ? ''
+      : '.${part.toString().padLeft(2, '0')}'.replaceFirst(RegExp(r'0$'), '');
+  return '${ugx < 0 ? '-' : ''}${_MoneyFormatter.show(whole)}$left';
+}
+
+Future<void> _openRewards(BuildContext context) =>
+    Navigator.of(context).push(PageRouteBuilder<void>(
+      pageBuilder: (_, __, ___) => const _RewardsPage(),
+      transitionDuration: const Duration(milliseconds: 240),
+      reverseTransitionDuration: const Duration(milliseconds: 180),
+      transitionsBuilder: (_, a, __, child) {
+        final c = CurvedAnimation(parent: a, curve: _ease);
+        return FadeTransition(
+          opacity: c,
+          child: SlideTransition(
+            position: Tween(begin: const Offset(0.06, 0), end: Offset.zero)
+                .animate(c),
+            child: child,
+          ),
+        );
+      },
+    ));
+
+class _RewardsPage extends StatefulWidget {
+  const _RewardsPage();
+
+  @override
+  State<_RewardsPage> createState() => _RewardsPageState();
+}
+
+class _RewardsPageState extends State<_RewardsPage> {
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    await _LoanStore().load(force: true);
+    if (mounted) setState(() => _loading = false);
+  }
+
+  int _n(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    return MediaQuery(
+      data: mq.copyWith(
+        textScaler:
+            mq.textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.2),
+      ),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark
+            .copyWith(statusBarColor: Colors.transparent),
+        child: Scaffold(
+          backgroundColor: _bg,
+          body: Column(children: [
+            Container(
+              decoration: const BoxDecoration(
+                color: _white,
+                border: Border(bottom: BorderSide(color: _hairline)),
+              ),
+              padding: EdgeInsets.fromLTRB(12, mq.padding.top + 8, 16, 12),
+              child: Row(children: [
+                Semantics(
+                  button: true,
+                  label: 'Back',
+                  child: _Pressable(
+                    scale: 0.9,
+                    onTap: () => _Shut(context).pop(),
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: _liquid(circle: true, onDark: true),
+                      child: const Icon(Icons.arrow_back_rounded,
+                          size: 22, color: _ink),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text('Rewards',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _heading(28)),
+                ),
+              ]),
+            ),
+            Expanded(
+              child: ListenableBuilder(
+                listenable: _LoanStore(),
+                builder: (_, __) => _body(mq),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _body(MediaQueryData mq) {
+    final r = (_LoanStore().data?['reward'] as Map?)?.cast<String, dynamic>();
+    if (r == null && _loading) {
+      return const Center(child: CircularProgressIndicator(color: _lime));
+    }
+    if (r == null) {
+      return _Empty(
+        icon: Icons.cloud_off_rounded,
+        tone: _ember,
+        title: 'Your points did not load',
+        line: 'Check your internet.',
+        action: 'Try again',
+        onAction: () {
+          setState(() => _loading = true);
+          _load();
+        },
+      );
+    }
+    final bal = _n(r['balance']);
+    final lines = [
+      for (final x in (r['history'] as List? ?? const []))
+        (x as Map).cast<String, dynamic>(),
+    ];
+    return RefreshIndicator(
+      color: _lime,
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics()),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, mq.padding.bottom + 24),
+        children: [
+          _rise(_card(bal)),
+          const SizedBox(height: 22),
+          Text('How it works', style: _title(18)),
+          const SizedBox(height: 10),
+          _rise(
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                decoration: BoxDecoration(
+                    color: _white, borderRadius: BorderRadius.circular(18)),
+                child: Column(children: [
+                  _step(Icons.shopping_cart_rounded, 'Buy', 'You get points when the shop approves your order.'),
+                  const Divider(height: 1, color: _hairline),
+                  _step(Icons.savings_rounded, 'Save', '1 point is UGX 100.'),
+                  const Divider(height: 1, color: _hairline),
+                  _step(Icons.local_offer_rounded, 'Pay less', 'Use your points in the Cart.'),
+                ]),
+              ),
+              1),
+          const SizedBox(height: 22),
+          Text('History', style: _title(18)),
+          const SizedBox(height: 10),
+          if (lines.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                  color: _white, borderRadius: BorderRadius.circular(18)),
+              child: Text('No points yet. Buy something to start.',
+                  style: _txt(13.5, color: _mid)),
+            ),
+          for (final (i, l) in lines.indexed) _rise(_line(l), i + 2),
+        ],
+      ),
+    );
+  }
+
+  Widget _card(int bal) => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+            color: _lime, borderRadius: BorderRadius.circular(18)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(
+              width: 46,
+              height: 46,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _white.withOpacity(0.55),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(Icons.card_giftcard_rounded,
+                  size: 25, color: _onLime),
+            ),
+            const SizedBox(width: 12),
+            Text('Your points',
+                style: _txt(14.5, weight: FontWeight.w700, color: _onLime)),
+          ]),
+          const SizedBox(height: 14),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(_points(bal), style: _title(32, color: _onLime)),
+          ),
+          const SizedBox(height: 2),
+          Text('Worth ${_ugx(bal)}',
+              style: _txt(15, weight: FontWeight.w700, color: _onLime)),
+        ]),
+      );
+
+  Widget _step(IconData icon, String head, String line) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                color: _brandPale, borderRadius: BorderRadius.circular(14)),
+            child: Icon(icon, size: 21, color: _brand),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(head,
+                      style: _txt(14.5, weight: FontWeight.w800, color: _ink)),
+                  Text(line, style: _txt(13, color: _mid)),
+                ]),
+          ),
+        ]),
+      );
+
+  Widget _line(Map<String, dynamic> l) {
+    final amount = _n(l['amount']);
+    final plus = amount >= 0;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+          color: _white, borderRadius: BorderRadius.circular(18)),
+      child: Row(children: [
+        Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+              color: plus ? _greenPale : _amberPale, shape: BoxShape.circle),
+          child: Icon(plus ? Icons.add_rounded : Icons.remove_rounded,
+              size: 21, color: plus ? _green : _amber),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                    l['kind'] == 'used'
+                        ? 'Points used'
+                        : l['kind'] == 'back'
+                            ? 'Points given back'
+                        : plus
+                            ? 'Points earned'
+                            : 'Points taken back',
+                    style: _txt(14, weight: FontWeight.w700, color: _ink)),
+                Text('${l['note'] ?? ''} · ${_loanDay('${l['date'] ?? ''}')}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: _txt(12.5, color: _mid)),
+              ]),
+        ),
+        const SizedBox(width: 10),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('${plus ? '+' : ''}${_points(amount)}',
+              style: _title(17, color: plus ? _green : _ink)),
+          Text(_ugx(amount.abs()), style: _txt(12, color: _mid)),
+        ]),
+      ]),
+    );
+  }
+}
+
+String _loanDay(Object? stamp) {
+  final s = '${stamp ?? ''}';
+  if (s.length < 10) return '';
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  final m = int.tryParse(s.substring(5, 7)) ?? 1;
+  final d = int.tryParse(s.substring(8, 10)) ?? 1;
+  return '$d ${months[m - 1]} ${s.substring(0, 4)}';
 }

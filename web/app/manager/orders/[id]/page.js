@@ -95,25 +95,25 @@ export default function ManagerOrderDetail() {
               <h1 className="tnum text-[20px] leading-tight text-ink">{order.order_no}</h1>
               <StatusChip status={order.status}>{statusLabel(order.status)}</StatusChip>
             </div>
-            <p className="mt-2 text-[15px] font-semibold text-ink">{customer}</p>
+            <p className="mt-2 text-[16px] font-semibold text-ink">{customer}</p>
             {order.company_name && order.ordered_by_name && (
-              <p className="text-[13px] text-ink-muted">Ordered by {order.ordered_by_name}</p>
+              <p className="text-[14px] text-ink-muted">Ordered by {order.ordered_by_name}</p>
             )}
             {order.ordered_by_phone && (
               <a href={`tel:${order.ordered_by_phone}`} className="tnum text-[14px] text-brand">{order.ordered_by_phone}</a>
             )}
-            <p className="tnum mt-1 text-[13px] text-ink-muted">
+            <p className="tnum mt-1 text-[14px] text-ink-muted">
               {dateTime(order.created_at)} · {order.fulfilment === 'delivery' ? 'Delivery' : 'Pick-up'}
             </p>
           </div>
           <div className="sm:text-right">
-            <p className="text-[13px] text-ink-muted">To pay</p>
-            <p className="tnum font-display text-[26px] font-extrabold leading-none text-ink">{money(order.total)}</p>
+            <p className="text-[14px] text-ink-muted">To pay</p>
+            <p className="tnum font-display text-[28px] font-extrabold leading-none text-ink">{money(order.total)}</p>
           </div>
         </div>
 
         {(order.notes || order.delivery_address || order.collector || order.theirRef) && (
-          <div className="mt-3 space-y-1 rounded-xl bg-surface-2 px-3 py-2 text-[13px] text-ink-2">
+          <div className="mt-3 space-y-1 rounded-xl bg-surface-2 px-3 py-2 text-[14px] text-ink-2">
             {order.notes && <p>{order.notes}</p>}
             {order.delivery_address && <p>Deliver to: {order.delivery_address}</p>}
             {order.collector && <p>Delivery man: {order.collector.name} · {order.collector.phone} · {order.collector.vehicle} {order.collector.plate}</p>}
@@ -140,7 +140,7 @@ export default function ManagerOrderDetail() {
             <li key={i.id} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[14px] font-medium text-ink">{i.product_name}</p>
-                <p className="tnum text-[13px] text-ink-muted">
+                <p className="tnum text-[14px] text-ink-muted">
                   {Number(ordered(i))} {i.unit} × {money(i.unit_price)}
                   {Number(i.qty_not_given) > 0 && <b className="ml-2 text-warn">Not given {Number(i.qty_not_given)}</b>}
                 </p>
@@ -163,16 +163,16 @@ export default function ManagerOrderDetail() {
       {/* 3 — money and store, one line each */}
       <div className="grid gap-3 sm:grid-cols-2">
         <Card className="p-4">
-          <p className="text-[13px] text-ink-muted">Money</p>
+          <p className="text-[14px] text-ink-muted">Money</p>
           {p ? (
             <>
               <p className="tnum mt-1 text-[16px] font-bold text-ink">Paid {money(p.amount_paid)}</p>
-              <p className="tnum text-[13px] text-ink-2">
+              <p className="tnum text-[14px] text-ink-2">
                 {methodLabel(p.method)} · {p.receipt_no}{p.cashier_name ? ` · ${p.cashier_name}` : ''}
               </p>
-              {p.transaction_ref && <p className="tnum text-[13px] text-ink-muted">SMS code {p.transaction_ref}</p>}
+              {p.transaction_ref && <p className="tnum text-[14px] text-ink-muted">SMS code {p.transaction_ref}</p>}
               <EcnFix order={order} onDone={load} />
-              <p className="mt-1 text-[13px]">
+              <p className="mt-1 text-[14px]">
                 {p.verified === 1 && <span className="font-semibold text-ok">✓ Checked by {p.verifier_name}</span>}
                 {p.verified === 0 && <span className="text-ink-muted">Not checked yet</span>}
                 {p.verified === -1 && <span className="font-semibold text-bad">Sent back{p.verify_remarks ? `: ${p.verify_remarks}` : ''}</span>}
@@ -183,16 +183,16 @@ export default function ManagerOrderDetail() {
           )}
         </Card>
         <Card className="p-4">
-          <p className="text-[13px] text-ink-muted">Store</p>
+          <p className="text-[14px] text-ink-muted">Store</p>
           {!order.store_received && !releases.length && <p className="mt-1 text-[16px] font-bold text-ink-muted">Not given out yet</p>}
           {order.store_received && (
-            <p className="mt-1 text-[13px] text-ink-2">Received by <b className="text-ink">{order.store_received.by}</b> · {dateTime(order.store_received.at)}</p>
+            <p className="mt-1 text-[14px] text-ink-2">Received by <b className="text-ink">{order.store_received.by}</b> · {dateTime(order.store_received.at)}</p>
           )}
           {releases.map((r, n) => (
             <div key={n} className="mt-2 space-y-1">
-              {r.what && <p className="text-[15px] font-bold text-ink">Given: {r.what}</p>}
-              <p className="text-[13px] text-ink-muted">{r.by} · {dateTime(r.at)}</p>
-              {r.comment && <p className="rounded-lg bg-warn-bg px-3 py-1.5 text-[13px] font-semibold text-warn">“{r.comment}”</p>}
+              {r.what && <p className="text-[16px] font-bold text-ink">Given: {r.what}</p>}
+              <p className="text-[14px] text-ink-muted">{r.by} · {dateTime(r.at)}</p>
+              {r.comment && <p className="rounded-lg bg-warn-bg px-3 py-1.5 text-[14px] font-semibold text-warn">“{r.comment}”</p>}
               {r.hasPhoto && <ReleasePhoto orderId={order.id} n={list(order.releases).indexOf(r)} />}
             </div>
           ))}
@@ -201,7 +201,7 @@ export default function ManagerOrderDetail() {
 
       {/* 4 — papers */}
       <Card className="p-4 print:hidden">
-        <p className="mb-2 text-[13px] text-ink-muted">Papers (PDF)</p>
+        <p className="mb-2 text-[14px] text-ink-muted">Papers (PDF)</p>
         <DocButtons orderId={order.id} />
       </Card>
 
@@ -213,7 +213,7 @@ export default function ManagerOrderDetail() {
         </summary>
         <ul className="border-t border-line">
           {list(order.events).map((e) => (
-            <li key={e.id} className="flex flex-wrap gap-x-2 border-b border-line px-4 py-2.5 text-[13px] last:border-0">
+            <li key={e.id} className="flex flex-wrap gap-x-2 border-b border-line px-4 py-2.5 text-[14px] last:border-0">
               <span className="tnum text-ink-muted">{dateTime(e.created_at)}</span>
               <b className="capitalize text-ink">{String(e.action).replace(/_/g, ' ')}</b>
               {e.handler_name && <span className="text-ink-2">· {e.handler_name}</span>}
@@ -242,7 +242,7 @@ export default function ManagerOrderDetail() {
             <Field label="Note for the customer (if any)">
               <Input value={offNote} onChange={(e) => setOffNote(e.target.value)} placeholder="Thank you for buying with us" />
             </Field>
-            <p className="text-[13px] text-ink-muted">
+            <p className="text-[14px] text-ink-muted">
               {order.status === 'pending_payment'
                 ? 'Not paid yet: the order total comes down.'
                 : 'Already paid: it comes off their credit.'}

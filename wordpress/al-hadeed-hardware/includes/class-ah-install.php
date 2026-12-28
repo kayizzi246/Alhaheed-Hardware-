@@ -450,7 +450,7 @@ class AH_Install {
 			KEY entry_date (entry_date)
 		) {$charset};";
 
-		// Rewards: the buyer earns a small percent of what they pay, kept
+		// Rewards: the buyer earns a percent of the profit, in shillings, kept
 		// here and used as money off a later order. Positive = earned,
 		// negative = used.
 		$sql[] = "CREATE TABLE {$p}ah_rewards (

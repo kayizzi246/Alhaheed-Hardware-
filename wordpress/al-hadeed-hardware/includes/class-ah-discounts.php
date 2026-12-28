@@ -117,6 +117,7 @@ class AH_Discounts {
 		$order->add_order_note( sprintf( 'Discount of UGX %s given by %s', number_format( $give ), $me->display_name ) );
 		$order->save();
 
+		AH_Rewards::settle( $order );
 		AH_Flow::log_event( $order->get_id(), 'manager', 'discount_given', null, null, $me->ID, sprintf( 'UGX %s off%s', number_format( $give ), $unpaid ? '' : ', taken off the loan' ) );
 		self::tell( $order, $cid, 'Discount given', $unpaid
 			? sprintf( '%s: you get UGX %s off order %s. You now pay UGX %s.', AH_Sms::shop_name(), number_format( $give ), AH_Shape::order_no( $order ), number_format( AH_Shape::money( $order->get_total() ) ) )
@@ -357,6 +358,7 @@ class AH_Discounts {
 		$now  = AH_Shape::money( $order->get_total() );
 		$item = (string) ( $r['item_name'] ?? '' );
 		$on   = '' !== $item ? $item . ' in order ' : 'order ';
+		AH_Rewards::settle( $order );
 		AH_Flow::log_event( $order->get_id(), 'manager', 'discount_approved', null, null, $me->ID, $unpaid ? sprintf( 'UGX %s off · now UGX %s', number_format( $give ), number_format( $now ) ) : sprintf( 'UGX %s off, taken off the credit', number_format( $give ) ) );
 		self::tell( $order, (int) $r['customer_id'], 'Discount given', $unpaid
 			? sprintf( '%s: good news. You get UGX %s off %s%s. You now pay UGX %s.%s', AH_Sms::shop_name(), number_format( $give ), $on, AH_Shape::order_no( $order ), number_format( $now ), $reply ? ' ' . $reply : '' )

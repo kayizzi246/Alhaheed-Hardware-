@@ -71,10 +71,8 @@ export default {
       fontFamily: {
         // Set in app/layout.js.
         sans: ['var(--font-main)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        // One family now. 'display' stays as a name so the markup that
-        // asks for it keeps working, and so a second face can be put
-        // back in one line if it is ever wanted.
-        display: ['var(--font-main)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        // Headings and menus.
+        display: ['var(--font-head)', 'var(--font-main)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
 
       // 900 is kept for page headings (globals.css).

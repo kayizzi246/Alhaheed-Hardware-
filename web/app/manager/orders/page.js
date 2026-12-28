@@ -165,17 +165,17 @@ function ManagerOrders() {
                       onClick={() => setWho(c.key)}
                       className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2"
                     >
-                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft text-[13px] font-bold text-ink">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft text-[14px] font-bold text-ink">
                         {initials(c.name)}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <b className="block truncate text-[15px] text-ink">{c.name}</b>
-                        <span className="tnum block truncate text-[13px] text-ink-muted">
+                        <b className="block truncate text-[16px] text-ink">{c.name}</b>
+                        <span className="tnum block truncate text-[14px] text-ink-muted">
                           {c.rows.length} {c.rows.length === 1 ? 'order' : 'orders'} · last {shortDay(c.rows[0].created_at)}
                         </span>
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-1">
-                        <b className="tnum text-[15px] text-ink">{money(c.rows.reduce((n, o) => n + (Number(o.total) || 0), 0))}</b>
+                        <b className="tnum text-[16px] text-ink">{money(c.rows.reduce((n, o) => n + (Number(o.total) || 0), 0))}</b>
                         <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${badge.cls}`}>{badge.text}</span>
                       </span>
                       <span className="ah-run ml-1 hidden shrink-0 rounded-xl px-4 py-2.5 text-[14px] font-bold text-on-fill sm:inline-flex">Open</span>
@@ -222,7 +222,7 @@ function ManagerOrders() {
                           >
                             <span className="min-w-0 flex-1">
                               <b className="tnum block text-[14px] text-ink">{o.order_no}</b>
-                              <span className="tnum block text-[13px] text-ink-muted">
+                              <span className="tnum block text-[14px] text-ink-muted">
                                 {o.item_count} {Number(o.item_count) === 1 ? 'item' : 'items'} · {time(o.created_at)}
                               </span>
                             </span>

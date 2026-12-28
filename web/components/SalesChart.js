@@ -31,7 +31,7 @@ export default function SalesChart({ points, range }) {
           cursor={{ stroke: 'rgb(var(--faint))', strokeOpacity: 0.14, strokeWidth: 34 }}
           content={({ active, payload }) =>
             active && payload?.length ? (
-              <div className="rounded-lg bg-navy-deep px-2.5 py-1.5 text-[13px] text-white">
+              <div className="rounded-lg bg-navy-deep px-2.5 py-1.5 text-[14px] text-white">
                 <span className="block text-white/60">
                   {new Date(payload[0].payload.day + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
                 </span>

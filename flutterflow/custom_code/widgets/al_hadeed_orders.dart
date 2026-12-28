@@ -161,21 +161,27 @@ bool get _isApple =>
         defaultTargetPlatform == TargetPlatform.macOS);
 
 double _trackingFor(double s) {
-  // Figtree is spaced well already: only big words close up a little.
-  if (s >= 24) return -0.015;
-  if (s >= 18) return -0.010;
-  if (s >= 15) return -0.003;
+  // Big words close up a little; small ones stay as they were drawn.
+  if (s >= 24) return -0.022;
+  if (s >= 20) return -0.017;
+  if (s >= 18) return -0.012;
   return 0;
 }
 
-/// The sizes the app uses, small to big, and no others.
-const List<double> _ladder = [12, 13, 14, 15, 16, 17, 18, 20, 22, 25, 28, 32];
+/// The standard text sizes, and no others:
+/// 12 small print, 14 text, 16 buttons and boxes to type in,
+/// 18, 20 and 24 headings, 28 and 32 page names and big money.
+const List<(double, double)> _ladder = [
+  // (up to this, becomes this)
+  (12.1, 12), (14.3, 14), (17.7, 16), (18.7, 18),
+  (21.4, 20), (24.8, 24), (28.8, 28),
+];
 
 double _snap(double s) {
-  for (final l in _ladder) {
-    if (s <= l + 0.4) return l;
+  for (final (upTo, size) in _ladder) {
+    if (s <= upTo) return size;
   }
-  return s;
+  return 32;
 }
 
 TextStyle _font(
@@ -185,150 +191,76 @@ TextStyle _font(
   double height = 1.3,
   String? family,
 }) {
-  // Every size lands on the same short ladder, so two texts are either
-  // clearly the same size or clearly not. Never too small to read.
-  // Figtree is drawn a little small: shown 6% bigger, as on the panel.
-  final small = _snap(size * 0.90) * _ui * 1.06;
-  final s = small < 11.5 ? 11.5 : small;
+  // Every size lands on the standard list. Only a narrow phone shows
+  // them a little smaller, always a whole number and never under 12.
+  final shown = (_snap(size * 0.90) * (_ui < 1 ? _ui : 1.0)).roundToDouble();
+  final s = shown < 12 ? 12.0 : shown;
   // 900 is kept for page names (_heading). Plain text is a little
   // firmer than regular: easier to read.
   if (weight.index < FontWeight.w500.index) weight = FontWeight.w500;
   if (weight.index > FontWeight.w800.index) weight = FontWeight.w800;
-  final base = TextStyle(
+  final head = family == _display;
+  // Each weight is its own font file, with its own name: that way bold
+  // is the real bold and not a faked one.
+  return TextStyle(
     fontSize: s,
     fontWeight: weight,
     color: color,
     height: height,
-    letterSpacing: s * _trackingFor(s),
+    letterSpacing: head ? s * _trackingFor(s) : 0,
+    fontFamily: head ? _inter(weight) : _manrope(weight),
+    fontFamilyFallback: head ? [_manrope(weight)] : null,
   );
-  // Each weight is its own font file, with its own name: that way bold
-  // is the real bold and not a faked one.
-  // All of it Figtree, the same as the web panel.
-  return base.copyWith(
-      fontFamily: family == _display ? _inter(weight) : _host(weight),
-      fontFamilyFallback: family == _display ? [_host(weight)] : null);
 }
 
-// ── The Figtree font ─────────────────────────────────────────
-// The same font as the web panel. Fetched once from Google Fonts, then
-// kept on the phone. It needs no package, so FlutterFlow builds it
-// whatever version it has. Until it arrives, the phone's own font
-// shows; the text changes by itself.
-const Map<int, String> _hostFiles = {
-  400: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_d_QF5e',
-  500: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_dNQF5e',
-  600: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_ehR15e',
-  700: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_eYR15e',
-  800: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_f_R15e',
+// ── The two fonts ─────────────────────────────────────────────
+// The same as the web panel: Inter for headings and menus, Manrope for
+// all other words. Each weight is its own file, fetched once from Google
+// Fonts, then kept on the phone. They need no package, so FlutterFlow
+// builds them whatever version it has. Until one arrives, the phone's
+// own font shows; the text changes by itself.
+const Map<int, String> _manropeFiles = {
+  500: 'manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk7PFN_C-bw',
+  600: 'manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk4jE9_C-bw',
+  700: 'manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk4aE9_C-bw',
+  800: 'manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk59E9_C-bw',
 };
-final Set<int> _hostAsked = {};
+const Map<int, String> _interFiles = {
+  600: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZ9hjQ',
+  700: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZ9hjQ',
+  800: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuDyYAZ9hjQ',
+  900: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuBWYAZ9hjQ',
+};
+final Set<String> _fontAsked = {};
+bool _fontsTidied = false;
 
-String _host(FontWeight weight) {
-  // 400 to 800 only: lighter shows as regular, heavier as 800.
-  var w = (weight.index + 1) * 100;
-  if (w < 400) w = 400;
-  if (w > 800) w = 800;
-  if (_hostAsked.add(w)) _loadHost(w);
-  return 'Host$w';
+/// The font's name for this weight, asking for its file the first time.
+String _face(String name, Map<int, String> files, FontWeight weight) {
+  final w = ((weight.index + 1) * 100).clamp(files.keys.first, files.keys.last);
+  final face = '$name$w';
+  if (_fontAsked.add(face)) _loadFace(face, files[w]!);
+  return face;
 }
 
-Future<void> _loadHost(int w) async {
-  final key = 'alhadeed.font.figtree$w';
+String _manrope(FontWeight weight) => _face('Manrope', _manropeFiles, weight);
+String _inter(FontWeight weight) => _face('Inter', _interFiles, weight);
+
+Future<void> _loadFace(String face, String path) async {
+  final key = 'alhadeed.font.v2.$face';
   try {
     Uint8List? file;
     SharedPreferences? prefs;
     // The browser keeps the file itself; a phone does not.
     if (!kIsWeb) {
       prefs = await SharedPreferences.getInstance();
-      final kept = prefs.getString(key);
-      if (kept != null) file = base64Decode(kept);
-    }
-    final fresh = file == null;
-    if (file == null) {
-      final res = await http
-          .get(Uri.parse(
-              'https://fonts.gstatic.com/s/figtree/v9/${_hostFiles[w]}.ttf'))
-          .timeout(const Duration(seconds: 30));
-      if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
-        throw Exception('No font');
-      }
-      file = res.bodyBytes;
-    }
-    final loader = FontLoader('Host$w')
-      ..addFont(Future.value(ByteData.sublistView(file)));
-    await loader.load();
-    if (fresh) await prefs?.setString(key, base64Encode(file));
-  } catch (_) {
-    // No internet: the phone's own font for now. Ask again later.
-    await Future<void>.delayed(const Duration(seconds: 20));
-    _hostAsked.remove(w);
-  }
-}
-
-// ── The same font, for headings ────────────────────────────────
-// Page titles and headings: Figtree bold. Fetched and kept on the
-// phone the same way.
-const Map<int, String> _interFiles = {
-  700: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_eYR15e',
-  800: '_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_f_R15e',
-};
-final Set<int> _interAsked = {};
-
-String _inter(FontWeight weight) {
-  var w = (weight.index + 1) * 100;
-  if (w < 700) w = 700;
-  if (w > 800) w = 800;
-  if (_interAsked.add(w)) _loadInter(w);
-  return 'Inter$w';
-}
-
-Future<void> _loadInter(int w) async {
-  final key = 'alhadeed.font.figtreeh$w';
-  try {
-    Uint8List? file;
-    SharedPreferences? prefs;
-    if (!kIsWeb) {
-      prefs = await SharedPreferences.getInstance();
-      final kept = prefs.getString(key);
-      if (kept != null) file = base64Decode(kept);
-    }
-    final fresh = file == null;
-    if (file == null) {
-      final res = await http
-          .get(Uri.parse(
-              'https://fonts.gstatic.com/s/figtree/v9/${_interFiles[w]}.ttf'))
-          .timeout(const Duration(seconds: 30));
-      if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
-        throw Exception('No font');
-      }
-      file = res.bodyBytes;
-    }
-    final loader = FontLoader('Inter$w')
-      ..addFont(Future.value(ByteData.sublistView(file)));
-    await loader.load();
-    if (fresh) await prefs?.setString(key, base64Encode(file));
-  } catch (_) {
-    // No internet: the phone's font for now.
-    await Future<void>.delayed(const Duration(seconds: 20));
-    _interAsked.remove(w);
-  }
-}
-
-// ── Page headings: weight 900 ──────────────────────────────────
-// Kept on the phone like the others; until it arrives, the 800 shows.
-bool _blackAsked = false;
-
-Future<void> _loadBlack() async {
-  const key = 'alhadeed.font.figtree900';
-  try {
-    Uint8List? file;
-    SharedPreferences? prefs;
-    if (!kIsWeb) {
-      prefs = await SharedPreferences.getInstance();
       // The fonts used before are not needed on the phone any more.
-      for (final k in prefs.getKeys().toList()) {
-        if (k.startsWith('alhadeed.font.') && !k.contains('figtree')) {
-          await prefs.remove(k);
+      if (!_fontsTidied) {
+        _fontsTidied = true;
+        for (final k in prefs.getKeys().toList()) {
+          if (k.startsWith('alhadeed.font.') &&
+              !k.startsWith('alhadeed.font.v2.')) {
+            await prefs.remove(k);
+          }
         }
       }
       final kept = prefs.getString(key);
@@ -337,37 +269,37 @@ Future<void> _loadBlack() async {
     final fresh = file == null;
     if (file == null) {
       final res = await http
-          .get(Uri.parse(
-              'https://fonts.gstatic.com/s/figtree/v9/_Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_fWR15e.ttf'))
+          .get(Uri.parse('https://fonts.gstatic.com/s/$path.ttf'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
         throw Exception('No font');
       }
       file = res.bodyBytes;
     }
-    final loader = FontLoader('Head900')
+    final loader = FontLoader(face)
       ..addFont(Future.value(ByteData.sublistView(file)));
     await loader.load();
     if (fresh) await prefs?.setString(key, base64Encode(file));
   } catch (_) {
+    // No internet: the phone's own font for now. Ask again later.
     await Future<void>.delayed(const Duration(seconds: 20));
-    _blackAsked = false;
+    _fontAsked.remove(face);
   }
 }
 
 /// A page's name, at the top of the page: weight 900.
-TextStyle _heading(double size, {Color color = _ink}) {
-  if (!_blackAsked) {
-    _blackAsked = true;
-    _loadBlack();
-  }
-  return _title(size, color: color).copyWith(
-      fontFamily: 'Head900',
-      fontWeight: FontWeight.w900,
-      fontFamilyFallback: [_inter(FontWeight.w800)]);
-}
+TextStyle _heading(double size, {Color color = _ink}) =>
+    _title(size, color: color).copyWith(
+        fontFamily: _inter(FontWeight.w900),
+        fontWeight: FontWeight.w900,
+        fontFamilyFallback: [_inter(FontWeight.w800)]);
 
-/// Headings: Figtree bold.
+/// Words in a menu: the headings' font, at a text size.
+TextStyle _menu(double size,
+        {FontWeight weight = FontWeight.w600, Color color = _inkSoft}) =>
+    _font(size * 1.15, weight: _calm(weight), color: color, family: _display);
+
+/// Headings: Inter bold.
 const String _display = 'display';
 
 /// Cards and rows rise into place, one after another.
@@ -1288,7 +1220,7 @@ class _BottomBar extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(label,
                           maxLines: 1,
-                          style: _txt(11.5,
+                          style: _menu(11.5,
                               weight: key == current
                                   ? FontWeight.w700
                                   : FontWeight.w500,

@@ -36,7 +36,7 @@ export default function EcnFix({ order, onDone }) {
 
   if (!open) {
     return (
-      <span className="tnum inline-flex items-center gap-2 text-[13px] text-ink-muted">
+      <span className="tnum inline-flex items-center gap-2 text-[14px] text-ink-muted">
         ECN {old || 'none'}
         <button type="button" className="font-semibold text-brand hover:underline print:hidden" onClick={() => { setValue(old); setError(''); setOpen(true); }}>
           Correct

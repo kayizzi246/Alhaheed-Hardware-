@@ -917,10 +917,7 @@ class AH_Credit {
 			'account'   => self::summary( $id ),
 			'bills'     => self::open_bills( $id ),
 			'statement' => self::statement( $id ),
-			'reward'    => class_exists( 'AH_Rewards' ) ? array(
-				'balance' => AH_Rewards::balance( $id ),
-				'pct'     => AH_Rewards::pct(),
-			) : null,
+			'reward'    => AH_Rewards::shape( $id ),
 		);
 	}
 
@@ -928,11 +925,7 @@ class AH_Credit {
 	public static function mine( $req ) {
 		$user = AH_Auth::current( $req );
 		$acc  = self::ensure_account( $user->ID );
-		$reward = class_exists( 'AH_Rewards' ) ? array(
-			'balance' => AH_Rewards::balance( $user->ID ),
-			'pct'     => AH_Rewards::pct(),
-			'history' => AH_Rewards::history( $user->ID ),
-		) : null;
+		$reward = AH_Rewards::shape( $user->ID, true );
 		if ( ! $acc && 0 === self::balance( $user->ID ) ) {
 			return array( 'account' => null, 'reward' => $reward );
 		}
@@ -961,7 +954,7 @@ class AH_Credit {
 			// Loan orders taken but not yet booked at Accounts.
 			'waitingOrders' => self::waiting_list( $user->ID ),
 			'statement' => self::statement( $user->ID, 100 ),
-			// The buyer's reward: what they have saved, and the percent.
+			// The buyer's reward: the points they have saved.
 			'reward'    => $reward,
 		);
 	}

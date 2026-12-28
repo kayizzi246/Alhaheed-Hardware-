@@ -2,10 +2,15 @@
 /**
  * Rewards: a small thank-you for buying.
  *
- * The buyer earns a set percent (ah_reward_pct, 1% by default) of what an
- * order comes to, once the order is accepted. The reward is kept per
- * customer and can be used as money off a later order. Walk-ins with no
- * account earn nothing, because there is nowhere to keep it.
+ * The buyer earns a percent (8% unless the manager changes it) of the real
+ * profit on an order: what it sold for less what it cost, both without
+ * VAT. It is earned once the order is accepted, kept per customer in
+ * shillings, shown as points (UGX 100 is 1 point), and used as money off
+ * a later order. Walk-ins with no account earn nothing, because there is
+ * nowhere to keep it.
+ *
+ * The percent and the profit are the shop's own business: they are never
+ * sent to a customer, who could work out the buying price from them.
  *
  * @package AlHadeed
  */
@@ -22,11 +27,33 @@ class AH_Rewards {
 		return new WP_Error( $code, $msg, array( 'status' => $status ) );
 	}
 
-	/** The reward percent the shop gives. A whole number, e.g. 1 for 1%. */
+	/** What one point is worth, in shillings. */
+	const POINT = 100;
+
+	/** The share of the profit the buyer gets, as a percent. */
 	public static function pct() {
-		$v = get_option( 'ah_reward_pct', 1 );
-		$v = is_numeric( $v ) ? (float) $v : 1;
+		$v = get_option( 'ah_reward_profit_pct', 8 );
+		$v = is_numeric( $v ) ? (float) $v : 8;
 		return max( 0, min( 100, $v ) );
+	}
+
+	/** Shillings as points: 678 is 6.78. */
+	public static function points( $amount ) {
+		return round( (int) $amount / self::POINT, 2 );
+	}
+
+	/** What the app shows: the points and their worth. Never the percent. */
+	public static function shape( $customer_id, $with_history = false ) {
+		$bal = max( 0, self::balance( $customer_id ) );
+		$out = array(
+			'balance'    => $bal,
+			'points'     => self::points( $bal ),
+			'pointWorth' => self::POINT,
+		);
+		if ( $with_history ) {
+			$out['history'] = self::history( $customer_id );
+		}
+		return $out;
 	}
 
 	/** What the customer has to spend, in whole shillings. */
@@ -54,27 +81,84 @@ class AH_Rewards {
 		return (int) $wpdb->insert_id;
 	}
 
-	/** Earn the reward for an order, once. Returns the amount earned. */
-	public static function earn_for_order( $order ) {
-		$cid = (int) $order->get_customer_id();
+	/** What an order should earn the buyer, as it stands now. */
+	private static function due( $order ) {
+		global $wpdb;
+		if ( in_array( AH_Statuses::to_api( $order->get_status() ), array( 'cancelled', 'refunded' ), true ) ) {
+			return 0;
+		}
+
+		// Goods that came back were not sold.
+		$back = array();
+		foreach ( (array) $wpdb->get_col( $wpdb->prepare(
+			'SELECT goods FROM ' . AH_Install::table( 'returns' ) . " WHERE order_id = %d AND status = 'refunded'",
+			$order->get_id()
+		) ) as $goods ) {
+			foreach ( (array) json_decode( (string) $goods, true ) as $item_id => $qty ) {
+				$back[ $item_id ] = ( $back[ $item_id ] ?? 0 ) + (float) $qty;
+			}
+		}
+
+		$sales = 0;
+		$cost  = 0;
+		foreach ( $order->get_items() as $item_id => $item ) {
+			$sold = (float) $item->get_quantity();
+			$kept = max( 0, $sold - ( $back[ $item_id ] ?? 0 ) );
+			$each = (int) ( $item->get_meta( '_ah_unit_cost' ) ?: AH_Stock::cost_of( $item->get_product_id() ) );
+			// No buying price: the profit is not known, so it gives nothing.
+			if ( $each <= 0 || $kept <= 0 ) {
+				continue;
+			}
+			$sales += (float) $item->get_total() / $sold * $kept;
+			$cost  += $each * $kept;
+		}
+
+		// Money off comes out of the profit: a discount or points used on
+		// the bill, and a discount given later, off the credit.
+		foreach ( $order->get_fees() as $fee ) {
+			$sales += min( 0, (float) $fee->get_total() );
+		}
+		$sales -= (int) $wpdb->get_var( $wpdb->prepare(
+			'SELECT COALESCE(SUM(-amount),0) FROM ' . AH_Install::table( 'credit_entries' ) . " WHERE order_id = %d AND kind = 'discount'",
+			$order->get_id()
+		) );
+
+		return AH_Stock_Math::reward( $sales, $cost, self::pct(), AH_Ledger::vat_included() );
+	}
+
+	/**
+	 * Put the buyer's points right for this order. Safe to call again: only
+	 * the difference is written. So an order that is cancelled, cut short,
+	 * returned or discounted later gives back what it no longer earns.
+	 */
+	public static function settle( $order ) {
+		$cid = $order ? (int) $order->get_customer_id() : 0;
 		if ( ! $cid ) {
 			return 0;
 		}
-		if ( '' !== (string) $order->get_meta( '_ah_reward_done' ) ) {
+		$had = (string) $order->get_meta( '_ah_reward_earned' );
+		if ( '' === $had ) {
+			// Rewarded before points, by the old rule: left as it was.
+			if ( '' !== (string) $order->get_meta( '_ah_reward_done' ) ) {
+				return 0;
+			}
+			// Nothing is earned until the order is accepted.
+			if ( ! in_array( AH_Statuses::to_api( $order->get_status() ), array( 'payment_verified', 'packed', 'released' ), true ) ) {
+				return 0;
+			}
+		}
+		$due  = self::due( $order );
+		$diff = $due - (int) $had;
+		if ( '' !== $had && 0 === $diff ) {
 			return 0;
 		}
-		$pct = self::pct();
-		if ( $pct <= 0 ) {
-			return 0;
-		}
-		$earned = (int) round( AH_Shape::money( $order->get_total() ) * $pct / 100 );
+		$order->update_meta_data( '_ah_reward_earned', $due );
 		$order->update_meta_data( '_ah_reward_done', 1 );
 		$order->save();
-		if ( $earned <= 0 ) {
-			return 0;
+		if ( $diff ) {
+			self::add( $cid, $order->get_id(), $diff > 0 ? 'earned' : 'taken', $diff, 'Order ' . AH_Shape::order_no( $order ) . ( $diff < 0 ? ' changed' : '' ) );
 		}
-		self::add( $cid, $order->get_id(), 'earned', $earned, sprintf( '%s%% of %s', rtrim( rtrim( number_format( $pct, 2, '.', '' ), '0' ), '.' ), AH_Shape::order_no( $order ) ) );
-		return $earned;
+		return $diff;
 	}
 
 	/** Use some reward as money off an order. Returns the amount used. */
@@ -92,7 +176,7 @@ class AH_Rewards {
 		if ( ! $customer_id || (int) $amount <= 0 ) {
 			return 0;
 		}
-		self::add( $customer_id, $order_id, 'earned', (int) $amount, $note );
+		self::add( $customer_id, $order_id, 'back', (int) $amount, $note );
 		return (int) $amount;
 	}
 
@@ -112,6 +196,7 @@ class AH_Rewards {
 				'id'      => (int) $r['id'],
 				'kind'    => $r['kind'],
 				'amount'  => (int) $r['amount'],
+				'points'  => self::points( $r['amount'] ),
 				'note'    => $r['note'],
 				'date'    => substr( (string) $r['created_at'], 0, 10 ),
 			);
@@ -123,10 +208,10 @@ class AH_Rewards {
 	// Wiring
 	// -----------------------------------------------------------------
 
-	/** Hooked on ah_order_moved: earn the reward when an order is accepted. */
+	/** Hooked on ah_order_moved: earned when accepted, taken back on cancel. */
 	public static function on_moved( $order, $to ) {
-		if ( in_array( $to, array( 'payment_verified', 'released' ), true ) ) {
-			self::earn_for_order( $order );
+		if ( in_array( $to, array( 'payment_verified', 'released', 'cancelled' ), true ) ) {
+			self::settle( $order );
 		}
 	}
 
@@ -137,14 +222,99 @@ class AH_Rewards {
 			'permission_callback' => array( 'AH_Rest', 'signed_in' ),
 			'callback'            => array( __CLASS__, 'mine' ),
 		) );
+		register_rest_route( $ns, '/manager/rewards', array(
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'permission_callback' => AH_Rest::desk( array( 'manager' ) ),
+				'callback'            => array( __CLASS__, 'all' ),
+			),
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'permission_callback' => AH_Rest::desk( array( 'manager' ) ),
+				'callback'            => array( __CLASS__, 'save_pct' ),
+			),
+		) );
 	}
 
+	/** The customer's own points. */
 	public static function mine( $req ) {
-		$me = AH_Auth::current();
-		return array(
-			'balance' => self::balance( $me->ID ),
-			'pct'     => self::pct(),
-			'history' => self::history( $me->ID ),
+		return self::shape( AH_Auth::current()->ID, true );
+	}
+
+	/** The manager's page: everyone with points, most first. */
+	public static function all( $req ) {
+		global $wpdb;
+		$rows = (array) $wpdb->get_results(
+			"SELECT customer_id, SUM(amount) AS balance,
+			        SUM(CASE WHEN kind IN ('used','back') THEN -amount ELSE 0 END) AS used,
+			        MAX(created_at) AS last_at
+			   FROM " . self::t() . ' GROUP BY customer_id ORDER BY balance DESC',
+			ARRAY_A
 		);
+		if ( $rows ) {
+			cache_users( array_map( 'intval', array_column( $rows, 'customer_id' ) ) );
+		}
+		$out  = array();
+		$left = 0;
+		$used = 0;
+		foreach ( $rows as $r ) {
+			$user = get_user_by( 'id', (int) $r['customer_id'] );
+			if ( ! $user ) {
+				continue;
+			}
+			$left += max( 0, (int) $r['balance'] );
+			$used += (int) $r['used'];
+			$out[] = array(
+				'customerId' => (int) $r['customer_id'],
+				'name'       => $user->display_name,
+				'phone'      => (string) get_user_meta( $user->ID, 'ah_phone', true ),
+				'balance'    => (int) $r['balance'],
+				'points'     => self::points( $r['balance'] ),
+				'used'       => (int) $r['used'],
+				'usedPoints' => self::points( $r['used'] ),
+				'lastDay'    => substr( (string) $r['last_at'], 0, 10 ),
+			);
+		}
+		// This month, over every sale in the shop: the profit, and the
+		// points given out of it.
+		$month  = current_time( 'Y-m' );
+		$profit = (int) ( AH_Ledger::known_profit( $month ) );
+		$given  = (int) $wpdb->get_var( $wpdb->prepare(
+			'SELECT COALESCE(SUM(amount),0) FROM ' . self::t() . " WHERE kind IN ('earned','taken') AND created_at >= %s",
+			$month . '-01'
+		) );
+
+		// Goods with no buying price give no points: the profit is not known.
+		$no_cost = (int) $wpdb->get_var(
+			"SELECT COUNT(*) FROM {$wpdb->posts} p
+			   LEFT JOIN {$wpdb->postmeta} c ON c.post_id = p.ID AND c.meta_key = '_ah_cost'
+			   LEFT JOIN {$wpdb->postmeta} a ON a.post_id = p.ID AND a.meta_key = '_ah_avg_cost'
+			  WHERE p.post_type = 'product' AND p.post_status = 'publish'
+			    AND COALESCE(c.meta_value,0) + 0 <= 0 AND COALESCE(a.meta_value,0) + 0 <= 0"
+		);
+		return array(
+			'pct'         => self::pct(),
+			'pointWorth'  => self::POINT,
+			'vatIncluded' => AH_Ledger::vat_included(),
+			'customers'   => $out,
+			'left'        => $left,
+			'leftPoints'  => self::points( $left ),
+			'used'        => $used,
+			'usedPoints'  => self::points( $used ),
+			'noCost'      => $no_cost,
+			'monthProfit' => $profit,
+			'monthGiven'  => $given,
+			'monthPoints' => self::points( $given ),
+		);
+	}
+
+	/** The manager changes the percent. Points already given stay. */
+	public static function save_pct( $req ) {
+		$v = $req->get_param( 'pct' );
+		if ( ! is_numeric( $v ) || $v < 0 || $v > 100 ) {
+			return self::err( 'ah_bad_pct', 'Type a number from 0 to 100.' );
+		}
+		update_option( 'ah_reward_profit_pct', round( (float) $v, 2 ) );
+		return self::all( $req );
 	}
 }

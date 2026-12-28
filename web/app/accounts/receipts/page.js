@@ -55,7 +55,7 @@ export default function ReceiptsPage() {
       <Card>
         <CardHead>
           <CardTitle>Issued receipts</CardTitle>
-          <span className="tnum text-[13px] text-ink-muted">{money(total)}</span>
+          <span className="tnum text-[14px] text-ink-muted">{money(total)}</span>
         </CardHead>
 
         {!receipts ? (
@@ -131,10 +131,10 @@ function ReceiptModal({ receiptNo, onClose }) {
         </>
       }
     >
-      <div id="printable-receipt" className="text-[13px]">
+      <div id="printable-receipt" className="text-[14px]">
         <div className="mb-4 text-center">
           <div className="font-display text-base font-bold text-ink">{receipt.shop}</div>
-          <div className="text-[13px] text-ink-muted">Kampala, Uganda</div>
+          <div className="text-[14px] text-ink-muted">Kampala, Uganda</div>
         </div>
 
         <dl className="mb-4 grid gap-1">
@@ -147,7 +147,7 @@ function ReceiptModal({ receiptNo, onClose }) {
         </dl>
 
         <TableWrap>
-          <Table className="text-[13px]">
+          <Table className="text-[14px]">
             <thead>
               <tr><Th>Item</Th><Th num>Qty</Th><Th num>Total</Th></tr>
             </thead>
@@ -156,7 +156,7 @@ function ReceiptModal({ receiptNo, onClose }) {
                 <Tr key={i.id}>
                   <Td>
                     <span className="text-ink">{i.product_name}</span>
-                    <span className="block text-[13px] text-ink-muted">
+                    <span className="block text-[14px] text-ink-muted">
                       {money(i.unit_price)} / {i.unit}
                     </span>
                   </Td>
@@ -168,7 +168,7 @@ function ReceiptModal({ receiptNo, onClose }) {
           </Table>
         </TableWrap>
 
-        <dl className="mt-4 grid gap-1 text-[13px]">
+        <dl className="mt-4 grid gap-1 text-[14px]">
           <Row k="Subtotal" v={money(receipt.subtotal)} />
           {receipt.deliveryFee > 0 && <Row k="Delivery" v={money(receipt.deliveryFee)} />}
           <Row k="Total" v={<strong className="font-bold text-ink">{money(receipt.total)}</strong>} />
@@ -188,9 +188,9 @@ function ReceiptModal({ receiptNo, onClose }) {
 
         <div className="mt-5 flex flex-col items-center gap-1">
           <QrCode value={receipt.orderNo} size={104} label={`Order ${receipt.orderNo}, for the store to scan`} />
-          <p className="text-center text-[13px] text-ink-muted">Show this at the store to collect your goods.</p>
+          <p className="text-center text-[14px] text-ink-muted">Show this at the store to collect your goods.</p>
         </div>
-        <p className="mt-3 text-center text-[13px] text-ink-muted">
+        <p className="mt-3 text-center text-[14px] text-ink-muted">
           Thank you for your business.
         </p>
       </div>

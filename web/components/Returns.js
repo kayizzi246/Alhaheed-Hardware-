@@ -103,13 +103,13 @@ export default function Returns() {
                   </p>
                 )}
                 <p className="text-ink-2"><b>Why:</b> {r.reason}</p>
-                <p className="text-[13px] text-ink-muted">Asked {dateTime(r.askedAt)}{r.phone ? ` · ${r.phone}` : ''}</p>
+                <p className="text-[14px] text-ink-muted">Asked {dateTime(r.askedAt)}{r.phone ? ` · ${r.phone}` : ''}</p>
                 {r.receivedAt && (
-                  <p className="text-[13px] text-ink-muted">Received at the store by <b className="text-ink">{r.receivedBy}</b> · {dateTime(r.receivedAt)}</p>
+                  <p className="text-[14px] text-ink-muted">Received at the store by <b className="text-ink">{r.receivedBy}</b> · {dateTime(r.receivedAt)}</p>
                 )}
                 {r.storeNote && <p className="rounded-lg bg-warn-bg px-3 py-2 font-semibold text-warn">“{r.storeNote}”</p>}
                 {r.hasPhoto && <ReturnPhoto id={r.id} />}
-                {r.decidedAt && <p className="text-[13px] text-ink-muted">{r.status === 'refused' ? 'Refused' : 'Approved'} by <b className="text-ink">{r.decidedBy}</b> · {dateTime(r.decidedAt)}</p>}
+                {r.decidedAt && <p className="text-[14px] text-ink-muted">{r.status === 'refused' ? 'Refused' : 'Approved'} by <b className="text-ink">{r.decidedBy}</b> · {dateTime(r.decidedAt)}</p>}
                 {r.reply && <p className="text-bad">“{r.reply}”</p>}
                 {['asked', 'received'].includes(r.status) && (
                   <div className="flex flex-wrap justify-end gap-2 pt-1">

@@ -55,7 +55,7 @@ export function StoreAlerts() {
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-bad text-white"><Store className="size-[18px]" strokeWidth={2.2} /></span>
               <div className="min-w-0 flex-1">
                 <p className="text-[14px] font-bold text-bad [overflow-wrap:anywhere]">{a.orderNo && `${a.orderNo} · `}{a.title}</p>
-                <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">
+                <p className="text-[14px] text-ink-2 [overflow-wrap:anywhere]">
                   {[
                     a.customer,
                     missing > 0 && `${missing} not given`,
@@ -75,7 +75,7 @@ export function StoreAlerts() {
         })}
       </ul>
       {!all && rows.length > MOST && (
-        <button type="button" className="block w-full border-t border-bad/20 py-2.5 text-center text-[13px] font-semibold text-bad hover:bg-bad/5" onClick={() => setAll(true)}>
+        <button type="button" className="block w-full border-t border-bad/20 py-2.5 text-center text-[14px] font-semibold text-bad hover:bg-bad/5" onClick={() => setAll(true)}>
           Show {rows.length - MOST} more
         </button>
       )}

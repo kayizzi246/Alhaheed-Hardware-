@@ -33,8 +33,8 @@ function Card({ ms, title, text, onClose, children }) {
           </svg>
         </span>
         <div className={cn('min-w-0 flex-1', !text && 'self-center')}>
-          <p className="text-[15px] font-bold leading-snug [overflow-wrap:anywhere]">{title}</p>
-          {text && <p className="mt-0.5 text-[13px] leading-relaxed text-on-fill/80 [overflow-wrap:anywhere]">{text}</p>}
+          <p className="text-[16px] font-bold leading-snug [overflow-wrap:anywhere]">{title}</p>
+          {text && <p className="mt-0.5 text-[14px] leading-relaxed text-on-fill/80 [overflow-wrap:anywhere]">{text}</p>}
         </div>
       </div>
       <button type="button" aria-label="Close" onClick={onClose} className="absolute right-2.5 top-2.5 grid size-9 place-items-center rounded-full text-on-fill/80 transition-colors hover:bg-white/45 hover:text-on-fill">
@@ -77,9 +77,9 @@ export function showStock({ name, unit, before, after, reorder = 0, onHistory, o
             <b className="text-[28px] font-bold leading-none tracking-[-0.02em] text-on-fill">{n2(after)}</b>
             <span className="text-[14px]">{unit}</span>
           </p>
-          <span className={cn('whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-bold', look)}>{label}</span>
+          <span className={cn('whitespace-nowrap rounded-full px-3 py-1 text-[14px] font-bold', look)}>{label}</span>
         </div>
-        <p className="mt-2 text-[13px] text-on-fill/80">
+        <p className="mt-2 text-[14px] text-on-fill/80">
           {diff === 0 ? 'Same number as before.' : `${n2(Math.abs(diff))} ${unit} ${diff > 0 ? 'added' : 'taken off'}.`}
           {level === 'out' && ' Customers cannot buy it now.'}
           {level === 'low' && ' Buy more soon.'}

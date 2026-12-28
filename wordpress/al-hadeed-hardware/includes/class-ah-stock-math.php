@@ -143,6 +143,19 @@ class AH_Stock_Math {
 		return $vat_included ? (int) round( $amount / ( 1 + self::VAT ) ) : (int) $amount;
 	}
 
+	/**
+	 * The buyer's reward: a percent of the real profit, which is what the
+	 * goods sold for less what they cost, both without VAT.
+	 *
+	 * Sold 100,000 and bought 90,000 at 8%:
+	 * (100,000 / 1.18) - (90,000 / 1.18) = 8,474.57, and 8% is UGX 678.
+	 * Rounded once, at the end. No profit, no reward.
+	 */
+	public static function reward( $sales, $cost, $pct, $vat_included = true ) {
+		$profit = ( $sales - $cost ) / ( $vat_included ? 1 + self::VAT : 1 );
+		return $profit > 0 ? (int) round( $profit * $pct / 100 ) : 0;
+	}
+
 	/** Gross margin as a percentage of sales, one decimal. */
 	public static function margin( $sales, $cost ) {
 		return $sales > 0 ? round( ( $sales - $cost ) / $sales * 100, 1 ) : null;

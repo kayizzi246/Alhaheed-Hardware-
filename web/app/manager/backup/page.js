@@ -93,7 +93,7 @@ export default function BackupPage() {
           <CardHead><CardTitle>3. Start fresh</CardTitle></CardHead>
           <div className="space-y-3 p-4 text-[14px] text-ink-2">
             <p>Start the whole shop new: delete every order, receipt, payment, loan and credit limit, the cash book, the stock history, returns, discounts, expenses and purchases.</p>
-            <p className="text-[13px] text-ink-muted">Products and prices, customers, staff and settings stay. Every product's stock is set to 0 to count in fresh. A backup is made first.</p>
+            <p className="text-[14px] text-ink-muted">Products and prices, customers, staff and settings stay. Every product's stock is set to 0 to count in fresh. A backup is made first.</p>
             <Button block variant="danger" disabled={!!busy} onClick={() => setFresh(true)}>Start fresh</Button>
           </div>
         </Card>
@@ -111,7 +111,7 @@ export default function BackupPage() {
               <li key={b.file} className="flex flex-wrap items-center gap-3 px-4 py-3 text-[14px]">
                 <span className="min-w-0 flex-1">
                   <b className="block text-ink">{b.at}</b>
-                  <span className="text-[13px] text-ink-muted">
+                  <span className="text-[14px] text-ink-muted">
                     {b.file.includes('before-start-fresh') ? 'Made before Start fresh' : b.file.includes('before-restore') ? 'Made before a restore' : 'Backup'} · {kb(b.size)}
                   </span>
                 </span>
