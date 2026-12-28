@@ -5,7 +5,7 @@ import { api } from '@/lib/api';
 import { Alert, Button, Input } from '@/components/ui';
 
 /**
- * The order's ECN from Venus, and a way to correct it when it was typed
+ * The order's invoice number from Venus, and a way to correct it when it was typed
  * wrong. No money or goods change; History keeps the old number.
  */
 export default function EcnFix({ order, onDone }) {
@@ -37,7 +37,7 @@ export default function EcnFix({ order, onDone }) {
   if (!open) {
     return (
       <span className="tnum inline-flex items-center gap-2 text-[13px] text-ink-muted">
-        ECN {old || 'none'}
+        Invoice {old || 'none'}
         <button type="button" className="font-semibold text-brand hover:underline print:hidden" onClick={() => { setValue(old); setError(''); setOpen(true); }}>
           Correct
         </button>
@@ -48,7 +48,7 @@ export default function EcnFix({ order, onDone }) {
     <form onSubmit={save} className="w-full space-y-2 print:hidden">
       <Alert>{error}</Alert>
       <div className="flex flex-wrap items-center gap-2">
-        <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder="Right ECN from Venus" aria-label="Right ECN from Venus" className="tnum w-52" autoFocus />
+        <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder="Right invoice number" aria-label="Right invoice number" className="tnum w-52" autoFocus />
         <Button type="submit" size="sm" disabled={!ok || busy}>{busy ? 'Saving…' : 'Save'}</Button>
         <Button type="button" size="sm" variant="outline" onClick={() => setOpen(false)} disabled={busy}>Back</Button>
       </div>

@@ -39,6 +39,7 @@ import 'package:flutter/material.dart' hide RepeatMode;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -167,26 +168,26 @@ bool get _isApple =>
 
 double _trackingFor(double s) {
   // Big words close up a little; small ones stay as they were drawn.
-  if (s >= 24) return -0.022;
-  if (s >= 20) return -0.017;
-  if (s >= 18) return -0.012;
+  if (s >= 22) return -0.022;
+  if (s >= 18) return -0.017;
+  if (s >= 16) return -0.012;
   return 0;
 }
 
 /// The standard text sizes, and no others:
-/// 12 small print, 14 text, 16 buttons and boxes to type in,
-/// 18, 20 and 24 headings, 28 and 32 page names and big money.
+/// 12 small print, 13 text, 15 buttons and boxes to type in,
+/// 16, 18 and 22 headings, 26 and 30 page names and big money.
 const List<(double, double)> _ladder = [
   // (up to this, becomes this)
-  (12.1, 12), (14.3, 14), (17.7, 16), (18.7, 18),
-  (21.4, 20), (24.8, 24), (28.8, 28),
+  (12.1, 12), (14.3, 13), (17.7, 15), (18.7, 16),
+  (21.4, 18), (24.8, 22), (28.8, 26),
 ];
 
 double _snap(double s) {
   for (final (upTo, size) in _ladder) {
     if (s <= upTo) return size;
   }
-  return 32;
+  return 30;
 }
 
 TextStyle _font(
@@ -200,10 +201,13 @@ TextStyle _font(
   // them a little smaller, always a whole number and never under 12.
   final shown = (_snap(size * 0.90) * (_ui < 1 ? _ui : 1.0)).roundToDouble();
   final s = shown < 12 ? 12.0 : shown;
-  // 900 is kept for page names (_heading). Plain text is a little
-  // firmer than regular: easier to read.
-  if (weight.index < FontWeight.w500.index) weight = FontWeight.w500;
-  if (weight.index > FontWeight.w800.index) weight = FontWeight.w800;
+  // Bold and easy to read: plain text 600, names 700, headings and money
+  // 800. 900 is kept for page names (_heading).
+  weight = weight.index <= FontWeight.w500.index
+      ? FontWeight.w600
+      : weight.index == FontWeight.w600.index
+          ? FontWeight.w700
+          : FontWeight.w800;
   final head = family == _display;
   // Each weight is its own font file, with its own name: that way bold
   // is the real bold and not a faked one.
@@ -224,7 +228,6 @@ TextStyle _font(
 // Until one arrives, the phone's own font shows; the text changes by
 // itself.
 const Map<int, String> _interFiles = {
-  500: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZ9hjQ',
   600: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZ9hjQ',
   700: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZ9hjQ',
   800: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuDyYAZ9hjQ',
@@ -1100,11 +1103,12 @@ class _Chip extends StatelessWidget {
 class _BottomBar extends StatelessWidget {
   const _BottomBar({required this.current});
 
-  /// 'shop' | 'cart' | 'orders' | 'loans' | 'company'
+  /// 'shop' | 'cart' | 'orders' | 'loans' | 'rewards' | 'company'
   final String current;
 
-  void _go(BuildContext context, Widget page) =>
+  void _go(BuildContext context, Widget page, {String? open}) =>
       Navigator.of(context).pushReplacement(PageRouteBuilder(
+        settings: RouteSettings(arguments: open),
         pageBuilder: (_, __, ___) => page,
         transitionDuration: const Duration(milliseconds: 220),
         reverseTransitionDuration: const Duration(milliseconds: 140),
@@ -1156,8 +1160,15 @@ class _BottomBar extends StatelessWidget {
           6, 8, 6, MediaQuery.paddingOf(context).bottom + 8),
       child: Row(
         children: [
-          for (final (key, label, icon, iconOn, page) in items)
+          for (final (key, label, icon, iconOn, page) in items) ...[
+            // Between Credit and Account, when the customer has points.
+            if (key == 'company')
+              _RewardTab(
+                on: current == 'rewards',
+                onTap: () => _go(context, page, open: 'rewards'),
+              ),
             Expanded(
+              flex: 100,
               child: _Pressable(
                 scale: 0.92,
                 onTap: key == current ? null : () => _go(context, page),
@@ -1216,7 +1227,8 @@ class _BottomBar extends StatelessWidget {
                     // Shrinks to fit: never wraps on a narrow phone.
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(label,
+                      child: Text(' $label ',
+                          semanticsLabel: label,
                           maxLines: 1,
                           style: _menu(11.5,
                               weight: key == current
@@ -1228,10 +1240,186 @@ class _BottomBar extends StatelessWidget {
                 ),
               ),
             ),
+          ],
         ],
       ),
     );
   }
+}
+
+/// Rewards in the bottom bar: only for a customer who has points. It
+/// opens up in its place, and every few seconds the gift shakes and
+/// throws a few sparks.
+class _RewardTab extends StatefulWidget {
+  const _RewardTab({required this.on, required this.onTap});
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  State<_RewardTab> createState() => _RewardTabState();
+}
+
+class _RewardTabState extends State<_RewardTab> with TickerProviderStateMixin {
+  static const _key = 'alhadeed.points';
+  late final AnimationController _open = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 520));
+  late final AnimationController _shake = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1500));
+  Timer? _next;
+  bool _show = false;
+
+  String get _who => '${_Session().user?['id'] ?? ''}';
+
+  /// Known from the last time, so the bar does not jump on each page.
+  bool get _kept =>
+      _Session().signedIn &&
+      _Session()._prefs?.getString(_key) == 'yes:$_who';
+
+  @override
+  void initState() {
+    super.initState();
+    _show = widget.on || _kept;
+    if (_show) _open.value = 1;
+    _shake.addStatusListener((s) {
+      if (s == AnimationStatus.completed) _again(3200);
+    });
+    _LoanStore().addListener(_look);
+    _Session().addListener(_ask);
+    _ask();
+    if (_show) _again(700);
+  }
+
+  @override
+  void dispose() {
+    _next?.cancel();
+    _LoanStore().removeListener(_look);
+    _Session().removeListener(_ask);
+    _open.dispose();
+    _shake.dispose();
+    super.dispose();
+  }
+
+  void _ask() {
+    _LoanStore().load();
+    _look();
+  }
+
+  void _again(int ms) {
+    _next?.cancel();
+    _next = Timer(Duration(milliseconds: ms), () {
+      if (mounted && _show && !MediaQuery.disableAnimationsOf(context)) {
+        _shake.forward(from: 0);
+      }
+    });
+  }
+
+  void _look() {
+    if (!mounted) return;
+    final store = _LoanStore();
+    final s = _Session();
+    var show = _kept;
+    if (!s.signedIn) {
+      show = false;
+    } else if (store.data != null && store._for == s.token) {
+      final r = store.data?['reward'] as Map?;
+      show = ((r?['balance'] as num?) ?? 0) > 0;
+      if (show != _kept) {
+        s._prefs?.setString(_key, '${show ? 'yes' : 'no'}:$_who');
+      }
+    }
+    show = show || widget.on;
+    if (show == _show) return;
+    _show = show;
+    if (show) {
+      _open.forward();
+      _again(600);
+    } else {
+      _open.reverse();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _open,
+        builder: (_, child) {
+          final v = _ease.transform(_open.value);
+          final flex = (100 * v).round();
+          if (flex == 0) return const SizedBox.shrink();
+          return Expanded(
+            flex: flex,
+            child: Opacity(opacity: _open.value, child: child),
+          );
+        },
+        child: _Pressable(
+          scale: 0.92,
+          onTap: widget.on ? null : widget.onTap,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _shake,
+                builder: (_, icon) {
+                  final t = _shake.value;
+                  final hop = math.sin((t * 2.4).clamp(0.0, 1.0) * math.pi) * 5;
+                  final lean = math.sin(t * math.pi * 7) * 0.24 * (1 - t);
+                  return CustomPaint(
+                    foregroundPainter: _SparkPainter(t),
+                    child: Container(
+                      width: widget.on ? 56 : 40,
+                      height: 30,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: widget.on ? _lime : _brandPale,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Transform.translate(
+                        offset: Offset(0, -hop),
+                        child: Transform.rotate(angle: lean, child: icon),
+                      ),
+                    ),
+                  );
+                },
+                child: const Icon(Icons.card_giftcard_rounded,
+                    size: 22, color: _brand),
+              ),
+            ),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(' Rewards ',
+                  semanticsLabel: 'Rewards',
+                  maxLines: 1,
+                  style: _menu(11.5,
+                      weight: widget.on ? FontWeight.w700 : FontWeight.w500,
+                      color: widget.on ? _brand : _mid)),
+            ),
+          ]),
+        ),
+      );
+}
+
+/// Small sparks that fly out from the gift and fade.
+class _SparkPainter extends CustomPainter {
+  _SparkPainter(this.t);
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = ((t - 0.12) / 0.6).clamp(0.0, 1.0);
+    if (k <= 0 || k >= 1) return;
+    final far = _ease.transform(k);
+    final c = Offset(size.width / 2, size.height / 2 - 2);
+    for (var i = 0; i < 7; i++) {
+      final a = -math.pi * (0.04 + i * 0.92 / 6);
+      canvas.drawCircle(
+          c + Offset(math.cos(a) * (12 + 16 * far), math.sin(a) * (9 + 12 * far)),
+          (i.isEven ? 2.4 : 1.7) * (1 - k * 0.6),
+          Paint()
+            ..color = (i.isEven ? _lime : _onLime).withOpacity(1 - k * k));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SparkPainter old) => old.t != t;
 }
 
 /// The header every screen wears: the brand's blue, rounded at its foot.
@@ -1515,6 +1703,339 @@ class _LimitLinePainter extends CustomPainter {
       old.share != share || old.track != track;
 }
 
+// ═══════════════════════════════════════════════════════════════
+//  LEVELS — the more a customer buys, the higher the level
+// ═══════════════════════════════════════════════════════════════
+
+/// The customer's level from the shop, or nothing (an older shop).
+Map<String, dynamic>? _levelNow() {
+  final s = _LoanStore();
+  if (!_Session().signedIn || s._for != _Session().token) return null;
+  return (s.data?['level'] as Map?)?.cast<String, dynamic>();
+}
+
+int _lvInt(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+
+/// How far on the way to the next level: 0 to 1.
+double _lvShare(Map<String, dynamic> l) {
+  if (l['next'] == null) return 1;
+  final from = _lvInt(l['from']), next = _lvInt(l['next']);
+  if (next <= from) return 1;
+  return ((_lvInt(l['bought']) - from) / (next - from)).clamp(0.0, 1.0);
+}
+
+String _lvNext(Map<String, dynamic> l) => l['next'] == null
+    ? 'You are at the top!'
+    : '${_ugx(_lvInt(l['next']) - _lvInt(l['bought']))} more to Level ${_lvInt(l['n']) + 1}';
+
+void _openLevels(BuildContext context) {
+  final l = _levelNow();
+  if (l == null) return;
+  HapticFeedback.selectionClick();
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    builder: (_) => _LevelSheet(l),
+  );
+}
+
+/// The level's mark: a steel nut with the number in it. It turns into
+/// place, like a nut going tight.
+class _LevelNut extends StatelessWidget {
+  const _LevelNut(this.n, this.size, {this.on = true, this.turn = true});
+  final int n;
+  final double size;
+
+  /// Reached: lime. Not yet: grey.
+  final bool on;
+  final bool turn;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = !turn || MediaQuery.disableAnimationsOf(context);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(alignment: Alignment.center, children: [
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: still ? 1 : 0, end: 1),
+          duration: const Duration(milliseconds: 900),
+          curve: Curves.easeOutBack,
+          builder: (_, v, __) => Transform.rotate(
+            angle: (v - 1) * math.pi * 2 / 3,
+            child: CustomPaint(
+                size: Size.square(size), painter: _NutPainter(on)),
+          ),
+        ),
+        SizedBox(
+          width: size * 0.42,
+          height: size * 0.42,
+          child: FittedBox(
+            child: Text('$n',
+                textScaler: TextScaler.noScaling,
+                style: _heading(22, color: on ? _onLime : _mid)
+                    .copyWith(height: 1)),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _NutPainter extends CustomPainter {
+  _NutPainter(this.on);
+  final bool on;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = size.width / 2;
+    canvas.translate(r, r);
+    final hex = Path();
+    for (var i = 0; i < 6; i++) {
+      final a = math.pi / 6 + i * math.pi / 3;
+      final p = Offset(math.cos(a) * r * 0.9, math.sin(a) * r * 0.9);
+      i == 0 ? hex.moveTo(p.dx, p.dy) : hex.lineTo(p.dx, p.dy);
+    }
+    hex.close();
+    final body = on ? _lime : _hairline;
+    canvas.drawPath(hex, Paint()..color = body);
+    // Rounds the six corners.
+    canvas.drawPath(
+        hex,
+        Paint()
+          ..color = body
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = r * 0.18);
+    canvas.drawCircle(Offset.zero, r * 0.58, Paint()..color = _white);
+  }
+
+  @override
+  bool shouldRepaint(_NutPainter old) => old.on != on;
+}
+
+/// A bar that fills to where the customer is.
+class _LevelBar extends StatelessWidget {
+  const _LevelBar(this.share);
+  final double share;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(5),
+        child: Container(
+          height: 10,
+          color: _tile,
+          alignment: Alignment.centerLeft,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(
+                begin: MediaQuery.disableAnimationsOf(context) ? share : 0,
+                end: share),
+            duration: const Duration(milliseconds: 900),
+            curve: _ease,
+            builder: (_, v, __) => FractionallySizedBox(
+              // Always a little to see, even at the very start.
+              widthFactor: math.max(v, 0.03),
+              heightFactor: 1,
+              child: Container(
+                decoration: BoxDecoration(
+                    color: _lime, borderRadius: BorderRadius.circular(5)),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// "Level 2" on the black card. A tap shows all the levels.
+class _LevelChip extends StatelessWidget {
+  const _LevelChip();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = _levelNow();
+    if (l == null) return const SizedBox.shrink();
+    return _Pressable(
+      scale: 0.93,
+      onTap: () => _openLevels(context),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(5, 4, 9, 4),
+        decoration: BoxDecoration(
+          color: _white.withOpacity(0.14),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          _LevelNut(_lvInt(l['n']), 20),
+          const SizedBox(width: 5),
+          Text('Level ${_lvInt(l['n'])}',
+              maxLines: 1,
+              style: _txt(11.5, weight: FontWeight.w800, color: _white)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// The level on the Account page, with the way to the next one.
+class _LevelCard extends StatelessWidget {
+  const _LevelCard();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _LoanStore(),
+        builder: (context, _) {
+          final l = _levelNow();
+          if (l == null) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: _Pressable(
+              scale: 0.98,
+              onTap: () => _openLevels(context),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+                decoration: BoxDecoration(
+                  color: _white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: _hairline),
+                ),
+                child: Row(children: [
+                  _LevelNut(_lvInt(l['n']), 56),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Level ${_lvInt(l['n'])} · ${l['name']}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _title(17)),
+                        const SizedBox(height: 7),
+                        _LevelBar(_lvShare(l)),
+                        const SizedBox(height: 6),
+                        Text(_lvNext(l), style: _txt(12.5, color: _mid)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.chevron_right_rounded,
+                      size: 22, color: _mid),
+                ]),
+              ),
+            ),
+          );
+        },
+      );
+}
+
+/// All the levels, one under the other, and where the customer is.
+class _LevelSheet extends StatelessWidget {
+  const _LevelSheet(this.l);
+  final Map<String, dynamic> l;
+
+  @override
+  Widget build(BuildContext context) {
+    final at = _lvInt(l['n']);
+    final all = [
+      for (final x in (l['all'] as List? ?? const []))
+        (x as Map).cast<String, dynamic>(),
+    ];
+    return _Sheet(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+            20, 8, 20, MediaQuery.paddingOf(context).bottom + 20),
+        child: Column(children: [
+          _LevelNut(at, 104),
+          const SizedBox(height: 10),
+          Text('Level $at', style: _heading(28)),
+          Text('${l['name']}',
+              style: _txt(16, weight: FontWeight.w700, color: _mid)),
+          const SizedBox(height: 16),
+          _LevelBar(_lvShare(l)),
+          const SizedBox(height: 8),
+          Text(_lvNext(l),
+              textAlign: TextAlign.center,
+              style: _txt(14.5, weight: FontWeight.w700, color: _ink)),
+          const SizedBox(height: 2),
+          Text('You bought ${_ugx(_lvInt(l['bought']))}',
+              textAlign: TextAlign.center, style: _txt(13, color: _mid)),
+          const SizedBox(height: 18),
+          for (final (i, x) in all.indexed)
+            _rise(_step(x, at, last: i == all.length - 1), i),
+          const SizedBox(height: 6),
+          Text('Buy more to go up.',
+              textAlign: TextAlign.center, style: _txt(13, color: _mid)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _step(Map<String, dynamic> x, int at, {required bool last}) {
+    final n = _lvInt(x['n']);
+    final here = n == at, got = n <= at;
+    return IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(
+          width: 44,
+          child: Column(children: [
+            const SizedBox(height: 8),
+            _LevelNut(n, 40, on: got, turn: false),
+            if (!last)
+              Expanded(
+                child: Container(
+                    width: 4, color: n < at ? _lime : _hairline),
+              ),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.fromLTRB(14, 9, 12, 9),
+            decoration: BoxDecoration(
+              color: here ? _brandPale : _white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: here ? _lime : _hairline, width: here ? 2 : 1),
+            ),
+            child: Row(children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Level $n · ${x['name']}',
+                        style: _txt(14.5,
+                            weight: FontWeight.w800,
+                            color: got ? _ink : _mid)),
+                    Text(
+                        n == 1
+                            ? 'From the start'
+                            : 'Buy ${_ugx(_lvInt(x['from']))}',
+                        style: _txt(12.5, color: _mid)),
+                  ],
+                ),
+              ),
+              if (here)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                      color: _lime, borderRadius: BorderRadius.circular(10)),
+                  child: Text('You',
+                      style: _txt(12,
+                          weight: FontWeight.w800, color: _onLime)),
+                )
+              else
+                Icon(got ? Icons.check_circle_rounded : Icons.lock_rounded,
+                    size: 20, color: got ? _green : _light),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
 /// The loan, in the header: what is owed against the limit the manager
 /// set, a bar that fills as it nears the limit, and the way to pay.
 class _LoanStrip extends StatefulWidget {
@@ -1588,10 +2109,14 @@ class _LoanStripState extends State<_LoanStrip> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('NOT PAID',
-                            style: _txt(10.5,
-                                weight: FontWeight.w800,
-                                color: _white)),
+                        Row(children: [
+                          Text('NOT PAID',
+                              style: _txt(10.5,
+                                  weight: FontWeight.w800,
+                                  color: _white)),
+                          const SizedBox(width: 8),
+                          const Flexible(child: _LevelChip()),
+                        ]),
                         const SizedBox(height: 2),
                         FittedBox(
                           fit: BoxFit.scaleDown,
@@ -4002,19 +4527,19 @@ class _OrderSheetState extends State<_OrderSheet> {
   final _partRef = TextEditingController();
   String _partHow = 'cash';
 
-  // The ECN number from Venus: no ECN, no approval.
+  // The invoice number from Venus: without it, no approval.
   final _ecn = TextEditingController();
   bool get _ecnOk => _ecn.text.trim().length >= 3;
 
   Widget _ecnField() => Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('ECN number from Venus',
+          Text('Invoice number from Venus',
               style: _txt(13, weight: FontWeight.w800, color: _ink)),
           const SizedBox(height: 6),
           _Field(
             controller: _ecn,
-            hint: 'Type the ECN from Venus',
+            hint: 'Type the invoice number',
             capitalisation: TextCapitalization.characters,
             onChanged: (_) => setState(() {}),
           ),
@@ -4110,13 +4635,13 @@ class _OrderSheetState extends State<_OrderSheet> {
         ),
       );
 
-  /// The Venus number was typed wrong: put the right one. Money and
+  /// The invoice number was typed wrong: put the right one. Money and
   /// goods stay as they are; History keeps the old number.
   Future<void> _fixEcn() async {
     final to = await _askNumber(context,
-        title: 'Correct the Venus number',
-        note: 'Type the right ECN. The manager sees the change.',
-        hint: 'ECN from Venus',
+        title: 'Correct the invoice number',
+        note: 'Type the right invoice number. The manager sees the change.',
+        hint: 'Invoice number from Venus',
         old: '${_full?['ecn'] ?? ''}',
         min: 3);
     if (to == null || !mounted) return;
@@ -4125,7 +4650,7 @@ class _OrderSheetState extends State<_OrderSheet> {
       HapticFeedback.mediumImpact();
       if (!mounted) return;
       setState(() => _full = (r['order'] as Map).cast<String, dynamic>());
-      _toast(context, 'Venus number corrected.');
+      _toast(context, 'Invoice number corrected.');
     } on _ApiError catch (e) {
       if (!mounted) return;
       _toast(
@@ -4387,7 +4912,7 @@ class _OrderSheetState extends State<_OrderSheet> {
           _BigButton(
             _ecnOk
                 ? 'Approve ${_ugx(_int(widget.order['total']))}'
-                : 'Type the ECN first',
+                : 'Type the invoice number first',
             ok && _ecnOk
                 ? () => _send('/api/cashier/orders/$_id/payment', {
                       'method': _how,
@@ -4646,7 +5171,7 @@ class _OrderSheetState extends State<_OrderSheet> {
         'released' => 'Goods given out',
         'cancelled' => 'Cancelled',
         'looked_up' => 'Opened at the store',
-        'ecn_changed' => 'Venus number corrected',
+        'ecn_changed' => 'Invoice number corrected',
         _ => a.replaceAll('_', ' '),
       };
 
@@ -4905,7 +5430,7 @@ class _OrderSheetState extends State<_OrderSheet> {
                   if (!const ['pending_payment', 'rejected'].contains(status))
                     Row(children: [
                       Expanded(
-                        child: _kv(Icons.numbers_rounded, 'Venus ECN',
+                        child: _kv(Icons.numbers_rounded, 'Invoice number',
                             '${o['ecn'] ?? ''}'.isEmpty ? 'None' : o['ecn']),
                       ),
                       _Pressable(
@@ -11997,7 +12522,7 @@ class _CalendarState extends State<_Calendar> {
 // ═══════════════════════════════════════════════════════════════
 //  NEW SALE — the counter till on the Accounts phone
 //
-//  Pick items, type the Venus number, take cash. A walk-in needs no
+//  Pick items, type the invoice number, take cash. A walk-in needs no
 //  name. To buy on credit, choose the customer: it goes on their
 //  account, also above their limit.
 // ═══════════════════════════════════════════════════════════════
@@ -12417,14 +12942,14 @@ class _NewSaleTabState extends State<_NewSaleTab> {
                 const SizedBox(height: 8),
                 _Field(
                   controller: _ecn,
-                  hint: 'Venus number (ECN)',
+                  hint: 'Invoice number from Venus',
                   capitalisation: TextCapitalization.characters,
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: 10),
                 _BigButton(
                   _ecn.text.trim().length < 3
-                      ? 'Type the Venus number first'
+                      ? 'Type the invoice number first'
                       : 'Cash · ${_ugx(_total)}',
                   _ecn.text.trim().length >= 3 ? () => _sell('cash') : null,
                   busy: _busy,
@@ -12717,11 +13242,12 @@ class _CustomerSheetState extends State<_CustomerSheet> {
       );
 }
 
-/// Points from shillings: UGX 100 is 1 point, so 678 shows as 6.78.
+/// Points from shillings: UGX 10,000 is 1 point, so 25,000 shows as 2.5.
 String _points(int ugx) {
-  final whole = ugx.abs() ~/ 100, part = ugx.abs() % 100;
-  final left = part == 0
-      ? ''
-      : '.${part.toString().padLeft(2, '0')}'.replaceFirst(RegExp(r'0$'), '');
-  return '${ugx < 0 ? '-' : ''}${_MoneyFormatter.show(whole)}$left';
+  final a = ugx.abs();
+  // Two figures after the dot; more only when it would show as nothing.
+  final p = (a / 10000).toStringAsFixed(a > 0 && a < 100 ? 4 : 2).split('.');
+  final part = p[1].replaceFirst(RegExp(r'0+$'), '');
+  return '${ugx < 0 ? '-' : ''}${_MoneyFormatter.show(int.parse(p[0]))}'
+      '${part.isEmpty ? '' : '.$part'}';
 }

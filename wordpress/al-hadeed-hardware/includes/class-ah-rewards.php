@@ -2,10 +2,10 @@
 /**
  * Rewards: a small thank-you for buying.
  *
- * The buyer earns a percent (8% unless the manager changes it) of the real
+ * The buyer earns a percent (1% unless the manager changes it) of the real
  * profit on an order: what it sold for less what it cost, both without
  * VAT. It is earned once the order is accepted, kept per customer in
- * shillings, shown as points (UGX 100 is 1 point), and used as money off
+ * shillings, shown as points (UGX 10,000 is 1 point), and used as money off
  * a later order. Walk-ins with no account earn nothing, because there is
  * nowhere to keep it.
  *
@@ -28,18 +28,18 @@ class AH_Rewards {
 	}
 
 	/** What one point is worth, in shillings. */
-	const POINT = 100;
+	const POINT = 10000;
 
 	/** The share of the profit the buyer gets, as a percent. */
 	public static function pct() {
-		$v = get_option( 'ah_reward_profit_pct', 8 );
-		$v = is_numeric( $v ) ? (float) $v : 8;
+		$v = get_option( 'ah_reward_profit_pct', 1 );
+		$v = is_numeric( $v ) ? (float) $v : 1;
 		return max( 0, min( 100, $v ) );
 	}
 
-	/** Shillings as points: 678 is 6.78. */
+	/** Shillings as points: 25,000 is 2.5. A tiny amount keeps more figures. */
 	public static function points( $amount ) {
-		return round( (int) $amount / self::POINT, 2 );
+		return round( (int) $amount / self::POINT, abs( (int) $amount ) < 100 ? 4 : 2 );
 	}
 
 	/** What the app shows: the points and their worth. Never the percent. */
@@ -54,6 +54,61 @@ class AH_Rewards {
 			$out['history'] = self::history( $customer_id );
 		}
 		return $out;
+	}
+
+	/**
+	 * The levels: the name of each, and how much must be bought in all to
+	 * reach it. A level is a thank-you to look at: it changes no price.
+	 */
+	const LEVELS = array(
+		array( 'Starter', 0 ),
+		array( 'Builder', 10000000 ),
+		array( 'Strong', 50000000 ),
+		array( 'Master', 150000000 ),
+		array( 'Champion', 500000000 ),
+	);
+
+	/** The customer's level now, from every accepted order they made. */
+	public static function level( $customer_id ) {
+		$bought = self::bought( (int) $customer_id );
+		$all    = array();
+		$at     = 0;
+		foreach ( self::LEVELS as $i => $l ) {
+			$all[] = array( 'n' => $i + 1, 'name' => $l[0], 'from' => $l[1] );
+			if ( $bought >= $l[1] ) {
+				$at = $i;
+			}
+		}
+		return array(
+			'n'      => $at + 1,
+			'name'   => $all[ $at ]['name'],
+			'bought' => $bought,
+			'from'   => $all[ $at ]['from'],
+			'next'   => isset( $all[ $at + 1 ] ) ? $all[ $at + 1 ]['from'] : null,
+			'all'    => $all,
+		);
+	}
+
+	private static function bought( $customer_id ) {
+		global $wpdb;
+		if ( ! $customer_id ) {
+			return 0;
+		}
+		$in = array();
+		foreach ( array( 'payment_verified', 'packed', 'released' ) as $s ) {
+			$in[] = "'" . esc_sql( 'wc-' . preg_replace( '/^wc-/', '', AH_Statuses::to_wc( $s ) ) ) . "'";
+		}
+		$in   = implode( ',', array_unique( $in ) );
+		$hpos = class_exists( '\\Automattic\\WooCommerce\\Utilities\\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+		return max( 0, (int) round( (float) $wpdb->get_var( $wpdb->prepare(
+			$hpos
+				? "SELECT COALESCE(SUM(total_amount),0) FROM {$wpdb->prefix}wc_orders WHERE type = 'shop_order' AND customer_id = %d AND status IN ({$in})"
+				: "SELECT COALESCE(SUM(t.meta_value),0) FROM {$wpdb->posts} p
+				     JOIN {$wpdb->postmeta} c ON c.post_id = p.ID AND c.meta_key = '_customer_user' AND c.meta_value = %d
+				     JOIN {$wpdb->postmeta} t ON t.post_id = p.ID AND t.meta_key = '_order_total'
+				    WHERE p.post_type = 'shop_order' AND p.post_status IN ({$in})",
+			$customer_id
+		) ) ) );
 	}
 
 	/** What the customer has to spend, in whole shillings. */
@@ -81,8 +136,11 @@ class AH_Rewards {
 		return (int) $wpdb->insert_id;
 	}
 
+	/** The percent before 1%: orders from then did not write theirs down. */
+	const OLD_PCT = 8;
+
 	/** What an order should earn the buyer, as it stands now. */
-	private static function due( $order ) {
+	private static function due( $order, $pct ) {
 		global $wpdb;
 		if ( in_array( AH_Statuses::to_api( $order->get_status() ), array( 'cancelled', 'refunded' ), true ) ) {
 			return 0;
@@ -123,7 +181,7 @@ class AH_Rewards {
 			$order->get_id()
 		) );
 
-		return AH_Stock_Math::reward( $sales, $cost, self::pct(), AH_Ledger::vat_included() );
+		return AH_Stock_Math::reward( $sales, $cost, $pct, AH_Ledger::vat_included() );
 	}
 
 	/**
@@ -147,12 +205,19 @@ class AH_Rewards {
 				return 0;
 			}
 		}
-		$due  = self::due( $order );
+		// An order keeps the percent it was first given, so a new percent
+		// never takes points back from an old order.
+		$pct = $order->get_meta( '_ah_reward_pct' );
+		if ( ! is_numeric( $pct ) ) {
+			$pct = '' === $had ? self::pct() : self::OLD_PCT;
+		}
+		$due  = self::due( $order, (float) $pct );
 		$diff = $due - (int) $had;
 		if ( '' !== $had && 0 === $diff ) {
 			return 0;
 		}
 		$order->update_meta_data( '_ah_reward_earned', $due );
+		$order->update_meta_data( '_ah_reward_pct', (string) $pct );
 		$order->update_meta_data( '_ah_reward_done', 1 );
 		$order->save();
 		if ( $diff ) {

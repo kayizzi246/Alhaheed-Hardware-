@@ -131,7 +131,7 @@ class AH_Flow {
 		// one ECN belongs to one order. Without it nothing is approved.
 		$ecn = self::clean_ecn( $args['ecn'] ?? '' );
 		if ( '' === $ecn ) {
-			return new WP_Error( 'ah_ecn_required', 'Type the ECN number from Venus. You cannot finish the order without it.', array( 'status' => 400 ) );
+			return new WP_Error( 'ah_ecn_required', 'Type the invoice number from Venus. You cannot finish the order without it.', array( 'status' => 400 ) );
 		}
 		$used = self::ecn_used( $ecn, $order->get_id() );
 		if ( $used ) {
@@ -336,7 +336,7 @@ class AH_Flow {
 		// One desk now: Accounts takes the money, and that is the check.
 		// The order goes straight to the store, with one SMS to the
 		// customer (the "checked, ready" one), not two.
-		$flow_note = ( 'credit' === $method ) ? "On loan · ECN {$ecn}" : "Receipt {$receipt_no} · ECN {$ecn}";
+		$flow_note = ( 'credit' === $method ) ? "On loan · Invoice {$ecn}" : "Receipt {$receipt_no} · Invoice {$ecn}";
 		self::log_event( $order->get_id(), 'cashier', 'payment_received', 'pending_payment', 'paid', $cashier_id, $flow_note );
 		self::verify_payment( $order->get_id(), true, 'Taken and checked by Accounts', $cashier_id );
 		return AH_Shape::order( wc_get_order( $order->get_id() ), true );
@@ -901,7 +901,7 @@ class AH_Flow {
 			return null;
 		}
 		$other = wc_get_order( (int) $on );
-		return new WP_Error( 'ah_ecn_used', sprintf( 'ECN %s is already on order %s. Check the number in Venus.', $ecn, $other ? AH_Shape::order_no( $other ) : '#' . $on ), array( 'status' => 409 ) );
+		return new WP_Error( 'ah_ecn_used', sprintf( 'Invoice %s is already on order %s. Check the number in Venus.', $ecn, $other ? AH_Shape::order_no( $other ) : '#' . $on ), array( 'status' => 409 ) );
 	}
 
 	/**
@@ -918,11 +918,11 @@ class AH_Flow {
 		}
 		$pay = self::payment_for( $order->get_id() );
 		if ( ! $pay || in_array( AH_Statuses::to_api( $order->get_status() ), array( 'pending_payment', 'rejected' ), true ) ) {
-			return new WP_Error( 'ah_not_approved', 'This order is not approved yet. Type the ECN when you approve it.', array( 'status' => 409 ) );
+			return new WP_Error( 'ah_not_approved', 'This order is not approved yet. Type the invoice number when you approve it.', array( 'status' => 409 ) );
 		}
 		$ecn = self::clean_ecn( $new );
 		if ( strlen( $ecn ) < 3 || strlen( $ecn ) > 64 ) {
-			return new WP_Error( 'ah_ecn_required', 'Type the right ECN number from Venus.', array( 'status' => 400 ) );
+			return new WP_Error( 'ah_ecn_required', 'Type the right invoice number from Venus.', array( 'status' => 400 ) );
 		}
 		$old = (string) $order->get_meta( '_ah_ecn' ) ?: (string) $pay['ecn'];
 		if ( $ecn === $old && $ecn === (string) $pay['ecn'] ) {
@@ -945,7 +945,7 @@ class AH_Flow {
 		}
 		$order->update_meta_data( '_ah_ecn', $ecn );
 		$order->save();
-		self::log_event( $order->get_id(), 'cashier', 'ecn_changed', null, null, $user_id, sprintf( 'ECN %s → %s', '' !== $old ? $old : 'none', $ecn ) );
+		self::log_event( $order->get_id(), 'cashier', 'ecn_changed', null, null, $user_id, sprintf( 'Invoice %s → %s', '' !== $old ? $old : 'none', $ecn ) );
 		return AH_Shape::order( wc_get_order( $order->get_id() ), true );
 	}
 

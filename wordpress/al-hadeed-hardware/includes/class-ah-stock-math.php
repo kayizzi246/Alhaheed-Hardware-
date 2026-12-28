@@ -147,8 +147,8 @@ class AH_Stock_Math {
 	 * The buyer's reward: a percent of the real profit, which is what the
 	 * goods sold for less what they cost, both without VAT.
 	 *
-	 * Sold 100,000 and bought 90,000 at 8%:
-	 * (100,000 / 1.18) - (90,000 / 1.18) = 8,474.57, and 8% is UGX 678.
+	 * Sold 100,000 and bought 90,000 at 1%:
+	 * (100,000 / 1.18) - (90,000 / 1.18) = 8,474.57, and 1% is UGX 85.
 	 * Rounded once, at the end. No profit, no reward.
 	 */
 	public static function reward( $sales, $cost, $pct, $vat_included = true ) {

@@ -956,6 +956,8 @@ class AH_Credit {
 			'statement' => self::statement( $user->ID, 100 ),
 			// The buyer's reward: the points they have saved.
 			'reward'    => $reward,
+			// Level 1 to 5, from all they have bought.
+			'level'     => AH_Rewards::level( $user->ID ),
 		);
 	}
 

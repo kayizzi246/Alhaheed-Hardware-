@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { openDoc } from '@/components/DocButtons';
 import { money, list, today } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Icon } from '@/components/icons';
@@ -541,6 +542,8 @@ function SupplierStatement({ name, onClose }) {
   useEffect(() => {
     api(`/api/manager/books/supplier?name=${encodeURIComponent(name)}`).then(setD).catch((e) => setError(e.message));
   }, [name]);
+  // The same statement paper the customers get.
+  const paper = (save) => openDoc('supplier', name, save).catch((e) => setError(e.message));
   const a = d?.account;
   const cols = [C.date(), C.text('What', 'what', 26), C.text('Bill no. / Ref', 'ref', 18), C.money('Billed', 'billed'), C.money('Paid', 'paid'), C.money('Left to pay', 'balance', false), C.date('Due', 'due'), C.text('By', 'by', 14)];
   return (
@@ -549,7 +552,11 @@ function SupplierStatement({ name, onClose }) {
       title={name}
       description="Bills, returns and payments."
       onClose={onClose}
-      footer={<><SaveButtons title={`${name} statement`} cols={cols} rows={list(d?.lines)} file={`${name.replace(/\W+/g, '-')}-statement-${today()}`} /><Button onClick={onClose}>Close</Button></>}
+      footer={<>
+        <Button variant="outline" disabled={!list(d?.lines).length} onClick={() => paper(false)}>Print</Button>
+        <Button variant="outline" disabled={!list(d?.lines).length} onClick={() => paper(true)}>Download PDF</Button>
+        <Button onClick={onClose}>Close</Button>
+      </>}
     >
       <Alert>{error}</Alert>
       {!d && !error && <Loading />}

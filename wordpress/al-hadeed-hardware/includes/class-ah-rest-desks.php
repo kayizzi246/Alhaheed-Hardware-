@@ -786,7 +786,7 @@ class AH_Rest_Desks {
 	public static function event_title( $event, $order ) {
 		$no    = $order ? AH_Shape::order_no( $order ) : 'an order';
 		$plain = array(
-			'ecn_changed'          => 'Venus number corrected',
+			'ecn_changed'          => 'Invoice number corrected',
 			'store_short'          => 'Store did not have it all',
 			'store_closed'         => 'Store closed the order. Not all was given',
 			'store_cancelled'      => 'Store closed the order. Nothing was given',

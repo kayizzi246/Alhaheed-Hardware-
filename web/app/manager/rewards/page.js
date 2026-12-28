@@ -9,7 +9,7 @@ import {
   Alert, Button, Card, CardBody, CardHead, CardTitle, Empty, Field, Input, Loading, PageHead, Stat, Table, TableWrap, Td, Th, Tr,
 } from '@/components/ui';
 
-const pts = (n) => Number(n || 0).toLocaleString('en-UG', { maximumFractionDigits: 2 });
+const pts = (n) => Number(n || 0).toLocaleString('en-UG', { maximumFractionDigits: Math.abs(n) < 0.01 ? 4 : 2 });
 
 /**
  * Rewards: the points customers have. They earn a share of the profit

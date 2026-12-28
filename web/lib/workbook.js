@@ -492,42 +492,6 @@ export function buildTracker(d) {
   return book;
 }
 
-/** One customer's credit statement: every line with the balance after. */
-export function buildCreditStatement(d) {
-  const book = new ExcelJS.Workbook();
-  const a = d.account;
-  const lines = [...d.statement].reverse();
-  trackerSheet(book, 'Statement', [
-    { h: 'Date', w: 11.5, fmt: 'date', get: (r) => r.date },
-    { h: 'What', w: 24, get: (r) => r.what },
-    { h: 'Order', w: 10, get: (r) => r.orderNo || '' },
-    { h: 'Receipt / Ref', w: 14, get: (r) => r.ref || '' },
-    { h: 'Debit', w: 15, fmt: 'money', total: true, get: (r) => r.debit || null },
-    { h: 'Credit', w: 15, fmt: 'money', total: true, get: (r) => r.credit || null },
-    { h: 'Balance', w: 15, fmt: 'money', get: (r) => r.balance },
-    { h: 'Due', w: 11, fmt: 'date', get: (r) => r.due || null },
-    { h: 'By', w: 14, get: (r) => r.by || '' },
-    { h: 'Note', w: 30, get: (r) => r.note || '' },
-  ], lines, 1);
-  const info = book.addWorksheet('Account');
-  info.columns = [{ width: 24 }, { width: 22 }];
-  const rows = [
-    ['Customer', a.name], ['Phone', a.phone || ''], ['Limit', a.limit], ['Days to pay', a.termsDays],
-    ['Not paid', a.owed], ['Left to use', a.available], ['Late', a.overdue], ['Status', a.status],
-    ['Up to 7 days', a.aging.current], ['8 to 30 days', a.aging.d30], ['31 to 60 days', a.aging.d60],
-    ['61 to 90 days', a.aging.d90], ['Over 90 days', a.aging.over90],
-  ];
-  rows.forEach(([k, v], i) => {
-    const r = info.getRow(i + 1);
-    r.getCell(1).value = k;
-    r.getCell(2).value = v;
-    r.getCell(1).font = { name: FONT, size: 11, bold: true };
-    r.getCell(1).fill = fill('FF92D050');
-    if (typeof v === 'number' && !['Days to pay'].includes(k)) r.getCell(2).numFmt = ACC;
-  });
-  return book;
-}
-
 /**
  * The "Cash and Credit Sales Detailed Report", the way the shop's own
  * report lays it out: cash sales, credit sales, and the grand total.

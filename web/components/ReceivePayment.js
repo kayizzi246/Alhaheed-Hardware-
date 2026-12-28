@@ -120,7 +120,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
   // is a way to pay, within the limit.
   const [credit, setCredit] = useState(null);
   const [override, setOverride] = useState('');
-  // The ECN number from Venus. No ECN, no approval.
+  // The invoice number from Venus. Without it, no approval.
   const [ecn, setEcn] = useState('');
   const ecnOk = ecn.trim().length >= 3;
   const isManager = getUser()?.role === 'manager';
@@ -509,7 +509,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
                   </Field>
                 ) : (
                   <p className="text-[13px] text-ink-muted">
-                    {askOwner ? 'Type the ECN and press Ask the owner. The order stays in your list until they answer.' : 'Take the money another way, or call the manager.'}
+                    {askOwner ? 'Type the invoice number and press Ask the owner. The order stays in your list until they answer.' : 'Take the money another way, or call the manager.'}
                   </p>
                 )}
               </div>

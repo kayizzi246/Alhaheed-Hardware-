@@ -529,7 +529,7 @@ class AH_Admin {
 					<label class="ah-ref">
 						<span>Transaction reference</span>
 						<input type="text" name="transaction_ref" placeholder="Needed for mobile money and card">
-						<input type="text" name="ecn" placeholder="ECN number from Venus" required>
+						<input type="text" name="ecn" placeholder="Invoice number from Venus" required>
 					</label>
 					<button class="button button-primary ah-go">Receive payment</button>
 				</div>',

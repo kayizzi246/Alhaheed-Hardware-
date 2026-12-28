@@ -68,10 +68,17 @@ class AH_Docs {
 		if ( 'statement' === $type ) {
 			return get_user_by( 'id', (int) $id ) ? (int) $id : self::err( 'ah_not_found', 'Customer not found', 404 );
 		}
+		if ( 'supplier' === $type ) {
+			return 0; // The shop's own paper: see allowed().
+		}
 		return self::err( 'ah_bad_doc', 'Unknown document' );
 	}
 
 	private static function allowed( $user, $type, $id ) {
+		// What the shop owes a supplier is for the manager only.
+		if ( 'supplier' === $type ) {
+			return $user && user_can( $user, 'ah_desk_manager' ) ? true : self::err( 'ah_forbidden', 'Only the manager can open this', 403 );
+		}
 		$owner = self::owner_of( $type, $id );
 		if ( is_wp_error( $owner ) ) {
 			return $owner;
@@ -122,19 +129,28 @@ class AH_Docs {
 		$me   = AH_Auth::current();
 		$type = sanitize_key( (string) $req->get_param( 'type' ) );
 		$id   = sanitize_text_field( (string) $req->get_param( 'id' ) );
+		// A customer's sales paper is their statement, like every other one.
+		// Apps from before still ask for the old report.
+		$cash = (bool) $req->get_param( 'cash' );
+		if ( 'sales' === $type && ! self::staff( $me ) ) {
+			$type = 'statement';
+			$cash = true;
+		}
 		// A customer's statement is always their own.
 		if ( 'statement' === $type ) {
 			$cid = ( '' === $id || ! self::staff( $me ) ) ? (int) $me->ID : (int) $id;
-			// The days it covers: one day (today) unless asked otherwise.
+			// The days it covers: up to today unless asked otherwise, and
+			// from the start of the month when no first day is given.
 			$ok   = '/^\d{4}-\d{2}-\d{2}$/';
 			$from = (string) $req->get_param( 'from' );
 			$to   = (string) $req->get_param( 'to' );
-			$from = preg_match( $ok, $from ) ? $from : current_time( 'Y-m-d' );
-			$to   = preg_match( $ok, $to ) ? $to : $from;
+			$from = preg_match( $ok, $from ) ? $from : current_time( 'Y-m-01' );
+			$to   = preg_match( $ok, $to ) ? $to : max( $from, current_time( 'Y-m-d' ) );
 			if ( $to < $from ) {
 				list( $from, $to ) = array( $to, $from );
 			}
-			$id = $cid . ':' . $from . ':' . $to;
+			// From the Orders page: orders paid at once are on it too.
+			$id = $cid . ':' . $from . ':' . $to . ( $cash ? ':cash' : '' );
 		}
 		// The sales report: a period, for this customer (staff may ask for
 		// one customer, or 0 for everyone).
@@ -184,13 +200,16 @@ class AH_Docs {
 			case 'receipt':
 				list( $pdf, $name ) = self::receipt( (string) $d['i'] );
 				break;
+			case 'supplier':
+				list( $pdf, $name ) = self::supplier_statement( (string) $d['i'] );
+				break;
 			case 'sales':
 				list( $who, $from, $to ) = array_pad( explode( ':', (string) $d['i'] ), 3, '' );
 				list( $pdf, $name ) = self::sales_report( (int) $who, $from, $to ?: $from );
 				break;
 			default:
-				list( $cid, $from, $to ) = array_pad( explode( ':', (string) $d['i'] ), 3, '' );
-				list( $pdf, $name ) = self::statement( (int) $cid, $from, $to );
+				list( $cid, $from, $to, $cash ) = array_pad( explode( ':', (string) $d['i'] ), 4, '' );
+				list( $pdf, $name ) = self::statement( (int) $cid, $from, $to, 'cash' === $cash );
 		}
 		nocache_headers();
 		header( 'Content-Type: application/pdf' );
@@ -779,14 +798,25 @@ class AH_Docs {
 	 * asked; Balance is what they owe after.
 	 *
 	 * The period is one day unless asked otherwise: the daily statement.
+	 *
+	 * $with_cash adds the orders paid at once: the goods, then the money,
+	 * so they show and the balance stays the same.
 	 */
-	public static function statement( $customer_id, $from = '', $to = '' ) {
+	public static function statement( $customer_id, $from = '', $to = '', $with_cash = false ) {
 		global $wpdb;
 		$today = current_time( 'Y-m-d' );
 		$from  = $from ?: $today;
 		$to    = $to ?: $from;
 		$user  = get_user_by( 'id', (int) $customer_id );
 		$name  = $user ? $user->display_name : 'Customer';
+
+		// "Everything" is asked for as 2020: it starts on their first day.
+		if ( $from <= '2020-01-01' ) {
+			$first = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT MIN(entry_date) FROM ' . AH_Install::table( 'credit_entries' ) . ' WHERE customer_id = %d', $customer_id ) );
+			$old   = wc_get_orders( array( 'customer_id' => (int) $customer_id, 'limit' => 1, 'orderby' => 'date', 'order' => 'ASC' ) );
+			$days  = array_filter( array( substr( $first, 0, 10 ), $old && $old[0]->get_date_created() ? $old[0]->get_date_created()->date( 'Y-m-d' ) : '' ) );
+			$from  = $days ? min( min( $days ), $to ) : $to;
+		}
 
 		$all = (array) $wpdb->get_results( $wpdb->prepare(
 			'SELECT * FROM ' . AH_Install::table( 'credit_entries' ) . ' WHERE customer_id = %d AND entry_date <= %s ORDER BY entry_date, id',
@@ -988,17 +1018,94 @@ class AH_Docs {
 				$keys[] = $when . sprintf( '|9999999999|%04d', count( $keys ) );
 			}
 		}
+		// Orders paid at once, which never went on credit.
+		if ( $with_cash ) {
+			$done = array();
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare(
+				'SELECT order_id, receipt_no, method, created_at FROM ' . AH_Install::table( 'payments' ) . " WHERE verified <> -1 AND method <> 'credit' AND DATE(created_at) BETWEEN %s AND %s ORDER BY id",
+				$from,
+				$to
+			), ARRAY_A ) as $r ) {
+				$oid = (int) $r['order_id'];
+				if ( isset( $touched[ $oid ] ) || isset( $done[ $oid ] ) ) {
+					continue;
+				}
+				$o = wc_get_order( $oid );
+				if ( ! $o || (int) $o->get_customer_id() !== (int) $customer_id || in_array( $o->get_status(), array( 'cancelled', 'ah-rejected', 'refunded' ), true ) ) {
+					continue;
+				}
+				$done[ $oid ] = true;
+				$when  = substr( (string) $r['created_at'], 0, 10 );
+				$inv   = $ecn( $oid );
+				$lines = array();
+				foreach ( $o->get_items() as $it ) {
+					$q       = (float) $it->get_quantity();
+					$line    = AH_Shape::money( $it->get_total() );
+					$lines[] = array( 'Invoice', $it->get_name() . ' - ' . $qty( $q ) . ' @ ' . ( $q > 0 ? (int) round( $line / $q ) : $line ), $line );
+				}
+				foreach ( $o->get_fees() as $fee ) {
+					$line    = AH_Shape::money( $fee->get_total() );
+					$lines[] = array( $line < 0 ? 'Discount' : 'Invoice', $fee->get_name(), $line );
+				}
+				$line = AH_Shape::money( $o->get_shipping_total() );
+				if ( $line > 0 ) {
+					$lines[] = array( 'Invoice', 'Delivery', $line );
+				}
+				$sum = 0;
+				foreach ( $lines as $l ) {
+					$sum   += $l[2];
+					$rows[] = array( self::venus_day( $when ), $inv, $l[0], $l[1], max( 0, $l[2] ), max( 0, -$l[2] ), $their( $oid ) );
+					$keys[] = $when . sprintf( '|0000000000|%04d', count( $keys ) );
+				}
+				$how    = self::method( $r['method'] );
+				$rows[] = array( self::venus_day( $when ), (string) ( $r['receipt_no'] ?: $inv ), 'Cash Received', 'Payment' . ( $how ? ' - ' . $how : '' ), 0, $sum, $their( $oid ) );
+				$keys[] = $when . sprintf( '|0000000000|%04d', count( $keys ) );
+			}
+		}
 		// In date order, B/F first.
 		$bf_row = array_shift( $rows );
 		array_shift( $keys );
 		array_multisort( $keys, SORT_STRING, $rows );
 		array_unshift( $rows, $bf_row );
 
-		// ── Drawing ──────────────────────────────────────────────────
+		return self::draw_statement( 'Customer', $name, $from, $to, $rows );
+	}
+
+	/** What the shop owes one supplier, on the same paper: all of it. */
+	private static function supplier_statement( $name ) {
+		$req = new WP_REST_Request( 'GET' );
+		$req->set_param( 'name', $name );
+		$d = AH_Books::supplier_statement( $req );
+		$lines = is_wp_error( $d ) ? array() : array_reverse( $d['lines'] );
+		$to    = current_time( 'Y-m-d' );
+		$from  = $lines ? min( $to, substr( (string) $lines[0]['date'], 0, 10 ) ) : $to;
+		$rows  = array( array( self::venus_day( $from ), '0', 'B/F', 'B/F', 0, 0, '' ) );
+		foreach ( $lines as $l ) {
+			// "Payment · Cash": the type, then how.
+			$what   = array_pad( explode( ' · ', $l['what'], 2 ), 2, '' );
+			$rows[] = array(
+				self::venus_day( $l['date'] ),
+				$l['ref'],
+				$what[0],
+				$what[1] ?: ( $l['due'] ? 'Pay by ' . self::venus_day( $l['due'] ) : $what[0] ),
+				$l['billed'],
+				$l['paid'],
+				$l['by'],
+			);
+		}
+		return self::draw_statement( 'Supplier', $name, $from, $to, $rows );
+	}
+
+	/**
+	 * The one statement paper, for customers and suppliers. $who is
+	 * "Customer" or "Supplier"; each row is day, number, type, detail,
+	 * credit (goods), debit (money), order number.
+	 */
+	private static function draw_statement( $who, $name, $from, $to, $rows ) {
 		$ink   = array( 0, 0, 0 );
 		$green = array( 0.13, 0.69, 0.30 );
 		$navy  = array( 0.0, 0.0, 0.5 );
-		$p     = new AH_Pdf( AH_Pdf::A4_W, AH_Pdf::A4_H, false, 'Customer Statement ' . $name );
+		$p     = new AH_Pdf( AH_Pdf::A4_W, AH_Pdf::A4_H, false, $who . ' Statement ' . $name );
 		$L     = 49.5;
 		$R     = 557.6;
 		// Left edge of each column; numbers sit against the next edge.
@@ -1026,17 +1133,17 @@ class AH_Docs {
 			);
 		};
 		// One row of the ruled table; $y is its top.
-		$cell = function ( $y, $r, $head = false, $total = false, $box = null, $h = 0 ) use ( $p, $x, $R, $rh, $lh, $ink ) {
+		$cell = function ( $y, $r, $head = false, $total = false, $box = null, $h = 0 ) use ( $p, $x, $R, $rh, $lh, $ink, $who ) {
 			$base = $y + $rh - 4.6;
 			$edge = array_merge( $x, array( $R ) );
 			if ( $head ) {
 				$p->line( $x[0], $y, $R, $y, $ink, 0.9 );
 				$f = false;
 				$p->text( $x[0] + 9, $base, 'Date', 9, $f, $ink );
-				$p->text( ( $x[1] + $x[2] ) / 2, $base, 'Invoice / Receipt', 8, $f, $ink, 'center' );
+				$p->text( ( $x[1] + $x[2] ) / 2, $base, 'Invoice no.', 8.5, $f, $ink, 'center' );
 				$p->text( $x[2] + 6, $base, 'Type', 9, $f, $ink );
 				$p->text( $x[3] + 4, $base, 'Detail', 9, $f, $ink );
-				$p->text( $x[4] + 4, $base, 'Order / Your no.', 9, $f, $ink );
+				$p->text( $x[4] + 4, $base, 'Customer' === $who ? 'Order / Your no.' : 'By', 9, $f, $ink );
 				$p->text( $x[6] - 5, $base, 'Debit', 9, $f, $ink, 'right' );
 				$p->text( $x[7] - 4, $base, 'Credit', 9, $f, $ink, 'right' );
 				$p->text( $R - 4, $base, 'Balance', 9, $f, $ink, 'right' );
@@ -1083,11 +1190,11 @@ class AH_Docs {
 		$p->text( $p->w / 2, 96, 'Tel :' . $s( 'shop_phone' ), 9, false, $ink, 'center' );
 		$p->text( $p->w / 2, 119, 'Email :' . $s( 'shop_email' ), 9, false, $ink, 'center' );
 		$p->line( $L, 132.5, $R, 132.5, $navy, 2.2 );
-		$tw = AH_Pdf::width( 'Customer Statement ', 11 );
-		$p->text( 289 - $tw / 2, 155, 'Customer Statement ', 11, false, $ink );
+		$tw = AH_Pdf::width( $who . ' Statement ', 11 );
+		$p->text( 289 - $tw / 2, 155, $who . ' Statement ', 11, false, $ink );
 		$p->line( 289 - $tw / 2, 157.5, 289 + $tw / 2, 157.5, $ink, 0.7 );
-		$p->text( 176.5, 177, 'Customer Name :', 9, true, $ink );
-		$p->text( 176.5 + AH_Pdf::width( 'Customer Name :  ', 9, true ), 177, strtoupper( $name ), 10, 'times-bold', $ink );
+		$p->text( 176.5, 177, $who . ' Name :', 9, true, $ink );
+		$p->text( 176.5 + AH_Pdf::width( $who . ' Name :  ', 9, true ), 177, strtoupper( $name ), 10, 'times-bold', $ink );
 		$lab = 'For the Period starting : ';
 		$p->text( 176.5, 196.5, $lab, 9, true, $ink );
 		$px = 176.5 + AH_Pdf::width( $lab, 9, true );
@@ -1134,6 +1241,6 @@ class AH_Docs {
 		$foot();
 
 		$tag = $from === $to ? $from : $from . '-to-' . $to;
-		return array( $p->output(), 'Customer Statement-' . sanitize_file_name( $name ) . '-' . $tag . '.pdf' );
+		return array( $p->output(), $who . ' Statement-' . sanitize_file_name( $name ) . '-' . $tag . '.pdf' );
 	}
 }

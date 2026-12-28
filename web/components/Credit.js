@@ -395,7 +395,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
               <Button variant="ghost" onClick={() => setMode('edit')}>Limit and days</Button>
               <Button variant="outline" onClick={() => setMode('owe')}>Add old loan</Button>
               <Button variant="ghost" onClick={() => setMode('adjust')}>Fix amount</Button>
-              <Button variant="ghost" onClick={() => exportStatement(customerId)}>Download statement</Button>
+              <Button variant="ghost" onClick={() => exportStatement(customerId).catch((e) => setError(e.message))}>Download statement</Button>
               <Button variant="ghost" className="text-bad hover:text-bad" onClick={() => setMode('delete')}>Delete</Button>
             </div>
           )}
@@ -894,9 +894,10 @@ function DeleteLoans({ people, onClose, onDone }) {
 
 // ─────────────────────────────────────────────────────────────────────
 
+/** Everything since they started, on the shop's statement paper. */
 async function exportStatement(customerId) {
-  const { exportCreditStatement } = await import('@/lib/exports');
-  await exportCreditStatement(customerId);
+  const r = await api(`/api/docs/link?${new URLSearchParams({ type: 'statement', id: String(customerId), from: '2020-01-01', to: localDay() })}`);
+  window.open(`${r.url}&download=1`, '_blank', 'noopener');
 }
 
 /** The report on screen: three totals, then cash or loan sales, line by line. */
