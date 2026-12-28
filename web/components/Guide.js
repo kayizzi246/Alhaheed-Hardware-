@@ -264,7 +264,7 @@ export function GuideButton() {
             {/* The step. */}
             <div key={at} className="animate-[guideIn_200ms_ease-out] px-5 pb-2 pt-5">
               <div className="flex items-start gap-4">
-                <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand ring-1 ring-inset ring-brand/10">
+                <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand ring-1 ring-inset ring-fill/10">
                   <Pic width={24} height={24} strokeWidth={1.8} />
                 </span>
                 <div className="min-w-0 pt-0.5">

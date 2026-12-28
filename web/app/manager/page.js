@@ -250,7 +250,7 @@ function Ring({ status }) {
   const r = 15;
   return (
     <Tip text={STEP_WORDS[status] || statusLabel(status)}>
-      <span tabIndex={0} className="relative inline-grid size-[40px] place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand">
+      <span tabIndex={0} className="relative inline-grid size-[40px] place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-fill">
         <svg viewBox="0 0 40 40" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
           <circle cx="20" cy="20" r={r} fill="none" stroke="rgb(var(--border))" strokeWidth="3.5" />
           {p > 0 && (

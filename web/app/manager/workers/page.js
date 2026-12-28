@@ -939,12 +939,12 @@ function printSlips(slips, period) {
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Payslips ${esc(period)}</title><style>
     body{font:14px/1.45 system-ui,sans-serif;color:#10201a;margin:0}
     section{max-width:560px;margin:32px auto;padding:28px;border:1px solid #e1e7e1;border-radius:12px;page-break-after:always}
-    header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #2f6f2e;padding-bottom:10px}
-    h1{font-size:18px;letter-spacing:.04em;margin:0;color:#2f6f2e}header p{margin:0;color:#55645c}
+    header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid #92d050;padding-bottom:10px}
+    h1{font-size:18px;letter-spacing:.04em;margin:0;color:#151916}header p{margin:0;color:#55645c}
     .who{display:flex;justify-content:space-between;margin:16px 0}.who span{color:#55645c}
     table{width:100%;border-collapse:collapse}td{padding:7px 0;border-bottom:1px solid #e1e7e1}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
     tr.b td{font-weight:600}tr.net td{font-weight:800;font-size:16px;border-bottom:0;padding-top:12px}
-    .note{color:#55645c}.st{color:#2f6f2e;font-weight:600}
+    .note{color:#55645c}.st{color:#151916;font-weight:600}
     footer{display:flex;justify-content:space-between;margin-top:48px;color:#55645c}footer span{border-top:1px solid #a7b3ab;padding-top:6px;width:40%}
   </style></head><body>${pages}<script>onload=()=>print()</script></body></html>`);
   w.document.close();

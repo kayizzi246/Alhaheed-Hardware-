@@ -44,7 +44,7 @@ const buttonVariants = cva(
         outline: 'border border-line-firm bg-surface text-ink hover:bg-surface-2',
         ghost: 'text-ink-muted hover:bg-surface-2 hover:text-ink',
         danger: 'border border-bad/30 bg-bad-bg text-bad hover:border-bad/60',
-        good: 'bg-navy text-white hover:bg-navy-soft',
+        good: 'bg-fill text-on-fill hover:bg-fill-dark',
       },
       size: {
         sm: 'h-10 px-4 text-[13px]',
@@ -176,7 +176,7 @@ export const StatusChip = ({ status, children }) => (
 const fieldBase =
   'w-full rounded-lg border border-line-firm bg-surface px-3 text-base sm:text-[13px] text-ink ' +
   'placeholder:text-ink-faint transition-[border-color,box-shadow] duration-150 ease-out ' +
-  'focus:border-brand focus:outline-none focus:ring-[3px] focus:ring-brand/20 ' +
+  'focus:border-fill focus:outline-none focus:ring-[3px] focus:ring-fill/40 ' +
   'disabled:cursor-not-allowed disabled:opacity-60';
 
 export const Input = React.forwardRef(({ className, ...props }, ref) => (
@@ -224,7 +224,7 @@ export const Select = React.forwardRef(
           className={cn(
             fieldBase,
             'group inline-flex h-9 items-center justify-between gap-2 text-left',
-            'hover:border-line-firm data-[state=open]:border-brand data-[state=open]:ring-[3px] data-[state=open]:ring-brand/20',
+            'hover:border-line-firm data-[state=open]:border-fill data-[state=open]:ring-[3px] data-[state=open]:ring-fill/40',
             'data-[placeholder]:text-ink-faint [&>span]:min-w-0 [&>span]:truncate',
             className
           )}
@@ -313,8 +313,8 @@ export function Checkbox({ label, className, ...props }) {
           className={cn(
             'size-[17px] rounded-[5px] border border-line-firm bg-surface',
             'transition-[background-color,border-color] duration-150 ease-out',
-            'peer-checked:border-brand peer-checked:bg-fill',
-            'peer-focus-visible:ring-[3px] peer-focus-visible:ring-brand/25'
+            'peer-checked:border-fill peer-checked:bg-fill',
+            'peer-focus-visible:ring-[3px] peer-focus-visible:ring-fill/40'
           )}
         />
         <svg
@@ -512,7 +512,7 @@ export const PageHead = ({ title, sub, eyebrow, children }) => (
  * A large tight number as the one thing to read; a coloured icon, when
  * there is one, carrying the figure's state (amber waiting, red low,
  * green fine) so the number itself stays plain. The figure that matters
- * most on a screen is the hero — deep green, white text — and a tile
+ * most on a screen is the hero — the shop green, dark text — and a tile
  * that leads somewhere is a link to the place you would act on it.
  *
  * `lead` and `hero` mean the same. Without an icon, `tone` colours the
@@ -530,12 +530,12 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
         'group relative isolate flex min-w-0 flex-col overflow-hidden rounded-2xl p-4 [container-type:inline-size]',
         'transition-[transform,border-color,filter] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
         big
-          ? 'bg-navy text-white shadow'
+          ? 'bg-navy text-on-fill shadow'
           : 'ah-tile',
         href && (big
           ? 'hover:brightness-[1.06] active:scale-[0.985]'
           : 'active:scale-[0.985]'),
-        'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand/30',
+        'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-fill/40',
         className
       )}
     >
@@ -544,7 +544,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
           <span
             className={cn(
               'grid size-9 shrink-0 place-items-center rounded-lg [&>svg]:size-[18px]',
-              big ? 'bg-white/10 text-lime' : 'ah-tile-ico'
+              big ? 'bg-white/45 text-on-fill' : 'ah-tile-ico'
             )}
           >
             {icon}
@@ -554,7 +554,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
           className={cn(
             'min-w-0 flex-1 text-[13px] font-bold leading-tight [overflow-wrap:anywhere]',
             
-            big ? 'text-white/75' : 'ah-tile-word'
+            big ? 'text-on-fill/80' : 'ah-tile-word'
           )}
         >
           {label}
@@ -566,7 +566,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
             className={cn(
               'size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5',
               
-              big ? 'text-white/75' : 'ah-tile-word'
+              big ? 'text-on-fill/80' : 'ah-tile-word'
             )}
           >
             <path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
@@ -579,19 +579,19 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
           'tnum block font-display font-bold leading-none tracking-[-0.02em]',
           icon ? 'mt-2.5' : 'mt-2',
           String(value ?? '').length > 11 ? 'text-[clamp(17px,10cqi,24px)]' : 'text-[clamp(20px,13cqi,29px)]',
-          big ? 'text-white' : !icon && tone === 'ok' ? 'text-ok' : !icon && tone === 'bad' ? 'text-bad' : 'text-ink'
+          big ? 'text-on-fill' : !icon && tone === 'ok' ? 'text-ok' : !icon && tone === 'bad' ? 'text-bad' : 'text-ink'
         )}
       >
         {value}
       </strong>
 
       {(note || (delta !== null && delta !== undefined)) && (
-        <span className={cn('mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-semibold leading-snug', big ? 'text-white/75' : 'text-ink-muted')}>
+        <span className={cn('mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-semibold leading-snug', big ? 'text-on-fill/80' : 'text-ink-muted')}>
           {delta !== null && delta !== undefined && (
             <span
               className={cn(
                 'tnum inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[13px] font-bold',
-                big ? 'bg-white/10 text-white' : delta >= 0 ? 'bg-ok-bg text-ok' : 'bg-bad-bg text-bad'
+                big ? 'bg-white/45 text-on-fill' : delta >= 0 ? 'bg-ok-bg text-ok' : 'bg-bad-bg text-bad'
               )}
             >
               <svg viewBox="0 0 12 12" aria-hidden="true" className={cn('size-3', delta < 0 && 'rotate-180')}>

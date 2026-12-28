@@ -400,7 +400,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
             </div>
           )}
           <Button variant="outline" onClick={onClose}>Close</Button>
-          <Button variant="outline" className="border-brand font-bold text-brand" onClick={() => setMode('statement')}>
+          <Button variant="outline" className="border-fill font-bold text-brand" onClick={() => setMode('statement')}>
             {Icon.receipt()} Statement
           </Button>
           <Button onClick={() => setMode('pay')}>Take payment</Button>
@@ -547,7 +547,7 @@ function TakePayment({ a, onClose, onDone }) {
         </Field>
         <div className="flex flex-wrap gap-2">
           {[a.owed, a.overdue, Math.round(a.owed / 2)].filter((v, i, x) => v > 0 && x.indexOf(v) === i).map((v) => (
-            <button key={v} type="button" onClick={() => setAmount(String(v))} className="rounded-full border border-line px-3 py-1 text-[13px] font-semibold text-ink-2 hover:border-brand hover:text-brand">
+            <button key={v} type="button" onClick={() => setAmount(String(v))} className="rounded-full border border-line px-3 py-1 text-[13px] font-semibold text-ink-2 hover:border-fill hover:text-brand">
               {v === a.owed ? 'All' : v === a.overdue ? 'Late part' : 'Half'} · {money(v)}
             </button>
           ))}
@@ -921,7 +921,7 @@ function SalesReportView({ d, part, setPart }) {
             onClick={() => key && setPart(key)}
             className={cn(
               'rounded-lg border px-3 py-2 text-left',
-              key && part === key ? 'border-brand bg-brand/10' : 'border-line bg-surface',
+              key && part === key ? 'border-fill bg-brand/10' : 'border-line bg-surface',
               !key && 'cursor-default'
             )}
           >

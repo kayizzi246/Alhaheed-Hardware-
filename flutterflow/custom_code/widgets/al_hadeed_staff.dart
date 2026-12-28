@@ -75,22 +75,21 @@ const String _apiBase = 'https://admin.alhadeed-ug.com';
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
 const Color _bg = Color(0xFFF4F6F3);
-const Color _ink = Color(0xFF10201A);
+const Color _ink = Color(0xFF151916);
 const Color _inkSoft = Color(0xFF34443C);
 const Color _mid = Color(0xFF55645C);
 const Color _light = Color(0xFF64726A);
 const Color _hairline = Color(0xFFE1E7E1);
 const Color _tile = Color(0xFFF0F3EF);
-const Color _navy = Color(0xFF14382A);
-const Color _navyDark = Color(0xFF0C241A);
+// Words on the green when something is late, or nearly.
+const Color _lateDark = Color(0xFF8E1713);
+const Color _soonDark = Color(0xFF5E3300);
 // #92D050 is the shop's green. It is light, so what sits on it is dark
-// (_onLime); green words and marks on white use the deeper _brand.
+// (_onLime). It is the only green: words and marks on white are ink.
 const Color _lime = Color(0xFF92D050);
-// The light green: only for marks on the dark cards.
-const Color _glow = Color(0xFF92D050);
-const Color _onLime = Color(0xFF0F2A1E);
-const Color _brand = Color(0xFF2F6F2E);
-const Color _brandDark = Color(0xFF235424);
+const Color _onLime = Color(0xFF151916);
+const Color _brand = Color(0xFF1C211E);
+const Color _brandDark = Color(0xFF1C211E);
 const Color _brandPale = Color(0xFFEDF6E3);
 const Color _green = Color(0xFF17753F);
 const Color _greenPale = Color(0xFFE5F4EA);
@@ -656,7 +655,7 @@ class _Field extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _brand, width: 2),
+            borderSide: const BorderSide(color: _lime, width: 2),
           ),
           errorStyle: _txt(12, color: _ember),
         ),
@@ -1091,11 +1090,11 @@ class _CartStore extends ChangeNotifier {
 /// the Manager can add a category on the web panel at any time.
 Color _categoryColour(String? name) {
   const palette = [
-    Color(0xFF2F6F2E),
+    Color(0xFF3F4A54),
     Color(0xFF98560B),
-    Color(0xFF17753F),
-    Color(0xFF1E4D3A),
-    Color(0xFF5B7F3B),
+    Color(0xFF1F5FA8),
+    Color(0xFF7A4A2E),
+    Color(0xFF5C5470),
     Color(0xFF7A6A2E),
     Color(0xFF55645C),
   ];
@@ -1234,7 +1233,7 @@ class _BottomBar extends StatelessWidget {
                       width: key == current ? 56 : 40,
                       height: 30,
                       decoration: BoxDecoration(
-                        color: key == current ? _brandPale : _white.withOpacity(0),
+                        color: key == current ? _lime : _white.withOpacity(0),
                         borderRadius: BorderRadius.circular(15),
                       ),
                       child: Stack(
@@ -1558,7 +1557,7 @@ class _LimitLinePainter extends CustomPainter {
     if (red.width <= 0) return;
     canvas.save();
     canvas.clipRRect(RRect.fromRectAndRadius(red, round));
-    canvas.drawRect(red, Paint()..color = const Color(0xFFD64038));
+    canvas.drawRect(red, Paint()..color = const Color(0xFFB3201B));
     // Starts before the line and leaves after it, so the loop has no jump.
     final glow = red.width * 0.4;
     final at = Rect.fromLTWH(
@@ -1643,7 +1642,7 @@ class _LoanStripState extends State<_LoanStrip> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
               decoration: BoxDecoration(
-                color: _navy,
+                color: _lime,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
@@ -1655,32 +1654,32 @@ class _LoanStripState extends State<_LoanStrip> {
                         Text('NOT PAID',
                             style: _txt(10.5,
                                 weight: FontWeight.w800,
-                                color: _lime)),
+                                color: _onLime)),
                         const SizedBox(height: 2),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed),
                               style: _title(22,
-                                  weight: FontWeight.w800, color: _white)),
+                                  weight: FontWeight.w800, color: _onLime)),
                         ),
                         Text('Limit ${_ugx(limit)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _txt(11.5,
                                 weight: FontWeight.w600,
-                                color: _white.withOpacity(0.7))),
+                                color: _onLime.withOpacity(0.78))),
                         if (atAccounts > 0)
                           Text('+ ${_ugx(atAccounts)} waiting at Accounts',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: _txt(11.5,
                                   weight: FontWeight.w700,
-                                  color: const Color(0xFFFFD27A))),
+                                  color: _soonDark)),
                         const SizedBox(height: 8),
                         if (alarm)
                           _LimitLine(
-                              share: share, track: _white.withOpacity(0.14))
+                              share: share, track: _white.withOpacity(0.55))
                         else
                         ClipRRect(
                           borderRadius: BorderRadius.circular(4),
@@ -1688,13 +1687,13 @@ class _LoanStripState extends State<_LoanStrip> {
                             children: [
                               Container(
                                   height: 6,
-                                  color: _white.withOpacity(0.14)),
+                                  color: _white.withOpacity(0.55)),
                               FractionallySizedBox(
                                 widthFactor: share,
                                 child: Container(
                                   height: 6,
                                   decoration: BoxDecoration(
-                                    color: _lime,
+                                    color: _onLime,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                 ),
@@ -1717,8 +1716,8 @@ class _LoanStripState extends State<_LoanStrip> {
                                         : Icons.check_circle_rounded,
                                 size: 13,
                                 color: alarm && store.waiting == 0
-                                    ? const Color(0xFFFF8A80)
-                                    : _lime),
+                                    ? _lateDark
+                                    : _onLime),
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(line,
@@ -1727,8 +1726,8 @@ class _LoanStripState extends State<_LoanStrip> {
                                   style: _txt(11.5,
                                       weight: FontWeight.w700,
                                       color: alarm && store.waiting == 0
-                                          ? const Color(0xFFFF8A80)
-                                          : _white.withOpacity(0.85))),
+                                          ? _lateDark
+                                          : _onLime.withOpacity(0.78))),
                             ),
                           ],
                         ),
@@ -1743,7 +1742,7 @@ class _LoanStripState extends State<_LoanStrip> {
                       width: 74,
                       padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
                       decoration: BoxDecoration(
-                        color: _lime,
+                        color: _white,
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: Column(
@@ -1754,11 +1753,11 @@ class _LoanStripState extends State<_LoanStrip> {
                             height: 30,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: _navy,
+                              color: _lime,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Icon(Icons.payments_rounded,
-                                size: 17, color: _lime),
+                                size: 17, color: _onLime),
                           ),
                           const SizedBox(height: 6),
                           Text('Pay',
@@ -1926,23 +1925,23 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
       children: [
         Text('Pay credit', style: _title(24, weight: FontWeight.w800)),
         const SizedBox(height: 12),
-        // What is not paid, big, on the dark green.
+        // What is not paid, big, on the green.
         _rise(
             Container(
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
               decoration: BoxDecoration(
-                  color: _navy, borderRadius: BorderRadius.circular(18)),
+                  color: _lime, borderRadius: BorderRadius.circular(18)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(owed < 0 ? 'Paid extra' : 'Not paid',
-                      style: _txt(13, weight: FontWeight.w700, color: _white)),
+                      style: _txt(13, weight: FontWeight.w700, color: _onLime)),
                   const SizedBox(height: 4),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(_ugx(owed.abs()),
-                        style: _title(30, weight: FontWeight.w800, color: _white)),
+                        style: _title(30, weight: FontWeight.w800, color: _onLime)),
                   ),
                   if (s.payFirst > 0) ...[
                     const SizedBox(height: 10),
@@ -2136,8 +2135,8 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                     scale: 0.94,
                     onTap: () => setState(() => _network = k),
                     child: _Chip(k == 'mtn' ? 'MTN' : 'Airtel',
-                        bg: _network == k ? _navy : _white,
-                        fg: _network == k ? _white : _ink),
+                        bg: _network == k ? _lime : _white,
+                        fg: _network == k ? _onLime : _ink),
                   ),
                 ),
           ],
@@ -2382,7 +2381,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.photo_camera_rounded, 'Take a photo', 'Take a photo of the goods on the truck. Then it is done.'),
   ]),
   'manager': ('Your shop today', [
-    (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales.'),
+    (Icons.payments_rounded, 'Today\'s money', 'The green card shows today\'s sales.'),
     (Icons.local_offer_rounded, 'Discount asked', 'A customer wants money off. Give it or refuse.'),
     (Icons.phone_iphone_rounded, 'Payments to check', 'A customer says they paid their credit. Check, then tap Received.'),
     (Icons.schedule_rounded, 'Waiting', 'Orders not finished yet. Tap Orders to see them.'),
@@ -2522,7 +2521,7 @@ class _GuideSheetState extends State<_GuideSheet> {
                   width: n == _i ? 22 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: n == _i ? _brand : _light.withOpacity(0.28),
+                    color: n == _i ? _lime : _light.withOpacity(0.28),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -3159,7 +3158,7 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
                   width: on ? 56 : 40,
                   height: 30,
                   decoration: BoxDecoration(
-                    color: on ? _brandPale : _white.withOpacity(0),
+                    color: on ? _lime : _white.withOpacity(0),
                     borderRadius: BorderRadius.circular(15),
                   ),
                   child: Icon(icon, size: 22, color: on ? _brand : _mid),
@@ -3547,9 +3546,9 @@ class _ListTabState extends State<_ListTab> with _Live<_ListTab> {
                 )
               : _data == null
                   ? const Center(
-                      child: CircularProgressIndicator(color: _brand))
+                      child: CircularProgressIndicator(color: _lime))
                   : RefreshIndicator(
-                      color: _brand,
+                      color: _lime,
                       onRefresh: _load,
                       child: ListView(
                         physics: const AlwaysScrollableScrollPhysics(
@@ -4347,7 +4346,7 @@ class _OrderSheetState extends State<_OrderSheet> {
                           now.values.any((v) => v > 0)
                       ? () => _Shut(c).pop(true)
                       : null,
-                  tint: _green,
+                  tint: _lime,
                 ),
               ],
             ),
@@ -4398,7 +4397,7 @@ class _OrderSheetState extends State<_OrderSheet> {
                     {'collectedBy': _text.text.trim()})
                 : null,
             busy: _busy,
-            tint: _green,
+            tint: _lime,
           ),
         ];
       case 'pay':
@@ -4503,7 +4502,7 @@ class _OrderSheetState extends State<_OrderSheet> {
                 : () => _send('/api/accounts/orders/$_id/verify',
                     {'approve': true}),
             busy: _busy,
-            tint: _green,
+            tint: _lime,
           ),
           Center(
             child: TextButton(
@@ -4529,7 +4528,7 @@ class _OrderSheetState extends State<_OrderSheet> {
           Text(_error!, style: _txt(13, color: _ember)),
           const SizedBox(height: 8),
         ],
-        _BigButton('Give a discount', _giveDiscount, busy: _busy, tint: _green),
+        _BigButton('Give a discount', _giveDiscount, busy: _busy, tint: _lime),
       ];
     }
     return const [];
@@ -4871,7 +4870,7 @@ class _OrderSheetState extends State<_OrderSheet> {
             if (_full == null && _error == null)
               const Padding(
                 padding: EdgeInsets.all(20),
-                child: Center(child: CircularProgressIndicator(color: _brand)),
+                child: Center(child: CircularProgressIndicator(color: _lime)),
               ),
 
             if (_items.isNotEmpty)
@@ -5055,7 +5054,7 @@ class _OrderSheetState extends State<_OrderSheet> {
                           height: 10,
                           margin: const EdgeInsets.only(top: 3),
                           decoration: BoxDecoration(
-                            color: n == events.length - 1 ? _brand : _hairline,
+                            color: n == events.length - 1 ? _lime : _hairline,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -5210,7 +5209,7 @@ class _RequestCardState extends State<_RequestCard> {
               Expanded(
                   child: _BigButton(
                       'Approve', () => _send('decide', {'approve': true}),
-                      busy: _busy, tint: _green)),
+                      busy: _busy, tint: _lime)),
             ]),
           ],
           if (widget.desk == 'cashier' && status == 'approved') ...[
@@ -5303,7 +5302,7 @@ class _PaymentFields extends StatelessWidget {
                     color: p.method == m ? _lime : _tile,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                        color: p.method == m ? _brand : _hairline),
+                        color: p.method == m ? _lime : _hairline),
                   ),
                   child: Text(_method(m),
                       style: _txt(13,
@@ -5396,7 +5395,7 @@ class _PaySheetState extends State<_PaySheet> {
                 _p.proofMissing
                     ? null
                     : () => _Shut(context).pop(_p.body),
-                tint: _green,
+                tint: _lime,
               ),
             ],
           ),
@@ -5699,12 +5698,12 @@ class _StockTabState extends State<_StockTab> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label,
-                  style: _txt(11, color: _white.withOpacity(0.75))),
+                  style: _txt(11, color: _onLime.withOpacity(0.78))),
               const SizedBox(height: 2),
               Text(value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: _title(14.5, weight: FontWeight.w800, color: _white)),
+                  style: _title(14.5, weight: FontWeight.w800, color: _onLime)),
             ],
           ),
         );
@@ -5737,9 +5736,9 @@ class _StockTabState extends State<_StockTab> {
                 )
               : _data == null
                   ? const Center(
-                      child: CircularProgressIndicator(color: _brand))
+                      child: CircularProgressIndicator(color: _lime))
                   : RefreshIndicator(
-                      color: _brand,
+                      color: _lime,
                       onRefresh: _load,
                       child: ListView(
                         physics: const AlwaysScrollableScrollPhysics(
@@ -5763,7 +5762,7 @@ class _StockTabState extends State<_StockTab> {
                           Container(
                             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                             decoration: BoxDecoration(
-                              color: _navy,
+                              color: _lime,
                               borderRadius: BorderRadius.circular(18),
                             ),
                             child: Column(
@@ -5772,16 +5771,16 @@ class _StockTabState extends State<_StockTab> {
                                 Text('Stock value at buy price',
                                     style: _txt(12,
                                         weight: FontWeight.w600,
-                                        color: _white.withOpacity(0.75))),
+                                        color: _onLime.withOpacity(0.78))),
                                 const SizedBox(height: 2),
                                 Text(_ugx(_int(s?['stockValue'])),
                                     style: _title(24,
                                         weight: FontWeight.w800,
-                                        color: _white)),
+                                        color: _onLime)),
                                 const SizedBox(height: 12),
                                 Container(
                                   height: 1,
-                                  color: _white.withOpacity(0.15),
+                                  color: _white.withOpacity(0.55),
                                 ),
                                 const SizedBox(height: 10),
                                 Row(children: [
@@ -5811,21 +5810,21 @@ class _StockTabState extends State<_StockTab> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 16, vertical: 13),
                               decoration: BoxDecoration(
-                                color: _navy,
+                                color: _lime,
                                 borderRadius: BorderRadius.circular(18),
                               ),
                               child: Row(children: [
                                 const Icon(Icons.insights_rounded,
-                                    size: 20, color: _lime),
+                                    size: 20, color: _onLime),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text('See what sells and what to buy',
                                       style: _txt(14,
                                           weight: FontWeight.w800,
-                                          color: _white)),
+                                          color: _onLime)),
                                 ),
                                 Icon(Icons.chevron_right_rounded,
-                                    size: 22, color: _white.withOpacity(0.7)),
+                                    size: 22, color: _onLime.withOpacity(0.78)),
                               ]),
                             ),
                           ),
@@ -5890,7 +5889,7 @@ class _StockTabState extends State<_StockTab> {
                                   ('out', 'Out', _ember),
                                   ('noprice', 'No price', _blue),
                                   ('nocost', 'No buy price', _blue),
-                                  ('selling', 'Selling', _green),
+                                  ('selling', 'Selling', _lime),
                                 ])
                                   Padding(
                                     padding: const EdgeInsets.only(right: 6),
@@ -5949,7 +5948,7 @@ class _StockTabState extends State<_StockTab> {
                                                 BorderRadius.circular(10),
                                             border: Border.all(
                                                 color: _cat == c
-                                                    ? _brand
+                                                    ? _lime
                                                     : _hairline),
                                           ),
                                           child: Text(c ?? 'Every category',
@@ -7074,9 +7073,9 @@ class _WorkersTabState extends State<_WorkersTab> {
                 )
               : _data == null
                   ? const Center(
-                      child: CircularProgressIndicator(color: _brand))
+                      child: CircularProgressIndicator(color: _lime))
                   : RefreshIndicator(
-                      color: _brand,
+                      color: _lime,
                       onRefresh: _load,
                       child: ListView(
                         physics: const AlwaysScrollableScrollPhysics(
@@ -7089,7 +7088,7 @@ class _WorkersTabState extends State<_WorkersTab> {
                           Container(
                             padding: const EdgeInsets.all(18),
                             decoration: BoxDecoration(
-                              color: _navy,
+                              color: _lime,
                               borderRadius: BorderRadius.circular(18),
                             ),
                             child: Column(
@@ -7098,18 +7097,18 @@ class _WorkersTabState extends State<_WorkersTab> {
                                 Text('Monthly wage bill',
                                     style: _txt(12.5,
                                         weight: FontWeight.w600,
-                                        color: _white.withOpacity(0.75))),
+                                        color: _onLime.withOpacity(0.78))),
                                 const SizedBox(height: 4),
                                 Text(_ugx(_int(s?['wageBill'])),
                                     style: _title(26,
                                         weight: FontWeight.w800,
-                                        color: _white)),
+                                        color: _onLime)),
                                 const SizedBox(height: 10),
                                 Text(
                                     '${_int(s?['active'])} working'
                                     ' · ${_int(s?['advancesOwed']) == 0 ? 'no advances to pay back' : '${_shortUgx(_int(s?['advancesOwed']))} in advances not paid back'}',
                                     style: _txt(12.5,
-                                        color: _white.withOpacity(0.75))),
+                                        color: _onLime.withOpacity(0.78))),
                               ],
                             ),
                           ),
@@ -7277,7 +7276,7 @@ class _WorkersTabState extends State<_WorkersTab> {
       if (_pay == null)
         const Padding(
           padding: EdgeInsets.all(24),
-          child: Center(child: CircularProgressIndicator(color: _brand)),
+          child: Center(child: CircularProgressIndicator(color: _lime)),
         )
       else ...[
         if (slips.isNotEmpty)
@@ -8323,7 +8322,7 @@ class _FindOrderTabState extends State<_FindOrderTab> {
                   const Padding(
                     padding: EdgeInsets.all(24),
                     child: Center(
-                        child: CircularProgressIndicator(color: _brand)),
+                        child: CircularProgressIndicator(color: _lime)),
                   ),
                 if (_error != null) ...[
                   const SizedBox(height: 14),
@@ -8886,7 +8885,7 @@ class _StoreQueueState extends State<_StoreQueue> with _Live<_StoreQueue> {
       if (list == null && _error == null)
         const Padding(
           padding: EdgeInsets.all(24),
-          child: Center(child: CircularProgressIndicator(color: _brand)),
+          child: Center(child: CircularProgressIndicator(color: _lime)),
         )
       else if (_error != null)
         Text(_error!, style: _txt(14, color: _ember))
@@ -9214,10 +9213,10 @@ class _DeliveryState extends State<_Delivery> {
               const SizedBox(height: 8),
             ],
             _error != null
-                ? _BigButton('Try again', _markReceived, busy: _busy, tint: _green)
+                ? _BigButton('Try again', _markReceived, busy: _busy, tint: _lime)
                 : const Padding(
                     padding: EdgeInsets.all(16),
-                    child: Center(child: CircularProgressIndicator(color: _brand)),
+                    child: Center(child: CircularProgressIndicator(color: _lime)),
                   ),
           ],
           if (can && _received) ...[
@@ -9238,7 +9237,7 @@ class _DeliveryState extends State<_Delivery> {
                   : 'Give out',
               _going == 0 ? null : _confirm,
               busy: _busy,
-              tint: _green,
+              tint: _lime,
             ),
             // Not on the shelf: give less, or close the order.
             Center(
@@ -9600,8 +9599,8 @@ class _ReleaseSheetState extends State<_ReleaseSheet> {
                     scale: 0.95,
                     onTap: () => setState(() => _comment.text = t),
                     child: _Chip(t,
-                        bg: _comment.text == t ? _navy : _tile,
-                        fg: _comment.text == t ? _white : _inkSoft),
+                        bg: _comment.text == t ? _lime : _tile,
+                        fg: _comment.text == t ? _onLime : _inkSoft),
                   ),
               ]),
               const SizedBox(height: 8),
@@ -9621,7 +9620,7 @@ class _ReleaseSheetState extends State<_ReleaseSheet> {
                 _photo == null ? 'Take the photo first' : 'Done',
                 _photo == null ? null : _release,
                 busy: _busy,
-                tint: _green,
+                tint: _lime,
               ),
               const SizedBox(height: 6),
               Text('The manager gets the photo and your comment.',
@@ -9977,13 +9976,13 @@ class _ReturnSheetState extends State<_ReturnSheet> {
               ],
               const SizedBox(height: 14),
               _BigButton(_photo == null ? 'Take the photo first' : 'Received',
-                  _photo == null ? null : _receive, busy: _busy, tint: _green),
+                  _photo == null ? null : _receive, busy: _busy, tint: _lime),
             ] else ...[
               if (_error != null) ...[
                 Text(_error!, style: _txt(13, color: _ember)),
                 const SizedBox(height: 10),
               ],
-              _BigButton('Approve: off the credit', _approve, busy: _busy, tint: _green),
+              _BigButton('Approve: off the credit', _approve, busy: _busy, tint: _lime),
               const SizedBox(height: 6),
               Text('The goods go back into stock.',
                   textAlign: TextAlign.center, style: _txt(12.5, color: _mid)),
@@ -10035,7 +10034,7 @@ class _DeliverSheetState extends State<_DeliverSheet> {
                   child: _error != null
                       ? Text(_error!, style: _txt(13.5, color: _ember))
                       : const Center(
-                          child: CircularProgressIndicator(color: _brand)),
+                          child: CircularProgressIndicator(color: _lime)),
                 )
               : _Delivery(
                   order: _order!,
@@ -10254,7 +10253,7 @@ Widget _bLoanCard(Map<String, dynamic> a) {
   final (label, fg, bg) = _bLoanState(a);
   Widget fig(String k, String v, Color c) => Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(k, style: _txt(10.5, color: _white.withOpacity(0.6))),
+          Text(k, style: _txt(10.5, color: _onLime.withOpacity(0.78))),
           const SizedBox(height: 2),
           Text(v,
               maxLines: 1,
@@ -10264,29 +10263,29 @@ Widget _bLoanCard(Map<String, dynamic> a) {
       );
   return Container(
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-    decoration: BoxDecoration(color: _navy, borderRadius: BorderRadius.circular(18)),
+    decoration: BoxDecoration(color: _lime, borderRadius: BorderRadius.circular(18)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Text('Credit account', style: _txt(12.5, weight: FontWeight.w700, color: _white.withOpacity(0.8))),
+        Text('Credit account', style: _txt(12.5, weight: FontWeight.w700, color: _onLime.withOpacity(0.78))),
         const Spacer(),
         _bPill(label, fg, bg),
       ]),
       const SizedBox(height: 10),
       Text(owed < 0 ? 'Paid ahead' : 'Not paid',
-          style: _txt(11.5, color: _white.withOpacity(0.6))),
-      Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed), style: _title(27, weight: FontWeight.w800, color: _white)),
+          style: _txt(11.5, color: _onLime.withOpacity(0.78))),
+      Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed), style: _title(27, weight: FontWeight.w800, color: _onLime)),
       const SizedBox(height: 12),
       ClipRRect(
         borderRadius: BorderRadius.circular(5),
         child: LinearProgressIndicator(
           value: used.clamp(0.0, 1.0).toDouble(),
           minHeight: 8,
-          backgroundColor: _white.withOpacity(0.14),
+          backgroundColor: _white.withOpacity(0.55),
           color: owed > limit
-              ? _ember
+              ? _lateDark
               : used >= 0.8
-                  ? const Color(0xFFE0A030)
-                  : _glow,
+                  ? _soonDark
+                  : _onLime,
         ),
       ),
       const SizedBox(height: 6),
@@ -10294,13 +10293,13 @@ Widget _bLoanCard(Map<String, dynamic> a) {
           limit > 0
               ? '${(used * 100).clamp(0, 999).round()}% of the ${_shortUgx(limit)} limit'
               : 'No limit set',
-          style: _txt(11, color: _white.withOpacity(0.65))),
+          style: _txt(11, color: _onLime.withOpacity(0.78))),
       const SizedBox(height: 12),
       Row(children: [
-        fig('Left to use', _shortUgx(_bn(a['available'])), _glow),
+        fig('Left to use', _shortUgx(_bn(a['available'])), _onLime),
         fig('Late', late > 0 ? _shortUgx(late) : 'Nothing',
-            late > 0 ? const Color(0xFFFF8A80) : _glow),
-        fig('Days to pay', '${_bn(a['termsDays'])}', _white),
+            late > 0 ? _lateDark : _onLime),
+        fig('Days to pay', '${_bn(a['termsDays'])}', _onLime),
       ]),
     ]),
   );
@@ -10386,7 +10385,7 @@ class _LoansListState extends State<_LoansList> with _Live<_LoansList> {
         .toList();
 
     return RefreshIndicator(
-      color: _brand,
+      color: _lime,
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
@@ -10400,12 +10399,12 @@ class _LoansListState extends State<_LoansList> with _Live<_LoansList> {
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: _navy, borderRadius: BorderRadius.circular(18)),
+                  decoration: BoxDecoration(color: _lime, borderRadius: BorderRadius.circular(18)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Not paid', style: _txt(11, color: _white.withOpacity(0.65))),
+                    Text('Not paid', style: _txt(11, color: _onLime.withOpacity(0.78))),
                     const SizedBox(height: 2),
-                    Text(_shortUgx(_bn(s['owed'])), style: _title(19, weight: FontWeight.w800, color: _white)),
-                    Text('${_bn(s['owing'])} customers', style: _txt(10.5, color: _white.withOpacity(0.6))),
+                    Text(_shortUgx(_bn(s['owed'])), style: _title(19, weight: FontWeight.w800, color: _onLime)),
+                    Text('${_bn(s['owing'])} customers', style: _txt(10.5, color: _onLime.withOpacity(0.78))),
                   ]),
                 ),
               ),
@@ -10457,7 +10456,7 @@ class _LoansListState extends State<_LoansList> with _Live<_LoansList> {
           if (_d == null && _error == null)
             const Padding(
               padding: EdgeInsets.all(30),
-              child: Center(child: CircularProgressIndicator(color: _brand)),
+              child: Center(child: CircularProgressIndicator(color: _lime)),
             ),
           if (_error != null)
             Padding(
@@ -10711,7 +10710,7 @@ class _PayChecksState extends State<_PayChecks> with _Live<_PayChecks> {
                   _Pressable(
                     scale: 0.95,
                     onTap: () => set(() => why.text = t),
-                    child: _Chip(t, bg: why.text == t ? _navy : _tile, fg: why.text == t ? _white : _ink),
+                    child: _Chip(t, bg: why.text == t ? _lime : _tile, fg: why.text == t ? _onLime : _ink),
                   ),
               ]),
               const SizedBox(height: 10),
@@ -10755,11 +10754,11 @@ class _PayChecksState extends State<_PayChecks> with _Live<_PayChecks> {
           height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? _navy : _white,
+            color: on ? _lime : _white,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Text(count != null && count > 0 ? '$label ($count)' : label,
-              style: _txt(14, weight: FontWeight.w800, color: on ? _white : _ink)),
+              style: _txt(14, weight: FontWeight.w800, color: on ? _onLime : _ink)),
         ),
       ),
     );
@@ -10787,7 +10786,7 @@ class _PayChecksState extends State<_PayChecks> with _Live<_PayChecks> {
       if (!_loaded)
         const Padding(
           padding: EdgeInsets.all(30),
-          child: Center(child: CircularProgressIndicator(color: _brand)),
+          child: Center(child: CircularProgressIndicator(color: _lime)),
         )
       else if (_list.isEmpty)
         Padding(
@@ -10937,7 +10936,7 @@ class _LimitEditorState extends State<_LimitEditor> {
     if (!_open) {
       return Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: _bButton('Change limit', () => setState(() => _open = true), tint: _navy),
+        child: _bButton('Change limit', () => setState(() => _open = true), tint: _onLime),
       );
     }
     return Container(
@@ -10971,8 +10970,8 @@ class _LimitEditorState extends State<_LimitEditor> {
               scale: 0.95,
               onTap: () => setState(() => _c.text = _MoneyFormatter.show(m * 1000000)),
               child: _Chip('${m}M',
-                  bg: _v == m * 1000000 ? _navy : _brandPale,
-                  fg: _v == m * 1000000 ? _white : _brandDark),
+                  bg: _v == m * 1000000 ? _lime : _brandPale,
+                  fg: _v == m * 1000000 ? _onLime : _brandDark),
             ),
         ]),
         if (_error != null) ...[
@@ -11127,7 +11126,7 @@ class _LoanSheetState extends State<_LoanSheet> {
             if (_d == null && _error == null)
               const Padding(
                 padding: EdgeInsets.all(30),
-                child: Center(child: CircularProgressIndicator(color: _brand)),
+                child: Center(child: CircularProgressIndicator(color: _lime)),
               ),
             if (_error != null) Text(_error!, style: _txt(13, color: _ember)),
             if (a != null) ...[
@@ -11771,7 +11770,7 @@ class _CalendarState extends State<_Calendar> {
                 color: picked ? _lime : Colors.transparent,
                 borderRadius: BorderRadius.circular(14),
                 border: isToday && !picked
-                    ? Border.all(color: _brand, width: 1.6)
+                    ? Border.all(color: _lime, width: 1.6)
                     : null,
               ),
               child: Text(
@@ -11832,7 +11831,7 @@ class _CalendarState extends State<_Calendar> {
               color: picked ? _lime : _tile,
               borderRadius: BorderRadius.circular(14),
               border: now && !picked
-                  ? Border.all(color: _brand, width: 1.6)
+                  ? Border.all(color: _lime, width: 1.6)
                   : null,
             ),
             child: Text(label,
@@ -12404,7 +12403,7 @@ class _NewSaleTabState extends State<_NewSaleTab> {
         Expanded(
           child: _products == null
               ? const Center(
-                  child: CircularProgressIndicator(color: _brand))
+                  child: CircularProgressIndicator(color: _lime))
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
                   itemCount: shown.length,
@@ -12744,7 +12743,7 @@ class _CustomerSheetState extends State<_CustomerSheet> {
               else if (_rows == null)
                 const Padding(
                   padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator(color: _brand)),
+                  child: Center(child: CircularProgressIndicator(color: _lime)),
                 )
               else if (_rows!.isEmpty)
                 Text('Nobody found. Tap New customer to add them.',

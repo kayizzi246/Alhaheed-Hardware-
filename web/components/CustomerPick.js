@@ -97,8 +97,8 @@ export function CustomerPick({ value, onChange }) {
           <b className="text-[13px] text-warn">New customer</b>
           <button type="button" onClick={() => onChange(null)} className="rounded px-1.5 text-[13px] font-semibold text-ink-2 hover:bg-surface-2">Cancel</button>
         </div>
-        <input value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} placeholder="Their name" autoFocus={!value.name} className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand" />
-        <input value={value.phone} onChange={(e) => onChange({ ...value, phone: e.target.value })} placeholder="Their phone: 07…" inputMode="tel" autoFocus={!!value.name} className="tnum h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand" />
+        <input value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} placeholder="Their name" autoFocus={!value.name} className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-fill" />
+        <input value={value.phone} onChange={(e) => onChange({ ...value, phone: e.target.value })} placeholder="Their phone: 07…" inputMode="tel" autoFocus={!!value.name} className="tnum h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-fill" />
       </div>
     );
   }
@@ -114,7 +114,7 @@ export function CustomerPick({ value, onChange }) {
         role="combobox"
         aria-expanded={open}
         aria-controls="ah-customer-list"
-        className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand"
+        className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-fill"
       />
       {open && (
         <ul id="ah-customer-list" role="listbox" className="absolute left-0 right-0 top-[calc(100%+4px)] z-30 max-h-[300px] overflow-y-auto rounded-md border border-line bg-surface py-1 shadow-lg">

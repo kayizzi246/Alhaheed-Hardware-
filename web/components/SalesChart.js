@@ -40,7 +40,7 @@ export default function SalesChart({ points, range }) {
             ) : null
           }
         />
-        <Area type="monotone" dataKey="total" stroke="rgb(var(--brand))" strokeWidth={2.5} fill="url(#ah-sales)" activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2, fill: 'rgb(var(--brand))' }} animationDuration={500} />
+        <Area type="monotone" dataKey="total" stroke="rgb(var(--fill))" strokeWidth={2.5} fill="url(#ah-sales)" activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2, fill: 'rgb(var(--brand))' }} animationDuration={500} />
       </AreaChart>
     </ResponsiveContainer>
   );

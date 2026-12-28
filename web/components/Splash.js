@@ -37,7 +37,7 @@ setTimeout(leave,12000);
 })();`;
 
 // The mark (components/Mark.js) on a disc that turns slowly.
-const HTML = `<div class="ah-splash-mark"><span></span><svg viewBox="0 0 64 64" aria-hidden="true"><path transform="translate(-2 0)" d="${MARK_PATH}" fill="#0f2a1e"/></svg></div>
+const HTML = `<div class="ah-splash-mark"><span></span><svg viewBox="0 0 64 64" aria-hidden="true"><path transform="translate(-2 0)" d="${MARK_PATH}" fill="#151916"/></svg></div>
 <b>0%</b><div class="ah-splash-bar"><i></i></div><button type="button" hidden onclick="location.reload()">Try again</button><p>Loading Al Hadeed…</p>
 <noscript><style>#ah-splash{display:none}</style></noscript>`;
 

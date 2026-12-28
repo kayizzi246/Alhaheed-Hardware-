@@ -162,9 +162,9 @@ export default function CounterSale() {
   if (done) {
     return (
       <Card className="mx-auto mt-4 max-w-md overflow-hidden">
-        <div className="bg-navy px-4 py-4 text-center text-white">
-          <p className="text-[12px] font-bold tracking-[.12em] text-white/60">{done.cancelled ? 'Cancelled' : done.waiting ? 'Saved · not paid' : 'Paid'}</p>
-          <p className="tnum mt-1 font-mono text-[20px] font-bold text-lime">{done.orderNo}</p>
+        <div className="bg-navy px-4 py-4 text-center text-on-fill">
+          <p className="text-[12px] font-bold tracking-[.12em] text-on-fill/75">{done.cancelled ? 'Cancelled' : done.waiting ? 'Saved · not paid' : 'Paid'}</p>
+          <p className="tnum mt-1 font-mono text-[20px] font-bold text-on-fill">{done.orderNo}</p>
         </div>
         <div className="px-4 py-4 text-center">
           <p className="mx-auto max-w-sm text-[13px] leading-relaxed text-ink-2">
@@ -194,11 +194,11 @@ export default function CounterSale() {
       </div>
       <div className="flex h-8 overflow-hidden rounded-md border border-line text-[13px] font-semibold">
         {[['pickup', 'Takes now'], ['delivery', 'Deliver']].map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setHow(k)} className={cn('flex-1', how === k ? 'bg-navy text-lime' : 'bg-surface text-ink-2')}>{l}</button>
+          <button key={k} type="button" onClick={() => setHow(k)} className={cn('flex-1', how === k ? 'bg-navy text-on-fill' : 'bg-surface text-ink-2')}>{l}</button>
         ))}
       </div>
       {how === 'delivery' && (
-        <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Deliver to: Ntinda, behind the church" className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand" />
+        <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Deliver to: Ntinda, behind the church" className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-fill" />
       )}
       {/* The loan account at a glance: what is left, or why credit is shut. */}
       {known && (

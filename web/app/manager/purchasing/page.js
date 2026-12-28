@@ -343,7 +343,7 @@ function NewPo({ suppliers, products, onClose, onDone }) {
           </div>
         )}
         {lines.map((l, i) => l.auto ? null : (
-          <div key={i} className={cn('grid gap-3 rounded-xl border p-3 sm:grid-cols-[minmax(0,1fr)_110px_150px_auto]', Number(l.qty) > 0 ? 'border-brand/40 bg-brand-soft/30' : 'border-line')}>
+          <div key={i} className={cn('grid gap-3 rounded-xl border p-3 sm:grid-cols-[minmax(0,1fr)_110px_150px_auto]', Number(l.qty) > 0 ? 'border-fill/40 bg-brand-soft/30' : 'border-line')}>
             <Field label="Item">
               <ProductPick products={products} value={l.productId} onChange={(id) => { set(i, 'productId', id); const p = products.find((x) => x.id === id); if (p?.cost && !l.unitCost) set(i, 'unitCost', String(p.cost)); }} />
             </Field>

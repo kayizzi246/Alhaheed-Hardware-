@@ -240,7 +240,7 @@ export default function ManagerProducts() {
                   aria-pressed={show === v}
                   className={cn(
                     'rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors',
-                    show === v ? 'border-brand bg-brand-soft text-brand-dark' : 'border-line text-ink-muted hover:border-line-firm hover:text-ink'
+                    show === v ? 'border-fill bg-brand-soft text-brand-dark' : 'border-line text-ink-muted hover:border-line-firm hover:text-ink'
                   )}
                 >
                   {label}
@@ -820,7 +820,7 @@ function StockMove({ product, suppliers, onClose, onDone }) {
                 onClick={() => { setKind(m.value); setError(''); setQty(m.value === 'count' ? String(now) : ''); }}
                 className={cn(
                   'rounded-xl border px-3 py-2.5 text-left text-[13px] font-semibold transition-colors',
-                  kind === m.value ? 'border-brand bg-brand-soft text-brand-dark' : 'border-line text-ink-2 hover:border-line-firm'
+                  kind === m.value ? 'border-fill bg-brand-soft text-brand-dark' : 'border-line text-ink-2 hover:border-line-firm'
                 )}
               >
                 {m.label}
@@ -1211,7 +1211,7 @@ function ImportSheet({ onClose, onDone }) {
           className={cn(
             'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-sm border-2 border-dashed px-4 py-8 text-center',
             'transition-colors duration-150',
-            file ? 'border-brand/40 bg-brand-soft' : 'border-line-firm hover:border-brand/40 hover:bg-surface-2'
+            file ? 'border-fill/40 bg-brand-soft' : 'border-line-firm hover:border-fill/40 hover:bg-surface-2'
           )}
         >
           <input

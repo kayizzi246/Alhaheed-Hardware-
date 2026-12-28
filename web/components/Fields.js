@@ -13,7 +13,7 @@ import { cn } from '@/lib/cn';
  */
 const box =
   'group flex h-10 w-full items-center rounded-lg border border-line-firm/80 bg-surface transition-[border-color,box-shadow] duration-150 ' +
-  'focus-within:border-brand focus-within:ring-[3px] focus-within:ring-brand/20';
+  'focus-within:border-fill focus-within:ring-[3px] focus-within:ring-fill/40';
 
 const withCommas = (digits) => (digits ? Number(digits).toLocaleString('en-US') : '');
 

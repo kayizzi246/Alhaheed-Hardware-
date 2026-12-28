@@ -124,7 +124,7 @@ export function StockInChecks({ onDone }) {
   if (!rows.length) return fix || null;
   return (
     <>
-    <Card className="mb-3 border-brand/40">
+    <Card className="mb-3 border-fill/40">
       <CardHead><CardTitle>Approve stock · {rows.length}</CardTitle></CardHead>
       <ul className="divide-y divide-line">
         {rows.map((l) => (

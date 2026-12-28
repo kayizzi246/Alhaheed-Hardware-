@@ -16,7 +16,7 @@ export default function Mark({ className }) {
         </linearGradient>
       </defs>
       <circle cx="32" cy="32" r="32" fill="url(#ah-mark)" />
-      <path transform="translate(-2 0)" d={MARK_PATH} fill="#0f2a1e" />
+      <path transform="translate(-2 0)" d={MARK_PATH} fill="#151916" />
     </svg>
   );
 }

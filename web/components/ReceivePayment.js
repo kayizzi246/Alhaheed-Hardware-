@@ -545,7 +545,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
                   className={cn(
                     'flex cursor-pointer items-center justify-center gap-2 rounded-sm border border-dashed border-line-firm',
                     'bg-surface px-4 py-4 text-[13px] font-semibold text-brand transition-colors duration-150',
-                    'hover:border-brand hover:bg-brand-soft active:scale-[0.99]'
+                    'hover:border-fill hover:bg-brand-soft active:scale-[0.99]'
                   )}
                 >
                   <input
@@ -570,7 +570,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
                         </span>
                         <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-surface-sunk">
                           <span
-                            className="block h-full rounded-full bg-brand transition-[width] duration-200 ease-out"
+                            className="block h-full rounded-full bg-fill transition-[width] duration-200 ease-out"
                             style={{ width: `${Math.round((reading.progress || 0) * 100)}%` }}
                           />
                         </span>

@@ -362,14 +362,14 @@ export default function LoginPage() {
       </main>
 
       {/* ── The shop: an inset, rounded panel ───────────────────── */}
-      <aside className="relative hidden w-[46%] max-w-[720px] overflow-hidden rounded-2xl bg-[rgb(var(--panel-from))] p-10 text-white lg:flex lg:flex-col lg:items-center lg:justify-center xl:p-14">
+      <aside className="relative hidden w-[46%] max-w-[720px] overflow-hidden rounded-2xl bg-[rgb(var(--panel-from))] p-10 text-on-fill lg:flex lg:flex-col lg:items-center lg:justify-center xl:p-14">
         <div className="relative w-full max-w-[440px]">
           <OrderFlowArt />
 
           <h2 className="mt-12 text-center font-display text-[24px] font-black leading-[1.15] tracking-[-.02em]">
             {SLIDES[slide].title}
           </h2>
-          <p className="mx-auto mt-3 max-w-sm text-center text-[15px] leading-relaxed text-white/65">
+          <p className="mx-auto mt-3 max-w-sm text-center text-[15px] leading-relaxed text-on-fill/80">
             {SLIDES[slide].line}
           </p>
 
@@ -383,13 +383,13 @@ export default function LoginPage() {
                 aria-current={i === slide}
                 className={[
                   'h-1.5 rounded-full transition-all duration-300 ease-out',
-                  i === slide ? 'w-6 bg-fill' : 'w-1.5 bg-white/25 hover:bg-white/40',
+                  i === slide ? 'w-6 bg-on-fill' : 'w-1.5 bg-white/70 hover:bg-white',
                 ].join(' ')}
               />
             ))}
           </div>
 
-          <div className="mt-11 flex items-stretch justify-center divide-x divide-white/10 border-t border-white/10 pt-7">
+          <div className="mt-11 flex items-stretch justify-center divide-x divide-on-fill/15 border-t border-on-fill/15 pt-7">
             <Figure value={shop?.products} label="Products" first />
             <Figure value={shop?.inStock} label="In stock" />
             <Figure value={shop?.currency ?? 'UGX'} label="Currency" />
@@ -419,7 +419,7 @@ const SLIDES = [
 
 
 /**
- * The picture on the dark panel.
+ * The picture on the green panel.
  *
  * Not a stock illustration of people pointing at a laptop: it is the
  * four desks an order actually passes through, drawn as the cards they
@@ -440,7 +440,7 @@ function OrderFlowArt() {
           <li
             key={who}
             className={[
-              'flex items-center gap-3 rounded-xl border border-white/10 bg-white/[.06] px-3.5 py-3 backdrop-blur-sm',
+              'flex items-center gap-3 rounded-xl border border-on-fill/15 bg-white/45 px-3.5 py-3 backdrop-blur-sm',
               // A gentle stagger, so it reads as a sequence rather than a stack.
               i === 1 ? 'ml-6' : i === 2 ? 'ml-12' : i === 3 ? 'ml-[72px]' : '',
             ].join(' ')}
@@ -448,16 +448,16 @@ function OrderFlowArt() {
             <span
               className={[
                 'tnum grid size-7 shrink-0 place-items-center rounded-lg text-[14px] font-extrabold',
-                i === 0 ? 'bg-fill text-on-fill' : 'bg-white/12 text-white/70',
+                i === 0 ? 'bg-on-fill text-lime' : 'bg-white/45 text-on-fill/80',
               ].join(' ')}
             >
               {i + 1}
             </span>
             <span className="min-w-0 flex-1">
               <b className="block text-[14px] font-semibold leading-tight">{who}</b>
-              <em className="block text-[14px] not-italic text-white/50">{what}</em>
+              <em className="block text-[14px] not-italic text-on-fill/75">{what}</em>
             </span>
-            <span className="tnum shrink-0 rounded-md bg-white/10 px-2 py-1 text-[13px] font-semibold text-white/75">
+            <span className="tnum shrink-0 rounded-md bg-white/45 px-2 py-1 text-[13px] font-semibold text-on-fill/80">
               {badge}
             </span>
           </li>
@@ -481,7 +481,7 @@ function Figure({ value, label, first }) {
       >
         {known ? String(value) : ' '}
       </strong>
-      <span className="mt-1.5 block text-center text-[14px] text-white/50">{label}</span>
+      <span className="mt-1.5 block text-center text-[14px] text-on-fill/75">{label}</span>
     </div>
   );
 }

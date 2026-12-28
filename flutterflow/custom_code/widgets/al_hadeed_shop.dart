@@ -72,22 +72,21 @@ const String _apiBase = 'https://admin.alhadeed-ug.com';
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
 const Color _bg = Color(0xFFF4F6F3);
-const Color _ink = Color(0xFF10201A);
+const Color _ink = Color(0xFF151916);
 const Color _inkSoft = Color(0xFF34443C);
 const Color _mid = Color(0xFF55645C);
 const Color _light = Color(0xFF64726A);
 const Color _hairline = Color(0xFFE1E7E1);
 const Color _tile = Color(0xFFF0F3EF);
-const Color _navy = Color(0xFF14382A);
-const Color _navyDark = Color(0xFF0C241A);
+// Words on the green when something is late, or nearly.
+const Color _lateDark = Color(0xFF8E1713);
+const Color _soonDark = Color(0xFF5E3300);
 // #92D050 is the shop's green. It is light, so what sits on it is dark
-// (_onLime); green words and marks on white use the deeper _brand.
+// (_onLime). It is the only green: words and marks on white are ink.
 const Color _lime = Color(0xFF92D050);
-// The light green: only for marks on the dark cards.
-const Color _glow = Color(0xFF92D050);
-const Color _onLime = Color(0xFF0F2A1E);
-const Color _brand = Color(0xFF2F6F2E);
-const Color _brandDark = Color(0xFF235424);
+const Color _onLime = Color(0xFF151916);
+const Color _brand = Color(0xFF1C211E);
+const Color _brandDark = Color(0xFF1C211E);
 const Color _brandPale = Color(0xFFEDF6E3);
 const Color _green = Color(0xFF17753F);
 const Color _greenPale = Color(0xFFE5F4EA);
@@ -685,7 +684,7 @@ class _Field extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _brand, width: 2),
+            borderSide: const BorderSide(color: _lime, width: 2),
           ),
           errorStyle: _txt(12, color: _ember),
         ),
@@ -1120,11 +1119,11 @@ class _CartStore extends ChangeNotifier {
 /// the Manager can add a category on the web panel at any time.
 Color _categoryColour(String? name) {
   const palette = [
-    Color(0xFF2F6F2E),
+    Color(0xFF3F4A54),
     Color(0xFF98560B),
-    Color(0xFF17753F),
-    Color(0xFF1E4D3A),
-    Color(0xFF5B7F3B),
+    Color(0xFF1F5FA8),
+    Color(0xFF7A4A2E),
+    Color(0xFF5C5470),
     Color(0xFF7A6A2E),
     Color(0xFF55645C),
   ];
@@ -1361,7 +1360,7 @@ class _OffersSliderState extends State<_OffersSlider> {
               width: i == _at ? 20 : 7,
               height: 7,
               decoration: BoxDecoration(
-                color: i == _at ? _brand : const Color(0xFFC9D3CB),
+                color: i == _at ? _lime : const Color(0xFFC9D3CB),
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
@@ -1640,7 +1639,7 @@ class _BottomBar extends StatelessWidget {
                       width: key == current ? 56 : 40,
                       height: 30,
                       decoration: BoxDecoration(
-                        color: key == current ? _brandPale : _white.withOpacity(0),
+                        color: key == current ? _lime : _white.withOpacity(0),
                         borderRadius: BorderRadius.circular(15),
                       ),
                       child: Stack(
@@ -1964,7 +1963,7 @@ class _LimitLinePainter extends CustomPainter {
     if (red.width <= 0) return;
     canvas.save();
     canvas.clipRRect(RRect.fromRectAndRadius(red, round));
-    canvas.drawRect(red, Paint()..color = const Color(0xFFD64038));
+    canvas.drawRect(red, Paint()..color = const Color(0xFFB3201B));
     // Starts before the line and leaves after it, so the loop has no jump.
     final glow = red.width * 0.4;
     final at = Rect.fromLTWH(
@@ -2049,7 +2048,7 @@ class _LoanStripState extends State<_LoanStrip> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
               decoration: BoxDecoration(
-                color: _navy,
+                color: _lime,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
@@ -2061,32 +2060,32 @@ class _LoanStripState extends State<_LoanStrip> {
                         Text('NOT PAID',
                             style: _txt(10.5,
                                 weight: FontWeight.w800,
-                                color: _lime)),
+                                color: _onLime)),
                         const SizedBox(height: 2),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed),
                               style: _title(22,
-                                  weight: FontWeight.w800, color: _white)),
+                                  weight: FontWeight.w800, color: _onLime)),
                         ),
                         Text('Limit ${_ugx(limit)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _txt(11.5,
                                 weight: FontWeight.w600,
-                                color: _white.withOpacity(0.7))),
+                                color: _onLime.withOpacity(0.78))),
                         if (atAccounts > 0)
                           Text('+ ${_ugx(atAccounts)} waiting at Accounts',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: _txt(11.5,
                                   weight: FontWeight.w700,
-                                  color: const Color(0xFFFFD27A))),
+                                  color: _soonDark)),
                         const SizedBox(height: 8),
                         if (alarm)
                           _LimitLine(
-                              share: share, track: _white.withOpacity(0.14))
+                              share: share, track: _white.withOpacity(0.55))
                         else
                         ClipRRect(
                           borderRadius: BorderRadius.circular(4),
@@ -2094,13 +2093,13 @@ class _LoanStripState extends State<_LoanStrip> {
                             children: [
                               Container(
                                   height: 6,
-                                  color: _white.withOpacity(0.14)),
+                                  color: _white.withOpacity(0.55)),
                               FractionallySizedBox(
                                 widthFactor: share,
                                 child: Container(
                                   height: 6,
                                   decoration: BoxDecoration(
-                                    color: _lime,
+                                    color: _onLime,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                 ),
@@ -2123,8 +2122,8 @@ class _LoanStripState extends State<_LoanStrip> {
                                         : Icons.check_circle_rounded,
                                 size: 13,
                                 color: alarm && store.waiting == 0
-                                    ? const Color(0xFFFF8A80)
-                                    : _lime),
+                                    ? _lateDark
+                                    : _onLime),
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(line,
@@ -2133,8 +2132,8 @@ class _LoanStripState extends State<_LoanStrip> {
                                   style: _txt(11.5,
                                       weight: FontWeight.w700,
                                       color: alarm && store.waiting == 0
-                                          ? const Color(0xFFFF8A80)
-                                          : _white.withOpacity(0.85))),
+                                          ? _lateDark
+                                          : _onLime.withOpacity(0.78))),
                             ),
                           ],
                         ),
@@ -2149,7 +2148,7 @@ class _LoanStripState extends State<_LoanStrip> {
                       width: 74,
                       padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
                       decoration: BoxDecoration(
-                        color: _lime,
+                        color: _white,
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: Column(
@@ -2160,11 +2159,11 @@ class _LoanStripState extends State<_LoanStrip> {
                             height: 30,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: _navy,
+                              color: _lime,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Icon(Icons.payments_rounded,
-                                size: 17, color: _lime),
+                                size: 17, color: _onLime),
                           ),
                           const SizedBox(height: 6),
                           Text('Pay',
@@ -2332,23 +2331,23 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
       children: [
         Text('Pay credit', style: _title(24, weight: FontWeight.w800)),
         const SizedBox(height: 12),
-        // What is not paid, big, on the dark green.
+        // What is not paid, big, on the green.
         _rise(
             Container(
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
               decoration: BoxDecoration(
-                  color: _navy, borderRadius: BorderRadius.circular(18)),
+                  color: _lime, borderRadius: BorderRadius.circular(18)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(owed < 0 ? 'Paid extra' : 'Not paid',
-                      style: _txt(13, weight: FontWeight.w700, color: _white)),
+                      style: _txt(13, weight: FontWeight.w700, color: _onLime)),
                   const SizedBox(height: 4),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(_ugx(owed.abs()),
-                        style: _title(30, weight: FontWeight.w800, color: _white)),
+                        style: _title(30, weight: FontWeight.w800, color: _onLime)),
                   ),
                   if (s.payFirst > 0) ...[
                     const SizedBox(height: 10),
@@ -2542,8 +2541,8 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                     scale: 0.94,
                     onTap: () => setState(() => _network = k),
                     child: _Chip(k == 'mtn' ? 'MTN' : 'Airtel',
-                        bg: _network == k ? _navy : _white,
-                        fg: _network == k ? _white : _ink),
+                        bg: _network == k ? _lime : _white,
+                        fg: _network == k ? _onLime : _ink),
                   ),
                 ),
           ],
@@ -2788,7 +2787,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
-    (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales.'),
+    (Icons.payments_rounded, 'Today\'s money', 'The green card shows today\'s sales.'),
     (Icons.local_offer_rounded, 'Discount asked', 'A customer wants money off. Give it or refuse.'),
     (Icons.phone_iphone_rounded, 'Payments to check', 'A customer says they paid their credit. Check, then tap Received.'),
     (Icons.schedule_rounded, 'Waiting', 'Orders not finished yet. Tap Orders to see them.'),
@@ -2928,7 +2927,7 @@ class _GuideSheetState extends State<_GuideSheet> {
                   width: n == _i ? 22 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: n == _i ? _brand : _light.withOpacity(0.28),
+                    color: n == _i ? _lime : _light.withOpacity(0.28),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -3394,12 +3393,12 @@ class _OrderNowBar extends StatelessWidget {
                       height: 42,
                       alignment: Alignment.center,
                       decoration: const BoxDecoration(
-                          color: _navy, shape: BoxShape.circle),
+                          color: _white, shape: BoxShape.circle),
                       child: n == 0
                           ? const Icon(Icons.shopping_cart_rounded,
-                              size: 20, color: _lime)
+                              size: 20, color: _onLime)
                           : Text('$n',
-                              style: _title(16, color: _white)),
+                              style: _title(16, color: _onLime)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -3697,10 +3696,8 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
       ),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         // The header runs under the status bar, so the clock and battery
-        // need to be light over it.
-        value: (_scrolled && !_headShown
-                ? SystemUiOverlayStyle.light
-                : SystemUiOverlayStyle.dark)
+        // need to be dark over it, also on the green.
+        value: SystemUiOverlayStyle.dark
             .copyWith(statusBarColor: Colors.transparent),
         child: Container(
           width: widget.width ?? mq.size.width,
@@ -3750,7 +3747,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
   /// The green bar: hidden while scrolling down, back on scrolling up.
   bool _headShown = true;
 
-  /// Off the top of the list: the search and groups turn dark green.
+  /// Off the top of the list: the search and groups turn green.
   bool _scrolled = false;
   static const _turn = Duration(milliseconds: 320);
 
@@ -3806,7 +3803,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
           duration: _turn,
           curve: _ease,
           height: top * (1 - t),
-          color: _scrolled ? _navy : _bg,
+          color: _scrolled ? _lime : _bg,
         ),
       ]),
     );
@@ -3834,12 +3831,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
         AnimatedContainer(
           duration: _turn,
           curve: _ease,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: _scrolled ? _navy : _bg,
-            borderRadius:
-                BorderRadius.vertical(bottom: Radius.circular(_scrolled ? 24 : 0)),
-          ),
+          color: _scrolled ? _lime : _bg,
           child: _searchAndFilters(),
         ),
         Expanded(
@@ -3857,7 +3849,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
 
   Widget _grid(List<Map<String, dynamic>> shown) {
     return RefreshIndicator(
-      color: _brand,
+      color: _lime,
       onRefresh: _load,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(
@@ -4013,7 +4005,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide:
-                      BorderSide(color: _scrolled ? _lime : _brand, width: 2),
+                      BorderSide(color: _scrolled ? _onLime : _lime, width: 2),
                 ),
               ),
             ),
@@ -4021,7 +4013,8 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
           AnimatedContainer(
             duration: _turn,
             curve: _ease,
-            height: _scrolled ? 78 : 88,
+            // Room for the picture and one or two lines of name.
+            height: (_scrolled ? 48 : 58) + 8 + _nameHeight,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -4040,7 +4033,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
           if (_subs.isNotEmpty) ...[
             const SizedBox(height: 10),
             SizedBox(
-              height: 96,
+              height: 104,
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -4079,7 +4072,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                 decoration: BoxDecoration(
                   color: _categoryColour(s['name'] as String?),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: on ? _brand : _hairline, width: on ? 2.5 : 1),
+                  border: Border.all(color: on ? _lime : _hairline, width: on ? 2.5 : 1),
                 ),
                 child: pic != null
                     ? Image.network(pic, fit: BoxFit.cover, cacheWidth: 200,
@@ -4091,15 +4084,18 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                       ),
               ),
               const SizedBox(height: 5),
-              Text(s['name'] as String? ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              SizedBox(
+                  height: 32,
+                  child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.topCenter,
+                  child: Text(_twoLines(_niceName(s['name'] as String? ?? '')),
                   textAlign: TextAlign.center,
                   style: _txt(12.5,
                       weight: on ? FontWeight.w800 : FontWeight.w600,
                       color: _scrolled
-                          ? (on ? _lime : _white)
-                          : (on ? _brandDark : _inkSoft))),
+                          ? _onLime
+                          : (on ? _brandDark : _inkSoft))))),
             ],
           ),
         ),
@@ -4112,7 +4108,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
         on: _saved,
         icon: Icons.favorite_rounded,
         iconColour: _ember,
-        label: 'Saved · ${_Favs().ids.length}',
+        label: 'Saved ${_Favs().ids.length}',
         onTap: () => setState(() {
           _saved = !_saved;
           _categoryId = null;
@@ -4152,7 +4148,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
             onTap();
           },
           child: SizedBox(
-            width: 70,
+            width: _tabWidth,
             child: Column(children: [
               // Each a little after the one before: the change runs along.
               AnimatedContainer(
@@ -4161,31 +4157,76 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                 width: _scrolled ? 48 : 58,
                 height: _scrolled ? 48 : 58,
                 decoration: BoxDecoration(
-                  color: on ? _lime : _white,
+                  color: !on
+                      ? _white
+                      : _scrolled
+                          ? _onLime
+                          : _lime,
                   shape: BoxShape.circle,
-                  border: Border.all(color: on ? _lime : _hairline, width: 1.5),
+                  border: Border.all(
+                      color: _scrolled
+                          ? (on ? _onLime : _white)
+                          : (on ? _lime : _hairline),
+                      width: 1.5),
                 ),
                 child: Icon(icon,
                     size: _scrolled ? 23 : 26,
-                    color: on ? _onLime : iconColour),
+                    color: !on
+                        ? iconColour
+                        : _scrolled
+                            ? _lime
+                            : _onLime),
               ),
               const SizedBox(height: 6),
-              AnimatedDefaultTextStyle(
+              // The whole name, always: two lines, smaller if it must be.
+              SizedBox(
+                height: _nameHeight,
+                child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topCenter,
+                child: AnimatedDefaultTextStyle(
                   duration: _turn,
                   curve: _ease,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  child: Text(label),
+                  child: Text(_twoLines(label)),
                   style: _txt(12.5,
                       weight: on ? FontWeight.w800 : FontWeight.w600,
                       color: _scrolled
-                          ? (on ? _lime : _white)
-                          : (on ? _ink : _inkSoft))),
+                          ? _onLime
+                          : (on ? _ink : _inkSoft))))),
             ]),
           ),
         ),
       );
+
+  /// Whole tabs only: five fill the row, so no name is cut at the edge.
+  double get _tabWidth {
+    final row = (widget.width ?? MediaQuery.sizeOf(context).width) - 20;
+    return row / (row / 80).round().clamp(4, 99) - 8;
+  }
+
+  /// Tall enough for two lines when any group's name needs them.
+  double get _nameHeight {
+    final two = _categories.any((c) =>
+        _parentOf(c) == 0 &&
+        _twoLines('${c['name'] ?? ''}').contains('\n'));
+    return (two ? 34 : 18) * MediaQuery.textScalerOf(context).scale(1) * _ui;
+  }
+
+  /// A long name on two lines, cut at the space nearest its middle.
+  String _twoLines(String name) {
+    final s = name.trim();
+    if (s.length <= 9 || !s.contains(' ')) return s;
+    var best = -1;
+    for (var i = 0; i < s.length; i++) {
+      if (s[i] == ' ' &&
+          (best < 0 ||
+              (i - s.length / 2).abs() < (best - s.length / 2).abs())) {
+        best = i;
+      }
+    }
+    return '${s.substring(0, best)}\n${s.substring(best + 1)}';
+  }
 
   /// "ANGLE LINE" reads as "Angle Line": easier on the eye.
   String _niceName(String s) => s == s.toUpperCase()
@@ -4759,7 +4800,7 @@ class _SignInSheetState extends State<_SignInSheet>
                     color: _error != null
                         ? _ember
                         : i < t.length || (_codeFocus.hasFocus && i == t.length)
-                            ? _brand
+                            ? _lime
                             : const Color(0xFFC9D3CB),
                     width: _codeFocus.hasFocus && i == t.length ? 2 : 1.5,
                   ),
@@ -4911,7 +4952,7 @@ class _SignInSheetState extends State<_SignInSheet>
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: _done
-              ? _green
+              ? _lime
               : on
                   ? _lime
                   : _tile,
@@ -4927,7 +4968,7 @@ class _SignInSheetState extends State<_SignInSheet>
           ),
           child: _done
               ? const Icon(Icons.check_rounded,
-                  key: ValueKey('done'), size: 30, color: _white)
+                  key: ValueKey('done'), size: 30, color: _onLime)
               : _busy
                   ? const SizedBox(
                       key: ValueKey('busy'),
@@ -4981,7 +5022,7 @@ class _SignInSheetState extends State<_SignInSheet>
                           child: CircularProgressIndicator(
                             value: left / 30,
                             strokeWidth: 2.4,
-                            color: _brand,
+                            color: _lime,
                             backgroundColor: _hairline,
                           ),
                         )
@@ -5089,7 +5130,7 @@ class _SignInSheetState extends State<_SignInSheet>
       );
     }
 
-    // The full-page gate: the shop's mark and a hello on dark green, then
+    // The full-page gate: the shop's mark and a hello on green, then
     // the form on a white sheet that slides up over it. While typing, the
     // mark steps aside so the form has room. The back button cannot get
     // round it.
@@ -5119,7 +5160,7 @@ class _SignInSheetState extends State<_SignInSheet>
     return PopScope(
       canPop: false,
       child: Material(
-        color: _navy,
+        color: _lime,
         child: SizedBox(
           width: double.infinity,
           height: mq.size.height,
@@ -5166,7 +5207,7 @@ class _SignInSheetState extends State<_SignInSheet>
                                 Text('Al Hadeed',
                                     style: _txt(17,
                                         weight: FontWeight.w700,
-                                        color: _white)),
+                                        color: _onLime)),
                               ]),
                             ),
                     ),
@@ -5178,11 +5219,11 @@ class _SignInSheetState extends State<_SignInSheet>
                           Text(_head,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: _heading(typing ? 26 : 34, color: _white)),
+                              style: _heading(typing ? 26 : 34, color: _onLime)),
                           const SizedBox(height: 4),
                           Text(_line,
                               style: _txt(15,
-                                  color: _white.withOpacity(0.78))),
+                                  color: _onLime.withOpacity(0.78))),
                         ],
                       ),
                     ),
@@ -5220,7 +5261,7 @@ class _MarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 64);
-    canvas.drawCircle(const Offset(32, 32), 32, Paint()..color = _lime);
+    canvas.drawCircle(const Offset(32, 32), 32, Paint()..color = _white);
     canvas.translate(-2, 0);
     Path shape(List<Offset> p) => Path()..addPolygon(p, true);
     final a = shape(const [
@@ -5264,8 +5305,8 @@ class _BarsPainter extends CustomPainter {
                 170 + (i.isEven ? 34.0 : 0)),
             const Radius.circular(10)),
         Paint()
-          ..color = (i == 2 ? _lime : _white)
-              .withOpacity((i == 2 ? 0.30 : 0.07) * k),
+          ..color = (i == 2 ? _onLime : _white)
+              .withOpacity((i == 2 ? 0.10 : 0.26) * k),
       );
     }
   }
@@ -5786,7 +5827,7 @@ class _ProfileSheetState extends State<_ProfileSheet> {
                 padding: EdgeInsets.all(16),
                 child: Center(
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: _brand)),
+                        strokeWidth: 2, color: _lime)),
               )
             else
               Row(children: [

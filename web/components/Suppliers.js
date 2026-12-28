@@ -430,7 +430,7 @@ function Compose({ supplier, low, sender, onClose, onSent, onError }) {
                   type="checkbox"
                   checked={picked.has(i.code)}
                   onChange={() => toggle(i.code)}
-                  className="h-4 w-4 accent-brand"
+                  className="h-4 w-4 accent-fill"
                 />
                 <span className="flex-1 font-medium text-ink">{i.name}</span>
                 <span className="tnum text-ink-muted">{i.stock} left</span>

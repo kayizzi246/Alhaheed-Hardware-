@@ -70,22 +70,21 @@ const String _apiBase = 'https://admin.alhadeed-ug.com';
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
 const Color _bg = Color(0xFFF4F6F3);
-const Color _ink = Color(0xFF10201A);
+const Color _ink = Color(0xFF151916);
 const Color _inkSoft = Color(0xFF34443C);
 const Color _mid = Color(0xFF55645C);
 const Color _light = Color(0xFF64726A);
 const Color _hairline = Color(0xFFE1E7E1);
 const Color _tile = Color(0xFFF0F3EF);
-const Color _navy = Color(0xFF14382A);
-const Color _navyDark = Color(0xFF0C241A);
+// Words on the green when something is late, or nearly.
+const Color _lateDark = Color(0xFF8E1713);
+const Color _soonDark = Color(0xFF5E3300);
 // #92D050 is the shop's green. It is light, so what sits on it is dark
-// (_onLime); green words and marks on white use the deeper _brand.
+// (_onLime). It is the only green: words and marks on white are ink.
 const Color _lime = Color(0xFF92D050);
-// The light green: only for marks on the dark cards.
-const Color _glow = Color(0xFF92D050);
-const Color _onLime = Color(0xFF0F2A1E);
-const Color _brand = Color(0xFF2F6F2E);
-const Color _brandDark = Color(0xFF235424);
+const Color _onLime = Color(0xFF151916);
+const Color _brand = Color(0xFF1C211E);
+const Color _brandDark = Color(0xFF1C211E);
 const Color _brandPale = Color(0xFFEDF6E3);
 const Color _green = Color(0xFF17753F);
 const Color _greenPale = Color(0xFFE5F4EA);
@@ -651,7 +650,7 @@ class _Field extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _brand, width: 2),
+            borderSide: const BorderSide(color: _lime, width: 2),
           ),
           errorStyle: _txt(12, color: _ember),
         ),
@@ -1086,11 +1085,11 @@ class _CartStore extends ChangeNotifier {
 /// the Manager can add a category on the web panel at any time.
 Color _categoryColour(String? name) {
   const palette = [
-    Color(0xFF2F6F2E),
+    Color(0xFF3F4A54),
     Color(0xFF98560B),
-    Color(0xFF17753F),
-    Color(0xFF1E4D3A),
-    Color(0xFF5B7F3B),
+    Color(0xFF1F5FA8),
+    Color(0xFF7A4A2E),
+    Color(0xFF5C5470),
     Color(0xFF7A6A2E),
     Color(0xFF55645C),
   ];
@@ -1229,7 +1228,7 @@ class _BottomBar extends StatelessWidget {
                       width: key == current ? 56 : 40,
                       height: 30,
                       decoration: BoxDecoration(
-                        color: key == current ? _brandPale : _white.withOpacity(0),
+                        color: key == current ? _lime : _white.withOpacity(0),
                         borderRadius: BorderRadius.circular(15),
                       ),
                       child: Stack(
@@ -1553,7 +1552,7 @@ class _LimitLinePainter extends CustomPainter {
     if (red.width <= 0) return;
     canvas.save();
     canvas.clipRRect(RRect.fromRectAndRadius(red, round));
-    canvas.drawRect(red, Paint()..color = const Color(0xFFD64038));
+    canvas.drawRect(red, Paint()..color = const Color(0xFFB3201B));
     // Starts before the line and leaves after it, so the loop has no jump.
     final glow = red.width * 0.4;
     final at = Rect.fromLTWH(
@@ -1638,7 +1637,7 @@ class _LoanStripState extends State<_LoanStrip> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
               decoration: BoxDecoration(
-                color: _navy,
+                color: _lime,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
@@ -1650,32 +1649,32 @@ class _LoanStripState extends State<_LoanStrip> {
                         Text('NOT PAID',
                             style: _txt(10.5,
                                 weight: FontWeight.w800,
-                                color: _lime)),
+                                color: _onLime)),
                         const SizedBox(height: 2),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed),
                               style: _title(22,
-                                  weight: FontWeight.w800, color: _white)),
+                                  weight: FontWeight.w800, color: _onLime)),
                         ),
                         Text('Limit ${_ugx(limit)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _txt(11.5,
                                 weight: FontWeight.w600,
-                                color: _white.withOpacity(0.7))),
+                                color: _onLime.withOpacity(0.78))),
                         if (atAccounts > 0)
                           Text('+ ${_ugx(atAccounts)} waiting at Accounts',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: _txt(11.5,
                                   weight: FontWeight.w700,
-                                  color: const Color(0xFFFFD27A))),
+                                  color: _soonDark)),
                         const SizedBox(height: 8),
                         if (alarm)
                           _LimitLine(
-                              share: share, track: _white.withOpacity(0.14))
+                              share: share, track: _white.withOpacity(0.55))
                         else
                         ClipRRect(
                           borderRadius: BorderRadius.circular(4),
@@ -1683,13 +1682,13 @@ class _LoanStripState extends State<_LoanStrip> {
                             children: [
                               Container(
                                   height: 6,
-                                  color: _white.withOpacity(0.14)),
+                                  color: _white.withOpacity(0.55)),
                               FractionallySizedBox(
                                 widthFactor: share,
                                 child: Container(
                                   height: 6,
                                   decoration: BoxDecoration(
-                                    color: _lime,
+                                    color: _onLime,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                 ),
@@ -1712,8 +1711,8 @@ class _LoanStripState extends State<_LoanStrip> {
                                         : Icons.check_circle_rounded,
                                 size: 13,
                                 color: alarm && store.waiting == 0
-                                    ? const Color(0xFFFF8A80)
-                                    : _lime),
+                                    ? _lateDark
+                                    : _onLime),
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(line,
@@ -1722,8 +1721,8 @@ class _LoanStripState extends State<_LoanStrip> {
                                   style: _txt(11.5,
                                       weight: FontWeight.w700,
                                       color: alarm && store.waiting == 0
-                                          ? const Color(0xFFFF8A80)
-                                          : _white.withOpacity(0.85))),
+                                          ? _lateDark
+                                          : _onLime.withOpacity(0.78))),
                             ),
                           ],
                         ),
@@ -1738,7 +1737,7 @@ class _LoanStripState extends State<_LoanStrip> {
                       width: 74,
                       padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
                       decoration: BoxDecoration(
-                        color: _lime,
+                        color: _white,
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: Column(
@@ -1749,11 +1748,11 @@ class _LoanStripState extends State<_LoanStrip> {
                             height: 30,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: _navy,
+                              color: _lime,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Icon(Icons.payments_rounded,
-                                size: 17, color: _lime),
+                                size: 17, color: _onLime),
                           ),
                           const SizedBox(height: 6),
                           Text('Pay',
@@ -1921,23 +1920,23 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
       children: [
         Text('Pay credit', style: _title(24, weight: FontWeight.w800)),
         const SizedBox(height: 12),
-        // What is not paid, big, on the dark green.
+        // What is not paid, big, on the green.
         _rise(
             Container(
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
               decoration: BoxDecoration(
-                  color: _navy, borderRadius: BorderRadius.circular(18)),
+                  color: _lime, borderRadius: BorderRadius.circular(18)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(owed < 0 ? 'Paid extra' : 'Not paid',
-                      style: _txt(13, weight: FontWeight.w700, color: _white)),
+                      style: _txt(13, weight: FontWeight.w700, color: _onLime)),
                   const SizedBox(height: 4),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(_ugx(owed.abs()),
-                        style: _title(30, weight: FontWeight.w800, color: _white)),
+                        style: _title(30, weight: FontWeight.w800, color: _onLime)),
                   ),
                   if (s.payFirst > 0) ...[
                     const SizedBox(height: 10),
@@ -2131,8 +2130,8 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                     scale: 0.94,
                     onTap: () => setState(() => _network = k),
                     child: _Chip(k == 'mtn' ? 'MTN' : 'Airtel',
-                        bg: _network == k ? _navy : _white,
-                        fg: _network == k ? _white : _ink),
+                        bg: _network == k ? _lime : _white,
+                        fg: _network == k ? _onLime : _ink),
                   ),
                 ),
           ],
@@ -2377,7 +2376,7 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.photo_camera_rounded, 'Photo, then Released', 'Choose what goes. Take a photo of the goods on the truck. Add a note if something is wrong.'),
   ]),
   'manager': ('Your shop today', [
-    (Icons.payments_rounded, 'Today\'s money', 'The dark card shows today\'s sales.'),
+    (Icons.payments_rounded, 'Today\'s money', 'The green card shows today\'s sales.'),
     (Icons.local_offer_rounded, 'Discount asked', 'A customer wants money off. Give it or refuse.'),
     (Icons.phone_iphone_rounded, 'Payments to check', 'A customer says they paid their credit. Check, then tap Received.'),
     (Icons.schedule_rounded, 'Waiting', 'Orders not finished yet. Tap Orders to see them.'),
@@ -2517,7 +2516,7 @@ class _GuideSheetState extends State<_GuideSheet> {
                   width: n == _i ? 22 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: n == _i ? _brand : _light.withOpacity(0.28),
+                    color: n == _i ? _lime : _light.withOpacity(0.28),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -3081,7 +3080,7 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
         0, (n, o) => n + ((o['total'] as num?)?.toInt() ?? 0));
 
     return RefreshIndicator(
-      color: _brand,
+      color: _lime,
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(
@@ -4381,7 +4380,7 @@ class _SignInSheetState extends State<_SignInSheet>
                     color: _error != null
                         ? _ember
                         : i < t.length || (_codeFocus.hasFocus && i == t.length)
-                            ? _brand
+                            ? _lime
                             : const Color(0xFFC9D3CB),
                     width: _codeFocus.hasFocus && i == t.length ? 2 : 1.5,
                   ),
@@ -4533,7 +4532,7 @@ class _SignInSheetState extends State<_SignInSheet>
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: _done
-              ? _green
+              ? _lime
               : on
                   ? _lime
                   : _tile,
@@ -4549,7 +4548,7 @@ class _SignInSheetState extends State<_SignInSheet>
           ),
           child: _done
               ? const Icon(Icons.check_rounded,
-                  key: ValueKey('done'), size: 30, color: _white)
+                  key: ValueKey('done'), size: 30, color: _onLime)
               : _busy
                   ? const SizedBox(
                       key: ValueKey('busy'),
@@ -4603,7 +4602,7 @@ class _SignInSheetState extends State<_SignInSheet>
                           child: CircularProgressIndicator(
                             value: left / 30,
                             strokeWidth: 2.4,
-                            color: _brand,
+                            color: _lime,
                             backgroundColor: _hairline,
                           ),
                         )
@@ -4711,7 +4710,7 @@ class _SignInSheetState extends State<_SignInSheet>
       );
     }
 
-    // The full-page gate: the shop's mark and a hello on dark green, then
+    // The full-page gate: the shop's mark and a hello on green, then
     // the form on a white sheet that slides up over it. While typing, the
     // mark steps aside so the form has room. The back button cannot get
     // round it.
@@ -4741,7 +4740,7 @@ class _SignInSheetState extends State<_SignInSheet>
     return PopScope(
       canPop: false,
       child: Material(
-        color: _navy,
+        color: _lime,
         child: SizedBox(
           width: double.infinity,
           height: mq.size.height,
@@ -4788,7 +4787,7 @@ class _SignInSheetState extends State<_SignInSheet>
                                 Text('Al Hadeed',
                                     style: _txt(17,
                                         weight: FontWeight.w700,
-                                        color: _white)),
+                                        color: _onLime)),
                               ]),
                             ),
                     ),
@@ -4800,11 +4799,11 @@ class _SignInSheetState extends State<_SignInSheet>
                           Text(_head,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: _heading(typing ? 26 : 34, color: _white)),
+                              style: _heading(typing ? 26 : 34, color: _onLime)),
                           const SizedBox(height: 4),
                           Text(_line,
                               style: _txt(15,
-                                  color: _white.withOpacity(0.78))),
+                                  color: _onLime.withOpacity(0.78))),
                         ],
                       ),
                     ),
@@ -4842,7 +4841,7 @@ class _MarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 64);
-    canvas.drawCircle(const Offset(32, 32), 32, Paint()..color = _lime);
+    canvas.drawCircle(const Offset(32, 32), 32, Paint()..color = _white);
     canvas.translate(-2, 0);
     Path shape(List<Offset> p) => Path()..addPolygon(p, true);
     final a = shape(const [
@@ -4886,8 +4885,8 @@ class _BarsPainter extends CustomPainter {
                 170 + (i.isEven ? 34.0 : 0)),
             const Radius.circular(10)),
         Paint()
-          ..color = (i == 2 ? _lime : _white)
-              .withOpacity((i == 2 ? 0.30 : 0.07) * k),
+          ..color = (i == 2 ? _onLime : _white)
+              .withOpacity((i == 2 ? 0.10 : 0.26) * k),
       );
     }
   }
@@ -4951,10 +4950,10 @@ class _CreditCardState extends State<_CreditCard> {
     final late = _ci(a['overdue']);
     final used = limit > 0 ? (owed / limit).clamp(0.0, 1.0) : 1.0;
     final barColour = late > 0 || used >= 1
-        ? _ember
+        ? _lateDark
         : used >= 0.8
-            ? _amber
-            : _lime;
+            ? _soonDark
+            : _onLime;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -4971,7 +4970,7 @@ class _CreditCardState extends State<_CreditCard> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           decoration: BoxDecoration(
-            color: _navy,
+            color: _lime,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(
@@ -4979,28 +4978,28 @@ class _CreditCardState extends State<_CreditCard> {
             children: [
               Row(children: [
                 const Icon(Icons.account_balance_wallet_rounded,
-                    size: 18, color: _white),
+                    size: 18, color: _onLime),
                 const SizedBox(width: 7),
                 Text('My credit',
-                    style: _txt(13, weight: FontWeight.w700, color: _white)),
+                    style: _txt(13, weight: FontWeight.w700, color: _onLime)),
                 const Spacer(),
                 Text('See all',
-                    style: _txt(12, weight: FontWeight.w700, color: _white)),
+                    style: _txt(12, weight: FontWeight.w700, color: _onLime)),
                 const Icon(Icons.chevron_right_rounded,
-                    size: 18, color: _white),
+                    size: 18, color: _onLime),
               ]),
               const SizedBox(height: 8),
               Text(owed < 0 ? 'Paid in advance' : 'Left to pay',
-                  style: _txt(11.5, color: _white.withOpacity(0.75))),
+                  style: _txt(11.5, color: _onLime.withOpacity(0.78))),
               Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed),
-                  style: _title(25, weight: FontWeight.w800, color: _white)),
+                  style: _title(25, weight: FontWeight.w800, color: _onLime)),
               const SizedBox(height: 10),
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
                 child: LinearProgressIndicator(
                   value: used,
                   minHeight: 7,
-                  backgroundColor: _white.withOpacity(0.14),
+                  backgroundColor: _white.withOpacity(0.55),
                   color: barColour,
                 ),
               ),
@@ -5008,10 +5007,10 @@ class _CreditCardState extends State<_CreditCard> {
               Row(children: [
                 Expanded(
                   child: Text('${_ugx(left)} left to use',
-                      style: _txt(12, weight: FontWeight.w700, color: _white)),
+                      style: _txt(12, weight: FontWeight.w700, color: _onLime)),
                 ),
                 Text('Limit ${_shortUgx(limit)}',
-                    style: _txt(12, color: _white.withOpacity(0.75))),
+                    style: _txt(12, color: _onLime.withOpacity(0.78))),
               ]),
               if (late > 0 || a['blocked'] != null) ...[
                 const SizedBox(height: 10),
@@ -5032,7 +5031,7 @@ class _CreditCardState extends State<_CreditCard> {
               ] else if (a['nextDue'] != null) ...[
                 const SizedBox(height: 6),
                 Text('Next bill due ${_creditDay('${a['nextDue']}')}',
-                    style: _txt(11.5, color: _white.withOpacity(0.75))),
+                    style: _txt(11.5, color: _onLime.withOpacity(0.78))),
               ],
             ],
           ),
@@ -5428,7 +5427,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
     final open = live.where((o) => '${o['status']}' != 'released').length;
 
     return RefreshIndicator(
-      color: _brand,
+      color: _lime,
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
@@ -5450,9 +5449,9 @@ class _CustomerHomeState extends State<_CustomerHome> {
                       width: 58,
                       height: 58,
                       alignment: Alignment.center,
-                      decoration: const BoxDecoration(color: _navy, shape: BoxShape.circle),
+                      decoration: const BoxDecoration(color: _lime, shape: BoxShape.circle),
                       child: Text(initials,
-                          style: _title(21, weight: FontWeight.w800, color: _lime)),
+                          style: _title(21, weight: FontWeight.w800, color: _onLime)),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -5518,7 +5517,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
           if (!_loaded)
             const Padding(
               padding: EdgeInsets.all(30),
-              child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: _brand)),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: _lime)),
             ),
 
           // ── Credit ─────────────────────────────────────────────────
@@ -5679,19 +5678,19 @@ class _CustomerHomeState extends State<_CustomerHome> {
                 : null;
 
 
-    // On the dark card, the warning colours a step lighter.
+    // On the green card, the warning colours a step lighter.
     Color dark(Color c) => c == _ember
-        ? const Color(0xFFFF8A80)
+        ? _lateDark
         : c == _amber
-            ? const Color(0xFFFFD27A)
-            : _lime;
+            ? _soonDark
+            : _onLime;
     Widget box(String k, String v, Color c) => Expanded(
           child: Container(
             padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
             decoration: BoxDecoration(
-                color: _white.withOpacity(0.08), borderRadius: BorderRadius.circular(14)),
+                color: _white.withOpacity(0.55), borderRadius: BorderRadius.circular(14)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(k, maxLines: 1, style: _txt(10.5, color: _white.withOpacity(0.6))),
+              Text(k, maxLines: 1, style: _txt(10.5, color: _onLime.withOpacity(0.78))),
               const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -5704,7 +5703,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
 
     return [
       _heading('MY CREDIT', action: 'See all', onAction: _openCredit),
-      // One dark card: what is not paid, against the limit. The same
+      // One green card: what is not paid, against the limit. The same
       // number as the statement and the shop's books.
       _rise(
         _Pressable(
@@ -5712,20 +5711,20 @@ class _CustomerHomeState extends State<_CustomerHome> {
           onTap: _openCredit,
           child: Container(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-            decoration: BoxDecoration(color: _navy, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: _lime, borderRadius: BorderRadius.circular(18)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 Container(
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                      color: _lime, borderRadius: BorderRadius.circular(10)),
+                      color: _white, borderRadius: BorderRadius.circular(10)),
                   child: const Icon(Icons.account_balance_wallet_rounded, size: 18, color: _onLime),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(owed < 0 ? 'PAID IN ADVANCE' : 'NOT PAID',
-                      style: _txt(11.5, weight: FontWeight.w800, color: _lime)),
+                      style: _txt(11.5, weight: FontWeight.w800, color: _onLime)),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -5739,24 +5738,24 @@ class _CustomerHomeState extends State<_CustomerHome> {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(owed < 0 ? '- ${_ugx(-owed)}' : _ugx(owed),
-                    style: _title(32, weight: FontWeight.w800, color: _white)),
+                    style: _title(32, weight: FontWeight.w800, color: _onLime)),
               ),
               if (atAccounts > 0) ...[
                 const SizedBox(height: 2),
                 Text('+ ${_ugx(atAccounts)} waiting at Accounts',
-                    style: _txt(12, weight: FontWeight.w700, color: const Color(0xFFFFD27A))),
+                    style: _txt(12, weight: FontWeight.w700, color: _soonDark)),
               ],
               const SizedBox(height: 14),
               ClipRRect(
                 borderRadius: BorderRadius.circular(5),
                 child: Stack(children: [
-                  Container(height: 8, color: _white.withOpacity(0.14)),
+                  Container(height: 8, color: _white.withOpacity(0.55)),
                   FractionallySizedBox(
                     widthFactor: used.clamp(0.0, 1.0).toDouble(),
                     child: Container(
                       height: 8,
                       decoration: BoxDecoration(
-                        color: over > 0 ? dark(_ember) : (used >= 0.8 ? dark(_amber) : _lime),
+                        color: over > 0 ? dark(_ember) : (used >= 0.8 ? dark(_amber) : _onLime),
                         borderRadius: BorderRadius.circular(5),
                       ),
                     ),
@@ -5767,20 +5766,20 @@ class _CustomerHomeState extends State<_CustomerHome> {
               const SizedBox(height: 7),
               Row(children: [
                 Text('${(used * 100).clamp(0, 999).round()}% used',
-                    style: _txt(11.5, weight: FontWeight.w600, color: _white.withOpacity(0.7))),
+                    style: _txt(11.5, weight: FontWeight.w600, color: _onLime.withOpacity(0.78))),
                 const Spacer(),
                 Text('Limit ${_ugx(limit)}',
-                    style: _txt(11.5, weight: FontWeight.w800, color: _white)),
+                    style: _txt(11.5, weight: FontWeight.w800, color: _onLime)),
               ]),
               const SizedBox(height: 14),
               Row(children: [
                 box('Can still take', _shortUgx(_ci(a['available'])),
-                    _ci(a['available']) > 0 ? _lime : _white.withOpacity(0.6)),
+                    _ci(a['available']) > 0 ? _onLime : _onLime.withOpacity(0.78)),
                 const SizedBox(width: 8),
                 box('Late', late > 0 ? _shortUgx(late) : 'Nothing',
-                    late > 0 ? dark(_ember) : _lime),
+                    late > 0 ? dark(_ember) : _onLime),
                 const SizedBox(width: 8),
-                box('Pay within', '${_ci(a['termsDays'])} days', _white),
+                box('Pay within', '${_ci(a['termsDays'])} days', _onLime),
               ]),
               if (todo != null) ...[
                 const SizedBox(height: 12),
@@ -5802,7 +5801,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
               Row(children: [
                 Expanded(
                   child: Text('This month: took ${_shortUgx(bought)} · paid ${_shortUgx(paid)}',
-                      style: _txt(12, color: _white.withOpacity(0.65))),
+                      style: _txt(12, color: _onLime.withOpacity(0.78))),
                 ),
                 _Pressable(
                   scale: 0.94,
@@ -5814,7 +5813,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                        color: _lime, borderRadius: BorderRadius.circular(14)),
+                        color: _white, borderRadius: BorderRadius.circular(14)),
                     child: Text('Pay', style: _txt(14, weight: FontWeight.w800, color: _onLime)),
                   ),
                 ),
@@ -5853,7 +5852,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
         Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
           decoration: BoxDecoration(
-            color: _navy,
+            color: _lime,
             borderRadius: BorderRadius.circular(24),
           ),
           child: Column(
@@ -5864,40 +5863,40 @@ class _CustomerHomeState extends State<_CustomerHome> {
                   width: 30,
                   height: 30,
                   decoration: BoxDecoration(
-                    color: _glow.withOpacity(0.18),
+                    color: _white.withOpacity(0.55),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.account_balance_wallet_rounded, size: 17, color: _glow),
+                  child: const Icon(Icons.account_balance_wallet_rounded, size: 17, color: _onLime),
                 ),
                 const SizedBox(width: 9),
                 Text('Credit account',
-                    style: _txt(13, weight: FontWeight.w700, color: _white)),
+                    style: _txt(13, weight: FontWeight.w700, color: _onLime)),
                 const Spacer(),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(
-                      color: _white.withOpacity(0.14), borderRadius: BorderRadius.circular(18)),
+                      color: _white.withOpacity(0.55), borderRadius: BorderRadius.circular(18)),
                   child: Text('Not open',
-                      style: _txt(11, weight: FontWeight.w800, color: _white)),
+                      style: _txt(11, weight: FontWeight.w800, color: _onLime)),
                 ),
               ]),
               const SizedBox(height: 14),
-              Text('Left to pay', style: _txt(12, color: _white.withOpacity(0.65))),
+              Text('Left to pay', style: _txt(12, color: _onLime.withOpacity(0.78))),
               const SizedBox(height: 2),
-              Text(_ugx(0), style: _title(28, weight: FontWeight.w800, color: _white)),
+              Text(_ugx(0), style: _title(28, weight: FontWeight.w800, color: _onLime)),
               const SizedBox(height: 14),
               Container(
                 height: 9,
                 decoration: BoxDecoration(
-                  color: _white.withOpacity(0.14),
+                  color: _white.withOpacity(0.55),
                   borderRadius: BorderRadius.circular(5),
                 ),
               ),
               const SizedBox(height: 14),
               Row(children: [
-                _darkFigure('Limit', 'None', _white.withOpacity(0.6)),
-                _darkFigure('Left to pay', _shortUgx(0), _white),
-                _darkFigure('Paid', _shortUgx(0), _glow),
+                _darkFigure('Limit', 'None', _onLime.withOpacity(0.78)),
+                _darkFigure('Left to pay', _shortUgx(0), _onLime),
+                _darkFigure('Paid', _shortUgx(0), _onLime),
               ]),
             ],
           ),
@@ -5911,7 +5910,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(k, style: _txt(10.5, color: _white.withOpacity(0.6))),
+            Text(k, style: _txt(10.5, color: _onLime.withOpacity(0.78))),
             const SizedBox(height: 2),
             Text(v, style: _txt(14, weight: FontWeight.w800, color: c)),
           ],

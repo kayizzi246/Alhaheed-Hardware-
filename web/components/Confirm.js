@@ -85,7 +85,7 @@ export function ConfirmHost() {
                 <ul className="mx-auto mt-4 max-w-[320px] space-y-1.5 rounded-xl bg-surface-2 px-4 py-3 text-left text-[13px] text-ink-2">
                   {ask.points.map((p, i) => (
                     <li key={i} className="flex gap-2">
-                      <span aria-hidden="true" className={cn('mt-[7px] size-1.5 shrink-0 rounded-full', danger ? 'bg-bad' : 'bg-brand')} />
+                      <span aria-hidden="true" className={cn('mt-[7px] size-1.5 shrink-0 rounded-full', danger ? 'bg-bad' : 'bg-fill')} />
                       <span>{p}</span>
                     </li>
                   ))}

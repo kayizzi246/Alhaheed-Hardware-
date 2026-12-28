@@ -77,13 +77,13 @@ export function PosShelf({ products, basket, onAdd, searchRef, loading, error, o
             onKeyDown={enter}
             placeholder="Type or scan a code, then Enter · or search a name"
             aria-label="Find an item"
-            className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-[13px] text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+            className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-[13px] text-ink outline-none focus:border-fill focus:ring-2 focus:ring-fill/40"
           />
         </div>
         <button
           type="button"
           onClick={() => setInStock((v) => !v)}
-          className={cn('h-10 shrink-0 rounded-lg border px-3 text-[13px] font-semibold', inStock ? 'border-brand bg-brand-soft text-brand-dark' : 'border-line bg-surface text-ink-muted')}
+          className={cn('h-10 shrink-0 rounded-lg border px-3 text-[13px] font-semibold', inStock ? 'border-fill bg-brand-soft text-brand-dark' : 'border-line bg-surface text-ink-muted')}
         >
           In stock
         </button>
@@ -98,7 +98,7 @@ export function PosShelf({ products, basket, onAdd, searchRef, loading, error, o
             onClick={() => setCat(c)}
             className={cn(
               'shrink-0 rounded-md px-3 py-1.5 text-[13px] font-semibold transition-colors',
-              cat === c ? 'bg-navy text-lime' : 'bg-surface-sunk text-ink-2 hover:bg-line'
+              cat === c ? 'bg-navy text-on-fill' : 'bg-surface-sunk text-ink-2 hover:bg-line'
             )}
           >
             {c || 'All'} <span className="tnum opacity-60">{n}</span>
@@ -131,7 +131,7 @@ export function PosShelf({ products, basket, onAdd, searchRef, loading, error, o
                   className={cn(
                     'group relative flex min-h-[112px] flex-col overflow-hidden rounded-lg border bg-surface p-2.5 text-left',
                     'transition-[transform,border-color,box-shadow] duration-100 ease-out active:scale-[0.97]',
-                    n ? 'border-brand shadow-[0_0_0_2px_rgba(146,208,80,.45)]' : 'border-line hover:border-line-firm',
+                    n ? 'border-fill shadow-[0_0_0_2px_rgba(146,208,80,.45)]' : 'border-line hover:border-line-firm',
                     (out || full) && 'cursor-not-allowed opacity-55 active:scale-100'
                   )}
                 >
@@ -140,7 +140,7 @@ export function PosShelf({ products, basket, onAdd, searchRef, loading, error, o
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={p.picture_small || p.picture} alt="" loading="lazy" className="size-9 shrink-0 rounded-md border border-line object-cover" />
                     ) : (
-                      <span className="grid size-9 shrink-0 place-items-center rounded-md bg-navy text-[12px] font-extrabold text-lime">{short(p.name)}</span>
+                      <span className="grid size-9 shrink-0 place-items-center rounded-md bg-navy text-[12px] font-extrabold text-on-fill">{short(p.name)}</span>
                     )}
                     <span className="tnum mt-0.5 truncate text-[12px] font-semibold text-ink-muted">{p.code}</span>
                   </div>
@@ -218,19 +218,19 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
   return (
     <div className="flex min-h-0 min-w-0 flex-col overflow-y-auto rounded-xl border border-line bg-surface">
       {/* The display. */}
-      <div className="bg-navy px-4 pb-3 pt-3 text-white">
-        <div className="flex items-center justify-between text-[12px] font-semibold tracking-[.08em] text-white/55">
+      <div className="bg-navy px-4 pb-3 pt-3 text-on-fill">
+        <div className="flex items-center justify-between text-[12px] font-semibold tracking-[.08em] text-on-fill/75">
           <span>{title}</span>
           <span className="tnum normal-case tracking-normal">{now}</span>
         </div>
         <div className="mt-1.5 flex items-end justify-between gap-3">
-          <span className="text-[13px] text-white/60">{count ? `${qtyText(count)} ${count === 1 ? 'item' : 'items'} · ${basket.length} ${basket.length === 1 ? 'line' : 'lines'}` : 'Ready'}</span>
-          <span className="tnum text-[24px] font-bold leading-none tracking-tight text-lime [text-shadow:0_0_14px_rgba(146,208,80,.35)]">
+          <span className="text-[13px] text-on-fill/75">{count ? `${qtyText(count)} ${count === 1 ? 'item' : 'items'} · ${basket.length} ${basket.length === 1 ? 'line' : 'lines'}` : 'Ready'}</span>
+          <span className="tnum text-[24px] font-bold leading-none tracking-tight text-on-fill">
             {money(total).replace('UGX ', '')}
           </span>
         </div>
-        <div className="mt-0.5 text-right text-[12px] font-semibold tracking-[.12em] text-white/45">TOTAL · UGX</div>
-        {sub && <div className="mt-2 border-t border-white/10 pt-2 text-[13px] text-white/75">{sub}</div>}
+        <div className="mt-0.5 text-right text-[12px] font-semibold tracking-[.12em] text-on-fill/75">TOTAL · UGX</div>
+        {sub && <div className="mt-2 border-t border-on-fill/15 pt-2 text-[13px] text-on-fill/80">{sub}</div>}
       </div>
 
       {top}
@@ -271,7 +271,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
                         type="button"
                         aria-label={`Type a quantity for ${l.product.name}`}
                         onClick={() => { setSel(l.product.id); setTyped(''); setPad(true); }}
-                        className={cn('tnum grid h-8 min-w-[40px] place-items-center rounded-lg border px-1.5 text-[14px] font-bold active:scale-95', on && pad ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface text-ink')}
+                        className={cn('tnum grid h-8 min-w-[40px] place-items-center rounded-lg border px-1.5 text-[14px] font-bold active:scale-95', on && pad ? 'border-fill bg-brand-soft text-brand' : 'border-line bg-surface text-ink')}
                       >{qtyText(l.qty)}</button>
                       <button
                         type="button"
@@ -308,7 +308,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
         <div className="border-t border-line bg-surface-2 p-2.5">
           <div className="mb-2 flex items-center gap-2 text-[13px]">
             <span className="min-w-0 flex-1 truncate text-ink-muted">Quantity for <b className="text-ink">{selected?.product.name}</b></span>
-            <span className="tnum min-w-[72px] rounded-md bg-navy px-2.5 py-1 text-right text-[15px] font-bold text-lime">{typed || qtyText(selected?.qty || 0)}</span>
+            <span className="tnum min-w-[72px] rounded-md bg-navy px-2.5 py-1 text-right text-[15px] font-bold text-on-fill">{typed || qtyText(selected?.qty || 0)}</span>
             <button type="button" aria-label="Close the number pad" onClick={() => setPad(false)} className="grid size-7 shrink-0 place-items-center rounded-md border border-line text-ink-muted hover:bg-surface hover:text-ink">✕</button>
           </div>
           <div className="grid grid-cols-4 gap-1.5">
@@ -319,7 +319,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
                 onClick={() => press(k)}
                 className={cn(
                   'h-10 rounded-lg border text-[14px] font-bold active:scale-95 transition-transform duration-75',
-                  k === 'QTY' ? 'row-span-2 h-auto border-navy bg-navy text-[13px] text-lime'
+                  k === 'QTY' ? 'row-span-2 h-auto border-navy bg-navy text-[13px] text-on-fill'
                     : k === '0' ? 'col-span-2 border-line bg-surface text-ink'
                       : ['⌫', 'C'].includes(k) ? 'border-line bg-surface-sunk text-ink-2'
                         : 'border-line bg-surface text-ink'

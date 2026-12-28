@@ -20,20 +20,20 @@
     /* ── Brand ─────────────────────────────────────────────────────── */
     color-scheme: light;
     --lime:        146 208 80;
-    --navy:        20 56 42;   /* dark green slabs */
-    --navy-deep:   12 36 26;
-    --navy-soft:   30 77 58;
-    --brand:       47 111 46;   /* green words and marks on white */
-    --brand-dark:  35 84 36;
+    --navy:        146 208 80;  /* the big green cards */
+    --navy-deep:   28 33 30;   /* small tips and the veil: near black */
+    --navy-soft:   127 190 62;
+    --brand:       28 33 30;    /* words and marks on white: ink, never a second green */
+    --brand-dark:  28 33 30;
     --brand-soft:  237 246 227;
     --fill:        146 208 80;  /* the middle of the green run on buttons */
     --fill-dark:   127 190 62;
-    --on-fill:     15 42 30;     /* dark ink on the green */
+    --on-fill:     21 25 22;     /* dark ink on the green */
 
     /* The sign-in panel: the same dark green as the band on top of the
        pages. */
-    --panel-from:  30 77 58;
-    --panel-to:    12 36 26;
+    --panel-from:  146 208 80;
+    --panel-to:    146 208 80;
 
     /* ── Surfaces ──────────────────────────────────────────────────── */
     /* An off-white page, white cards on top of it: the cards lift off
@@ -47,7 +47,7 @@
     --border-firm: 201 211 203;
 
     /* ── Ink ───────────────────────────────────────────────────────── */
-    --text:        16 32 26;
+    --text:        21 25 22;
     --text-2:      52 68 60;
     --muted:       85 100 92;
     --faint:       100 114 106;
@@ -65,7 +65,7 @@
     /* ── Charts ────────────────────────────────────────────────────── */
     /* Checked, not guessed: two warm hues an orange apart are the same
        colour to a protan reader, so the third leaves the family. */
-    --cat-a: #2f6f2e;
+    --cat-a: #92d050;
     --cat-b: #d98a2b;
     --cat-c: #1f5fa8;
 
@@ -89,25 +89,25 @@
     :root:not([data-theme="light"]) {
       color-scheme: dark;
       /* Near-black, cool, with the shop green. */
-      --navy:        24 64 48;
-      --navy-deep:   8 24 17;
-      --navy-soft:   36 88 67;
-      --brand:      169 220 120;  /* green words and marks on dark */
-      --brand-dark: 196 233 159;
-      --brand-soft: 30 52 34;
+      --navy:        146 208 80;
+      --navy-deep:   8 9 8;
+      --navy-soft:   127 190 62;
+      --brand:      146 208 80;  /* green words and marks on dark */
+      --brand-dark: 176 224 126;
+      --brand-soft: 44 56 32;
       --fill:       146 208 80;
       --fill-dark:  127 190 62;
-      --on-fill:    15 42 30;
+      --on-fill:    21 25 22;
 
-      --panel-from:  30 77 58;
-      --panel-to:    12 36 26;
+      --panel-from:  146 208 80;
+      --panel-to:    146 208 80;
 
-      --bg:          10 20 15;
-      --surface:     16 29 23;
-      --surface-2:   22 38 30;
-      --surface-sunk:19 33 26;
-      --border:      35 52 43;
-      --border-firm: 56 78 66;
+      --bg:          17 19 18;
+      --surface:     25 28 26;
+      --surface-2:   33 37 34;
+      --surface-sunk:29 32 30;
+      --border:      47 52 49;
+      --border-firm: 72 78 74;
 
       --text:        236 243 240;
       --text-2:      192 205 200;
@@ -137,25 +137,25 @@
   :root[data-theme="dark"] {
     color-scheme: dark;
     /* Near-black, cool, with the shop green. */
-    --navy:        24 64 48;
-    --navy-deep:   8 24 17;
-    --navy-soft:   36 88 67;
-    --brand:      169 220 120;  /* green words and marks on dark */
-    --brand-dark: 196 233 159;
-    --brand-soft: 30 52 34;
+    --navy:        146 208 80;
+    --navy-deep:   8 9 8;
+    --navy-soft:   127 190 62;
+    --brand:      146 208 80;  /* green words and marks on dark */
+    --brand-dark: 176 224 126;
+    --brand-soft: 44 56 32;
     --fill:       146 208 80;
     --fill-dark:  127 190 62;
-    --on-fill:    15 42 30;
+    --on-fill:    21 25 22;
 
-    --panel-from:  30 77 58;
-    --panel-to:    12 36 26;
+    --panel-from:  146 208 80;
+    --panel-to:    146 208 80;
 
-    --bg:          10 20 15;
-    --surface:     16 29 23;
-    --surface-2:   22 38 30;
-    --surface-sunk:19 33 26;
-    --border:      35 52 43;
-    --border-firm: 56 78 66;
+    --bg:          17 19 18;
+    --surface:     25 28 26;
+    --surface-2:   33 37 34;
+    --surface-sunk:29 32 30;
+    --border:      47 52 49;
+    --border-firm: 72 78 74;
 
     --text:        236 243 240;
     --text-2:      192 205 200;
@@ -280,12 +280,12 @@
 }
 
 @layer components {
-  /* The dark green band on top of every page. It runs sideways only, so
+  /* The green band on top of every page. It runs sideways only, so
      the part under the bar (the dashboard) joins it without a seam. */
   .ah-band { background: rgb(var(--navy)); }
 
   /* The green run: the main buttons, the tags, the mark. */
-  .ah-run { background: #92d050; color: #0f2a1e; }
+  .ah-run { background: #92d050; color: #151916; }
 
   /* A box that asks to be looked at: a thin green run as its edge. */
   .ah-glow {
@@ -390,7 +390,7 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
 }
 
 /* ── The loading screen (components/Splash.js) ─────────────────────
-   Dark in both themes. Only transform and opacity move. */
+   Green in both themes. Only transform and opacity move. */
 #ah-splash {
   position: fixed;
   inset: 0;
@@ -399,8 +399,8 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #0c241a;
-  color: #fff;
+  background: #92d050;
+  color: #151916;
   transition: opacity 300ms ease-out;
 }
 #ah-splash.ah-splash-out { opacity: 0; pointer-events: none; }
@@ -409,14 +409,14 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: #92d050;
+  background: #fff;
   animation: ah-splash-turn 5s linear infinite;
 }
 .ah-splash-mark svg { position: relative; width: 100%; height: 100%; }
 #ah-splash > b { margin-top: 40px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.ah-splash-bar { margin-top: 12px; width: min(256px, 70vw); height: 4px; border-radius: 4px; overflow: hidden; background: rgb(255 255 255 / 0.1); }
-.ah-splash-bar i { display: block; height: 100%; border-radius: 4px; background: #92d050; transform: scaleX(0); transform-origin: left; }
-#ah-splash > button { margin-top: 20px; min-height: 48px; padding: 0 28px; border-radius: 10px; background: #92d050; color: #0f2a1e; font-size: 16px; font-weight: 600; }
+.ah-splash-bar { margin-top: 12px; width: min(256px, 70vw); height: 4px; border-radius: 4px; overflow: hidden; background: rgb(255 255 255 / 0.55); }
+.ah-splash-bar i { display: block; height: 100%; border-radius: 4px; background: #151916; transform: scaleX(0); transform-origin: left; }
+#ah-splash > button { margin-top: 20px; min-height: 48px; padding: 0 28px; border-radius: 10px; background: #fff; color: #151916; font-size: 16px; font-weight: 600; }
 #ah-splash > button[hidden] { display: none; }
 #ah-splash > p { position: absolute; bottom: max(32px, 5vh); margin: 0; font-size: 15px; font-weight: 600; }
 @keyframes ah-splash-turn { to { transform: rotate(360deg); } }
@@ -427,8 +427,8 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
    The tick draws itself once; the line at the foot is the time left, and
    waits while the pointer is on the card, as the card does. */
 .ah-done {
-  border: 2px solid #92d050;
-  background: #0c241a;
+  background: #92d050;
+  box-shadow: 0 12px 32px -8px rgb(21 25 22 / 0.28);
 }
 .ah-done-tick { stroke-dasharray: 1; animation: ah-done-tick 320ms 140ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
 .ah-done-time {
@@ -437,7 +437,7 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
   right: 0;
   bottom: 0;
   height: 3px;
-  background: #92d050;
+  background: #151916;
   transform-origin: left;
   animation: ah-done-time linear forwards;
 }
@@ -454,9 +454,9 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
   [data-rail="small"] .rail-row { justify-content: center; padding-left: 0; padding-right: 0; }
 }
 
-/* ---------- The frame: a dark edge round one big white sheet ---------- */
+/* ---------- The frame: a green edge round one big white sheet ---------- */
 @media (min-width: 1024px) {
-  .ah-frame { background: #0c241a; }
+  .ah-frame { background: #92d050; }
   .ah-sheet { box-shadow: 0 0 0 1px rgb(255 255 255 / .04); }
   /* The menu row you are on: a white tab that runs into the sheet,
      with soft inside curves above and below it. */
@@ -484,6 +484,8 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
 .ah-tile[data-tone="warn"] { --t: var(--amber); }
 .ah-tile[data-tone="ok"] { --t: var(--green); }
 .ah-tile .ah-tile-ico { background: rgb(var(--t) / .12); color: rgb(var(--t)); }
+/* The plain one: the shop green itself. */
+.ah-tile:not([data-tone]) .ah-tile-ico { background: rgb(var(--fill)); color: rgb(var(--on-fill)); }
 .ah-tile .ah-tile-word { color: rgb(var(--muted)); }
 a.ah-tile:hover, button.ah-tile:hover { filter: none; box-shadow: inset 0 0 0 1px rgb(var(--border-firm)), var(--shadow); }
 

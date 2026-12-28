@@ -87,7 +87,7 @@ export default function AccountsToday() {
 
 // Each way of paying keeps one colour everywhere on the card.
 const TONE = {
-  cash: '#2f6f2e',
+  cash: '#92d050',
   mobile_money: '#d98a2b',
   mtn_momo: '#d98a2b',
   airtel_money: '#b22c28',
@@ -118,7 +118,7 @@ function MoneyCard({ data, sales, methods }) {
             </span>
             <p className="text-[13px] font-bold text-ink-2">Money in</p>
           </div>
-          <p className="tnum mt-2 font-display text-[34px] font-black leading-none tracking-tight text-ok sm:text-[40px]">
+          <p className="tnum mt-2 font-display text-[34px] font-black leading-none tracking-tight text-ink sm:text-[40px]">
             {money(moneyIn)}
           </p>
 

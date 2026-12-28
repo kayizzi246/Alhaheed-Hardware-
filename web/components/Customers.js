@@ -660,7 +660,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
             <button
               type="button"
               onClick={() => setShowCredit(true)}
-              className="flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3 text-left hover:border-brand"
+              className="flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3 text-left hover:border-fill"
             >
               <span>
                 <span className="block text-[13px] font-bold tracking-wide text-ink-muted">Loan</span>

@@ -13,7 +13,7 @@
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
 
 const BLUE = 'FF3F7A12'; // the shop's green
-const NAVY = 'FF0E201A';
+const NAVY = 'FF92D050';
 const INK = 'FF0F1B33';
 const MUTED = 'FF55637D';
 const LINE = 'FFE2E8F2';

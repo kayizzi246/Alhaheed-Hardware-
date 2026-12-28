@@ -109,7 +109,7 @@ export default function OffersPage() {
         <Card>
           <CardHead><CardTitle>Add an offer</CardTitle></CardHead>
           <CardBody className="space-y-4">
-            <label className="relative grid aspect-[2/1] w-full cursor-pointer place-items-center overflow-hidden rounded-2xl border-2 border-dashed border-line-firm bg-surface-2 text-center transition-colors hover:border-brand">
+            <label className="relative grid aspect-[2/1] w-full cursor-pointer place-items-center overflow-hidden rounded-2xl border-2 border-dashed border-line-firm bg-surface-2 text-center transition-colors hover:border-fill">
               {preview ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={preview} alt="" className="absolute inset-0 size-full object-cover" />

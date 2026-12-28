@@ -173,7 +173,7 @@ export default function ReportsView() {
                 <span className="tnum w-[70px] shrink-0 text-[13px] text-ink-muted">{d.day.slice(5)}</span>
                 <div className="h-5 flex-1 overflow-hidden rounded-sm bg-surface-sunk">
                   <div
-                    className="h-full rounded-sm bg-brand"
+                    className="h-full rounded-sm bg-fill"
                     style={{ width: `${(d.total / maxDay) * 100}%`, minWidth: d.total > 0 ? 3 : 0 }}
                   />
                 </div>
