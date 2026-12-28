@@ -306,6 +306,55 @@ Future<void> _loadInter(int w) async {
   }
 }
 
+// ── Page headings: weight 900 ──────────────────────────────────
+// Open Sans has no 900 of its own. Noto Sans is drawn by the same hand
+// and has a real one, so page names use it. Kept on the phone like the
+// others; until it arrives, Open Sans at its heaviest shows.
+bool _blackAsked = false;
+
+Future<void> _loadBlack() async {
+  const key = 'alhadeed.font.notos900';
+  try {
+    Uint8List? file;
+    SharedPreferences? prefs;
+    if (!kIsWeb) {
+      prefs = await SharedPreferences.getInstance();
+      final kept = prefs.getString(key);
+      if (kept != null) file = base64Decode(kept);
+    }
+    final fresh = file == null;
+    if (file == null) {
+      final res = await http
+          .get(Uri.parse(
+              'https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyBUBN9d.ttf'))
+          .timeout(const Duration(seconds: 30));
+      if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
+        throw Exception('No font');
+      }
+      file = res.bodyBytes;
+    }
+    final loader = FontLoader('Head900')
+      ..addFont(Future.value(ByteData.sublistView(file)));
+    await loader.load();
+    if (fresh) await prefs?.setString(key, base64Encode(file));
+  } catch (_) {
+    await Future<void>.delayed(const Duration(seconds: 20));
+    _blackAsked = false;
+  }
+}
+
+/// A page's name, at the top of the page: weight 900.
+TextStyle _heading(double size, {Color color = _ink}) {
+  if (!_blackAsked) {
+    _blackAsked = true;
+    _loadBlack();
+  }
+  return _title(size, color: color).copyWith(
+      fontFamily: 'Head900',
+      fontWeight: FontWeight.w900,
+      fontFamilyFallback: [_inter(FontWeight.w800)]);
+}
+
 /// Headings: Open Sans bold.
 const String _display = 'display';
 
@@ -1321,8 +1370,7 @@ class _Header extends StatelessWidget {
                         Text(title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: _title(28,
-                                weight: FontWeight.w800, color: _ink)),
+                            style: _heading(28)),
                       ],
                     ),
                   ),
@@ -4997,29 +5045,78 @@ class _ConfirmSheet extends StatelessWidget {
 /// with a password. Whose account it turns out to be decides which side
 /// of the app opens. Pops `true` once signed in.
 class _SignInSheet extends StatefulWidget {
-  const _SignInSheet();
+  const _SignInSheet({this.gate = false});
+
+  /// A full-page sign-in the shop opens when nobody is signed in. It
+  /// covers the whole page and closes only once the person signs in.
+  final bool gate;
 
   @override
   State<_SignInSheet> createState() => _SignInSheetState();
 }
 
-class _SignInSheetState extends State<_SignInSheet> {
+class _SignInSheetState extends State<_SignInSheet>
+    with SingleTickerProviderStateMixin {
   final _phone = TextEditingController();
   final _name = TextEditingController();
   final _code = TextEditingController();
   final _who = TextEditingController();
   final _password = TextEditingController();
+  final _codeFocus = FocusNode();
+
+  /// A short shake of the boxes when something was wrong.
+  late final AnimationController _shake = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 360));
+  late final Animation<double> _shakeX = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 0, end: -9), weight: 1),
+    TweenSequenceItem(tween: Tween(begin: -9, end: 7), weight: 2),
+    TweenSequenceItem(tween: Tween(begin: 7, end: -4), weight: 2),
+    TweenSequenceItem(tween: Tween(begin: -4, end: 0), weight: 1),
+  ]).animate(_shake);
 
   bool _usePassword = false;
   bool _askName = false;
   bool _sent = false;
   bool _busy = false;
+  bool _done = false;
   bool _hidden = true;
   String? _error;
   String? _devCode;
 
   /// How many codes were sent: restarts the 30-second wait.
   int _sends = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // The box being typed in is lit.
+    _codeFocus.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_phone, _name, _code, _who, _password]) {
+      c.dispose();
+    }
+    _codeFocus.dispose();
+    _shake.dispose();
+    super.dispose();
+  }
+
+  bool get _still => MediaQuery.disableAnimationsOf(context);
+
+  void _wrong(String message) {
+    HapticFeedback.heavyImpact();
+    if (!_still) _shake.forward(from: 0);
+    setState(() {
+      _busy = false;
+      _error = message;
+    });
+    // Straight back to the boxes, to type the code again.
+    if (_sent && !_usePassword) _codeFocus.requestFocus();
+  }
 
   /// Send a new code to the same number.
   Future<void> _resend() async {
@@ -5042,25 +5139,12 @@ class _SignInSheetState extends State<_SignInSheet> {
       });
       _toast(context, 'New code sent');
     } on _ApiError catch (e) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = e.message;
-        });
-      }
+      if (mounted) _wrong(e.message);
     }
-  }
-
-  @override
-  void dispose() {
-    for (final c in [_phone, _name, _code, _who, _password]) {
-      c.dispose();
-    }
-    super.dispose();
   }
 
   bool get _ready {
-    if (_busy) return false;
+    if (_busy || _done) return false;
     if (_usePassword) {
       return _who.text.trim().length >= 3 && _password.text.isNotEmpty;
     }
@@ -5084,6 +5168,7 @@ class _SignInSheetState extends State<_SignInSheet> {
   }
 
   Future<void> _submit() async {
+    if (_busy || _done) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -5096,6 +5181,7 @@ class _SignInSheetState extends State<_SignInSheet> {
           if (_askName) 'fullName': _name.text.trim(),
         });
         if (!mounted) return;
+        HapticFeedback.lightImpact();
         setState(() {
           _sent = true;
           _busy = false;
@@ -5131,235 +5217,705 @@ class _SignInSheetState extends State<_SignInSheet> {
         }
       }
       HapticFeedback.mediumImpact();
+      // The button shows its tick for a moment, then the page goes.
+      if (mounted) {
+        FocusScope.of(context).unfocus();
+        setState(() {
+          _busy = false;
+          _done = true;
+        });
+        await Future<void>.delayed(const Duration(milliseconds: 550));
+      }
       navigator.pop(true);
     } on _ApiError catch (e) {
       if (!mounted) return;
-      setState(() {
-        _busy = false;
-        // A number the shop has not met: ask for a name, then carry on.
-        if (e.code == 'ah_unknown_phone' && !_askName) {
+      // A number the shop has not met: ask for a name, then carry on.
+      if (e.code == 'ah_unknown_phone' && !_askName) {
+        setState(() {
+          _busy = false;
           _askName = true;
-        } else {
-          _error = e.message;
-        }
-      });
+        });
+        return;
+      }
+      // A wrong code is typed again from the start; a lost connection
+      // keeps what was typed.
+      if (_sent && !_usePassword && !e.transport) _code.clear();
+      _wrong(e.message);
     }
   }
 
-  Widget _tab(String label, IconData icon, bool password) {
-    final on = _usePassword == password;
-    return Expanded(
-      child: _Pressable(
-        scale: 0.97,
-        onTap: _busy
-            ? null
-            : () => setState(() {
-                  _usePassword = password;
-                  _error = null;
-                }),
-        child: Container(
-          height: 44,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: on ? _white : _white.withOpacity(0),
-            borderRadius: BorderRadius.circular(14),
+  void _otherNumber() => setState(() {
+        _sent = false;
+        _askName = false;
+        _code.clear();
+        _devCode = null;
+        _error = null;
+      });
+
+  String get _head => _done
+      ? 'Welcome'
+      : _usePassword
+          ? 'Welcome'
+          : _sent
+              ? 'Check your SMS'
+              : _askName
+                  ? 'Your name?'
+                  : 'Welcome';
+
+  String get _line => _done
+      ? 'You are in.'
+      : _usePassword
+          ? 'Phone and password.'
+          : _sent
+              ? 'Code sent to ${_phone.text.trim()}'
+              : _askName
+                  ? 'You are new here. Type your name.'
+                  : 'Type your phone. We send a code.';
+
+  /// Each part rises in after the one before it.
+  Widget _come(Widget w, int i) => _still
+      ? w
+      : w
+          .animate()
+          .fadeIn(delay: (180 + i * 55).ms, duration: 260.ms, curve: _ease)
+          .moveY(
+              begin: 14,
+              end: 0,
+              delay: (180 + i * 55).ms,
+              duration: 340.ms,
+              curve: _ease);
+
+  /// One thing gives way to the next: the words, then the boxes.
+  Widget _swap(Key key, Widget child) => AnimatedSize(
+        duration: Duration(milliseconds: _still ? 1 : 240),
+        curve: _ease,
+        alignment: Alignment.topCenter,
+        child: AnimatedSwitcher(
+          duration: Duration(milliseconds: _still ? 1 : 260),
+          reverseDuration: Duration(milliseconds: _still ? 1 : 110),
+          switchInCurve: _ease,
+          layoutBuilder: (cur, prev) => Stack(
+            alignment: Alignment.topLeft,
+            children: [...prev, if (cur != null) cur],
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 17, color: on ? _brand : _mid),
-              const SizedBox(width: 7),
-              Text(label,
-                  style: _txt(13.5,
-                      weight: on ? FontWeight.w700 : FontWeight.w500,
-                      color: on ? _ink : _mid)),
+          transitionBuilder: (c, a) => FadeTransition(
+            opacity: a,
+            child: SlideTransition(
+              position: Tween(begin: const Offset(0.05, 0), end: Offset.zero)
+                  .animate(a),
+              child: c,
+            ),
+          ),
+          child: SizedBox(key: key, width: double.infinity, child: child),
+        ),
+      );
+
+  /// SMS code or password: the white tab slides to the chosen one.
+  Widget _tabs() {
+    Widget tab(String label, IconData icon, bool password) {
+      final on = _usePassword == password;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: on,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _busy || _done || on
+                ? null
+                : () {
+                    HapticFeedback.selectionClick();
+                    setState(() {
+                      _usePassword = password;
+                      _error = null;
+                    });
+                  },
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 18, color: on ? _brand : _mid),
+                const SizedBox(width: 7),
+                Text(label,
+                    style: _txt(14,
+                        weight: on ? FontWeight.w700 : FontWeight.w600,
+                        color: on ? _ink : _mid)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      height: 54,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+          color: _tile, borderRadius: BorderRadius.circular(18)),
+      child: Stack(fit: StackFit.expand, children: [
+        AnimatedAlign(
+          duration: Duration(milliseconds: _still ? 1 : 240),
+          curve: _ease,
+          alignment:
+              _usePassword ? Alignment.centerRight : Alignment.centerLeft,
+          child: FractionallySizedBox(
+            widthFactor: 0.5,
+            child: Container(
+              decoration: BoxDecoration(
+                color: _white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _hairline),
+              ),
+            ),
+          ),
+        ),
+        Row(children: [
+          tab('SMS code', Icons.sms_outlined, false),
+          tab('Password', Icons.lock_outline_rounded, true),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _label(String t) => Padding(
+        padding: const EdgeInsets.only(left: 2, bottom: 7),
+        child: Text(t, style: _txt(13, weight: FontWeight.w700, color: _ink)),
+      );
+
+  /// Six boxes, one number in each. One real text field lies over them,
+  /// so pasting and the phone's own "from Messages" both still work.
+  Widget _codeBoxes() {
+    final t = _code.text;
+    return SizedBox(
+      height: 60,
+      child: Stack(children: [
+        Row(children: [
+          for (var i = 0; i < 6; i++) ...[
+            if (i > 0) SizedBox(width: i == 3 ? 14 : 7),
+            Expanded(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                curve: _ease,
+                height: 60,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: i < t.length ? _brandPale : _white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: _error != null
+                        ? _ember
+                        : i < t.length || (_codeFocus.hasFocus && i == t.length)
+                            ? _brand
+                            : const Color(0xFFC9D3CB),
+                    width: _codeFocus.hasFocus && i == t.length ? 2 : 1.5,
+                  ),
+                ),
+                child: AnimatedSwitcher(
+                  duration: Duration(milliseconds: _still ? 1 : 170),
+                  switchInCurve: Curves.easeOutBack,
+                  transitionBuilder: (c, a) => ScaleTransition(
+                    scale: Tween(begin: 0.6, end: 1.0).animate(a),
+                    child: FadeTransition(opacity: a, child: c),
+                  ),
+                  child: Text(i < t.length ? t[i] : '',
+                      key: ValueKey('$i${i < t.length ? t[i] : ''}'),
+                      style: _title(24, color: _ink)),
+                ),
+              ),
+            ),
+          ],
+        ]),
+        Positioned.fill(
+          child: TextField(
+            controller: _code,
+            focusNode: _codeFocus,
+            autofocus: true,
+            // Not switched off while sending: that would close the keyboard.
+            readOnly: _busy || _done,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.oneTimeCode],
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(6),
             ],
+            showCursor: false,
+            style: const TextStyle(color: Color(0x00000000), fontSize: 16),
+            decoration: const InputDecoration(
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
+              filled: false,
+              counterText: '',
+            ),
+            onChanged: (v) {
+              setState(() => _error = null);
+              // The sixth number signs in by itself.
+              if (v.length == 6) _submit();
+            },
           ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _fields() {
+    if (_usePassword) {
+      return _swap(
+        const ValueKey('password'),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _label('Phone or email'),
+          _Field(
+            key: const ValueKey('who'),
+            controller: _who,
+            hint: '0772 123 456',
+            keyboardType: TextInputType.emailAddress,
+            onChanged: (_) => setState(() => _error = null),
+          ),
+          const SizedBox(height: 14),
+          _label('Password'),
+          Stack(alignment: Alignment.centerRight, children: [
+            _Field(
+              key: const ValueKey('password'),
+              controller: _password,
+              hint: 'Your password',
+              obscure: _hidden,
+              onChanged: (_) => setState(() => _error = null),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: IconButton(
+                tooltip: _hidden ? 'Show password' : 'Hide password',
+                onPressed: () => setState(() => _hidden = !_hidden),
+                icon: Icon(
+                    _hidden
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    size: 22,
+                    color: _mid),
+              ),
+            ),
+          ]),
+        ]),
+      );
+    }
+    if (_sent) {
+      return _swap(
+        const ValueKey('code'),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _label('Type the 6 numbers'),
+          _codeBoxes(),
+          if (_devCode != null) ...[
+            const SizedBox(height: 8),
+            Text('Test mode: your code is $_devCode',
+                style: _txt(12.5, color: _brandDark)),
+          ],
+        ]),
+      );
+    }
+    return _swap(
+      ValueKey(_askName ? 'name' : 'phone'),
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _label('Phone number'),
+        _Field(
+          key: const ValueKey('phone'),
+          controller: _phone,
+          hint: '0772 123 456',
+          keyboardType: TextInputType.phone,
+          onChanged: (_) => setState(() {
+            _askName = false;
+            _error = null;
+          }),
+        ),
+        if (_askName) ...[
+          const SizedBox(height: 14),
+          _label('Your name'),
+          _Field(
+            key: const ValueKey('name'),
+            controller: _name,
+            hint: 'First and last name',
+            capitalisation: TextCapitalization.words,
+            autofocus: true,
+            onChanged: (_) => setState(() => _error = null),
+          ),
+        ],
+      ]),
+    );
+  }
+
+  Widget _button() {
+    final on = _ready || _busy || _done;
+    return _Pressable(
+      scale: 0.98,
+      onTap: _ready ? _submit : null,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: _ease,
+        height: 56,
+        width: double.infinity,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: _done
+              ? _green
+              : on
+                  ? _lime
+                  : _tile,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: AnimatedSwitcher(
+          duration: Duration(milliseconds: _still ? 1 : 200),
+          switchInCurve: _ease,
+          transitionBuilder: (c, a) => FadeTransition(
+            opacity: a,
+            child: ScaleTransition(
+                scale: Tween(begin: 0.85, end: 1.0).animate(a), child: c),
+          ),
+          child: _done
+              ? const Icon(Icons.check_rounded,
+                  key: ValueKey('done'), size: 30, color: _white)
+              : _busy
+                  ? const SizedBox(
+                      key: ValueKey('busy'),
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2.4, color: _onLime),
+                    )
+                  : Row(
+                      key: ValueKey('go$_sent$_usePassword$on'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                            _usePassword || _sent ? 'Sign in' : 'Send me a code',
+                            style: _txt(16.5,
+                                weight: FontWeight.w700,
+                                color: on ? _onLime : _light)),
+                        const SizedBox(width: 8),
+                        Icon(Icons.arrow_forward_rounded,
+                            size: 20, color: on ? _onLime : _light),
+                      ],
+                    ),
         ),
       ),
     );
   }
+
+  /// Another code after 30 seconds, or another number now.
+  Widget _after() => Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Column(children: [
+          TweenAnimationBuilder<double>(
+            key: ValueKey(_sends),
+            tween: Tween(begin: 30, end: 0),
+            duration: const Duration(seconds: 30),
+            builder: (_, left, __) {
+              final wait = left.ceil();
+              final can = wait <= 0 && !_busy && !_done;
+              return _Pressable(
+                scale: 0.97,
+                onTap: can ? _resend : null,
+                child: SizedBox(
+                  height: 46,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (wait > 0)
+                        SizedBox(
+                          width: 17,
+                          height: 17,
+                          child: CircularProgressIndicator(
+                            value: left / 30,
+                            strokeWidth: 2.4,
+                            color: _brand,
+                            backgroundColor: _hairline,
+                          ),
+                        )
+                      else
+                        const Icon(Icons.refresh_rounded,
+                            size: 20, color: _brand),
+                      const SizedBox(width: 8),
+                      Text(
+                          wait > 0
+                              ? 'New code in ${wait}s'
+                              : 'Send a new code',
+                          style: _txt(14.5,
+                              weight: FontWeight.w700,
+                              color: wait > 0 ? _mid : _brandDark)),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          _Pressable(
+            scale: 0.97,
+            onTap: _busy || _done ? null : _otherNumber,
+            child: SizedBox(
+              height: 44,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.edit_rounded, size: 17, color: _brandDark),
+                  const SizedBox(width: 7),
+                  Text('Use a different number',
+                      style: _txt(14,
+                          weight: FontWeight.w700, color: _brandDark)),
+                ],
+              ),
+            ),
+          ),
+        ]),
+      );
+
+  List<Widget> _form() => [
+        _come(_tabs(), 0),
+        const SizedBox(height: 22),
+        _come(
+            AnimatedBuilder(
+              animation: _shakeX,
+              builder: (_, c) =>
+                  Transform.translate(offset: Offset(_shakeX.value, 0), child: c),
+              child: _fields(),
+            ),
+            1),
+        AnimatedSize(
+          duration: Duration(milliseconds: _still ? 1 : 200),
+          curve: _ease,
+          alignment: Alignment.topCenter,
+          child: _error == null
+              ? const SizedBox(width: double.infinity)
+              : Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(top: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  decoration: BoxDecoration(
+                      color: _emberPale,
+                      borderRadius: BorderRadius.circular(14)),
+                  child: Row(children: [
+                    const Icon(Icons.error_rounded, size: 19, color: _ember),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(_error!,
+                          style: _txt(13.5,
+                              weight: FontWeight.w600,
+                              color: _ember,
+                              height: 1.4)),
+                    ),
+                  ]),
+                ),
+        ),
+        const SizedBox(height: 18),
+        _come(_button(), 2),
+        if (_sent && !_usePassword) _after(),
+      ];
 
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
-    final again = (_) => setState(() {});
-    final help = _usePassword
-        ? 'Phone or email, and your password.'
-        : _sent
-            ? 'Code sent to ${_phone.text.trim()}.'
-            : _askName
-                ? 'New number. Type your name.'
-                : 'Type your phone. We send a code.';
 
-    return _Sheet(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Sign in', style: _title(22, weight: FontWeight.w800)),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: _bg,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Row(children: [
-                _tab('SMS code', Icons.sms_outlined, false),
-                _tab('Password', Icons.lock_outline_rounded, true),
-              ]),
+    if (!widget.gate) {
+      return _Sheet(
+        child: Padding(
+          padding:
+              EdgeInsets.fromLTRB(20, 8, 20, mq.padding.bottom + 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_head, style: _heading(26)),
+              const SizedBox(height: 3),
+              Text(_line, style: _txt(14, color: _mid)),
+              const SizedBox(height: 18),
+              ..._form(),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // The full-page gate: the shop's mark and a hello on dark green, then
+    // the form on a white sheet that slides up over it. While typing, the
+    // mark steps aside so the form has room. The back button cannot get
+    // round it.
+    final typing = mq.viewInsets.bottom > 0;
+    final sheet = Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: _white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+            22, 26, 22, mq.viewInsets.bottom + mq.padding.bottom + 24),
+        child: Center(
+          child: ConstrainedBox(
+            // A tablet: the form stays a comfortable width.
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: _form(),
             ),
-            const SizedBox(height: 14),
-            Text(help, style: _txt(13, color: _mid, height: 1.45)),
-            const SizedBox(height: 14),
-            if (_usePassword) ...[
-              _Field(
-                key: const ValueKey('who'),
-                controller: _who,
-                hint: 'Email or phone number',
-                keyboardType: TextInputType.emailAddress,
-                onChanged: again,
-              ),
-              const SizedBox(height: 10),
-              _Field(
-                key: const ValueKey('password'),
-                controller: _password,
-                hint: 'Password',
-                obscure: _hidden,
-                onChanged: again,
-              ),
-              TextButton(
-                onPressed: () => setState(() => _hidden = !_hidden),
-                child: Text(_hidden ? 'Show password' : 'Hide password',
-                    style: _txt(12.5,
-                        weight: FontWeight.w600, color: _brandDark)),
-              ),
-            ] else if (_sent) ...[
-              _Field(
-                key: const ValueKey('code'),
-                controller: _code,
-                hint: '6-digit code',
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                autofocus: true,
-                onChanged: again,
-              ),
-              if (_devCode != null) ...[
-                const SizedBox(height: 8),
-                Text('Test mode: your code is $_devCode',
-                    style: _txt(12.5, color: _brandDark)),
-              ],
-            ] else ...[
-              _Field(
-                key: const ValueKey('phone'),
-                controller: _phone,
-                hint: '0772 123 456',
-                keyboardType: TextInputType.phone,
-                onChanged: (_) => setState(() => _askName = false),
-              ),
-              if (_askName) ...[
-                const SizedBox(height: 10),
-                _Field(
-                  key: const ValueKey('name'),
-                  controller: _name,
-                  hint: 'Your name',
-                  capitalisation: TextCapitalization.words,
-                  autofocus: true,
-                  onChanged: again,
-                ),
-              ],
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(_error!, style: _txt(12.5, color: _ember, height: 1.4)),
-            ],
-            const SizedBox(height: 18),
-            _Pressable(
-              scale: 0.98,
-              onTap: _ready ? _submit : null,
-              child: Opacity(
-                opacity: _ready || _busy ? 1 : 0.45,
-                child: Container(
-                  height: 52,
-                  width: double.infinity,
-                  alignment: Alignment.center,
-                  decoration: _liquid(tint: _lime, radius: 14),
-                  child: _busy
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: _onLime),
-                        )
-                      : Text(
-                          _usePassword
-                              ? 'Sign in'
-                              : _sent
-                                  ? 'Sign in'
-                                  : 'Text me a code',
-                          style: _txt(15,
-                              weight: FontWeight.w600, color: _onLime)),
-                ),
+          ),
+        ),
+      ),
+    );
+    return PopScope(
+      canPop: false,
+      child: Material(
+        color: _navy,
+        child: SizedBox(
+          width: double.infinity,
+          height: mq.size.height,
+          child: Stack(children: [
+            // Steel bars, sliding into place behind the hello.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 300,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: _still ? 1 : 0, end: 1),
+                duration: const Duration(milliseconds: 1100),
+                curve: _ease,
+                builder: (_, v, __) => CustomPaint(painter: _BarsPainter(v)),
               ),
             ),
-            if (_sent && !_usePassword) ...[
-              const SizedBox(height: 6),
-              // Wait 30 seconds, then a new code can be sent.
-              TweenAnimationBuilder<double>(
-                key: ValueKey(_sends),
-                tween: Tween(begin: 30, end: 0),
-                duration: const Duration(seconds: 30),
-                builder: (_, left, __) {
-                  final wait = left.ceil();
-                  final can = wait <= 0 && !_busy;
-                  return _Pressable(
-                    scale: 0.97,
-                    onTap: can ? _resend : null,
-                    child: Container(
-                      height: 48,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: can ? _brandPale : _tile,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: can ? _brand : _tile, width: 1.5),
-                      ),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.refresh_rounded, size: 20, color: can ? _brand : _light),
-                        const SizedBox(width: 6),
-                        Text(wait > 0 ? 'Send a new code in ${wait}s' : 'Send a new code',
-                            style: _txt(15, weight: FontWeight.w800, color: can ? _brandDark : _light)),
-                      ]),
+            Column(children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                    24, mq.padding.top + (typing ? 14 : 30), 24, typing ? 16 : 26),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AnimatedSize(
+                      duration: Duration(milliseconds: _still ? 1 : 240),
+                      curve: _ease,
+                      alignment: Alignment.topLeft,
+                      child: typing
+                          ? const SizedBox(width: double.infinity)
+                          : Padding(
+                              padding: const EdgeInsets.only(bottom: 20),
+                              child: Row(children: [
+                                _still
+                                    ? const _Mark(54)
+                                    : const _Mark(54)
+                                        .animate()
+                                        .fadeIn(duration: 200.ms)
+                                        .scale(
+                                            begin: const Offset(0.7, 0.7),
+                                            duration: 460.ms,
+                                            curve: Curves.easeOutBack),
+                                const SizedBox(width: 13),
+                                Text('Al Hadeed',
+                                    style: _txt(17,
+                                        weight: FontWeight.w700,
+                                        color: _white)),
+                              ]),
+                            ),
                     ),
-                  );
-                },
-              ),
-            ],
-            if (_sent && !_usePassword)
-              Center(
-                child: TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() {
-                            _sent = false;
-                            _askName = false;
-                            _code.clear();
-                            _devCode = null;
-                            _error = null;
-                          }),
-                  child: Text('Use a different number',
-                      style: _txt(13.5,
-                          weight: FontWeight.w600, color: _brandDark)),
+                    _swap(
+                      ValueKey(_head + _line),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_head,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _heading(typing ? 26 : 34, color: _white)),
+                          const SizedBox(height: 4),
+                          Text(_line,
+                              style: _txt(15,
+                                  color: _white.withOpacity(0.78))),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            SizedBox(height: mq.padding.bottom + 4),
-          ],
+              Expanded(
+                child: _still
+                    ? sheet
+                    : sheet.animate().moveY(
+                        begin: 90, end: 0, duration: 480.ms, curve: _ease),
+              ),
+            ]),
+          ]),
         ),
       ),
     );
   }
+}
+
+/// The shop's mark: AH, cut from bar, on the green disc. The same
+/// drawing as the web panel's.
+class _Mark extends StatelessWidget {
+  const _Mark(this.size);
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: 'Al Hadeed',
+        child: CustomPaint(size: Size.square(size), painter: _MarkPainter()),
+      );
+}
+
+class _MarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 64);
+    canvas.drawCircle(const Offset(32, 32), 32, Paint()..color = _lime);
+    canvas.translate(-2, 0);
+    Path shape(List<Offset> p) => Path()..addPolygon(p, true);
+    final a = shape(const [
+      Offset(9.6, 45), Offset(19.4, 19), Offset(26.3, 19), Offset(36.1, 45),
+      Offset(29.1, 45), Offset(27.6, 40.5), Offset(18, 40.5), Offset(16.5, 45),
+    ])
+      ..addPolygon(const [
+        Offset(19.7, 35.3), Offset(25.9, 35.3), Offset(22.8, 26.2),
+      ], true)
+      ..fillType = PathFillType.evenOdd;
+    final h = shape(const [
+      Offset(38, 45), Offset(38, 19), Offset(44.5, 19), Offset(44.5, 28.9),
+      Offset(51.9, 28.9), Offset(51.9, 19), Offset(58.4, 19), Offset(58.4, 45),
+      Offset(51.9, 45), Offset(51.9, 34.7), Offset(44.5, 34.7), Offset(44.5, 45),
+    ]);
+    final ink = Paint()..color = _onLime;
+    canvas.drawPath(a, ink);
+    canvas.drawPath(h, ink);
+  }
+
+  @override
+  bool shouldRepaint(_MarkPainter old) => false;
+}
+
+/// Slanted steel bars at the top right. They slide in once and rest.
+class _BarsPainter extends CustomPainter {
+  _BarsPainter(this.t);
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.clipRect(Offset.zero & size);
+    canvas.translate(size.width, 0);
+    canvas.rotate(0.62);
+    for (var i = 0; i < 5; i++) {
+      // Each one a little after the last.
+      final k = ((t * 1.6) - i * 0.15).clamp(0.0, 1.0);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(-86 + i * 32.0, -260 + 190 * k, 18,
+                170 + (i.isEven ? 34.0 : 0)),
+            const Radius.circular(10)),
+        Paint()
+          ..color = (i == 2 ? _lime : _white)
+              .withOpacity((i == 2 ? 0.30 : 0.07) * k),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BarsPainter old) => old.t != t;
 }
 
 /// A picture for each kind of goods, guessed from the category's name.

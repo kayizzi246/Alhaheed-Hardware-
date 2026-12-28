@@ -312,6 +312,55 @@ Future<void> _loadInter(int w) async {
   }
 }
 
+// ── Page headings: weight 900 ──────────────────────────────────
+// Open Sans has no 900 of its own. Noto Sans is drawn by the same hand
+// and has a real one, so page names use it. Kept on the phone like the
+// others; until it arrives, Open Sans at its heaviest shows.
+bool _blackAsked = false;
+
+Future<void> _loadBlack() async {
+  const key = 'alhadeed.font.notos900';
+  try {
+    Uint8List? file;
+    SharedPreferences? prefs;
+    if (!kIsWeb) {
+      prefs = await SharedPreferences.getInstance();
+      final kept = prefs.getString(key);
+      if (kept != null) file = base64Decode(kept);
+    }
+    final fresh = file == null;
+    if (file == null) {
+      final res = await http
+          .get(Uri.parse(
+              'https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyBUBN9d.ttf'))
+          .timeout(const Duration(seconds: 30));
+      if (res.statusCode != 200 || res.bodyBytes.length < 10000) {
+        throw Exception('No font');
+      }
+      file = res.bodyBytes;
+    }
+    final loader = FontLoader('Head900')
+      ..addFont(Future.value(ByteData.sublistView(file)));
+    await loader.load();
+    if (fresh) await prefs?.setString(key, base64Encode(file));
+  } catch (_) {
+    await Future<void>.delayed(const Duration(seconds: 20));
+    _blackAsked = false;
+  }
+}
+
+/// A page's name, at the top of the page: weight 900.
+TextStyle _heading(double size, {Color color = _ink}) {
+  if (!_blackAsked) {
+    _blackAsked = true;
+    _loadBlack();
+  }
+  return _title(size, color: color).copyWith(
+      fontFamily: 'Head900',
+      fontWeight: FontWeight.w900,
+      fontFamilyFallback: [_inter(FontWeight.w800)]);
+}
+
 /// Headings: Open Sans bold.
 const String _display = 'display';
 
@@ -1294,8 +1343,7 @@ class _Header extends StatelessWidget {
                         Text(title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: _title(28,
-                                weight: FontWeight.w800, color: _ink)),
+                            style: _heading(28)),
                       ],
                     ),
                   ),

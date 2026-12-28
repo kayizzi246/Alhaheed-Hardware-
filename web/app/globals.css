@@ -213,6 +213,8 @@
   /* The page title is the one thing on the screen that should be
      unmistakably the heaviest. */
   h1 {
+    font-family: var(--font-head), var(--font-open), sans-serif;
+    font-weight: 900 !important;
     letter-spacing: -0.015em;
     line-height: 1.2;
   }

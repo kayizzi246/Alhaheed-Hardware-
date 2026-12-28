@@ -7,6 +7,9 @@ import './globals.css';
 
 // One typeface across the whole site and the phone app: Open Sans.
 const open = localFont({ src: './fonts/OpenSans.woff2', variable: '--font-open', weight: '300 800', display: 'swap' });
+// Page headings at a true 900: Open Sans stops at 800. Noto Sans is drawn by
+// the same hand. The phone app does the same.
+const head = localFont({ src: './fonts/NotoSans-900.woff2', variable: '--font-head', weight: '900', display: 'swap' });
 const SHOP = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 /**
@@ -22,7 +25,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={open.variable} suppressHydrationWarning>
+    <html lang="en" className={`${open.variable} ${head.variable}`} suppressHydrationWarning>
       <head>
         {/* Sets the theme before the first paint. Anything later than
             this is a white flash in a dark room. */}
