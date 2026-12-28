@@ -100,7 +100,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
           disabled={disabled}
           aria-label={label}
           className={cn(
-            'group flex h-10 w-full min-w-[170px] items-center gap-2.5 rounded-lg border border-line bg-surface px-3 text-left text-[14px] text-ink',
+            'group flex h-10 w-full min-w-[170px] items-center gap-2.5 rounded-lg border border-line bg-surface px-3 text-left text-[13px] text-ink',
             'transition-[border-color,box-shadow] duration-150 hover:border-line-firm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-fill/40',
             'data-[state=open]:border-fill data-[state=open]:ring-[3px] data-[state=open]:ring-fill/40 disabled:cursor-not-allowed disabled:opacity-50',
             className
@@ -124,7 +124,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
             <button
               type="button"
               onClick={() => setMode(mode === 'days' ? 'months' : mode === 'months' ? 'years' : 'days')}
-              className="flex-1 rounded-lg py-1.5 text-[14px] font-semibold transition-colors hover:bg-surface-2"
+              className="flex-1 rounded-lg py-1.5 text-[13px] font-semibold transition-colors hover:bg-surface-2"
             >
               {mode === 'days' && `${LONG[view.getMonth()]} ${view.getFullYear()}`}
               {mode === 'months' && view.getFullYear()}
@@ -157,7 +157,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
                       onClick={() => pick(s)}
                       onFocus={() => setFocus(s)}
                       className={cn(
-                        'tnum relative grid aspect-square place-items-center rounded-lg text-[14px] transition-[background-color,transform] duration-100 active:scale-95',
+                        'tnum relative grid aspect-square place-items-center rounded-lg text-[13px] transition-[background-color,transform] duration-100 active:scale-95',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fill',
                         on ? 'ah-run font-bold' : ok ? 'hover:bg-surface-2' : '',
                         !on && !inMonth && 'text-ink-faint',
@@ -180,7 +180,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
                 const on = picked && picked.getFullYear() === view.getFullYear() && picked.getMonth() === i;
                 return (
                   <button key={m} type="button" onClick={() => { setView(new Date(view.getFullYear(), i, 1)); setMode('days'); }}
-                    className={cn('rounded-lg py-3 text-[14px] font-medium transition-colors', on ? 'ah-run font-bold' : 'hover:bg-surface-2')}>{m}</button>
+                    className={cn('rounded-lg py-3 text-[13px] font-medium transition-colors', on ? 'ah-run font-bold' : 'hover:bg-surface-2')}>{m}</button>
                 );
               })}
             </div>
@@ -190,7 +190,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
             <div className="grid grid-cols-3 gap-1.5">
               {Array.from({ length: 12 }, (_, i) => yearStart + i).map((y) => (
                 <button key={y} type="button" onClick={() => { setView(new Date(y, view.getMonth(), 1)); setMode('months'); }}
-                  className={cn('tnum rounded-lg py-3 text-[14px] font-medium transition-colors', picked?.getFullYear() === y ? 'ah-run font-bold' : 'hover:bg-surface-2', y === now.getFullYear() && picked?.getFullYear() !== y && 'ring-1 ring-inset ring-fill')}>{y}</button>
+                  className={cn('tnum rounded-lg py-3 text-[13px] font-medium transition-colors', picked?.getFullYear() === y ? 'ah-run font-bold' : 'hover:bg-surface-2', y === now.getFullYear() && picked?.getFullYear() !== y && 'ring-1 ring-inset ring-fill')}>{y}</button>
               ))}
             </div>
           )}
@@ -199,11 +199,11 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
           <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
             {quick.map(([k, s]) => (
               <button key={k} type="button" disabled={!allowed(s)} onClick={() => pick(s)}
-                className={cn('rounded-full border border-line px-2.5 py-1 text-[14px] font-medium transition-colors hover:bg-surface-2 disabled:opacity-40', s === value && 'border-fill text-brand')}>{k}</button>
+                className={cn('rounded-full border border-line px-2.5 py-1 text-[13px] font-medium transition-colors hover:bg-surface-2 disabled:opacity-40', s === value && 'border-fill text-brand')}>{k}</button>
             ))}
             {clearable && value && (
               <button type="button" onClick={() => { onChange?.({ target: { value: '', name } }); setOpen(false); }}
-                className="ml-auto rounded-full px-2.5 py-1 text-[14px] font-medium text-bad hover:bg-bad-bg">Clear</button>
+                className="ml-auto rounded-full px-2.5 py-1 text-[13px] font-medium text-bad hover:bg-bad-bg">Clear</button>
             )}
           </div>
         </Pop.Content>

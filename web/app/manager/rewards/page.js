@@ -75,7 +75,7 @@ export default function RewardsPage() {
 
       {data && (
         <>
-          <div className="mb-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <Stat hero label="Points not used yet" value={pts(data.leftPoints)} note={`Worth ${money(data.left)}`} icon={Icon.tag()} />
             <Stat label="Points used" value={pts(data.usedPoints)} note={`Worth ${money(data.used)}`} icon={Icon.check()} />
             <Stat label="Shop profit this month" value={money(data.monthProfit)} note="Goods given out, no VAT" icon={Icon.chart()} />
@@ -88,7 +88,7 @@ export default function RewardsPage() {
             </Alert>
           )}
 
-          <Card className="mb-3">
+          <Card className="mb-4">
             <CardHead><CardTitle>How much to give</CardTitle></CardHead>
             <CardBody>
               <div className="flex flex-wrap items-end gap-3">
@@ -97,13 +97,13 @@ export default function RewardsPage() {
                 </Field>
                 <Button onClick={save} disabled={busy || !good || typed === Number(data.pct)}>{busy ? 'Saving…' : 'Save'}</Button>
               </div>
-              <div className="mt-4 rounded-xl bg-surface-2 p-4 text-[14px] text-ink-2">
+              <div className="mt-4 rounded-xl bg-surface-2 p-4 text-[13px] text-ink-2">
                 <p className="font-bold text-ink">Example</p>
                 <p className="tnum mt-1">Sell {money(100000)}, buy {money(90000)}.</p>
                 <p className="tnum">Profit{data.vatIncluded ? ' without VAT' : ''}: {money(Math.round(profit))}.</p>
                 <p className="tnum font-bold text-ink">Customer gets {pts(gives / data.pointWorth)} points ({money(gives)}).</p>
               </div>
-              <p className="mt-3 text-[14px] text-ink-muted">Every sale counts: from the app and from the shop. 1 point is {money(data.pointWorth)}. Customers do not see this %.</p>
+              <p className="mt-3 text-[13px] text-ink-muted">Every sale counts: from the app and from the shop. 1 point is {money(data.pointWorth)}. Customers do not see this %.</p>
             </CardBody>
           </Card>
 
@@ -123,7 +123,7 @@ export default function RewardsPage() {
                   <tbody>
                     {rows.map((c) => (
                       <Tr key={c.customerId}>
-                        <Td><span className="font-semibold">{c.name}</span><br /><span className="text-[14px] text-ink-muted">{c.phone}</span></Td>
+                        <Td><span className="font-semibold">{c.name}</span><br /><span className="text-[13px] text-ink-muted">{c.phone}</span></Td>
                         <Td num className="font-bold">{pts(c.points)}</Td>
                         <Td num>{money(c.balance)}</Td>
                         <Td num>{pts(c.usedPoints)}</Td>

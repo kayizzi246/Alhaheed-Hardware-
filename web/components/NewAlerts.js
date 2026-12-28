@@ -72,16 +72,16 @@ export function NewAlerts({ skip = [], folded = false }) {
   const todo = cards.filter((c) => c.n.todo).length;
   return (
     <section aria-label="New alerts" className={`ah-glow overflow-hidden rounded-xl animate-rise-in ${folded ? 'mb-3' : 'mb-6'}`}>
-      <div className={`flex flex-wrap items-center justify-between gap-3 px-5 ${open ? 'border-b border-line py-3.5' : 'py-2.5'}`}>
-        <h2 className="flex items-center gap-2.5 font-display text-[18px] font-bold tracking-[-0.02em] text-ink">
-          <span className="ah-run rounded-md px-2.5 py-1 font-sans text-[14px] font-bold tracking-[.03em]">New</span>
+      <div className={`flex flex-wrap items-center justify-between gap-3 px-4 ${open ? 'border-b border-line py-3.5' : 'py-2.5'}`}>
+        <h2 className="flex items-center gap-2.5 font-display text-[16px] font-bold tracking-[-0.02em] text-ink">
+          <span className="ah-run rounded-md px-2.5 py-1 font-sans text-[13px] font-bold tracking-[.03em]">New</span>
           {cards.length} {cards.length === 1 ? 'alert' : 'alerts'}
           {todo > 0 && <span className="rounded-full bg-warn-bg px-2.5 py-1 font-sans text-[12px] font-semibold tracking-normal text-warn">{todo} to do</span>}
         </h2>
         <div className="flex items-center gap-2">
           {folded && <Button size="sm" onClick={() => setOpen((x) => !x)}>{open ? 'Hide' : 'Show'}</Button>}
           <Button size="sm" variant="outline" onClick={seen} disabled={busy}>Seen</Button>
-          <Link href="/notifications" className="hidden items-center gap-1 text-[14px] font-semibold text-ink hover:text-brand sm:inline-flex">
+          <Link href="/notifications" className="hidden items-center gap-1 text-[13px] font-semibold text-ink hover:text-brand sm:inline-flex">
             All alerts <ChevronRight className="size-4" />
           </Link>
         </div>
@@ -92,14 +92,14 @@ export function NewAlerts({ skip = [], folded = false }) {
         {cards.slice(0, MOST).map(({ n, earlier }, i) => {
           const ids = [n.id, ...earlier.map((e) => e.id)];
           return (
-            <li key={n.id} className="animate-rise-in px-5 py-4" style={{ animationDelay: `${i * 40}ms` }}>
+            <li key={n.id} className="animate-rise-in p-4" style={{ animationDelay: `${i * 40}ms` }}>
               <AlertRow n={n} role={role} earlier={earlier} busy={busy} onRemove={() => send('/api/notifications/delete', { ids }, (x) => ids.includes(x.id))} />
             </li>
           );
         })}
       </ul>
       {cards.length > MOST && (
-        <Link href="/notifications" className="block border-t border-line px-5 py-3 text-center text-[14px] font-semibold text-brand hover:bg-surface-2">
+        <Link href="/notifications" className="block border-t border-line px-4 py-3 text-center text-[13px] font-semibold text-brand hover:bg-surface-2">
           Show {cards.length - MOST} more
         </Link>
       )}

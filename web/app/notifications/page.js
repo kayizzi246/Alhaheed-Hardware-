@@ -118,7 +118,7 @@ export default function NotificationsPage() {
                 aria-pressed={on}
                 onClick={() => setKind(key)}
                 className={cn(
-                  'rounded-full border px-3.5 py-2 text-[14px] font-semibold transition-[transform,background-color] duration-150 ease-out active:scale-[.97]',
+                  'rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-[transform,background-color] duration-150 ease-out active:scale-[.97]',
                   on ? 'border-ink bg-ink text-surface' : key === 'todo' ? 'border-transparent bg-warn-bg text-warn' : 'border-line bg-surface text-ink-2 hover:border-line-firm'
                 )}
               >
@@ -131,7 +131,7 @@ export default function NotificationsPage() {
 
       {rows.length > 0 && (
         <div className="mb-3 flex min-h-9 flex-wrap items-center justify-between gap-3 px-1">
-          <label className="flex cursor-pointer items-center gap-2.5 text-[14px] text-ink-2">
+          <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-ink-2">
             <input
               type="checkbox"
               className="size-4 cursor-pointer accent-[rgb(var(--brand))]"
@@ -142,7 +142,7 @@ export default function NotificationsPage() {
           </label>
           {chosen.length > 0
             ? <Button size="sm" variant="danger" disabled={busy} onClick={() => remove({ ids: chosen })}>Delete {chosen.length}</Button>
-            : <span className="text-[14px] text-ink-muted">{unread > 0 ? `${unread} new` : 'You have seen them all'}</span>}
+            : <span className="text-[13px] text-ink-muted">{unread > 0 ? `${unread} new` : 'You have seen them all'}</span>}
         </div>
       )}
 
@@ -150,11 +150,11 @@ export default function NotificationsPage() {
         <Card><Empty title={all.length ? 'Nothing found' : 'Nothing yet'}>{all.length ? 'Try another word, or press All.' : 'New orders and payments show here.'}</Empty></Card>
       ) : groupByDay(rows).map(([day, items]) => (
         <section key={day} className="mb-6">
-          <h2 className="mb-2 px-1 font-display text-[16px] text-ink">{day}</h2>
+          <h2 className="mb-2 px-1 font-display text-[14px] text-ink">{day}</h2>
           <Card>
             <ul className="divide-y divide-line">
               {items.map((n) => (
-                <li key={n.id} className={cn('px-5 py-4', !n.read && 'shadow-[inset_4px_0_0_rgb(var(--brand))]', picked.has(n.id) && 'bg-brand-soft')}>
+                <li key={n.id} className={cn('p-4', !n.read && 'shadow-[inset_4px_0_0_rgb(var(--brand))]', picked.has(n.id) && 'bg-brand-soft')}>
                   <AlertRow n={n} role={role} busy={busy} onRemove={() => remove({ ids: [n.id] })}>
                     <input
                       type="checkbox"
@@ -170,7 +170,7 @@ export default function NotificationsPage() {
           </Card>
         </section>
       ))}
-      <p className="text-[14px] text-ink-muted">It only leaves your list.</p>
+      <p className="text-[13px] text-ink-muted">It only leaves your list.</p>
     </>
   );
 }

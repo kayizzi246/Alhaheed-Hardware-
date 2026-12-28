@@ -97,16 +97,16 @@ export default function Payments() {
         const st = status ? STATE[status] : STATE.received;
         const Ic = st?.Icon || Check;
         return (
-        <Card className="mb-3 overflow-hidden">
+        <Card className="mb-4 overflow-hidden">
           <div className="flex flex-wrap items-start justify-between gap-4 p-4">
             <div className="flex min-w-0 items-start gap-3">
               <span className={cn('grid size-11 shrink-0 place-items-center rounded-xl [&>svg]:size-[22px]', st?.pill || 'bg-ok-bg text-ok')}>
                 <Ic strokeWidth={2.4} aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="text-[14px] font-semibold text-ink-muted">{st?.word || 'Received'}</p>
+                <p className="text-[13px] font-semibold text-ink-muted">{st?.word || 'Received'}</p>
                 <p className={cn('tnum font-display text-[clamp(22px,6.8vw,30px)] font-black leading-none tracking-[-0.025em] [overflow-wrap:anywhere]', status ? st.amount.replace(/line-through.*/, '') : 'text-ink')}>{money(shown?.amount || 0)}</p>
-                <p className="mt-1.5 text-[14px] font-semibold text-ink-muted">{shown?.count || 0} {Number(shown?.count) === 1 ? 'payment' : 'payments'}</p>
+                <p className="mt-1.5 text-[13px] font-semibold text-ink-muted">{shown?.count || 0} {Number(shown?.count) === 1 ? 'payment' : 'payments'}</p>
               </div>
             </div>
             {!status && Number(s.waiting?.count) > 0 && (
@@ -115,9 +115,9 @@ export default function Payments() {
                 onClick={() => { setStatus('waiting'); setPage(1); }}
                 className="group flex items-center gap-2.5 rounded-xl border border-warn/30 bg-warn-bg px-3.5 py-2.5 text-left text-warn shadow-sm transition-transform active:scale-[.98]"
               >
-                <span className="tnum grid size-7 shrink-0 place-items-center rounded-full bg-warn text-[14px] font-bold text-white">{s.waiting.count}</span>
+                <span className="tnum grid size-7 shrink-0 place-items-center rounded-full bg-warn text-[13px] font-bold text-white">{s.waiting.count}</span>
                 <span className="leading-tight">
-                  <span className="block text-[14px] font-semibold">Not checked yet</span>
+                  <span className="block text-[13px] font-semibold">Not checked yet</span>
                   <span className="tnum block text-[12px] font-bold">{money(s.waiting.amount)}</span>
                 </span>
                 <ChevronRight className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
@@ -125,7 +125,7 @@ export default function Payments() {
             )}
           </div>
           {s.missing > 0 && (
-            <div className="flex items-center gap-2 border-t border-bad/20 bg-bad-bg px-4 py-2.5 text-[14px] font-semibold text-bad">
+            <div className="flex items-center gap-2 border-t border-bad/20 bg-bad-bg px-4 py-2.5 text-[13px] font-semibold text-bad">
               <TriangleAlert className="size-4 shrink-0" strokeWidth={2.3} aria-hidden="true" />
               <span>Customers said {money(s.missing)} more than came.</span>
             </div>
@@ -158,8 +158,8 @@ export default function Payments() {
           {byDay(rows).map(([label, items]) => (
             <section key={label} className="mb-4">
               <div className="mb-1.5 flex items-baseline justify-between px-1">
-                <h2 className="text-[16px] text-ink">{label}</h2>
-                <span className="tnum text-[14px] text-ink-muted">
+                <h2 className="text-[14px] text-ink">{label}</h2>
+                <span className="tnum text-[13px] text-ink-muted">
                   {money(items.filter((p) => p.status === 'received').reduce((n, p) => n + (Number(p.got) || 0), 0))}
                 </span>
               </div>
@@ -173,7 +173,7 @@ export default function Payments() {
           {data.pages > 1 && (
             <div className="flex items-center justify-center gap-3 py-2">
               <Button variant="outline" size="sm" aria-label="Back" disabled={data.page <= 1} onClick={() => setPage(data.page - 1)}><ChevronLeft /></Button>
-              <span className="tnum text-[14px] text-ink-2">{data.page} / {data.pages}</span>
+              <span className="tnum text-[13px] text-ink-2">{data.page} / {data.pages}</span>
               <Button variant="outline" size="sm" aria-label="Next" disabled={data.page >= data.pages} onClick={() => setPage(data.page + 1)}><ChevronRight /></Button>
             </div>
           )}
@@ -201,13 +201,13 @@ function Line({ p, onClick }) {
     <li>
       <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2">
         <span className="min-w-0 flex-1">
-          <b className="block truncate text-[16px] text-ink">{p.customer || 'Walk-in customer'}</b>
-          <span className="tnum block truncate text-[14px] text-ink-muted">
+          <b className="block truncate text-[14px] text-ink">{p.customer || 'Walk-in customer'}</b>
+          <span className="tnum block truncate text-[13px] text-ink-muted">
             {[p.number, methodLabel(p.method), time(p.at), p.orderNo || 'Credit'].filter(Boolean).join(' · ')}
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
-          <b className={cn('tnum text-[16px]', amount)}>{money(p.status === 'received' ? p.got : p.told)}</b>
+          <b className={cn('tnum text-[14px]', amount)}>{money(p.status === 'received' ? p.got : p.told)}</b>
           {p.status === 'received'
             ? (p.missing > 0
               ? <span className="tnum text-[12px] font-semibold text-bad">{money(p.missing)} short</span>
@@ -239,10 +239,10 @@ function One({ p, onClose }) {
     >
       <Alert>{error}</Alert>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <b className="tnum font-display text-[24px] tracking-[-0.03em] text-ink">{money(p.status === 'received' ? p.got : p.told)}</b>
+        <b className="tnum font-display text-[22px] tracking-[-0.03em] text-ink">{money(p.status === 'received' ? p.got : p.told)}</b>
         <Pill p={p} />
       </div>
-      <dl className="divide-y divide-line text-[14px]">
+      <dl className="divide-y divide-line text-[13px]">
         <Row k="Customer" v={p.customer || 'Walk-in customer'} />
         <Row k="Phone" v={p.phone} />
         <Row k="Paid for" v={p.for === 'credit' ? `Credit${p.orderNo ? ` · ${p.orderNo}` : ''}` : `Order ${p.orderNo}`} />
@@ -254,7 +254,7 @@ function One({ p, onClose }) {
         <Row k={p.status === 'not' ? 'Checked by' : 'Taken by'} v={p.by} />
         <Row k="Why" v={p.status === 'not' ? p.reason : ''} />
       </dl>
-      {manager && p.orderId && <Link href={`/manager/orders/${p.orderId}`} className="mt-3 inline-block text-[14px] font-semibold text-brand hover:underline">Open Order {p.orderNo}</Link>}
+      {manager && p.orderId && <Link href={`/manager/orders/${p.orderId}`} className="mt-3 inline-block text-[13px] font-semibold text-brand hover:underline">Open Order {p.orderNo}</Link>}
     </Modal>
   );
 }

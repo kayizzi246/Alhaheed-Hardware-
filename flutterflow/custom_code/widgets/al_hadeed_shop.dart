@@ -210,24 +210,18 @@ TextStyle _font(
     color: color,
     height: height,
     letterSpacing: head ? s * _trackingFor(s) : 0,
-    fontFamily: head ? _inter(weight) : _manrope(weight),
-    fontFamilyFallback: head ? [_manrope(weight)] : null,
+    fontFamily: _inter(weight),
   );
 }
 
-// ── The two fonts ─────────────────────────────────────────────
-// The same as the web panel: Inter for headings and menus, Manrope for
-// all other words. Each weight is its own file, fetched once from Google
-// Fonts, then kept on the phone. They need no package, so FlutterFlow
-// builds them whatever version it has. Until one arrives, the phone's
-// own font shows; the text changes by itself.
-const Map<int, String> _manropeFiles = {
-  500: 'manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk7PFN_C-bw',
-  600: 'manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk4jE9_C-bw',
-  700: 'manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk4aE9_C-bw',
-  800: 'manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk59E9_C-bw',
-};
+// ── The font ──────────────────────────────────────────────────
+// Inter for every word, the same as the web panel. Each weight is its
+// own file, fetched once from Google Fonts, then kept on the phone. They
+// need no package, so FlutterFlow builds them whatever version it has.
+// Until one arrives, the phone's own font shows; the text changes by
+// itself.
 const Map<int, String> _interFiles = {
+  500: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZ9hjQ',
   600: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZ9hjQ',
   700: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZ9hjQ',
   800: 'inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuDyYAZ9hjQ',
@@ -244,7 +238,6 @@ String _face(String name, Map<int, String> files, FontWeight weight) {
   return face;
 }
 
-String _manrope(FontWeight weight) => _face('Manrope', _manropeFiles, weight);
 String _inter(FontWeight weight) => _face('Inter', _interFiles, weight);
 
 Future<void> _loadFace(String face, String path) async {
@@ -260,7 +253,7 @@ Future<void> _loadFace(String face, String path) async {
         _fontsTidied = true;
         for (final k in prefs.getKeys().toList()) {
           if (k.startsWith('alhadeed.font.') &&
-              !k.startsWith('alhadeed.font.v2.')) {
+              !k.startsWith('alhadeed.font.v2.Inter')) {
             await prefs.remove(k);
           }
         }

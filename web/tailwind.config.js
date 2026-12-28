@@ -72,14 +72,14 @@ export default {
         // Set in app/layout.js.
         sans: ['var(--font-main)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         // Headings and menus.
-        display: ['var(--font-head)', 'var(--font-main)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['var(--font-main)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
 
       // 900 is kept for page headings (globals.css).
       fontWeight: {
-        medium: '500',
-        semibold: '600',
-        bold: '700',
+        medium: '600',
+        semibold: '700',
+        bold: '800',
         extrabold: '800',
         black: '800',
       },

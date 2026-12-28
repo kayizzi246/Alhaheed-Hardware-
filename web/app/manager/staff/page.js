@@ -124,7 +124,7 @@ export default function ManagerStaff() {
                         </Button>
                         <Link
                           href={`/manager/staff/${s.id}`}
-                          className="inline-flex h-10 items-center rounded-lg ah-run px-4 text-[14px] font-bold hover:brightness-[1.04]"
+                          className="inline-flex h-10 items-center rounded-lg ah-run px-4 text-[13px] font-bold hover:brightness-[1.04]"
                         >
                           Open
                         </Link>
@@ -266,7 +266,7 @@ function HireDialog({ onClose, onDone }) {
           <>
             <Link
               href={`/manager/staff/${hired.id}`}
-              className="inline-flex h-10 items-center rounded-sm border border-line px-4 text-[14px] font-semibold text-ink hover:bg-surface-2"
+              className="inline-flex h-10 items-center rounded-sm border border-line px-4 text-[13px] font-semibold text-ink hover:bg-surface-2"
             >
               Open their page
             </Link>
@@ -277,7 +277,7 @@ function HireDialog({ onClose, onDone }) {
         {hired.password ? (
           <SignInCard phone={hired.phone} password={hired.password} />
         ) : (
-          <p className="text-[14px] leading-relaxed text-ink-2">
+          <p className="text-[13px] leading-relaxed text-ink-2">
             They sign in with <strong className="tnum">{hired.phone}</strong> and a code texted to that phone.
             The website is not up to date, so it cannot set a password here.
             Upload the new zip to set passwords when you hire.
@@ -412,7 +412,7 @@ function ChangeDialog({ person, onClose, onDone }) {
           </Select>
         </Field>
 
-        <p className="text-[14px] leading-relaxed text-ink-muted">
+        <p className="text-[13px] leading-relaxed text-ink-muted">
           Suspending stops them signing in until you let them back. For somebody who
           has left for good, use Delete on the list instead.
         </p>
@@ -454,7 +454,7 @@ function DeleteDialog({ person, onClose, onDone }) {
         </>
       }
     >
-      <div className="space-y-3 text-[14px] leading-relaxed text-ink">
+      <div className="space-y-3 text-[13px] leading-relaxed text-ink">
         <Alert>{error}</Alert>
         <p>They are signed out for good.</p>
         <p className="text-ink-muted">

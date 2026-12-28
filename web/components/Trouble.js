@@ -21,7 +21,7 @@ const CSS = `
 .tb *{box-sizing:border-box}
 .tb-in{min-height:min(640px,72vh);border-radius:16px}
 .tb-pic{width:min(320px,82vw);height:auto;display:block}
-.tb h1{margin:22px 0 0;font-family:var(--font-head),var(--font-main),system-ui,sans-serif;font-size:clamp(28px,4.2vw,36px);line-height:1.12;letter-spacing:-.025em;font-weight:600;text-wrap:balance}
+.tb h1{margin:22px 0 0;font-family:var(--font-main),system-ui,sans-serif;font-size:clamp(28px,4.2vw,36px);line-height:1.12;letter-spacing:-.025em;font-weight:600;text-wrap:balance}
 .tb-say{margin:12px 0 0;max-width:34ch;font-size:16px;color:#2b322d}
 .tb-do{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:26px}
 .tb-do a,.tb-do button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:10px;border:1.5px solid #151916;background:transparent;color:#151916;font-family:inherit;font-size:16px;font-weight:600;line-height:1;text-decoration:none;cursor:pointer;transition:transform 120ms ease-out,background-color 150ms ease}

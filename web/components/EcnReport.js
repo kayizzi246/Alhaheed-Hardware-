@@ -50,7 +50,7 @@ export default function EcnReport() {
 
       {data && (
         <>
-          <div className="mb-3 grid grid-cols-2 gap-2.5 md:grid-cols-4">
+          <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
             <Stat hero label="Approved this day" value={money(data.total)} note={`${data.orders} ${data.orders === 1 ? 'order' : 'orders'}`} icon={Icon.cash()} />
             <Stat label="Cash" value={money(by.cash || 0)} icon={Icon.cash()} />
             <Stat label="Mobile Money and card" value={money((by.mobile_money || 0) + (by.card || 0))} icon={Icon.receipt()} />
@@ -66,7 +66,7 @@ export default function EcnReport() {
           <Card>
             <CardHead>
               <CardTitle>Orders and invoice numbers</CardTitle>
-              <span className="text-[14px] text-ink-muted">{by.credit ? `${money(by.credit)} of it on loans` : ''}</span>
+              <span className="text-[13px] text-ink-muted">{by.credit ? `${money(by.credit)} of it on loans` : ''}</span>
             </CardHead>
             {!rows.length ? (
               <Empty title="No orders approved on this day" />
@@ -87,7 +87,7 @@ export default function EcnReport() {
                         <Td>
                           {r.ecn
                             ? <b className="tnum tracking-wide text-ink">{r.ecn}</b>
-                            : <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[14px] font-bold text-warn">No invoice</span>}
+                            : <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[13px] font-bold text-warn">No invoice</span>}
                         </Td>
                         <Td>{METHOD[r.method] || r.method}{r.sentBack ? ' · sent back' : ''}</Td>
                         <Td>{r.by}</Td>

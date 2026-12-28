@@ -47,10 +47,10 @@ const buttonVariants = cva(
         good: 'bg-fill text-on-fill hover:bg-fill-dark',
       },
       size: {
-        sm: 'h-10 px-4 text-[14px]',
-        md: 'h-11 px-5 text-[16px]',
-        lg: 'h-[52px] px-7 text-[16px]',
-        icon: 'h-11 w-11',
+        sm: 'h-10 px-3.5 text-[13px]',
+        md: 'h-11 px-5 sm:h-10 sm:px-4 text-[14px]',
+        lg: 'h-12 px-6 text-[14px]',
+        icon: 'size-11 sm:size-10',
       },
       block: { true: 'w-full' },
     },
@@ -103,7 +103,7 @@ Card.displayName = 'Card';
 export const CardHead = ({ className, children, ...props }) => (
   <div
     className={cn(
-      'flex flex-wrap items-start justify-between gap-3 px-4 pb-2 pt-3.5',
+      'ah-head flex flex-wrap items-center justify-between gap-3 px-4 pb-3 pt-4',
       className
     )}
     {...props}
@@ -113,21 +113,21 @@ export const CardHead = ({ className, children, ...props }) => (
 );
 
 export const CardTitle = ({ className, ...props }) => (
-  <h2 className={cn('text-[18px] text-ink', className)} {...props} />
+  <h2 className={cn('text-[16px] text-ink', className)} {...props} />
 );
 
 export const CardNote = ({ className, ...props }) => (
-  <p className={cn('mt-0.5 text-[14px] text-ink-muted', className)} {...props} />
+  <p className={cn('mt-0.5 text-[13px] text-ink-muted', className)} {...props} />
 );
 
 export const CardBody = ({ className, ...props }) => (
-  <div className={cn('p-3', className)} {...props} />
+  <div className={cn('ah-body p-4', className)} {...props} />
 );
 
 /* ── Chip ────────────────────────────────────────────────────────── */
 
 const chipVariants = cva(
-  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-[5px] text-[14px] leading-none font-semibold',
+  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-[5px] text-[13px] leading-none font-semibold',
   {
     variants: {
       tone: {
@@ -168,19 +168,19 @@ export const StatusChip = ({ status, children }) => (
 
 /* ── Form ────────────────────────────────────────────────────────── */
 
-// `text-base sm:text-sm` is not a typographic choice. Safari on iOS
+// `text-[14px] sm:text-[13px]` is not a typographic choice. Safari on iOS
 // zooms the whole page in whenever a field it is focusing has text
 // under 16px, and then leaves it zoomed — so tapping into a form threw
 // the layout sideways on every phone. 16px on a phone, back to 14px
 // from the small breakpoint up, where no browser does this.
 const fieldBase =
-  'w-full rounded-lg border border-line-firm bg-surface px-3 text-base sm:text-[14px] text-ink ' +
+  'w-full rounded-lg border border-line-firm bg-surface px-3 text-[14px] sm:text-[13px] text-ink ' +
   'placeholder:text-ink-faint transition-[border-color,box-shadow] duration-150 ease-out ' +
   'focus:border-fill focus:outline-none focus:ring-[3px] focus:ring-fill/40 ' +
   'disabled:cursor-not-allowed disabled:opacity-60';
 
 export const Input = React.forwardRef(({ className, ...props }, ref) => (
-  <input ref={ref} className={cn(fieldBase, 'h-10 text-[14px]', className)} {...props} />
+  <input ref={ref} className={cn(fieldBase, 'h-11 text-[13px] sm:h-10', className)} {...props} />
 ));
 Input.displayName = 'Input';
 
@@ -223,7 +223,7 @@ export const Select = React.forwardRef(
           aria-label={rest['aria-label']}
           className={cn(
             fieldBase,
-            'group inline-flex h-9 items-center justify-between gap-2 text-left',
+            'group inline-flex h-11 items-center sm:h-10 justify-between gap-2 text-left',
             'hover:border-line-firm data-[state=open]:border-fill data-[state=open]:ring-[3px] data-[state=open]:ring-fill/40',
             'data-[placeholder]:text-ink-faint [&>span]:min-w-0 [&>span]:truncate',
             className
@@ -261,7 +261,7 @@ export const Select = React.forwardRef(
                   value={enc(o.value)}
                   disabled={o.disabled}
                   className={cn(
-                    'relative flex min-h-10 cursor-pointer select-none items-center rounded-lg py-2 pl-3 pr-9 text-[14px] outline-none',
+                    'relative flex min-h-10 cursor-pointer select-none items-center rounded-lg py-2 pl-3 pr-9 text-[13px] outline-none',
                     'transition-colors duration-100',
                     'data-[highlighted]:bg-surface-2 data-[state=checked]:font-semibold data-[state=checked]:text-brand-dark',
                     'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45'
@@ -290,22 +290,22 @@ export const Textarea = React.forwardRef(({ className, ...props }, ref) => (
 Textarea.displayName = 'Textarea';
 
 export const Label = ({ className, ...props }) => (
-  <label className={cn('mb-2 block text-[14px] font-semibold text-ink-2', className)} {...props} />
+  <label className={cn('mb-2 block text-[13px] font-semibold text-ink-2', className)} {...props} />
 );
 
 export const Field = ({ label, hint, error, children, className }) => (
   <div className={cn('min-w-0', className)}>
     {label && <Label>{label}</Label>}
     {children}
-    {hint && !error && <p className="mt-1.5 text-[14px] text-ink-muted">{hint}</p>}
-    {error && <p className="mt-1.5 text-[14px] font-medium text-bad">{error}</p>}
+    {hint && !error && <p className="mt-1.5 text-[13px] text-ink-muted">{hint}</p>}
+    {error && <p className="mt-1.5 text-[13px] font-medium text-bad">{error}</p>}
   </div>
 );
 
 /** A checkbox that looks the same in every browser. */
 export function Checkbox({ label, className, ...props }) {
   return (
-    <label className={cn('inline-flex cursor-pointer select-none items-center gap-2 text-[14px] text-ink-2', className)}>
+    <label className={cn('inline-flex cursor-pointer select-none items-center gap-2 text-[13px] text-ink-2', className)}>
       <span className="relative grid place-items-center">
         <input type="checkbox" className="peer sr-only" {...props} />
         <span
@@ -349,7 +349,7 @@ export function Segmented({ value, onChange, options, label }) {
             aria-checked={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              'shrink-0 whitespace-nowrap rounded-lg px-3 py-2.5 text-[14px] font-bold sm:px-4 transition-[color,background-color,box-shadow] duration-150 ease-out',
+              'shrink-0 whitespace-nowrap rounded-lg px-3 py-2.5 text-[13px] font-bold sm:px-4 transition-[color,background-color,box-shadow] duration-150 ease-out',
               on ? 'bg-fill text-on-fill shadow-sm ring-1 ring-inset ring-black/5' : 'text-ink-muted hover:text-ink'
             )}
           >
@@ -369,13 +369,13 @@ export const TableWrap = ({ className, ...props }) => (
 );
 
 export const Table = ({ className, ...props }) => (
-  <table className={cn('w-full border-collapse text-[14px]', className)} {...props} />
+  <table className={cn('w-full border-collapse text-[13px]', className)} {...props} />
 );
 
 export const Th = ({ className, num, ...props }) => (
   <th
     className={cn(
-      'whitespace-nowrap border-b border-line-firm bg-surface-2 px-3 py-2.5 sm:first:pl-4 sm:last:pr-4',
+      'whitespace-nowrap border-b border-line-firm bg-surface-2 px-3 py-3 first:pl-4 last:pr-4',
       'text-[12px] font-bold tracking-[.08em] text-ink-faint',
       num ? 'text-right' : 'text-left',
       className
@@ -386,7 +386,7 @@ export const Th = ({ className, num, ...props }) => (
 
 export const Td = ({ className, num, ...props }) => (
   <td
-    className={cn('border-b border-line/70 px-3 py-2.5 align-middle text-[14px] sm:first:pl-4 sm:last:pr-4 text-ink-2', num && 'tnum text-right', className)}
+    className={cn('border-b border-line/70 px-3 py-3 align-middle text-[13px] first:pl-4 last:pr-4 text-ink-2', num && 'tnum text-right', className)}
     {...props}
   />
 );
@@ -405,8 +405,8 @@ export const Empty = ({ title, children, action, icon }) => (
     >
       {icon || Icon.queue()}
     </span>
-    {title && <p className="text-base font-semibold text-ink">{title}</p>}
-    {children && <p className="mx-auto mt-1.5 max-w-sm text-[14px] leading-relaxed text-ink-muted">{children}</p>}
+    {title && <p className="text-[14px] font-semibold text-ink">{title}</p>}
+    {children && <p className="mx-auto mt-1.5 max-w-sm text-[13px] leading-relaxed text-ink-muted">{children}</p>}
     {action && <div className="mt-5">{action}</div>}
   </div>
 );
@@ -421,8 +421,8 @@ export const Empty = ({ title, children, action, icon }) => (
  */
 export const LoadFailed = ({ children, onRetry, title = 'This could not be loaded' }) => (
   <div role="alert" className="px-4 py-12 text-center">
-    <p className="text-base font-semibold text-ink">{title}</p>
-    <p className="mx-auto mt-1.5 max-w-sm text-[14px] leading-relaxed text-ink-muted">
+    <p className="text-[14px] font-semibold text-ink">{title}</p>
+    <p className="mx-auto mt-1.5 max-w-sm text-[13px] leading-relaxed text-ink-muted">
       {children || 'The shop could not be reached.'} Nothing has been changed.
     </p>
     {onRetry && (
@@ -459,7 +459,7 @@ export function Alert({ kind = 'bad', children, onDone }) {
     <div
       role={kind === 'bad' ? 'alert' : 'status'}
       className={cn(
-        'mb-4 flex animate-rise-in items-start gap-3 rounded-xl border px-4 py-3 text-[14px] font-semibold leading-relaxed',
+        'mb-4 flex animate-rise-in items-start gap-3 rounded-xl border px-4 py-3 text-[13px] font-semibold leading-relaxed',
         kind === 'bad' && 'border-bad/25 bg-bad-bg text-bad',
         kind === 'ok' && 'border-ok/25 bg-ok-bg text-ok',
         kind === 'warn' && 'border-warn/25 bg-warn-bg text-warn'
@@ -472,7 +472,7 @@ export function Alert({ kind = 'bad', children, onDone }) {
 }
 
 export const Loading = ({ children = 'Loading…' }) => (
-  <div className="px-4 py-14 text-center text-[14px] text-ink-muted">{children}</div>
+  <div className="px-4 py-14 text-center text-[13px] text-ink-muted">{children}</div>
 );
 
 export const Spinner = ({ className }) => (
@@ -494,8 +494,8 @@ export const PageHead = ({ title, sub, eyebrow, children }) => (
       <div className="min-w-0">
         {/* The band already names the page: only a real second name shows. */}
         {eyebrow && <p className="text-[12px] font-semibold tracking-[.12em] text-ink-faint">{eyebrow}</p>}
-        <h1 className="font-display text-[24px] leading-tight text-ink sm:text-[24px]">{title}</h1>
-        {sub && <p className="mt-1.5 text-[14px] text-ink-muted">{sub}</p>}
+        <h1 className="font-display text-[22px] leading-tight text-ink sm:text-[22px]">{title}</h1>
+        {sub && <p className="mt-1.5 text-[13px] text-ink-muted">{sub}</p>}
       </div>
     </div>
     {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -552,7 +552,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
         )}
         <span
           className={cn(
-            'min-w-0 flex-1 text-[14px] font-bold leading-tight [overflow-wrap:anywhere]',
+            'min-w-0 flex-1 text-[13px] font-bold leading-tight [overflow-wrap:anywhere]',
             
             big ? 'text-on-fill/80' : 'ah-tile-word'
           )}
@@ -586,11 +586,11 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
       </strong>
 
       {(note || (delta !== null && delta !== undefined)) && (
-        <span className={cn('mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[14px] font-semibold leading-snug', big ? 'text-on-fill/80' : 'text-ink-muted')}>
+        <span className={cn('mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-semibold leading-snug', big ? 'text-on-fill/80' : 'text-ink-muted')}>
           {delta !== null && delta !== undefined && (
             <span
               className={cn(
-                'tnum inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[14px] font-bold',
+                'tnum inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[13px] font-bold',
                 big ? 'bg-white/45 text-on-fill' : delta >= 0 ? 'bg-ok-bg text-ok' : 'bg-bad-bg text-bad'
               )}
             >
@@ -610,7 +610,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
 // Two across even on a phone. One per row filled the whole first screen
 // with figures and pushed the actual work — the queue — out of sight.
 export const Stats = ({ children, className }) => (
-  <div className={cn('ah-stats mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4', className)}>{children}</div>
+  <div className={cn('ah-stats mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4', className)}>{children}</div>
 );
 
 /** When the screen last checked. It polls; it does not pretend to push. */
@@ -618,7 +618,7 @@ export const Fresh = ({ at, failing }) => (
   <span
     title="This screen re-checks the shop on its own"
     className={cn(
-      'inline-flex items-center gap-2 whitespace-nowrap rounded-full border bg-surface-2 px-3.5 py-1.5 text-[14px] font-medium',
+      'inline-flex items-center gap-2 whitespace-nowrap rounded-full border bg-surface-2 px-3.5 py-1.5 text-[13px] font-medium',
       failing ? 'border-bad/30 text-bad' : 'border-transparent text-ink-muted'
     )}
   >
@@ -662,9 +662,9 @@ export const DialogContent = React.forwardRef(
       >
         <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-4">
           <div className="min-w-0">
-            <DialogPrimitive.Title className="text-base font-bold text-ink">{title}</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="text-[14px] font-bold text-ink">{title}</DialogPrimitive.Title>
             {description && (
-              <DialogPrimitive.Description className="mt-1 text-[14px] leading-relaxed text-ink-muted">
+              <DialogPrimitive.Description className="mt-1 text-[13px] leading-relaxed text-ink-muted">
                 {description}
               </DialogPrimitive.Description>
             )}
@@ -735,7 +735,7 @@ export const TabsList = ({ className, ...props }) => (
 export const TabsTrigger = ({ className, ...props }) => (
   <TabsPrimitive.Trigger
     className={cn(
-      'rounded-lg px-4 py-2 text-[14px] font-bold text-ink-muted transition-[color,background-color,box-shadow] duration-150 hover:text-ink',
+      'rounded-lg px-4 py-2 text-[13px] font-bold text-ink-muted transition-[color,background-color,box-shadow] duration-150 hover:text-ink',
       'data-[state=active]:bg-fill data-[state=active]:text-on-fill data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-inset data-[state=active]:ring-black/5 data-[state=active]:hover:text-on-fill',
       className
     )}

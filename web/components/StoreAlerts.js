@@ -44,18 +44,18 @@ export function StoreAlerts() {
 
   if (!rows.length) return null;
   return (
-    <section aria-label="Store alerts" className="mb-4 overflow-hidden rounded-xl border-2 border-bad bg-bad-bg">
+    <section aria-label="Store alerts" className="mb-4 overflow-hidden rounded-2xl border-2 border-bad bg-bad-bg">
       <Alert>{error}</Alert>
       {/* One line each. Open the order for the items. */}
       <ul className="divide-y divide-bad/20">
         {(all ? rows : rows.slice(0, MOST)).map((a) => {
           const missing = list(a.items).reduce((n, i) => n + (Number(i.missing) || 0), 0);
           return (
-            <li key={a.id} role="alert" className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <li key={a.id} role="alert" className="flex flex-wrap items-start gap-3 p-4 sm:items-center sm:py-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-bad text-white"><Store className="size-[18px]" strokeWidth={2.2} /></span>
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-bold text-bad [overflow-wrap:anywhere]">{a.orderNo && `${a.orderNo} · `}{a.title}</p>
-                <p className="text-[14px] text-ink-2 [overflow-wrap:anywhere]">
+                <p className="text-[13px] font-bold text-bad [overflow-wrap:anywhere]">{a.orderNo && `${a.orderNo} · `}{a.title}</p>
+                <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">
                   {[
                     a.customer,
                     missing > 0 && `${missing} not given`,
@@ -66,7 +66,7 @@ export function StoreAlerts() {
                   ].filter(Boolean).join(' · ')}
                 </p>
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex w-full shrink-0 gap-2 pl-12 sm:w-auto sm:pl-0">
                 {a.orderId && <Button variant="outline" size="sm" onClick={() => setOpen(a.orderId)}>Open</Button>}
                 <Button size="sm" variant="ghost" className="text-bad" disabled={!!busy} onClick={() => remove(a.id)}>{busy === a.id ? '…' : 'Delete'}</Button>
               </div>
@@ -75,7 +75,7 @@ export function StoreAlerts() {
         })}
       </ul>
       {!all && rows.length > MOST && (
-        <button type="button" className="block w-full border-t border-bad/20 py-2.5 text-center text-[14px] font-semibold text-bad hover:bg-bad/5" onClick={() => setAll(true)}>
+        <button type="button" className="block w-full border-t border-bad/20 py-2.5 text-center text-[13px] font-semibold text-bad hover:bg-bad/5" onClick={() => setAll(true)}>
           Show {rows.length - MOST} more
         </button>
       )}

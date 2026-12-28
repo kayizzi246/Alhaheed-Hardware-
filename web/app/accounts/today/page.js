@@ -58,18 +58,18 @@ export default function AccountsToday() {
       <Card>
         <CardHead>
           <CardTitle>All money today</CardTitle>
-          <span className="text-[14px] text-ink-muted">{lines.length} {lines.length === 1 ? 'line' : 'lines'}</span>
+          <span className="text-[13px] text-ink-muted">{lines.length} {lines.length === 1 ? 'line' : 'lines'}</span>
         </CardHead>
         {lines.length === 0 ? (
           <Empty title="No money yet today">Payments show here.</Empty>
         ) : (
           <ul className="divide-y divide-line">
             {lines.map((l) => (
-              <li key={l.id} className="flex items-start gap-3 px-4 py-3 text-[14px]">
+              <li key={l.id} className="flex items-start gap-3 px-4 py-3 text-[13px]">
                 <span className="tnum w-11 shrink-0 pt-px text-ink-muted">{time(l.at)}</span>
                 <span className="min-w-0 flex-1">
                   <b className="block font-semibold text-ink [overflow-wrap:anywhere]">{l.details}</b>
-                  <span className="block text-[14px] text-ink-muted [overflow-wrap:anywhere]">
+                  <span className="block text-[13px] text-ink-muted [overflow-wrap:anywhere]">
                     {[l.customer, methodLabel(l.method), l.by && `by ${l.by}`].filter(Boolean).join(' · ')}
                   </span>
                 </span>
@@ -108,7 +108,7 @@ function MoneyCard({ data, sales, methods }) {
   const used = methods.filter((m) => Number(m.in) > 0);
 
   return (
-    <Card className="mb-3 overflow-hidden p-0">
+    <Card className="mb-4 overflow-hidden p-0">
       <div className="grid md:grid-cols-[1.6fr_1fr]">
         {/* Money in, and how it came. */}
         <div className="p-5">
@@ -116,9 +116,9 @@ function MoneyCard({ data, sales, methods }) {
             <span className="grid h-7 w-7 place-items-center rounded-full bg-ok-bg text-ok">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg>
             </span>
-            <p className="text-[14px] font-bold text-ink-2">Money in</p>
+            <p className="text-[13px] font-bold text-ink-2">Money in</p>
           </div>
-          <p className="tnum mt-2 font-display text-[36px] font-black leading-none tracking-tight text-ink sm:text-[40px]">
+          <p className="tnum mt-2 font-display text-[32px] font-black leading-none tracking-tight text-ink sm:text-[36px]">
             {money(moneyIn)}
           </p>
 
@@ -134,7 +134,7 @@ function MoneyCard({ data, sales, methods }) {
 
           <ul className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
             {methods.map((m) => (
-              <li key={m.method} className="flex items-center gap-2 text-[14px]">
+              <li key={m.method} className="flex items-center gap-2 text-[13px]">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: tone(m.method) }} />
                 <span className="text-ink-2">{methodLabel(m.method)}</span>
                 <b className="tnum ml-auto font-bold text-ink">{money(m.in)}</b>
@@ -149,14 +149,14 @@ function MoneyCard({ data, sales, methods }) {
         {/* Money out, and what is left. */}
         <div className="grid grid-cols-2 border-t border-line md:grid-cols-1 md:border-l md:border-t-0">
           <div className="border-r border-line p-5 md:border-b md:border-r-0">
-            <p className="text-[14px] font-bold text-ink-2">Money out</p>
-            <p className={`tnum mt-1.5 font-display text-[18px] font-black leading-none sm:text-[24px] ${moneyOut ? 'text-bad' : 'text-ink-muted'}`}>
+            <p className="text-[13px] font-bold text-ink-2">Money out</p>
+            <p className={`tnum mt-1.5 font-display text-[16px] font-black leading-none sm:text-[22px] ${moneyOut ? 'text-bad' : 'text-ink-muted'}`}>
               {moneyOut ? `−${money(moneyOut)}` : money(0)}
             </p>
           </div>
           <div className="bg-surface-2/60 p-5">
-            <p className="text-[14px] font-bold text-ink-2">Left today</p>
-            <p className={`tnum mt-1.5 font-display text-[18px] font-black leading-none sm:text-[24px] ${left < 0 ? 'text-bad' : 'text-ink'}`}>
+            <p className="text-[13px] font-bold text-ink-2">Left today</p>
+            <p className={`tnum mt-1.5 font-display text-[16px] font-black leading-none sm:text-[22px] ${left < 0 ? 'text-bad' : 'text-ink'}`}>
               {left < 0 ? `−${money(-left)}` : money(left)}
             </p>
           </div>
@@ -172,7 +172,7 @@ function MoneyCard({ data, sales, methods }) {
         ].map(([label, v, cls]) => (
           <div key={label} className="min-w-0 px-2.5 py-3 sm:px-4">
             <p className="text-[12px] text-ink-muted">{label}</p>
-            <p className={`tnum mt-0.5 text-[14px] font-bold sm:text-[16px] ${cls}`}>{money(v)}</p>
+            <p className={`tnum mt-0.5 text-[13px] font-bold sm:text-[14px] ${cls}`}>{money(v)}</p>
           </div>
         ))}
       </div>

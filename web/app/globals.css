@@ -189,7 +189,7 @@
 
   body {
     @apply bg-bg text-ink font-sans;
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.5;
     font-weight: 500; /* a little firmer than regular: easier to read */
     /* Every word starts with a capital, across the whole panel. */
@@ -208,7 +208,8 @@
     font-weight: 700 !important;
     letter-spacing: -0.017em;
   }
-  b, strong { font-weight: 600; }
+  b, strong { font-weight: 700; }
+  td { font-weight: 600; }
 
   /* The page title is the one thing on the screen that should be
      unmistakably the heaviest. */
@@ -410,7 +411,7 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
 .ah-splash-ring { stroke-dasharray: 1 2; stroke-dashoffset: 1; }
 /* A soft green ring that opens and goes, so it never looks frozen. */
 .ah-splash-mark span { position: absolute; inset: 0; border-radius: 50%; border: 2px solid #92d050; opacity: 0; animation: ah-splash-wave 1.8s 500ms cubic-bezier(0.23, 1, 0.32, 1) infinite; }
-#ah-splash > b { margin-top: 32px; font-family: var(--font-head), var(--font-main), system-ui, sans-serif; font-size: 32px; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; animation: ah-splash-in 520ms 70ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+#ah-splash > b { margin-top: 32px; font-family: var(--font-main), system-ui, sans-serif; font-size: 32px; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; animation: ah-splash-in 520ms 70ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
 #ah-splash > p { margin: 10px 0 0; font-size: 16px; font-weight: 600; color: rgb(255 255 255 / .72); animation: ah-splash-in 520ms 130ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
 #ah-splash em { display: inline-block; min-width: 3em; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; color: #92d050; text-align: left; }
 #ah-splash > button { margin-top: 24px; min-height: 52px; padding: 0 32px; border-radius: 12px; background: #92d050; color: #151916; font-size: 16px; font-weight: 800; }
@@ -513,3 +514,12 @@ a.ah-tile:hover, button.ah-tile:hover { filter: none; box-shadow: inset 0 0 0 1p
 /* A row of choices that slides sideways on a phone: no bar under it. */
 .ah-quiet-bar { scrollbar-width: none; }
 .ah-quiet-bar::-webkit-scrollbar { display: none; }
+
+/* ── Money and figures ─────────────────────────────────────────────
+   The heaviest words in a table or a card, whatever class they carry. */
+b.tnum, td.tnum.text-right { font-weight: 800; }
+
+/* ── Spacing ───────────────────────────────────────────────────────
+   One rule for every card: 16px inside, 16px between cards, and what
+   follows a card's title starts right under it. */
+.ah-head + .ah-body:not(.border-t) { padding-top: 0; }

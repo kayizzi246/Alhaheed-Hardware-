@@ -89,7 +89,7 @@ export default function ManagerConsole() {
         {orders.isError && <Alert kind="warn">Latest orders did not load.</Alert>}
 
         {/* Today in four figures, half on the green band. */}
-        <div className="ah-stats mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="ah-stats mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Cell href="/manager/reports" Icon={Banknote} label="Sales today" value={d.salesToday} format={shortMoney}
             note={delta === null ? (d.salesToday ? 'First this week' : 'Nothing yet') : `${Math.abs(delta)}% ${delta >= 0 ? 'up' : 'down'}`} />
           <Cell href="/manager/orders" Icon={ShoppingCart} label="Orders today" value={d.ordersToday}
@@ -107,12 +107,6 @@ export default function ManagerConsole() {
         <div id="discounts" className="scroll-mt-24"><DiscountsCard /></div>
         <ApprovalsCard />
 
-        {/* Everything else, folded: open when needed. */}
-        <details className="group mt-2">
-          <summary className="mb-3 flex cursor-pointer list-none items-center justify-between rounded-2xl border border-line bg-surface px-5 py-3.5 text-[14px] font-semibold text-ink">
-            More
-            <span className="text-ink-muted transition-transform group-open:rotate-180">▾</span>
-          </summary>
         {/* The sales line, and who owes the most. */}
         <div className="mb-4 grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
           <SalesCard week={days} />
@@ -120,7 +114,7 @@ export default function ManagerConsole() {
         </div>
 
         {/* Where the orders are now. */}
-        <div className="ah-stats mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="ah-stats mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Cell plain href="/manager/orders" Icon={Wallet} label="To pay" value={toPay} note={`${share(toPay)}% at Accounts`} />
           <Cell plain href="/manager/orders" Icon={Store} label="At the store" value={atStore} note={`${share(atStore)}% to give out`} />
           <Cell plain href="/manager/orders" Icon={CircleCheck} label="Finished" value={done} note={`${share(done)}% given out`} />
@@ -129,12 +123,11 @@ export default function ManagerConsole() {
 
         <OrdersTable rows={orders.data} />
 
-        <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
+        <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
           <CheckThese rows={shown} remove={remove} loading={!stock.data} />
           <BarsCard title="Low on stock" link="/manager/stock" empty="All stocked." show={(n) => `${n} left`}
             rows={low.slice(0, 5).map((p) => ({ label: p.name, value: Math.max(0, p.stock_available || 0), max: Math.max(1, (p.reorder_level || 0) * 2), bad: (p.stock_available || 0) <= 0 }))} />
         </div>
-        </details>
       </Tooltip.Provider>
     </MotionConfig>
   );
@@ -161,7 +154,7 @@ function Tip({ text, children }) {
       <Tooltip.Portal>
         <Tooltip.Content
           sideOffset={6}
-          className="z-50 animate-pop-in rounded-lg bg-navy-deep px-2.5 py-1.5 text-[14px] font-medium text-white"
+          className="z-50 animate-pop-in rounded-lg bg-navy-deep px-2.5 py-1.5 text-[13px] font-medium text-white"
         >
           {text}
           <Tooltip.Arrow className="fill-navy-deep" />
@@ -182,14 +175,14 @@ function Cell({ href, Icon, label, value, format, note, bad, plain }) {
       className={cn('ah-tile group flex min-w-0 flex-col gap-3 rounded-2xl p-4 transition-[box-shadow,transform] duration-150 active:scale-[.985] sm:p-4 [container-type:inline-size]', plain && 'ah-plain')}>
       <span className="flex min-w-0 items-center gap-3">
         <span className="ah-tile-ico grid size-9 shrink-0 place-items-center rounded-xl sm:size-10"><Icon className="size-[18px] sm:size-5" strokeWidth={1.8} /></span>
-        <span className={cn('min-w-0 flex-1 text-[14px] font-bold leading-tight sm:truncate sm:text-[16px]', plain ? 'text-ink' : 'ah-tile-word')}>{label}</span>
+        <span className={cn('min-w-0 flex-1 text-[13px] font-bold leading-tight sm:truncate sm:text-[14px]', plain ? 'text-ink' : 'ah-tile-word')}>{label}</span>
         <ChevronRight className={cn('hidden size-5 shrink-0 sm:block transition-transform duration-150 group-hover:translate-x-0.5', plain ? 'text-ink-faint' : 'ah-tile-word')} strokeWidth={2} />
       </span>
       <span className="min-w-0">
-        <b className="tnum block text-[24px] font-display font-black leading-none tracking-[-0.03em] text-ink sm:text-[28px]">
+        <b className="tnum block text-[22px] font-display font-black leading-none tracking-[-0.03em] text-ink sm:text-[24px]">
           <CountUp value={value} format={format} />
         </b>
-        <span className={cn('mt-1.5 block truncate text-[14px] font-semibold', bad ? 'text-bad' : 'text-ink-muted')}>{note}</span>
+        <span className={cn('mt-1.5 block truncate text-[13px] font-semibold', bad ? 'text-bad' : 'text-ink-muted')}>{note}</span>
       </span>
     </Link>
   );
@@ -199,21 +192,21 @@ function Cell({ href, Icon, label, value, format, note, bad, plain }) {
 function TopDebtors({ rows, loading }) {
   return (
     <Card className="flex flex-col">
-      <CardHead className="items-center px-6 pb-3 pt-5">
+      <CardHead className="items-center">
         <CardTitle>Owes the most</CardTitle>
         <PillLink href="/manager/credit">See all</PillLink>
       </CardHead>
-      <div className="flex-1 space-y-2.5 px-6 pb-6">
+      <div className="flex-1 space-y-2 px-4 pb-4">
         {loading && [0, 1, 2, 3].map((k) => <Skeleton key={k} className="h-[62px]" />)}
         {!loading && !rows.length && <None>All customers have paid.</None>}
         {!loading && rows.slice(0, 5).map((x) => (
-          <Link key={x.customerId} href="/manager/credit" className="flex items-center gap-3 rounded-lg border border-line px-3.5 py-3 transition-colors duration-150 hover:bg-surface-2">
+          <Link key={x.customerId} href="/manager/credit" className="flex items-center gap-3 rounded-xl border border-line p-3 transition-colors duration-150 hover:bg-surface-2">
             <Face name={x.name} />
             <span className="min-w-0 flex-1">
-              <b className="block truncate text-[14px] font-medium text-ink">{x.name}</b>
-              <span className={cn('tnum block truncate text-[14px]', x.overdue > 0 ? 'text-bad' : 'text-ink-muted')}>{x.overdue > 0 ? `${shortMoney(x.overdue)} is late` : x.phone}</span>
+              <b className="block truncate text-[13px] font-semibold text-ink">{x.name}</b>
+              <span className={cn('tnum block truncate text-[13px]', x.overdue > 0 ? 'text-bad' : 'text-ink-muted')}>{x.overdue > 0 ? `${shortMoney(x.overdue)} is late` : x.phone}</span>
             </span>
-            <b className="tnum shrink-0 text-[16px] font-medium text-ink">{shortMoney(x.owed)}</b>
+            <b className="tnum shrink-0 text-[14px] font-semibold text-ink">{shortMoney(x.owed)}</b>
           </Link>
         ))}
       </div>
@@ -225,7 +218,7 @@ function TopDebtors({ rows, loading }) {
 function Face({ name }) {
   const parts = String(name || '?').trim().split(/\s+/);
   const letters = ((parts[0]?.[0] || '?') + (parts[1]?.[0] || '')).toUpperCase();
-  return <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-[14px] font-semibold text-brand-dark">{letters}</span>;
+  return <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-[13px] font-semibold text-brand-dark">{letters}</span>;
 }
 
 /* ── Latest orders ────────────────────────────────────────────────── */
@@ -274,7 +267,7 @@ function Ring({ status }) {
 
 function PillLink({ href, children }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1 text-[14px] text-ink underline decoration-line-firm underline-offset-4 transition-colors hover:decoration-ink">
+    <Link href={href} className="inline-flex items-center gap-1 text-[13px] text-ink underline decoration-line-firm underline-offset-4 transition-colors hover:decoration-ink">
       {children}
     </Link>
   );
@@ -288,26 +281,26 @@ function OrdersTable({ rows }) {
   const at = Math.min(page, pages - 1);
   const pick = rows ? rows.slice(at * PAGE, at * PAGE + PAGE) : [];
   return (
-    <Card className="pb-5">
-      <CardHead className="items-center px-6 pb-3 pt-5">
+    <Card className="pb-4">
+      <CardHead className="items-center">
         <CardTitle>Latest orders</CardTitle>
         <PillLink href="/manager/orders">All orders</PillLink>
       </CardHead>
-      <div className="mx-6 overflow-x-auto rounded-lg border border-line">
+      <div className="mx-4 overflow-x-auto rounded-xl border border-line">
         {!rows ? (
           <div className="space-y-3 p-5">{[0, 1, 2, 3].map((k) => <Skeleton key={k} className="h-10" />)}</div>
         ) : !rows.length ? (
           <None>No orders yet.</None>
         ) : (
-          <table className="w-full min-w-[720px] text-[14px]">
+          <table className="w-full min-w-[720px] text-[13px]">
             <thead>
-              <tr className="bg-surface-2 text-left text-[14px] text-ink-muted">
-                <th className="py-3.5 pl-5 pr-3 font-semibold">Customer</th>
-                <th className="py-3.5 pr-3 font-semibold">Order</th>
-                <th className="py-3.5 pr-3 font-semibold">Date</th>
-                <th className="py-3.5 pr-3 text-right font-semibold">Total</th>
-                <th className="py-3.5 pr-3 font-semibold">Status</th>
-                <th className="py-3.5 pr-5 text-center font-semibold">Progress</th>
+              <tr className="bg-surface-2 text-left text-[13px] text-ink-muted">
+                <th className="py-3 pl-4 pr-3 font-semibold">Customer</th>
+                <th className="py-3 pr-3 font-semibold">Order</th>
+                <th className="py-3 pr-3 font-semibold">Date</th>
+                <th className="py-3 pr-3 text-right font-semibold">Total</th>
+                <th className="py-3 pr-3 font-semibold">Status</th>
+                <th className="py-3 pr-4 text-center font-semibold">Progress</th>
               </tr>
             </thead>
             <tbody>
@@ -319,20 +312,20 @@ function OrdersTable({ rows }) {
                   transition={{ delay: 0.05 + k * 0.04 }}
                   className="group border-t border-line transition-colors hover:bg-surface-2"
                 >
-                  <td className="py-3 pl-5 pr-3">
+                  <td className="py-3 pl-4 pr-3">
                     <Link href={`/manager/orders/${o.id}`} className="flex min-w-0 items-center gap-3">
                       <Face name={o.company_name || o.ordered_by_name} />
                       <span className="min-w-0">
                         <b className="block max-w-[200px] truncate font-semibold text-ink group-hover:text-brand">{o.company_name || o.ordered_by_name}</b>
-                        <span className="tnum block text-[14px] text-ink-muted">{o.ordered_by_phone}</span>
+                        <span className="tnum block text-[13px] text-ink-muted">{o.ordered_by_phone}</span>
                       </span>
                     </Link>
                   </td>
-                  <td className="tnum py-3 pr-3 font-medium text-ink">{o.order_no}</td>
+                  <td className="tnum py-3 pr-3 font-semibold text-ink">{o.order_no}</td>
                   <td className="tnum py-3 pr-3 text-ink-2">{shortDate(o.created_at)}</td>
                   <td className="tnum py-3 pr-3 text-right font-semibold text-ink">{money(o.total)}</td>
                   <td className="py-3 pr-3"><StatusChip status={o.status}>{statusLabel(o.status)}</StatusChip></td>
-                  <td className="py-2 pr-5 text-center"><Ring status={o.status} /></td>
+                  <td className="py-2 pr-4 text-center"><Ring status={o.status} /></td>
                 </motion.tr>
               ))}
             </tbody>
@@ -340,7 +333,7 @@ function OrdersTable({ rows }) {
         )}
       </div>
       {rows && rows.length > PAGE && (
-        <div className="mt-4 flex items-center justify-end gap-2 px-6 text-[14px]">
+        <div className="mt-4 flex items-center justify-end gap-2 px-4 text-[13px]">
           <span className="mr-2 text-ink-muted">{at * PAGE + 1}–{Math.min(rows.length, at * PAGE + PAGE)} of {rows.length}</span>
           <PageBtn label="Back" disabled={at === 0} onClick={() => setPage(at - 1)}><ChevronLeft className="size-4" /></PageBtn>
           {Array.from({ length: pages }, (_, n) => (
@@ -388,18 +381,18 @@ function CheckThese({ rows, remove, loading }) {
   const tabs = [['all', 'All', rows.length], ['bad', 'Fix now', bad.length], ['rest', 'Check', rest.length]];
   return (
     <Card>
-      <CardHead className="items-center px-6 pb-0 pt-5">
+      <CardHead className="items-center pb-0">
         <CardTitle>Check these</CardTitle>
         <div className="flex items-center gap-2">
           {pick.length > 0 && (
-            <button type="button" onClick={() => remove(pick.map((t) => t.text))} className="rounded-full px-3 py-2 text-[14px] font-semibold text-ink-muted transition-colors hover:bg-bad-bg hover:text-bad">
+            <button type="button" onClick={() => remove(pick.map((t) => t.text))} className="rounded-full px-3 py-2 text-[13px] font-semibold text-ink-muted transition-colors hover:bg-bad-bg hover:text-bad">
               Remove all
             </button>
           )}
           <PillLink href="/manager/stock">See all</PillLink>
         </div>
       </CardHead>
-      <div role="tablist" className="mx-5 mt-3 flex gap-1 border-b border-line">
+      <div role="tablist" className="mx-4 mt-3 flex gap-1 border-b border-line">
         {tabs.map(([k, label, n]) => (
           <button
             key={k}
@@ -407,7 +400,7 @@ function CheckThese({ rows, remove, loading }) {
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={cn('relative flex items-center gap-2 px-3 pb-2.5 pt-1 text-[14px] transition-colors', tab === k ? 'font-semibold text-ink' : 'text-ink-muted hover:text-ink')}
+            className={cn('relative flex items-center gap-2 px-3 pb-2.5 pt-1 text-[13px] transition-colors', tab === k ? 'font-semibold text-ink' : 'text-ink-muted hover:text-ink')}
           >
             {label}
             <span className={cn('tnum rounded-full px-1.5 py-px text-[12px] font-bold', k === 'bad' && n ? 'bg-bad-bg text-bad' : 'bg-brand-soft text-brand')}>{n}</span>
@@ -418,7 +411,7 @@ function CheckThese({ rows, remove, loading }) {
       </div>
       <ul className="px-3 pb-4 pt-2">
         {loading && <li className="space-y-2 px-2 py-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8" />)}</li>}
-        {!loading && pick.length === 0 && <li className="px-2 py-8 text-center text-[14px] text-ink-muted">Nothing here. All good.</li>}
+        {!loading && pick.length === 0 && <li className="px-2 py-8 text-center text-[13px] text-ink-muted">Nothing here. All good.</li>}
         {pick.slice(0, 6).map((t) => {
           const Mark = t.level === 'bad' ? CircleAlert : Info;
           return (
@@ -429,10 +422,10 @@ function CheckThese({ rows, remove, loading }) {
               animate={{ opacity: 1, y: 0 }}
               className="flex items-center rounded-xl transition-colors hover:bg-surface-2"
             >
-              <Link href={t.link.startsWith('#') ? `/manager/stock${t.link}` : t.link} className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2 text-[14px] text-ink">
+              <Link href={t.link.startsWith('#') ? `/manager/stock${t.link}` : t.link} className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2 text-[13px] text-ink">
                 <Mark className={cn('size-[20px] shrink-0', t.level === 'bad' ? 'text-bad' : t.level === 'warn' ? 'text-warn' : 'text-info')} strokeWidth={2.2} />
                 <span className="min-w-0 flex-1 truncate">{t.text}</span>
-                <span className={cn('hidden shrink-0 rounded-full px-2.5 py-1 text-[14px] font-semibold sm:inline', t.level === 'bad' ? 'bg-bad-bg text-bad' : t.level === 'warn' ? 'bg-warn-bg text-warn' : 'bg-info-bg text-info')}>
+                <span className={cn('hidden shrink-0 rounded-full px-2.5 py-1 text-[13px] font-semibold sm:inline', t.level === 'bad' ? 'bg-bad-bg text-bad' : t.level === 'warn' ? 'bg-warn-bg text-warn' : 'bg-info-bg text-info')}>
                   {t.level === 'bad' ? 'Fix now' : 'Check'}
                 </span>
               </Link>
@@ -495,17 +488,17 @@ function SalesCard({ week }) {
 
   return (
     <Card>
-      <CardHead className="flex-wrap items-start gap-3 px-6 pt-5">
+      <CardHead className="items-start">
         <div className="min-w-0">
           <CardTitle>Sales</CardTitle>
-          <b className="tnum mt-1.5 block text-[24px] font-medium leading-tight tracking-[-0.02em] text-ink">
+          <b className="tnum mt-1.5 block text-[22px] font-medium leading-tight tracking-[-0.02em] text-ink">
             {points ? <CountUp value={sum} format={money} /> : '…'}
           </b>
-          <span className="text-[14px] text-ink-muted">Last {range === 7 ? '7 days' : range === 365 ? 'year' : `${range} days`}</span>
+          <span className="text-[13px] text-ink-muted">Last {range === 7 ? '7 days' : range === 365 ? 'year' : `${range} days`}</span>
         </div>
         <Segmented label="How long" value={range} onChange={setRange} options={RANGES} />
       </CardHead>
-      <CardBody className="px-2 pb-4 pt-2 sm:px-3">
+      <CardBody className="px-2 sm:px-3">
         {more.isError ? (
           <None>The sales for this time could not be loaded.</None>
         ) : !points ? (
@@ -527,16 +520,16 @@ function BarsCard({ title, link, rows, total, show, empty }) {
   const none = !rows.length || (total !== undefined && !total);
   return (
     <Card>
-      <CardHead className="items-center px-6 pb-3 pt-5">
+      <CardHead className="items-center">
         <CardTitle>{title}</CardTitle>
-        <Link href={link} className="whitespace-nowrap text-[14px] text-ink underline decoration-line-firm underline-offset-4 hover:decoration-ink">
+        <Link href={link} className="whitespace-nowrap text-[13px] text-ink underline decoration-line-firm underline-offset-4 hover:decoration-ink">
           Open
         </Link>
       </CardHead>
-      <CardBody className="space-y-3.5 px-6 pb-6 pt-1">
-        {none ? <p className="py-3 text-[14px] text-ink-muted">{empty}</p> : rows.map((r) => (
+      <CardBody className="space-y-4">
+        {none ? <p className="py-3 text-[13px] text-ink-muted">{empty}</p> : rows.map((r) => (
           <div key={r.label}>
-            <span className="mb-1 flex items-baseline justify-between gap-3 text-[14px]">
+            <span className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
               <span className="min-w-0 truncate text-ink-2">{r.label}</span>
               <b className={cn('tnum shrink-0 font-semibold', r.bad ? 'text-bad' : 'text-ink')}>{show(r.value)}</b>
             </span>
@@ -556,14 +549,14 @@ function BarsCard({ title, link, rows, total, show, empty }) {
 }
 
 const None = ({ children }) => (
-  <p className="py-6 text-center text-[14px] text-ink-muted">{children}</p>
+  <p className="py-6 text-center text-[13px] text-ink-muted">{children}</p>
 );
 
 function ConsoleSkeleton() {
   return (
     <>
-      <div className="ah-stats mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => <div key={i} className="space-y-2.5 rounded-[18px] bg-surface-2 px-5 py-5"><Skeleton className="h-5 w-4/5" /><Skeleton className="h-3.5 w-1/2" /></div>)}
+      <div className="ah-stats mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => <div key={i} className="space-y-2.5 rounded-2xl bg-surface-2 p-4"><Skeleton className="h-5 w-4/5" /><Skeleton className="h-3.5 w-1/2" /></div>)}
       </div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
         <Skeleton className="h-[420px] rounded-xl" />
