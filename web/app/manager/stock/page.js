@@ -41,9 +41,9 @@ export default function StockPage() {
 
       <Card className="mb-4">
         <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
-          <p className="text-[14.5px] text-ink-2">New goods came in?</p>
+          <p className="text-[15px] text-ink-2">New goods came in?</p>
           <Button className="h-14 px-10 text-[16px]" onClick={() => setAdding(true)}>+ Add stock</Button>
-          {open.length > 0 && <p className="text-[12.5px] text-ink-muted">{open.length} waiting for the store or Accounts</p>}
+          {open.length > 0 && <p className="text-[13px] text-ink-muted">{open.length} waiting for the store or Accounts</p>}
         </div>
       </Card>
 
@@ -57,13 +57,13 @@ export default function StockPage() {
               <li key={l.id}>
                 <button type="button" onClick={() => setView(l)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2">
                   <span className="min-w-0 flex-1">
-                    <b className="block text-[13.5px] text-ink">{l.number} · {l.count} {l.count === 1 ? 'item' : 'items'}</b>
-                    <span className="text-[12.5px] text-ink-muted">
+                    <b className="block text-[14px] text-ink">{l.number} · {l.count} {l.count === 1 ? 'item' : 'items'}</b>
+                    <span className="text-[13px] text-ink-muted">
                       {day(l.createdAt)}{l.invoice ? ` · Invoice ${l.invoice}` : ''}
                       {l.items.some((i) => i.less > 0) ? ' · Some came less' : ''}
                     </span>
                   </span>
-                  <b className="tnum text-[13.5px] text-ink">{money(l.total)}</b>
+                  <b className="tnum text-[14px] text-ink">{money(l.total)}</b>
                   <Chip tone={TONE[l.status]}>{l.statusLabel}</Chip>
                 </button>
               </li>
@@ -176,7 +176,7 @@ function AddStock({ onClose, onSent }) {
               Add all{products ? ` (${products.length})` : ''}
             </Button>
             {lines.length > 0 && (
-              <button type="button" className="text-[12.5px] font-semibold text-ink-muted hover:text-bad" onClick={() => setLines([])}>Clear the list</button>
+              <button type="button" className="text-[13px] font-semibold text-ink-muted hover:text-bad" onClick={() => setLines([])}>Clear the list</button>
             )}
           </div>
           <div className="mt-2 max-h-[58vh] overflow-y-auto rounded-sm border border-line">
@@ -208,12 +208,12 @@ function AddStock({ onClose, onSent }) {
         {/* Right: the summary */}
         <div className="flex min-w-0 flex-col rounded-sm border border-line bg-surface-2">
           <div className="border-b border-line px-3 py-2.5">
-            <p className="text-[12.5px] font-bold tracking-[.07em] text-ink-muted">
+            <p className="text-[13px] font-bold tracking-[.07em] text-ink-muted">
               Summary · {lines.length} {lines.length === 1 ? 'item' : 'items'}
             </p>
             {lines.length > 0 && (
               <div className="mt-2 flex items-center gap-2">
-                <span className="text-[12.5px] text-ink-2">Set every item to</span>
+                <span className="text-[13px] text-ink-2">Set every item to</span>
                 <Input type="number" inputMode="decimal" min={0} step="0.5" value={bulkQty} placeholder="0" aria-label="Quantity for every item" onChange={(e) => setBulkQty(e.target.value)} className="h-9 w-20 text-right tnum" />
                 <Button size="sm" variant="outline" disabled={bulkQty === ''} onClick={() => setAllQty(bulkQty)}>Apply to all</Button>
               </div>
@@ -227,11 +227,11 @@ function AddStock({ onClose, onSent }) {
                 <li key={l.productId} className="px-3 py-2.5">
                   <div className="flex items-start gap-2">
                     <b className="min-w-0 flex-1 text-[13px] text-ink">{l.name}</b>
-                    <button type="button" className="text-[12.5px] font-semibold text-bad" onClick={() => setLines((ls) => ls.filter((x) => x.productId !== l.productId))}>Remove</button>
+                    <button type="button" className="text-[13px] font-semibold text-bad" onClick={() => setLines((ls) => ls.filter((x) => x.productId !== l.productId))}>Remove</button>
                   </div>
                   <div className="mt-1 flex items-center gap-2">
                     <Input type="number" inputMode="decimal" min={0} step="0.5" value={l.qty || ''} placeholder="0" aria-label={`How many ${l.name} came in`} onChange={(e) => setQtyFor(l.productId, e.target.value)} className="h-9 w-20 text-right tnum" />
-                    <span className="text-[12.5px] text-ink-muted">{l.unit}</span>
+                    <span className="text-[13px] text-ink-muted">{l.unit}</span>
                     <button type="button" className="ml-auto text-right text-[12px] font-semibold text-brand-dark hover:underline" onClick={() => setPick(products?.find((p) => p.id === l.productId) || { id: l.productId, name: l.name, unit: l.unit, cost: l.cost, price: l.price, have: 0 })}>
                       Buy {money(l.cost)} · Sell {money(l.price)}
                     </button>
@@ -329,10 +329,10 @@ function ViewList({ l, onClose, onChanged }) {
             <li key={i.productId} className={cn('flex items-center gap-3 px-3 py-2.5 text-[13px]', i.less > 0 && 'bg-warn-bg')}>
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-ink">{i.name}</b>
-                <span className="tnum text-[12.5px] text-ink-muted">
+                <span className="tnum text-[13px] text-ink-muted">
                   Sent {qty(i.qty)} {i.unit}{i.received != null ? ` · Store got ${qty(i.received)}` : ''} · Buy {money(i.cost)} · Sell {money(i.price)}
                 </span>
-                {i.note && <span className="block text-[12.5px] font-bold text-warn">{i.note}</span>}
+                {i.note && <span className="block text-[13px] font-bold text-warn">{i.note}</span>}
               </span>
               <b className="tnum text-ink">{money(i.total)}</b>
             </li>
@@ -343,7 +343,7 @@ function ViewList({ l, onClose, onChanged }) {
           <b className="tnum text-[15px] text-ink">{money(l.total)}</b>
         </div>
       </div>
-      <div className="mt-3 space-y-1 text-[12.5px] text-ink-2">
+      <div className="mt-3 space-y-1 text-[13px] text-ink-2">
         {l.note && <p>Note: {l.note}</p>}
         <p>Store: {l.storeBy ? `${l.storeBy} · ${day(l.storeAt)}${l.storeNote ? ` · ${l.storeNote}` : ''}` : 'not counted yet'}</p>
         <p>Accounts: {l.accountsBy ? `${l.accountsBy} · ${day(l.accountsAt)}` : 'not approved yet'}</p>

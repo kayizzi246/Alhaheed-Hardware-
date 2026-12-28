@@ -190,19 +190,19 @@ function WorkersTab({ data, error, reload, say }) {
                     <button type="button" onClick={() => setEditing(w)} className="text-left font-semibold text-ink hover:text-brand hover:underline">
                       {w.fullName}
                     </button>
-                    <span className="block text-[12.5px] text-ink-muted">
+                    <span className="block text-[13px] text-ink-muted">
                       {w.job || 'Worker'}{w.deskName ? ` · desk login: ${w.deskName}` : ''}
                     </span>
                   </Td>
                   <Td num className="tnum">
                     {money(w.basePay)}
-                    <span className="block text-[12.5px] text-ink-muted">
+                    <span className="block text-[13px] text-ink-muted">
                       {w.payBasis === 'daily' ? 'a day' : 'a month'}{w.allowance ? ` + ${money(w.allowance)}` : ''}
                     </span>
                   </Td>
                   <Td>
                     {w.methodLabel || 'Cash'}
-                    {w.payNumber && <span className="block text-[12.5px] tnum text-ink-muted">{w.payNumber}</span>}
+                    {w.payNumber && <span className="block text-[13px] tnum text-ink-muted">{w.payNumber}</span>}
                   </Td>
                   <Td className="tnum">{w.phone || ''}</Td>
                   <Td num className={cn('tnum', w.advanceOwed > 0 ? 'font-semibold text-warn' : 'text-ink-muted')}>
@@ -263,7 +263,7 @@ const BLANK = {
 function Section({ title, children }) {
   return (
     <section className="space-y-3">
-      <h3 className="text-[14.5px] font-bold tracking-[.06em] text-ink-muted">{title}</h3>
+      <h3 className="text-[15px] font-bold tracking-[.06em] text-ink-muted">{title}</h3>
       {children}
     </section>
   );
@@ -382,7 +382,7 @@ function WorkerForm({ worker, desks, onClose, onDone, onDelete, onAdvance }) {
               <Field label="Bank"><Input value={f.bankName} onChange={set('bankName')} maxLength={120} /></Field>
             )}
           </div>
-          <p className="rounded-xl bg-surface-2 px-4 py-3 text-[12.5px] text-ink-2">
+          <p className="rounded-xl bg-surface-2 px-4 py-3 text-[13px] text-ink-2">
             About <b className="tnum text-ink">{money(monthly)}</b> a month
             {daily ? ' at 26 days' : ''}, before overtime, bonuses and deductions.
           </p>
@@ -423,11 +423,11 @@ function WorkerForm({ worker, desks, onClose, onDone, onDelete, onAdvance }) {
             {!history ? (
               <Loading>Loading their pay…</Loading>
             ) : list(history.payslips).length === 0 && list(history.payments).length === 0 ? (
-              <p className="text-[12.5px] text-ink-muted">No payslips or advances yet.</p>
+              <p className="text-[13px] text-ink-muted">No payslips or advances yet.</p>
             ) : (
               <div className="space-y-3">
                 {worker.advanceOwed > 0 && (
-                  <p className="text-[12.5px] text-warn">Not paid back: <b className="tnum">{money(worker.advanceOwed)}</b> in advances.</p>
+                  <p className="text-[13px] text-warn">Not paid back: <b className="tnum">{money(worker.advanceOwed)}</b> in advances.</p>
                 )}
                 <TableWrap className="rounded-xl border border-line">
                   <Table>
@@ -507,7 +507,7 @@ function AdvanceDialog({ worker, onClose, onDone }) {
       <div className="space-y-4">
         <Alert>{error}</Alert>
         {worker.advanceOwed > 0 && (
-          <p className="rounded-xl bg-warn-bg px-4 py-3 text-[12.5px] text-warn">
+          <p className="rounded-xl bg-warn-bg px-4 py-3 text-[13px] text-warn">
             Advance not paid back: <b className="tnum">{money(worker.advanceOwed)}</b>.
           </p>
         )}
@@ -675,7 +675,7 @@ function PayrollTab({ workers, reload, say }) {
         </Empty>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 border-b border-line px-4 py-3 text-[12.5px] sm:grid-cols-4 sm:px-4">
+          <div className="grid grid-cols-2 gap-3 border-b border-line px-4 py-3 text-[13px] sm:grid-cols-4 sm:px-4">
             <Total label="Gross" value={t.gross} />
             <Total label="Deductions and advances" value={(t.deductions || 0) + (t.advances || 0)} />
             <Total label="Net to pay" value={t.net} strong />
@@ -694,7 +694,7 @@ function PayrollTab({ workers, reload, say }) {
                   <Tr key={s.id}>
                     <Td>
                       <span className="font-semibold text-ink">{s.workerName}</span>
-                      <span className="block text-[12.5px] text-ink-muted">
+                      <span className="block text-[13px] text-ink-muted">
                         {s.job || 'Worker'}{s.payBasis === 'daily' ? ` · ${s.daysWorked} days at ${money(s.rate)}` : ''}
                       </span>
                     </Td>
@@ -703,7 +703,7 @@ function PayrollTab({ workers, reload, say }) {
                     <Td num className="tnum">{money(s.gross)}</Td>
                     <Td num className="tnum text-ink-2">
                       {s.deductions ? money(s.deductions) : ''}
-                      {s.deductionNote && <span className="block text-[12.5px] text-ink-muted">{s.deductionNote}</span>}
+                      {s.deductionNote && <span className="block text-[13px] text-ink-muted">{s.deductionNote}</span>}
                     </Td>
                     <Td num className="tnum text-ink-2">{s.advanceRecovered ? money(s.advanceRecovered) : ''}</Td>
                     <Td num className="tnum font-bold text-ink">{money(s.net)}</Td>
@@ -720,7 +720,7 @@ function PayrollTab({ workers, reload, say }) {
             </Table>
           </TableWrap>
           {missing.length > 0 && (
-            <p className="border-t border-line px-4 py-3 text-[12.5px] text-ink-muted sm:px-4">
+            <p className="border-t border-line px-4 py-3 text-[13px] text-ink-muted sm:px-4">
               No payslip yet for {missing.map((w) => w.fullName).join(', ')}.
             </p>
           )}
@@ -845,12 +845,12 @@ function SlipDialog({ slip, owed, onClose, onDone }) {
           </Field>
         </div>
         <Field label="Note on the payslip"><Textarea rows={2} value={f.note} onChange={set('note')} /></Field>
-        <div className="grid grid-cols-3 gap-3 rounded-xl bg-surface-2 px-4 py-3 text-[12.5px]">
+        <div className="grid grid-cols-3 gap-3 rounded-xl bg-surface-2 px-4 py-3 text-[13px]">
           <Total label="Gross" value={gross} />
           <Total label="Taken off" value={num(f.deductions) + num(f.advanceRecovered)} />
           <Total label="Net pay" value={net} strong />
         </div>
-        {net < 0 && <p className="text-[12.5px] font-medium text-bad">What is taken off is more than the pay.</p>}
+        {net < 0 && <p className="text-[13px] font-medium text-bad">What is taken off is more than the pay.</p>}
       </div>
     </Modal>
   );
@@ -937,15 +937,15 @@ function printSlips(slips, period) {
   const w = window.open('', '_blank', 'width=720,height=900');
   if (!w) return;
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Payslips ${esc(period)}</title><style>
-    body{font:14px/1.45 system-ui,sans-serif;color:#0e201a;margin:0}
-    section{max-width:560px;margin:32px auto;padding:28px;border:1px solid #d6e2dc;border-radius:12px;page-break-after:always}
-    header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #3f7a12;padding-bottom:10px}
-    h1{font-size:18px;letter-spacing:.04em;margin:0;color:#3f7a12}header p{margin:0;color:#475569}
-    .who{display:flex;justify-content:space-between;margin:16px 0}.who span{color:#475569}
-    table{width:100%;border-collapse:collapse}td{padding:7px 0;border-bottom:1px solid #e6eeea}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+    body{font:14px/1.45 system-ui,sans-serif;color:#10201a;margin:0}
+    section{max-width:560px;margin:32px auto;padding:28px;border:1px solid #e1e7e1;border-radius:12px;page-break-after:always}
+    header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #2f6f2e;padding-bottom:10px}
+    h1{font-size:18px;letter-spacing:.04em;margin:0;color:#2f6f2e}header p{margin:0;color:#55645c}
+    .who{display:flex;justify-content:space-between;margin:16px 0}.who span{color:#55645c}
+    table{width:100%;border-collapse:collapse}td{padding:7px 0;border-bottom:1px solid #e1e7e1}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
     tr.b td{font-weight:600}tr.net td{font-weight:800;font-size:16px;border-bottom:0;padding-top:12px}
-    .note{color:#475569}.st{color:#3f7a12;font-weight:600}
-    footer{display:flex;justify-content:space-between;margin-top:48px;color:#475569}footer span{border-top:1px solid #94a3b8;padding-top:6px;width:40%}
+    .note{color:#55645c}.st{color:#2f6f2e;font-weight:600}
+    footer{display:flex;justify-content:space-between;margin-top:48px;color:#55645c}footer span{border-top:1px solid #a7b3ab;padding-top:6px;width:40%}
   </style></head><body>${pages}<script>onload=()=>print()</script></body></html>`);
   w.document.close();
 }

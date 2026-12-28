@@ -16,11 +16,11 @@ export function LineSum({ i }) {
   const gap = Number(i.qty_not_given || 0);
   return (
     <>
-      <span className="tnum block text-[12.5px] text-ink-muted">
+      <span className="tnum block text-[13px] text-ink-muted">
         {qty(ordered(i))} {i.unit || ''} × {money(i.unit_price)}
       </span>
       {gap > 0 && (
-        <span className="tnum block text-[12.5px] font-semibold text-warn">
+        <span className="tnum block text-[13px] font-semibold text-warn">
           Not given {qty(gap)} · − {money(Math.round(gap * Number(i.unit_price || 0)))}
         </span>
       )}

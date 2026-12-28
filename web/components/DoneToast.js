@@ -25,7 +25,7 @@ function show(card, ms) {
 /** The card itself: near-black with a green edge in both themes, with the time left as a line. */
 function Card({ ms, title, text, onClose, children }) {
   return (
-    <div className="ah-done relative w-[420px] max-w-[calc(100vw-32px)] overflow-hidden rounded-[16px] font-sans text-white">
+    <div className="ah-done relative w-[420px] max-w-[calc(100vw-32px)] overflow-hidden rounded-2xl font-sans text-white">
       <div className="flex items-start gap-3.5 p-4 pr-12">
         <span className="ah-run grid size-10 shrink-0 place-items-center rounded-full">
           <svg viewBox="0 0 24 24" className="size-[22px]" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -56,9 +56,9 @@ export function showDone(message) {
 }
 
 const LEVEL = {
-  out: ['Out of stock', 'bg-[#ffd9d4] text-[#8c1717]'],
-  low: ['Low', 'bg-[#ffe6ae] text-[#6b3a00]'],
-  ok: ['In stock', 'bg-[#c9fbdc] text-[#0b4f3a]'],
+  out: ['Out of stock', 'bg-[#fbecea] text-[#8f211e]'],
+  low: ['Low', 'bg-[#fcf2df] text-[#7a4305]'],
+  ok: ['In stock', 'bg-[#e5f4ea] text-[#125c32]'],
 };
 const n2 = (n) => Number(n || 0).toLocaleString('en-UG', { maximumFractionDigits: 2 });
 
@@ -67,17 +67,17 @@ export function showStock({ name, unit, before, after, reorder = 0, onHistory, o
   const [label, look] = LEVEL[level];
   const diff = Math.round((after - before) * 100) / 100;
   const ms = 9000;
-  const act = 'h-11 text-[13.5px] font-semibold text-white transition-colors hover:bg-white/10';
+  const act = 'h-11 text-[14px] font-semibold text-white transition-colors hover:bg-white/10';
   show((close) => (
     <Card ms={ms} title="Stock saved" text={name} onClose={close}>
-      <div className="mx-4 mb-4 rounded-[12px] bg-white/[0.07] px-4 py-3.5">
+      <div className="mx-4 mb-4 rounded-xl bg-white/[0.07] px-4 py-3.5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <p className="tnum flex items-center gap-2.5 text-[16px] text-white/65">
             {diff !== 0 && <><span className="sr-only">Before</span>{n2(before)}<ArrowRight className="size-4" aria-hidden="true" /><span className="sr-only">now</span></>}
-            <b className="text-[30px] font-bold leading-none tracking-[-0.02em] text-white">{n2(after)}</b>
-            <span className="text-[13.5px]">{unit}</span>
+            <b className="text-[28px] font-bold leading-none tracking-[-0.02em] text-white">{n2(after)}</b>
+            <span className="text-[14px]">{unit}</span>
           </p>
-          <span className={cn('whitespace-nowrap rounded-full px-3 py-1 text-[12.5px] font-bold', look)}>{label}</span>
+          <span className={cn('whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-bold', look)}>{label}</span>
         </div>
         <p className="mt-2 text-[13px] text-white/75">
           {diff === 0 ? 'Same number as before.' : `${n2(Math.abs(diff))} ${unit} ${diff > 0 ? 'added' : 'taken off'}.`}

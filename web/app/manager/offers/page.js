@@ -116,8 +116,8 @@ export default function OffersPage() {
               ) : (
                 <span className="text-ink-muted">
                   <ImagePlus className="mx-auto mb-2 size-8" />
-                  <b className="block text-[13.5px] text-ink">Choose a picture</b>
-                  <span className="text-[12.5px]">Wide pictures look best</span>
+                  <b className="block text-[14px] text-ink">Choose a picture</b>
+                  <span className="text-[13px]">Wide pictures look best</span>
                 </span>
               )}
               <input type="file" accept="image/*" className="sr-only" onChange={pick} disabled={full} />
@@ -155,13 +155,13 @@ export default function OffersPage() {
                     <img src={b.image} alt="" className="absolute inset-0 size-full object-cover" />
                     {(b.title || b.line) && (
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2.5 pt-8 text-white">
-                        {b.title && <b className="block text-[14.5px] font-bold leading-tight">{b.title}</b>}
-                        {b.line && <span className="block text-[12.5px] opacity-90">{b.line}</span>}
+                        {b.title && <b className="block text-[15px] font-bold leading-tight">{b.title}</b>}
+                        {b.line && <span className="block text-[13px] opacity-90">{b.line}</span>}
                       </div>
                     )}
                   </div>
                   <div className="flex items-center justify-between gap-3 px-3 py-2.5">
-                    <span className="min-w-0 truncate text-[12.5px] text-ink-muted">
+                    <span className="min-w-0 truncate text-[13px] text-ink-muted">
                       {b.productName ? `Opens: ${b.productName}` : 'Opens no product'}
                     </span>
                     <Button variant="danger" size="sm" onClick={() => remove(b)}><Trash2 /> Remove</Button>

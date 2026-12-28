@@ -11,12 +11,12 @@ export default function Mark({ className }) {
     <svg viewBox="0 0 64 64" className={className} role="img" aria-label="Al Hadeed">
       <defs>
         <linearGradient id="ah-mark" x1="0" y1="0" x2="1" y2="0.35">
-          <stop offset="0" stopColor="#c4f84e" />
-          <stop offset="1" stopColor="#4df5a8" />
+          <stop offset="0" stopColor="#92d050" />
+          <stop offset="1" stopColor="#92d050" />
         </linearGradient>
       </defs>
       <circle cx="32" cy="32" r="32" fill="url(#ah-mark)" />
-      <path transform="translate(-2 0)" d={MARK_PATH} fill="#06120e" />
+      <path transform="translate(-2 0)" d={MARK_PATH} fill="#0f2a1e" />
     </svg>
   );
 }

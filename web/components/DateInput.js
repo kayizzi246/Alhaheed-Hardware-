@@ -100,7 +100,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
           disabled={disabled}
           aria-label={label}
           className={cn(
-            'group flex h-10 w-full min-w-[170px] items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 text-left text-[13.5px] text-ink',
+            'group flex h-10 w-full min-w-[170px] items-center gap-2.5 rounded-lg border border-line bg-surface px-3 text-left text-[14px] text-ink',
             'transition-[border-color,box-shadow] duration-150 hover:border-line-firm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand/25',
             'data-[state=open]:border-brand data-[state=open]:ring-[3px] data-[state=open]:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-50',
             className
@@ -108,7 +108,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
         >
           <span className="grid size-6 shrink-0 place-items-center rounded-md bg-brand-soft text-brand"><CalendarDays className="size-[15px]" /></span>
           <span className={cn('tnum min-w-0 flex-1 truncate', !value && 'text-ink-faint')}>{value ? show(value) : placeholder}</span>
-          {value === todayIso && <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11px] font-semibold text-ok">Today</span>}
+          {value === todayIso && <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[12px] font-semibold text-ok">Today</span>}
         </button>
       </Pop.Trigger>
       <Pop.Portal>
@@ -116,7 +116,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
           align="start"
           sideOffset={6}
           collisionPadding={10}
-          className="z-[80] w-[min(318px,calc(100vw-20px))] origin-[var(--radix-popover-content-transform-origin)] animate-pop-in rounded-[16px] border border-line bg-surface p-3 text-ink shadow-[0_18px_50px_-12px_rgb(0_0_0/.35)]"
+          className="z-[80] w-[min(318px,calc(100vw-20px))] origin-[var(--radix-popover-content-transform-origin)] animate-pop-in rounded-2xl border border-line bg-surface p-3 text-ink shadow-[0_18px_50px_-12px_rgb(0_0_0/.35)]"
         >
           {/* Month, and the arrows. Tap the name for months or years. */}
           <div className="mb-2 flex items-center gap-1">
@@ -135,7 +135,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
 
           {mode === 'days' && (
             <>
-              <div className="grid grid-cols-7 text-center text-[11.5px] font-semibold text-ink-muted">
+              <div className="grid grid-cols-7 text-center text-[12px] font-semibold text-ink-muted">
                 {DAYS.map((d) => <span key={d} className="py-1">{d}</span>)}
               </div>
               <div ref={grid} role="grid" onKeyDown={keys} className="grid grid-cols-7 gap-0.5">
@@ -157,7 +157,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
                       onClick={() => pick(s)}
                       onFocus={() => setFocus(s)}
                       className={cn(
-                        'tnum relative grid aspect-square place-items-center rounded-[10px] text-[13px] transition-[background-color,transform] duration-100 active:scale-95',
+                        'tnum relative grid aspect-square place-items-center rounded-lg text-[13px] transition-[background-color,transform] duration-100 active:scale-95',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
                         on ? 'ah-run font-bold' : ok ? 'hover:bg-surface-2' : '',
                         !on && !inMonth && 'text-ink-faint',
@@ -180,7 +180,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
                 const on = picked && picked.getFullYear() === view.getFullYear() && picked.getMonth() === i;
                 return (
                   <button key={m} type="button" onClick={() => { setView(new Date(view.getFullYear(), i, 1)); setMode('days'); }}
-                    className={cn('rounded-[10px] py-3 text-[13px] font-medium transition-colors', on ? 'ah-run font-bold' : 'hover:bg-surface-2')}>{m}</button>
+                    className={cn('rounded-lg py-3 text-[13px] font-medium transition-colors', on ? 'ah-run font-bold' : 'hover:bg-surface-2')}>{m}</button>
                 );
               })}
             </div>
@@ -190,7 +190,7 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
             <div className="grid grid-cols-3 gap-1.5">
               {Array.from({ length: 12 }, (_, i) => yearStart + i).map((y) => (
                 <button key={y} type="button" onClick={() => { setView(new Date(y, view.getMonth(), 1)); setMode('months'); }}
-                  className={cn('tnum rounded-[10px] py-3 text-[13px] font-medium transition-colors', picked?.getFullYear() === y ? 'ah-run font-bold' : 'hover:bg-surface-2', y === now.getFullYear() && picked?.getFullYear() !== y && 'ring-1 ring-inset ring-brand')}>{y}</button>
+                  className={cn('tnum rounded-lg py-3 text-[13px] font-medium transition-colors', picked?.getFullYear() === y ? 'ah-run font-bold' : 'hover:bg-surface-2', y === now.getFullYear() && picked?.getFullYear() !== y && 'ring-1 ring-inset ring-brand')}>{y}</button>
               ))}
             </div>
           )}
@@ -199,11 +199,11 @@ export default function DateInput({ value, onChange, min, max, disabled, classNa
           <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
             {quick.map(([k, s]) => (
               <button key={k} type="button" disabled={!allowed(s)} onClick={() => pick(s)}
-                className={cn('rounded-full border border-line px-2.5 py-1 text-[12.5px] font-medium transition-colors hover:bg-surface-2 disabled:opacity-40', s === value && 'border-brand text-brand')}>{k}</button>
+                className={cn('rounded-full border border-line px-2.5 py-1 text-[13px] font-medium transition-colors hover:bg-surface-2 disabled:opacity-40', s === value && 'border-brand text-brand')}>{k}</button>
             ))}
             {clearable && value && (
               <button type="button" onClick={() => { onChange?.({ target: { value: '', name } }); setOpen(false); }}
-                className="ml-auto rounded-full px-2.5 py-1 text-[12.5px] font-medium text-bad hover:bg-bad-bg">Clear</button>
+                className="ml-auto rounded-full px-2.5 py-1 text-[13px] font-medium text-bad hover:bg-bad-bg">Clear</button>
             )}
           </div>
         </Pop.Content>

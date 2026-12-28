@@ -1,23 +1,19 @@
 import localFont from 'next/font/local';
-import { GeistSans } from 'geist/font/sans';
 import { THEME_SCRIPT } from '@/components/Theme';
 import { AGAIN_SCRIPT } from '@/lib/again';
 import Providers from '@/components/Providers';
 import Splash from '@/components/Splash';
 import './globals.css';
 
-// One typeface across the whole site and app: Open Sans. Both the body
-// variable and the headings variable point at it, so nothing else needs
-// to change.
-const host = localFont({ src: './fonts/OpenSans.woff2', variable: '--font-host', weight: '300 800', display: 'swap' });
-const inter = localFont({ src: './fonts/OpenSans.woff2', variable: '--font-inter', weight: '300 800', display: 'swap' });
+// One typeface across the whole site and the phone app: Open Sans.
+const open = localFont({ src: './fonts/OpenSans.woff2', variable: '--font-open', weight: '300 800', display: 'swap' });
 const SHOP = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 /**
  * Open Sans everywhere (body, forms, tables and headings), to match the
  * app. One variable file carries every weight from 300 to 800 and is
  * served from this site (app/fonts): no request to Google, not even while
- * building. It sets --font-host and --font-inter, which tailwind reads.
+ * building. It sets --font-open, which tailwind reads.
  */
 export const metadata = {
   title: 'Al Hadeed Hardware - Staff Panel',
@@ -26,7 +22,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${host.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html lang="en" className={open.variable} suppressHydrationWarning>
       <head>
         {/* Sets the theme before the first paint. Anything later than
             this is a white flash in a dark room. */}

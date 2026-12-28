@@ -20,8 +20,8 @@ export default function SalesChart({ points, range }) {
       <AreaChart data={points} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
         <defs>
           <linearGradient id="ah-sales" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#4df5a8" stopOpacity={0.45} />
-            <stop offset="100%" stopColor="#c4f84e" stopOpacity={0} />
+            <stop offset="0%" stopColor="#92d050" stopOpacity={0.45} />
+            <stop offset="100%" stopColor="#92d050" stopOpacity={0} />
           </linearGradient>
         </defs>
         <CartesianGrid vertical={false} stroke="rgb(var(--border))" />
@@ -31,7 +31,7 @@ export default function SalesChart({ points, range }) {
           cursor={{ stroke: 'rgb(var(--faint))', strokeOpacity: 0.14, strokeWidth: 34 }}
           content={({ active, payload }) =>
             active && payload?.length ? (
-              <div className="rounded-lg bg-[#0b1f1a] px-2.5 py-1.5 text-[12.5px] text-white">
+              <div className="rounded-lg bg-navy-deep px-2.5 py-1.5 text-[13px] text-white">
                 <span className="block text-white/60">
                   {new Date(payload[0].payload.day + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
                 </span>
@@ -40,7 +40,7 @@ export default function SalesChart({ points, range }) {
             ) : null
           }
         />
-        <Area type="monotone" dataKey="total" stroke="#12805c" strokeWidth={2.5} fill="url(#ah-sales)" activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2, fill: '#12805c' }} animationDuration={500} />
+        <Area type="monotone" dataKey="total" stroke="rgb(var(--brand))" strokeWidth={2.5} fill="url(#ah-sales)" activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2, fill: 'rgb(var(--brand))' }} animationDuration={500} />
       </AreaChart>
     </ResponsiveContainer>
   );

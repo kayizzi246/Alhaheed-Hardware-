@@ -89,7 +89,7 @@ export default function ManagerConsole() {
         {orders.isError && <Alert kind="warn">Latest orders did not load.</Alert>}
 
         {/* Today in four figures, half on the green band. */}
-        <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        <div className="ah-stats mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Cell href="/manager/reports" Icon={Banknote} label="Sales today" value={d.salesToday} format={shortMoney}
             note={delta === null ? (d.salesToday ? 'First this week' : 'Nothing yet') : `${Math.abs(delta)}% ${delta >= 0 ? 'up' : 'down'}`} />
           <Cell href="/manager/orders" Icon={ShoppingCart} label="Orders today" value={d.ordersToday}
@@ -120,7 +120,7 @@ export default function ManagerConsole() {
         </div>
 
         {/* Where the orders are now. */}
-        <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        <div className="ah-stats mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Cell plain href="/manager/orders" Icon={Wallet} label="To pay" value={toPay} note={`${share(toPay)}% at Accounts`} />
           <Cell plain href="/manager/orders" Icon={Store} label="At the store" value={atStore} note={`${share(atStore)}% to give out`} />
           <Cell plain href="/manager/orders" Icon={CircleCheck} label="Finished" value={done} note={`${share(done)}% given out`} />
@@ -161,10 +161,10 @@ function Tip({ text, children }) {
       <Tooltip.Portal>
         <Tooltip.Content
           sideOffset={6}
-          className="z-50 animate-pop-in rounded-lg bg-[#141412] px-2.5 py-1.5 text-[12.5px] font-medium text-white"
+          className="z-50 animate-pop-in rounded-lg bg-navy-deep px-2.5 py-1.5 text-[13px] font-medium text-white"
         >
           {text}
-          <Tooltip.Arrow className="fill-[#141412]" />
+          <Tooltip.Arrow className="fill-navy-deep" />
         </Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>
@@ -179,17 +179,17 @@ function Cell({ href, Icon, label, value, format, note, bad, plain }) {
   // white card with only the picture in colour.
   return (
     <Link href={href} {...(bad ? { 'data-tone': 'bad' } : {})}
-      className={cn('ah-tile group flex min-w-0 flex-col gap-3 rounded-[16px] p-3.5 transition-[filter,transform] duration-150 hover:brightness-[.97] active:scale-[.985] sm:p-4 [container-type:inline-size]', plain && 'ah-plain')}>
+      className={cn('ah-tile group flex min-w-0 flex-col gap-3 rounded-2xl p-4 transition-[box-shadow,transform] duration-150 active:scale-[.985] sm:p-4 [container-type:inline-size]', plain && 'ah-plain')}>
       <span className="flex min-w-0 items-center gap-3">
-        <span className="ah-tile-ico grid size-9 shrink-0 place-items-center rounded-[12px] sm:size-10"><Icon className="size-[18px] sm:size-5" strokeWidth={1.8} /></span>
-        <span className={cn('min-w-0 flex-1 text-[13px] font-bold leading-tight sm:truncate sm:text-[14.5px]', plain ? 'text-ink' : 'ah-tile-word')}>{label}</span>
+        <span className="ah-tile-ico grid size-9 shrink-0 place-items-center rounded-xl sm:size-10"><Icon className="size-[18px] sm:size-5" strokeWidth={1.8} /></span>
+        <span className={cn('min-w-0 flex-1 text-[13px] font-bold leading-tight sm:truncate sm:text-[15px]', plain ? 'text-ink' : 'ah-tile-word')}>{label}</span>
         <ChevronRight className={cn('hidden size-5 shrink-0 sm:block transition-transform duration-150 group-hover:translate-x-0.5', plain ? 'text-ink-faint' : 'ah-tile-word')} strokeWidth={2} />
       </span>
       <span className="min-w-0">
-        <b className="tnum block text-[22px] font-display font-black leading-none tracking-[-0.03em] text-ink sm:text-[26px]">
+        <b className="tnum block text-[24px] font-display font-black leading-none tracking-[-0.03em] text-ink sm:text-[26px]">
           <CountUp value={value} format={format} />
         </b>
-        <span className={cn('mt-1.5 block truncate text-[12.5px] font-semibold', bad ? 'text-bad' : 'text-ink-muted')}>{note}</span>
+        <span className={cn('mt-1.5 block truncate text-[13px] font-semibold', bad ? 'text-bad' : 'text-ink-muted')}>{note}</span>
       </span>
     </Link>
   );
@@ -207,13 +207,13 @@ function TopDebtors({ rows, loading }) {
         {loading && [0, 1, 2, 3].map((k) => <Skeleton key={k} className="h-[62px]" />)}
         {!loading && !rows.length && <None>All customers have paid.</None>}
         {!loading && rows.slice(0, 5).map((x) => (
-          <Link key={x.customerId} href="/manager/credit" className="flex items-center gap-3 rounded-[10px] border border-line px-3.5 py-3 transition-colors duration-150 hover:bg-surface-2">
+          <Link key={x.customerId} href="/manager/credit" className="flex items-center gap-3 rounded-lg border border-line px-3.5 py-3 transition-colors duration-150 hover:bg-surface-2">
             <Face name={x.name} />
             <span className="min-w-0 flex-1">
               <b className="block truncate text-[14px] font-medium text-ink">{x.name}</b>
-              <span className={cn('tnum block truncate text-[12.5px]', x.overdue > 0 ? 'text-bad' : 'text-ink-muted')}>{x.overdue > 0 ? `${shortMoney(x.overdue)} is late` : x.phone}</span>
+              <span className={cn('tnum block truncate text-[13px]', x.overdue > 0 ? 'text-bad' : 'text-ink-muted')}>{x.overdue > 0 ? `${shortMoney(x.overdue)} is late` : x.phone}</span>
             </span>
-            <b className="tnum shrink-0 text-[14.5px] font-medium text-ink">{shortMoney(x.owed)}</b>
+            <b className="tnum shrink-0 text-[15px] font-medium text-ink">{shortMoney(x.owed)}</b>
           </Link>
         ))}
       </div>
@@ -225,7 +225,7 @@ function TopDebtors({ rows, loading }) {
 function Face({ name }) {
   const parts = String(name || '?').trim().split(/\s+/);
   const letters = ((parts[0]?.[0] || '?') + (parts[1]?.[0] || '')).toUpperCase();
-  return <span className="grid size-9 shrink-0 place-items-center rounded-[8px] bg-brand-soft text-[12.5px] font-semibold text-brand-dark">{letters}</span>;
+  return <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-[13px] font-semibold text-brand-dark">{letters}</span>;
 }
 
 /* ── Latest orders ────────────────────────────────────────────────── */
@@ -265,7 +265,7 @@ function Ring({ status }) {
         {p >= 100 ? (
           <Check className="relative size-[18px] text-ok" strokeWidth={3} aria-label="Finished" />
         ) : (
-          <b className="tnum relative text-[9.5px] font-bold tracking-tight text-ink">{p ? `${p}%` : '–'}</b>
+          <b className="tnum relative text-[12px] font-bold tracking-tight text-ink">{p ? `${p}%` : '–'}</b>
         )}
       </span>
     </Tip>
@@ -274,7 +274,7 @@ function Ring({ status }) {
 
 function PillLink({ href, children }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1 text-[13.5px] text-ink underline decoration-line-firm underline-offset-4 transition-colors hover:decoration-ink">
+    <Link href={href} className="inline-flex items-center gap-1 text-[14px] text-ink underline decoration-line-firm underline-offset-4 transition-colors hover:decoration-ink">
       {children}
     </Link>
   );
@@ -293,7 +293,7 @@ function OrdersTable({ rows }) {
         <CardTitle>Latest orders</CardTitle>
         <PillLink href="/manager/orders">All orders</PillLink>
       </CardHead>
-      <div className="mx-6 overflow-x-auto rounded-[10px] border border-line">
+      <div className="mx-6 overflow-x-auto rounded-lg border border-line">
         {!rows ? (
           <div className="space-y-3 p-5">{[0, 1, 2, 3].map((k) => <Skeleton key={k} className="h-10" />)}</div>
         ) : !rows.length ? (
@@ -301,7 +301,7 @@ function OrdersTable({ rows }) {
         ) : (
           <table className="w-full min-w-[720px] text-[13px]">
             <thead>
-              <tr className="bg-surface-2 text-left text-[12.5px] text-ink-muted">
+              <tr className="bg-surface-2 text-left text-[13px] text-ink-muted">
                 <th className="py-3.5 pl-5 pr-3 font-semibold">Customer</th>
                 <th className="py-3.5 pr-3 font-semibold">Order</th>
                 <th className="py-3.5 pr-3 font-semibold">Date</th>
@@ -324,7 +324,7 @@ function OrdersTable({ rows }) {
                       <Face name={o.company_name || o.ordered_by_name} />
                       <span className="min-w-0">
                         <b className="block max-w-[200px] truncate font-semibold text-ink group-hover:text-brand">{o.company_name || o.ordered_by_name}</b>
-                        <span className="tnum block text-[12.5px] text-ink-muted">{o.ordered_by_phone}</span>
+                        <span className="tnum block text-[13px] text-ink-muted">{o.ordered_by_phone}</span>
                       </span>
                     </Link>
                   </td>
@@ -362,7 +362,7 @@ function PageBtn({ on, disabled, label, onClick, children }) {
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'tnum grid size-9 place-items-center rounded-[8px] border font-medium transition-colors disabled:opacity-40',
+        'tnum grid size-9 place-items-center rounded-lg border font-medium transition-colors disabled:opacity-40',
         on ? 'border-transparent ah-run' : 'border-line text-ink hover:bg-surface-2'
       )}
     >
@@ -410,7 +410,7 @@ function CheckThese({ rows, remove, loading }) {
             className={cn('relative flex items-center gap-2 px-3 pb-2.5 pt-1 text-[13px] transition-colors', tab === k ? 'font-semibold text-ink' : 'text-ink-muted hover:text-ink')}
           >
             {label}
-            <span className={cn('tnum rounded-full px-1.5 py-px text-[11.5px] font-bold', k === 'bad' && n ? 'bg-bad-bg text-bad' : 'bg-brand-soft text-brand')}>{n}</span>
+            <span className={cn('tnum rounded-full px-1.5 py-px text-[12px] font-bold', k === 'bad' && n ? 'bg-bad-bg text-bad' : 'bg-brand-soft text-brand')}>{n}</span>
             {/* The line under the open tab slides to it. */}
             {tab === k && <motion.span layoutId="check-tab" className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-ink" />}
           </button>
@@ -418,7 +418,7 @@ function CheckThese({ rows, remove, loading }) {
       </div>
       <ul className="px-3 pb-4 pt-2">
         {loading && <li className="space-y-2 px-2 py-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8" />)}</li>}
-        {!loading && pick.length === 0 && <li className="px-2 py-8 text-center text-[13.5px] text-ink-muted">Nothing here. All good.</li>}
+        {!loading && pick.length === 0 && <li className="px-2 py-8 text-center text-[14px] text-ink-muted">Nothing here. All good.</li>}
         {pick.slice(0, 6).map((t) => {
           const Mark = t.level === 'bad' ? CircleAlert : Info;
           return (
@@ -430,9 +430,9 @@ function CheckThese({ rows, remove, loading }) {
               className="flex items-center rounded-xl transition-colors hover:bg-surface-2"
             >
               <Link href={t.link.startsWith('#') ? `/manager/stock${t.link}` : t.link} className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2 text-[13px] text-ink">
-                <Mark className={cn('size-[20px] shrink-0', t.level === 'bad' ? 'text-bad' : t.level === 'warn' ? 'text-[#c9921a]' : 'text-[#5b8def]')} strokeWidth={2.2} />
+                <Mark className={cn('size-[20px] shrink-0', t.level === 'bad' ? 'text-bad' : t.level === 'warn' ? 'text-warn' : 'text-info')} strokeWidth={2.2} />
                 <span className="min-w-0 flex-1 truncate">{t.text}</span>
-                <span className={cn('hidden shrink-0 rounded-full px-2.5 py-1 text-[12.5px] font-semibold sm:inline', t.level === 'bad' ? 'bg-bad-bg text-bad' : t.level === 'warn' ? 'bg-warn-bg text-warn' : 'bg-info-bg text-info')}>
+                <span className={cn('hidden shrink-0 rounded-full px-2.5 py-1 text-[13px] font-semibold sm:inline', t.level === 'bad' ? 'bg-bad-bg text-bad' : t.level === 'warn' ? 'bg-warn-bg text-warn' : 'bg-info-bg text-info')}>
                   {t.level === 'bad' ? 'Fix now' : 'Check'}
                 </span>
               </Link>
@@ -498,10 +498,10 @@ function SalesCard({ week }) {
       <CardHead className="flex-wrap items-start gap-3 px-6 pt-5">
         <div className="min-w-0">
           <CardTitle>Sales</CardTitle>
-          <b className="tnum mt-1.5 block text-[23px] font-medium leading-tight tracking-[-0.02em] text-ink">
+          <b className="tnum mt-1.5 block text-[24px] font-medium leading-tight tracking-[-0.02em] text-ink">
             {points ? <CountUp value={sum} format={money} /> : '…'}
           </b>
-          <span className="text-[12.5px] text-ink-muted">Last {range === 7 ? '7 days' : range === 365 ? 'year' : `${range} days`}</span>
+          <span className="text-[13px] text-ink-muted">Last {range === 7 ? '7 days' : range === 365 ? 'year' : `${range} days`}</span>
         </div>
         <Segmented label="How long" value={range} onChange={setRange} options={RANGES} />
       </CardHead>
@@ -529,14 +529,14 @@ function BarsCard({ title, link, rows, total, show, empty }) {
     <Card>
       <CardHead className="items-center px-6 pb-3 pt-5">
         <CardTitle>{title}</CardTitle>
-        <Link href={link} className="whitespace-nowrap text-[13.5px] text-ink underline decoration-line-firm underline-offset-4 hover:decoration-ink">
+        <Link href={link} className="whitespace-nowrap text-[14px] text-ink underline decoration-line-firm underline-offset-4 hover:decoration-ink">
           Open
         </Link>
       </CardHead>
       <CardBody className="space-y-3.5 px-6 pb-6 pt-1">
-        {none ? <p className="py-3 text-[12.5px] text-ink-muted">{empty}</p> : rows.map((r) => (
+        {none ? <p className="py-3 text-[13px] text-ink-muted">{empty}</p> : rows.map((r) => (
           <div key={r.label}>
-            <span className="mb-1 flex items-baseline justify-between gap-3 text-[12.5px]">
+            <span className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
               <span className="min-w-0 truncate text-ink-2">{r.label}</span>
               <b className={cn('tnum shrink-0 font-semibold', r.bad ? 'text-bad' : 'text-ink')}>{show(r.value)}</b>
             </span>
@@ -556,18 +556,18 @@ function BarsCard({ title, link, rows, total, show, empty }) {
 }
 
 const None = ({ children }) => (
-  <p className="py-6 text-center text-[13.5px] text-ink-muted">{children}</p>
+  <p className="py-6 text-center text-[14px] text-ink-muted">{children}</p>
 );
 
 function ConsoleSkeleton() {
   return (
     <>
-      <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+      <div className="ah-stats mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => <div key={i} className="space-y-2.5 rounded-[18px] bg-surface-2 px-5 py-5"><Skeleton className="h-5 w-4/5" /><Skeleton className="h-3.5 w-1/2" /></div>)}
       </div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
-        <Skeleton className="h-[420px] rounded-[12px]" />
-        <Skeleton className="h-[420px] rounded-[12px]" />
+        <Skeleton className="h-[420px] rounded-xl" />
+        <Skeleton className="h-[420px] rounded-xl" />
       </div>
     </>
   );

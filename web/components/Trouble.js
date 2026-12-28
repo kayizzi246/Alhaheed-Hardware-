@@ -17,7 +17,7 @@ import { useEffect, useState } from 'react';
 import { MARK_PATH } from '@/components/Mark';
 
 const CSS = `
-.tb{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;padding:32px 20px;background:#0a1614;color:#fff;text-align:center;font-family:var(--font-host),system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.5}
+.tb{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;padding:32px 20px;background:#0c241a;color:#fff;text-align:center;font-family:var(--font-open),system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.5}
 .tb *{box-sizing:border-box}
 .tb-in{min-height:min(640px,72vh);border-radius:16px}
 .tb-pic{width:min(320px,82vw);height:auto;display:block}
@@ -27,7 +27,7 @@ const CSS = `
 .tb-do a,.tb-do button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:10px;border:1.5px solid #3b524b;background:transparent;color:#fff;font-family:inherit;font-size:16px;font-weight:600;line-height:1;text-decoration:none;cursor:pointer;transition:transform 120ms ease-out,background-color 150ms ease}
 .tb-do a:hover,.tb-do button:hover{background:rgb(255 255 255/.08)}
 .tb-do a:active,.tb-do button:active{transform:scale(.97)}
-.tb-do .tb-go,.tb-do .tb-go:hover{border:0;background:#92d050;color:#102108}
+.tb-do .tb-go,.tb-do .tb-go:hover{border:0;background:#92d050;color:#0f2a1e}
 .tb a:focus-visible,.tb button:focus-visible,.tb summary:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .tb-bar{width:min(256px,70vw);height:4px;margin-top:28px;border-radius:4px;overflow:hidden;background:rgb(255 255 255/.12)}
 .tb-bar i{display:block;width:40%;height:100%;border-radius:4px;background:#92d050;animation:tb-run 1.1s cubic-bezier(.77,0,.175,1) infinite alternate}
@@ -48,22 +48,22 @@ const CSS = `
 
 // An open spanner; its jaw holds the nut below exactly.
 const SPANNER = 'M151 88v58a9 9 0 0 0 18 0V88a22 22 0 0 0 7-38v17l-16 9-16-9V50a22 22 0 0 0 7 38Z';
-const GREEN = '#4df5a8';
+const GREEN = '#92d050';
 const STEEL = '#dbe7e2';
-const DIM = '#24433a';
+const DIM = '#1e4d3a';
 
 const PICTURE = {
   // The tool board in the shop, with one tool not on its hook.
   missing: (
     <>
-      <rect x="20" y="22" width="280" height="156" rx="16" fill="#11261f" />
+      <rect x="20" y="22" width="280" height="156" rx="16" fill="#14382a" />
       {[...Array(6)].flatMap((_, y) => [...Array(12)].map((__, x) => (
         <circle key={`${x}-${y}`} cx={39 + x * 22} cy={42 + y * 23.5} r="2" fill={DIM} />
       )))}
       <rect x="69" y="66" width="12" height="88" rx="6" fill="#e8a24a" />
       <path d="M50 52h40a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H62c-8 0-12-4-18-4V58c0-4 2-6 6-6Z" fill={STEEL} />
       <path className="tb-gone" d={SPANNER} fill="none" stroke={GREEN} strokeWidth="3" strokeDasharray="7 6" strokeLinecap="round" />
-      <rect x="236" y="48" width="22" height="50" rx="9" fill="#c4f84e" />
+      <rect x="236" y="48" width="22" height="50" rx="9" fill="#92d050" />
       <path d="M244 98h6v44l3 5v9h-12v-9l3-5V98Z" fill={STEEL} />
     </>
   ),
@@ -74,7 +74,7 @@ const PICTURE = {
         <g transform="translate(-160 -57)">
           <path d={SPANNER} fill={STEEL} />
           <path d="M160 39.5 175.2 48.3v17.4L160 74.5l-15.2-8.8V48.3Z" fill={GREEN} />
-          <circle cx="160" cy="57" r="7.5" fill="#0a1614" />
+          <circle cx="160" cy="57" r="7.5" fill="#0c241a" />
         </g>
       </g>
     </g>
@@ -90,18 +90,18 @@ const PICTURE = {
         <rect x="116" y="111" width="22" height="9" rx="3" fill="#8fa39c" />
       </g>
       <path d="M260 86h-18V74a8 8 0 0 0-8-8h-34v68h34a8 8 0 0 0 8-8v-12h18a6 6 0 0 0 6-6V92a6 6 0 0 0-6-6Z" fill={GREEN} />
-      <rect x="200" y="80" width="22" height="9" rx="3" fill="#0a1614" />
-      <rect x="200" y="111" width="22" height="9" rx="3" fill="#0a1614" />
+      <rect x="200" y="80" width="22" height="9" rx="3" fill="#0c241a" />
+      <rect x="200" y="111" width="22" height="9" rx="3" fill="#0c241a" />
     </>
   ),
   // The mark on its turning disc, as on the loading screen.
   again: (
     <>
       <defs>
-        <linearGradient id="tb-run-of-green"><stop offset="0" stopColor="#c4f84e" /><stop offset="1" stopColor={GREEN} /></linearGradient>
+        <linearGradient id="tb-run-of-green"><stop offset="0" stopColor="#92d050" /><stop offset="1" stopColor={GREEN} /></linearGradient>
       </defs>
       <circle className="tb-disc" cx="160" cy="100" r="70" fill="url(#tb-run-of-green)" />
-      <path transform="translate(85.6 30) scale(2.1875)" d={MARK_PATH} fill="#06120e" />
+      <path transform="translate(85.6 30) scale(2.1875)" d={MARK_PATH} fill="#0f2a1e" />
     </>
   ),
 };

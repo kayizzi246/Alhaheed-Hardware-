@@ -44,7 +44,7 @@ export function StoreAlerts() {
 
   if (!rows.length) return null;
   return (
-    <section aria-label="Store alerts" className="mb-4 overflow-hidden rounded-[12px] border-2 border-bad bg-bad-bg">
+    <section aria-label="Store alerts" className="mb-4 overflow-hidden rounded-xl border-2 border-bad bg-bad-bg">
       <Alert>{error}</Alert>
       {/* One line each. Open the order for the items. */}
       <ul className="divide-y divide-bad/20">
@@ -55,7 +55,7 @@ export function StoreAlerts() {
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-bad text-white"><Store className="size-[18px]" strokeWidth={2.2} /></span>
               <div className="min-w-0 flex-1">
                 <p className="text-[14px] font-bold text-bad [overflow-wrap:anywhere]">{a.orderNo && `${a.orderNo} · `}{a.title}</p>
-                <p className="text-[12.5px] text-ink-2 [overflow-wrap:anywhere]">
+                <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">
                   {[
                     a.customer,
                     missing > 0 && `${missing} not given`,

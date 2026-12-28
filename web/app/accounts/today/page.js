@@ -58,7 +58,7 @@ export default function AccountsToday() {
       <Card>
         <CardHead>
           <CardTitle>All money today</CardTitle>
-          <span className="text-[12.5px] text-ink-muted">{lines.length} {lines.length === 1 ? 'line' : 'lines'}</span>
+          <span className="text-[13px] text-ink-muted">{lines.length} {lines.length === 1 ? 'line' : 'lines'}</span>
         </CardHead>
         {lines.length === 0 ? (
           <Empty title="No money yet today">Payments show here.</Empty>
@@ -69,7 +69,7 @@ export default function AccountsToday() {
                 <span className="tnum w-11 shrink-0 pt-px text-ink-muted">{time(l.at)}</span>
                 <span className="min-w-0 flex-1">
                   <b className="block font-semibold text-ink [overflow-wrap:anywhere]">{l.details}</b>
-                  <span className="block text-[12.5px] text-ink-muted [overflow-wrap:anywhere]">
+                  <span className="block text-[13px] text-ink-muted [overflow-wrap:anywhere]">
                     {[l.customer, methodLabel(l.method), l.by && `by ${l.by}`].filter(Boolean).join(' · ')}
                   </span>
                 </span>
@@ -87,15 +87,15 @@ export default function AccountsToday() {
 
 // Each way of paying keeps one colour everywhere on the card.
 const TONE = {
-  cash: '#16a34a',
-  mobile_money: '#f59e0b',
-  mtn_momo: '#f59e0b',
-  airtel_money: '#e11d48',
-  bank: '#2563eb',
-  cheque: '#7c3aed',
-  card: '#0891b2',
+  cash: '#2f6f2e',
+  mobile_money: '#d98a2b',
+  mtn_momo: '#d98a2b',
+  airtel_money: '#b22c28',
+  bank: '#1f5fa8',
+  cheque: '#6a5a9e',
+  card: '#2b7f86',
 };
-const tone = (m) => TONE[m] || '#64748b';
+const tone = (m) => TONE[m] || '#64726a';
 
 /**
  * Money in and out today, in one card: the big numbers, a bar of how it
@@ -170,9 +170,9 @@ function MoneyCard({ data, sales, methods }) {
           ['On credit', sales.credit, 'text-warn'],
           ['Credit paid', data.loanPaid, 'text-ok'],
         ].map(([label, v, cls]) => (
-          <div key={label} className="px-4 py-3">
+          <div key={label} className="min-w-0 px-2.5 py-3 sm:px-4">
             <p className="text-[12px] text-ink-muted">{label}</p>
-            <p className={`tnum mt-0.5 text-[15px] font-bold ${cls}`}>{money(v)}</p>
+            <p className={`tnum mt-0.5 text-[13px] font-bold sm:text-[15px] ${cls}`}>{money(v)}</p>
           </div>
         ))}
       </div>

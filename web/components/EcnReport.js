@@ -87,7 +87,7 @@ export default function EcnReport() {
                         <Td>
                           {r.ecn
                             ? <b className="tnum tracking-wide text-ink">{r.ecn}</b>
-                            : <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[12.5px] font-bold text-warn">No invoice</span>}
+                            : <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[13px] font-bold text-warn">No invoice</span>}
                         </Td>
                         <Td>{METHOD[r.method] || r.method}{r.sentBack ? ' · sent back' : ''}</Td>
                         <Td>{r.by}</Td>

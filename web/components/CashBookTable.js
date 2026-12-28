@@ -67,7 +67,7 @@ export default function CashBookTable({ date }) {
                 <span className="mx-1.5 text-ink-faint">·</span>
                 <span className="text-ink">{e.details}</span>
                 {e.recorded_by_name && (
-                  <span className="block text-[12.5px] text-ink-muted">{e.recorded_by_name}</span>
+                  <span className="block text-[13px] text-ink-muted">{e.recorded_by_name}</span>
                 )}
               </Td>
               <Td className="whitespace-nowrap text-ink-muted">{methodLabel(e.method)}</Td>

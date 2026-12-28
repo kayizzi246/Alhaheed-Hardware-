@@ -100,14 +100,14 @@ export default function ManagerOrderDetail() {
               <p className="text-[13px] text-ink-muted">Ordered by {order.ordered_by_name}</p>
             )}
             {order.ordered_by_phone && (
-              <a href={`tel:${order.ordered_by_phone}`} className="tnum text-[13.5px] text-brand">{order.ordered_by_phone}</a>
+              <a href={`tel:${order.ordered_by_phone}`} className="tnum text-[14px] text-brand">{order.ordered_by_phone}</a>
             )}
             <p className="tnum mt-1 text-[13px] text-ink-muted">
               {dateTime(order.created_at)} · {order.fulfilment === 'delivery' ? 'Delivery' : 'Pick-up'}
             </p>
           </div>
           <div className="sm:text-right">
-            <p className="text-[12.5px] text-ink-muted">To pay</p>
+            <p className="text-[13px] text-ink-muted">To pay</p>
             <p className="tnum font-display text-[26px] font-extrabold leading-none text-ink">{money(order.total)}</p>
           </div>
         </div>
@@ -120,9 +120,9 @@ export default function ManagerOrderDetail() {
             {order.theirRef && <p>Customer’s no.: {order.theirRef}</p>}
           </div>
         )}
-        {order.cancel_reason && <p className="mt-3 rounded-xl bg-bad-bg px-3 py-2 text-[13.5px] font-semibold text-bad">Cancelled: {order.cancel_reason}</p>}
-        {order.short_reason && <p className="mt-3 rounded-xl bg-warn-bg px-3 py-2 text-[13.5px] font-semibold text-warn">Store gave less: {order.short_reason}</p>}
-        {order.moneyBack > 0 && <p className="mt-3 rounded-xl bg-bad-bg px-3 py-2 text-[13.5px] font-semibold text-bad">Give back {money(order.moneyBack)}</p>}
+        {order.cancel_reason && <p className="mt-3 rounded-xl bg-bad-bg px-3 py-2 text-[14px] font-semibold text-bad">Cancelled: {order.cancel_reason}</p>}
+        {order.short_reason && <p className="mt-3 rounded-xl bg-warn-bg px-3 py-2 text-[14px] font-semibold text-warn">Store gave less: {order.short_reason}</p>}
+        {order.moneyBack > 0 && <p className="mt-3 rounded-xl bg-bad-bg px-3 py-2 text-[14px] font-semibold text-bad">Give back {money(order.moneyBack)}</p>}
 
         <div className="mt-4 flex flex-wrap gap-2 print:hidden">
           <Button asChild variant="ghost" size="sm"><Link href="/manager/orders">← Back</Link></Button>
@@ -140,7 +140,7 @@ export default function ManagerOrderDetail() {
             <li key={i.id} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[14px] font-medium text-ink">{i.product_name}</p>
-                <p className="tnum text-[12.5px] text-ink-muted">
+                <p className="tnum text-[13px] text-ink-muted">
                   {Number(ordered(i))} {i.unit} × {money(i.unit_price)}
                   {Number(i.qty_not_given) > 0 && <b className="ml-2 text-warn">Not given {Number(i.qty_not_given)}</b>}
                 </p>
@@ -163,7 +163,7 @@ export default function ManagerOrderDetail() {
       {/* 3 — money and store, one line each */}
       <div className="grid gap-3 sm:grid-cols-2">
         <Card className="p-4">
-          <p className="text-[12.5px] text-ink-muted">Money</p>
+          <p className="text-[13px] text-ink-muted">Money</p>
           {p ? (
             <>
               <p className="tnum mt-1 text-[16px] font-bold text-ink">Paid {money(p.amount_paid)}</p>
@@ -183,15 +183,15 @@ export default function ManagerOrderDetail() {
           )}
         </Card>
         <Card className="p-4">
-          <p className="text-[12.5px] text-ink-muted">Store</p>
+          <p className="text-[13px] text-ink-muted">Store</p>
           {!order.store_received && !releases.length && <p className="mt-1 text-[16px] font-bold text-ink-muted">Not given out yet</p>}
           {order.store_received && (
             <p className="mt-1 text-[13px] text-ink-2">Received by <b className="text-ink">{order.store_received.by}</b> · {dateTime(order.store_received.at)}</p>
           )}
           {releases.map((r, n) => (
             <div key={n} className="mt-2 space-y-1">
-              {r.what && <p className="text-[14.5px] font-bold text-ink">Given: {r.what}</p>}
-              <p className="text-[12.5px] text-ink-muted">{r.by} · {dateTime(r.at)}</p>
+              {r.what && <p className="text-[15px] font-bold text-ink">Given: {r.what}</p>}
+              <p className="text-[13px] text-ink-muted">{r.by} · {dateTime(r.at)}</p>
               {r.comment && <p className="rounded-lg bg-warn-bg px-3 py-1.5 text-[13px] font-semibold text-warn">“{r.comment}”</p>}
               {r.hasPhoto && <ReleasePhoto orderId={order.id} n={list(order.releases).indexOf(r)} />}
             </div>
@@ -201,13 +201,13 @@ export default function ManagerOrderDetail() {
 
       {/* 4 — papers */}
       <Card className="p-4 print:hidden">
-        <p className="mb-2 text-[12.5px] text-ink-muted">Papers (PDF)</p>
+        <p className="mb-2 text-[13px] text-ink-muted">Papers (PDF)</p>
         <DocButtons orderId={order.id} />
       </Card>
 
       {/* 5 — history, closed */}
       <details className="group rounded-2xl border border-line bg-surface">
-        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[13.5px] font-semibold text-ink">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[14px] font-semibold text-ink">
           What happened ({list(order.events).length})
           <span className="text-ink-muted transition-transform group-open:rotate-180">▾</span>
         </summary>
@@ -279,7 +279,7 @@ export default function ManagerOrderDetail() {
 
 const Sum = ({ k, children, tone = 'text-ink', big }) => (
   <div className="flex items-center justify-between">
-    <span className={`text-[13.5px] ${big ? 'font-bold text-ink' : 'text-ink-2'}`}>{k}</span>
-    <span className={`tnum ${big ? 'font-display text-[16px] font-extrabold' : 'text-[13.5px] font-semibold'} ${tone}`}>{children}</span>
+    <span className={`text-[14px] ${big ? 'font-bold text-ink' : 'text-ink-2'}`}>{k}</span>
+    <span className={`tnum ${big ? 'font-display text-[16px] font-extrabold' : 'text-[14px] font-semibold'} ${tone}`}>{children}</span>
   </div>
 );

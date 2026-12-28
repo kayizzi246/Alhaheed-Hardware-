@@ -79,7 +79,7 @@ export default function Returns() {
       {!data ? (
         <Loading>Loading returns…</Loading>
       ) : rows.length === 0 ? (
-        <Card><p className="p-6 text-center text-[13.5px] text-ink-muted">Nothing here.</p></Card>
+        <Card><p className="p-6 text-center text-[14px] text-ink-muted">Nothing here.</p></Card>
       ) : (
         <div className="grid gap-3 xl:grid-cols-2">
           {rows.map((r) => (
@@ -88,7 +88,7 @@ export default function Returns() {
                 <CardTitle>{r.orderNo} · {r.customer}</CardTitle>
                 <Chip tone={TONE[r.status] || 'grey'}>{r.statusLabel}</Chip>
               </CardHead>
-              <div className="space-y-3 p-4 text-[13.5px]">
+              <div className="space-y-3 p-4 text-[14px]">
                 <ul className="space-y-1">
                   {list(r.items).map((i) => (
                     <li key={i.id} className="flex justify-between gap-3">

@@ -192,13 +192,13 @@ export default function CounterSale() {
       <div className="flex">
         <CustomerPick value={who} onChange={setWho} />
       </div>
-      <div className="flex h-8 overflow-hidden rounded-md border border-line text-[12.5px] font-semibold">
+      <div className="flex h-8 overflow-hidden rounded-md border border-line text-[13px] font-semibold">
         {[['pickup', 'Takes now'], ['delivery', 'Deliver']].map(([k, l]) => (
           <button key={k} type="button" onClick={() => setHow(k)} className={cn('flex-1', how === k ? 'bg-navy text-lime' : 'bg-surface text-ink-2')}>{l}</button>
         ))}
       </div>
       {how === 'delivery' && (
-        <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Deliver to: Ntinda, behind the church" className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[12.5px] outline-none focus:border-brand" />
+        <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Deliver to: Ntinda, behind the church" className="h-9 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand" />
       )}
       {/* The loan account at a glance: what is left, or why credit is shut. */}
       {known && (
@@ -219,9 +219,9 @@ export default function CounterSale() {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-[16px] font-extrabold text-ink">Till · New sale</h1>
-          <p className="text-[12.5px] text-ink-muted">Tap items, or type a code and press Enter.</p>
+          <p className="text-[13px] text-ink-muted">Tap items, or type a code and press Enter.</p>
         </div>
-        <Link href="/accounts/orders" className="text-[12.5px] font-semibold text-brand-dark hover:underline">Order queue →</Link>
+        <Link href="/accounts/orders" className="text-[13px] font-semibold text-brand-dark hover:underline">Order queue →</Link>
       </div>
 
       {blocked && (
@@ -231,7 +231,7 @@ export default function CounterSale() {
       )}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:h-[calc(100vh-150px)] lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="h-[60vh] min-h-0 lg:h-auto">
+        <div className="flex h-[60vh] min-h-0 flex-col lg:h-auto [&>*]:flex-1">
           <PosShelf
             products={products}
             basket={basket}

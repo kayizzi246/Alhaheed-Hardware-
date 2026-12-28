@@ -10,7 +10,7 @@ export default function GlobalError({ error }) {
   return (
     <html lang="en">
       <head><title>Al Hadeed Hardware</title></head>
-      <body style={{ margin: 0, background: '#0a1614' }}><Trouble error={error} /></body>
+      <body style={{ margin: 0, background: '#0c241a' }}><Trouble error={error} /></body>
     </html>
   );
 }

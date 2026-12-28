@@ -20,59 +20,59 @@
     /* ── Brand ─────────────────────────────────────────────────────── */
     color-scheme: light;
     --lime:        146 208 80;
-    --navy:        14 74 60;   /* dark green slabs */
-    --navy-deep:   9 38 32;
-    --navy-soft:   24 96 78;
-    --brand:       15 107 78;   /* green words and marks on white */
-    --brand-dark:  11 79 58;
-    --brand-soft:  228 250 238;
-    --fill:        142 246 124;  /* the middle of the green run on buttons */
-    --fill-dark:   104 222 110;
-    --on-fill:     6 18 14;     /* dark ink on the green */
+    --navy:        20 56 42;   /* dark green slabs */
+    --navy-deep:   12 36 26;
+    --navy-soft:   30 77 58;
+    --brand:       47 111 46;   /* green words and marks on white */
+    --brand-dark:  35 84 36;
+    --brand-soft:  237 246 227;
+    --fill:        146 208 80;  /* the middle of the green run on buttons */
+    --fill-dark:   127 190 62;
+    --on-fill:     15 42 30;     /* dark ink on the green */
 
     /* The sign-in panel: the same dark green as the band on top of the
        pages. */
-    --panel-from:  15 78 63;
-    --panel-to:    12 32 28;
+    --panel-from:  30 77 58;
+    --panel-to:    12 36 26;
 
     /* ── Surfaces ──────────────────────────────────────────────────── */
     /* An off-white page, white cards on top of it: the cards lift off
        the page without a heavy shadow. The page is the same off-white
        as the phone app, so the two match. */
-    --bg:          237 241 238;
+    --bg:          244 246 243;
     --surface:     255 255 255;
-    --surface-2:   246 248 247;
-    --surface-sunk:240 243 241;
-    --border:      226 230 228;
-    --border-firm: 203 210 207;
+    --surface-2:   247 249 246;
+    --surface-sunk:240 243 239;
+    --border:      225 231 225;
+    --border-firm: 201 211 203;
 
     /* ── Ink ───────────────────────────────────────────────────────── */
-    --text:        9 20 17;
-    --text-2:      48 60 56;
-    --muted:       88 100 96;
-    --faint:       104 116 112;
+    --text:        16 32 26;
+    --text-2:      52 68 60;
+    --muted:       85 100 92;
+    --faint:       100 114 106;
 
     /* ── States ────────────────────────────────────────────────────── */
-    --green:       14 116 68;
-    --green-bg:    230 246 237;
-    --red:         192 43 43;   /* danger only now — the brand is blue */
-    --red-bg:      253 236 236;
-    --amber:       154 82 5;
-    --amber-bg:    254 243 224;
-    --blue:        29 78 216;
-    --blue-bg:     235 241 255;
+    --green:       23 117 63;
+    --green-bg:    229 244 234;
+    --red:         184 44 40;   /* danger only now — the brand is blue */
+    --red-bg:      251 236 234;
+    --amber:       152 86 11;
+    --amber-bg:    252 242 223;
+    --blue:        31 95 168;
+    --blue-bg:     233 241 250;
 
     /* ── Charts ────────────────────────────────────────────────────── */
     /* Checked, not guessed: two warm hues an orange apart are the same
        colour to a protan reader, so the third leaves the family. */
-    --cat-a: #12805c;
-    --cat-b: #e8862a;
-    --cat-c: #b5179e;
+    --cat-a: #2f6f2e;
+    --cat-b: #d98a2b;
+    --cat-c: #1f5fa8;
 
     /* ── Form ──────────────────────────────────────────────────────── */
-    --radius:      14px;
-    --radius-sm:   10px;
-    --radius-lg:   20px;
+    --radius:      12px;
+    --radius-sm:   8px;
+    --radius-lg:   10px;
 
     /* Two shadows layered: a tight contact shadow and a wide ambient
        one. A single shadow always reads as a sticker. Kept very soft,
@@ -89,43 +89,43 @@
     :root:not([data-theme="light"]) {
       color-scheme: dark;
       /* Near-black, cool, with the shop green. */
-      --navy:        16 62 51;
-      --navy-deep:   6 18 15;
-      --navy-soft:   24 84 69;
-      --brand:      120 240 160;  /* green words and marks on dark */
-      --brand-dark: 170 248 190;
-      --brand-soft: 16 48 38;
-      --fill:       142 246 124;
-      --fill-dark:  104 222 110;
-      --on-fill:    6 18 14;
+      --navy:        24 64 48;
+      --navy-deep:   8 24 17;
+      --navy-soft:   36 88 67;
+      --brand:      169 220 120;  /* green words and marks on dark */
+      --brand-dark: 196 233 159;
+      --brand-soft: 30 52 34;
+      --fill:       146 208 80;
+      --fill-dark:  127 190 62;
+      --on-fill:    15 42 30;
 
-      --panel-from:  15 78 63;
-      --panel-to:    12 32 28;
+      --panel-from:  30 77 58;
+      --panel-to:    12 36 26;
 
-      --bg:          8 17 15;
-      --surface:     13 25 22;
-      --surface-2:   20 35 31;
-      --surface-sunk:17 31 27;
-      --border:      31 48 43;
-      --border-firm: 50 72 65;
+      --bg:          10 20 15;
+      --surface:     16 29 23;
+      --surface-2:   22 38 30;
+      --surface-sunk:19 33 26;
+      --border:      35 52 43;
+      --border-firm: 56 78 66;
 
       --text:        236 243 240;
       --text-2:      192 205 200;
       --muted:       141 158 151;
       --faint:       120 137 130;
 
-      --green:       52 211 120;
-      --green-bg:    14 42 30;
-      --red:         255 107 107;
-      --red-bg:      56 22 28;
-      --amber:       250 190 70;
-      --amber-bg:    50 38 14;
-      --blue:        112 160 255;
-      --blue-bg:     20 32 66;
+      --green:       104 200 132;
+      --green-bg:    20 46 31;
+      --red:         243 124 116;
+      --red-bg:      58 26 25;
+      --amber:       235 183 92;
+      --amber-bg:    52 38 16;
+      --blue:        128 176 232;
+      --blue-bg:     22 38 58;
 
-      --cat-a: #4df5a8;
-      --cat-b: #f0952f;
-      --cat-c: #e06bd0;
+      --cat-a: #92d050;
+      --cat-b: #e5a04a;
+      --cat-c: #80b0e8;
 
       --shadow-sm:   none;
       --shadow:      none;
@@ -137,43 +137,43 @@
   :root[data-theme="dark"] {
     color-scheme: dark;
     /* Near-black, cool, with the shop green. */
-    --navy:        16 62 51;
-    --navy-deep:   6 18 15;
-    --navy-soft:   24 84 69;
-    --brand:      120 240 160;  /* green words and marks on dark */
-    --brand-dark: 170 248 190;
-    --brand-soft: 16 48 38;
-    --fill:       142 246 124;
-    --fill-dark:  104 222 110;
-    --on-fill:    6 18 14;
+    --navy:        24 64 48;
+    --navy-deep:   8 24 17;
+    --navy-soft:   36 88 67;
+    --brand:      169 220 120;  /* green words and marks on dark */
+    --brand-dark: 196 233 159;
+    --brand-soft: 30 52 34;
+    --fill:       146 208 80;
+    --fill-dark:  127 190 62;
+    --on-fill:    15 42 30;
 
-    --panel-from:  15 78 63;
-    --panel-to:    12 32 28;
+    --panel-from:  30 77 58;
+    --panel-to:    12 36 26;
 
-    --bg:          8 17 15;
-    --surface:     13 25 22;
-    --surface-2:   20 35 31;
-    --surface-sunk:17 31 27;
-    --border:      31 48 43;
-    --border-firm: 50 72 65;
+    --bg:          10 20 15;
+    --surface:     16 29 23;
+    --surface-2:   22 38 30;
+    --surface-sunk:19 33 26;
+    --border:      35 52 43;
+    --border-firm: 56 78 66;
 
     --text:        236 243 240;
     --text-2:      192 205 200;
     --muted:       141 158 151;
     --faint:       120 137 130;
 
-    --green:       52 211 120;
-    --green-bg:    14 42 30;
-    --red:         255 107 107;
-    --red-bg:      56 22 28;
-    --amber:       250 190 70;
-    --amber-bg:    50 38 14;
-    --blue:        112 160 255;
-    --blue-bg:     20 32 66;
+    --green:       104 200 132;
+    --green-bg:    20 46 31;
+    --red:         243 124 116;
+    --red-bg:      58 26 25;
+    --amber:       235 183 92;
+    --amber-bg:    52 38 16;
+    --blue:        128 176 232;
+    --blue-bg:     22 38 58;
 
-    --cat-a: #4df5a8;
-    --cat-b: #f0952f;
-    --cat-c: #e06bd0;
+    --cat-a: #92d050;
+    --cat-b: #e5a04a;
+    --cat-c: #80b0e8;
 
     --shadow-sm:   none;
     --shadow:      none;
@@ -189,10 +189,9 @@
 
   body {
     @apply bg-bg text-ink font-sans;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.5;
-    /* A touch heavier than book weight: Geist at 400 reads thin. */
-    font-weight: 450;
+    font-weight: 400;
     /* Every word starts with a capital, across the whole panel. */
     text-transform: capitalize;
   }
@@ -203,19 +202,19 @@
     text-transform: none;
   }
 
-  /* Headings: Inter Black (900), slightly tight. */
+  /* Headings: Open Sans bold, the same as the phone app. */
   h1, h2, h3, h4 {
     @apply font-display;
-    font-weight: 900 !important;
-    letter-spacing: -0.02em;
+    font-weight: 700 !important;
+    letter-spacing: -0.012em;
   }
   b, strong { font-weight: 600; }
 
   /* The page title is the one thing on the screen that should be
      unmistakably the heaviest. */
   h1 {
-    letter-spacing: -0.02em;
-    line-height: 1.15;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
   }
 
   /* One focus ring for the whole panel rather than one per component.
@@ -281,10 +280,10 @@
 @layer components {
   /* The dark green band on top of every page. It runs sideways only, so
      the part under the bar (the dashboard) joins it without a seam. */
-  .ah-band { background: #0f3d32; }
+  .ah-band { background: rgb(var(--navy)); }
 
   /* The green run: the main buttons, the tags, the mark. */
-  .ah-run { background: #92d050; color: #102108; }
+  .ah-run { background: #92d050; color: #0f2a1e; }
 
   /* A box that asks to be looked at: a thin green run as its edge. */
   .ah-glow {
@@ -398,7 +397,7 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #0a1614;
+  background: #0c241a;
   color: #fff;
   transition: opacity 300ms ease-out;
 }
@@ -415,7 +414,7 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
 #ah-splash > b { margin-top: 40px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ah-splash-bar { margin-top: 12px; width: min(256px, 70vw); height: 4px; border-radius: 4px; overflow: hidden; background: rgb(255 255 255 / 0.1); }
 .ah-splash-bar i { display: block; height: 100%; border-radius: 4px; background: #92d050; transform: scaleX(0); transform-origin: left; }
-#ah-splash > button { margin-top: 20px; min-height: 48px; padding: 0 28px; border-radius: 10px; background: #92d050; color: #102108; font-size: 16px; font-weight: 600; }
+#ah-splash > button { margin-top: 20px; min-height: 48px; padding: 0 28px; border-radius: 10px; background: #92d050; color: #0f2a1e; font-size: 16px; font-weight: 600; }
 #ah-splash > button[hidden] { display: none; }
 #ah-splash > p { position: absolute; bottom: max(32px, 5vh); margin: 0; font-size: 15px; font-weight: 600; }
 @keyframes ah-splash-turn { to { transform: rotate(360deg); } }
@@ -427,7 +426,7 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
    waits while the pointer is on the card, as the card does. */
 .ah-done {
   border: 2px solid #92d050;
-  background: #0a1c18;
+  background: #0c241a;
 }
 .ah-done-tick { stroke-dasharray: 1; animation: ah-done-tick 320ms 140ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
 .ah-done-time {
@@ -455,7 +454,7 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
 
 /* ---------- The frame: a dark edge round one big white sheet ---------- */
 @media (min-width: 1024px) {
-  .ah-frame { background: #101312; }
+  .ah-frame { background: #0c241a; }
   .ah-sheet { box-shadow: 0 0 0 1px rgb(255 255 255 / .04); }
   /* The menu row you are on: a white tab that runs into the sheet,
      with soft inside curves above and below it. */
@@ -468,35 +467,35 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
   .ah-tab-on::after { bottom: -24px; background: radial-gradient(circle at 0 100%, transparent 23.5px, rgb(var(--bg)) 24px); }
   [data-rail="small"] .ah-tab-on { margin-left: 10px; }
 }
-:root[data-theme="dark"] .ah-tab-on { color: #b6ec8a; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ah-tab-on { color: #b6ec8a; } }
+:root[data-theme="dark"] .ah-tab-on { color: rgb(var(--brand)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ah-tab-on { color: rgb(var(--brand)); } }
 @media (max-width: 1023px) { .ah-tab-on { background: rgb(255 255 255); color: rgb(var(--brand)); } }
 
-/* ---------- Number tiles: soft colours, in turn blue, pink, orange, green ---------- */
+/* ---------- Number tiles: white cards, all alike. Only the small
+   picture has a colour, and only a state (late, low, fine) changes it. ---------- */
 .ah-tile {
-  --t: 74 92 240;
-  background: rgb(var(--t) / .12);
-  /* A crisp hairline in the tile's own colour, and a whisper of lift. */
-  box-shadow: inset 0 0 0 1px rgb(var(--t) / .14), var(--shadow-sm);
+  --t: var(--brand);
+  background: rgb(var(--surface));
+  box-shadow: inset 0 0 0 1px rgb(var(--border)), var(--shadow-sm);
 }
-.ah-tile:nth-child(4n+2) { --t: 236 72 120; }
-.ah-tile:nth-child(4n+3) { --t: 240 138 44; }
-.ah-tile:nth-child(4n+4) { --t: 34 170 90; }
-.ah-tile[data-tone="bad"] { --t: 226 60 60; }
-.ah-tile[data-tone="warn"] { --t: 240 138 44; }
-.ah-tile[data-tone="ok"] { --t: 34 170 90; }
-.ah-tile .ah-tile-ico { background: rgb(var(--t)); color: #fff; }
-.ah-tile .ah-tile-word { color: rgb(var(--t)); }
-:root[data-theme="dark"] .ah-tile { background: rgb(var(--t) / .16); box-shadow: inset 0 0 0 1px rgb(var(--t) / .26); }
-:root[data-theme="dark"] .ah-tile .ah-tile-word { filter: brightness(1.35); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .ah-tile { background: rgb(var(--t) / .16); box-shadow: inset 0 0 0 1px rgb(var(--t) / .26); }
-  :root:not([data-theme="light"]) .ah-tile .ah-tile-word { filter: brightness(1.35); }
-}
-/* The white card kind: only the picture keeps the colour. */
-html:root .ah-tile.ah-plain { background: rgb(var(--surface)); box-shadow: inset 0 0 0 1px rgb(var(--border)), var(--shadow-sm); }
-html:root .ah-tile.ah-plain:hover { filter: none; background: rgb(var(--surface-2)); }
-:root[data-theme="dark"] .ah-tile.ah-plain { box-shadow: inset 0 0 0 1px rgb(var(--border)); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .ah-tile.ah-plain { box-shadow: inset 0 0 0 1px rgb(var(--border)); }
-}
+.ah-tile[data-tone="bad"] { --t: var(--red); }
+.ah-tile[data-tone="warn"] { --t: var(--amber); }
+.ah-tile[data-tone="ok"] { --t: var(--green); }
+.ah-tile .ah-tile-ico { background: rgb(var(--t) / .12); color: rgb(var(--t)); }
+.ah-tile .ah-tile-word { color: rgb(var(--muted)); }
+a.ah-tile:hover, button.ah-tile:hover { filter: none; box-shadow: inset 0 0 0 1px rgb(var(--border-firm)), var(--shadow); }
+
+/* ---------- Arriving ----------
+   A page comes in once, softly; its number tiles follow one after the
+   other. Nothing here runs again while somebody is working. */
+.ah-page { animation: ah-in 240ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+.ah-stats > * { animation: ah-in 300ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+.ah-stats > :nth-child(2) { animation-delay: 40ms; }
+.ah-stats > :nth-child(3) { animation-delay: 80ms; }
+.ah-stats > :nth-child(n+4) { animation-delay: 120ms; }
+@keyframes ah-in { from { opacity: 0; transform: translateY(8px); } }
+@media print { .ah-page, .ah-stats > * { animation: none; } }
+
+/* A row of choices that slides sideways on a phone: no bar under it. */
+.ah-quiet-bar { scrollbar-width: none; }
+.ah-quiet-bar::-webkit-scrollbar { display: none; }

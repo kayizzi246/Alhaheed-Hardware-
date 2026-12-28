@@ -169,16 +169,16 @@ function ManagerOrders() {
                         {initials(c.name)}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <b className="block truncate text-[14.5px] text-ink">{c.name}</b>
-                        <span className="tnum block truncate text-[12.5px] text-ink-muted">
+                        <b className="block truncate text-[15px] text-ink">{c.name}</b>
+                        <span className="tnum block truncate text-[13px] text-ink-muted">
                           {c.rows.length} {c.rows.length === 1 ? 'order' : 'orders'} · last {shortDay(c.rows[0].created_at)}
                         </span>
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-1">
-                        <b className="tnum text-[14.5px] text-ink">{money(c.rows.reduce((n, o) => n + (Number(o.total) || 0), 0))}</b>
-                        <span className={`rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${badge.cls}`}>{badge.text}</span>
+                        <b className="tnum text-[15px] text-ink">{money(c.rows.reduce((n, o) => n + (Number(o.total) || 0), 0))}</b>
+                        <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${badge.cls}`}>{badge.text}</span>
                       </span>
-                      <span className="ah-run ml-1 hidden shrink-0 rounded-xl px-4 py-2.5 text-[13.5px] font-bold text-[#102108] sm:inline-flex">Open</span>
+                      <span className="ah-run ml-1 hidden shrink-0 rounded-xl px-4 py-2.5 text-[14px] font-bold text-on-fill sm:inline-flex">Open</span>
                     </button>
                   </li>
                 );
@@ -208,7 +208,7 @@ function ManagerOrders() {
               >
                 {byDay(c.rows).map(([label, rows]) => (
                   <section key={label} className="mb-3">
-                    <h3 className="mb-1 px-1 text-[13.5px] text-ink">{label}</h3>
+                    <h3 className="mb-1 px-1 text-[14px] text-ink">{label}</h3>
                     <ul className="divide-y divide-line rounded-xl border border-line">
                       {rows.map((o) => (
                         <li key={o.id} className="flex items-center">
@@ -222,7 +222,7 @@ function ManagerOrders() {
                           >
                             <span className="min-w-0 flex-1">
                               <b className="tnum block text-[14px] text-ink">{o.order_no}</b>
-                              <span className="tnum block text-[12.5px] text-ink-muted">
+                              <span className="tnum block text-[13px] text-ink-muted">
                                 {o.item_count} {Number(o.item_count) === 1 ? 'item' : 'items'} · {time(o.created_at)}
                               </span>
                             </span>

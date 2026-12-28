@@ -69,32 +69,32 @@ const String _apiBase = 'https://admin.alhadeed-ug.com';
 //  TOKENS — identical in shop, cart, orders, company and manager.
 // ═══════════════════════════════════════════════════════════════
 const Color _white = Color(0xFFFFFFFF);
-const Color _bg = Color(0xFFF5F7F5);
-const Color _ink = Color(0xFF0C1712);
-const Color _inkSoft = Color(0xFF34423B);
-const Color _mid = Color(0xFF56655D);
-const Color _light = Color(0xFF65736C);
-const Color _hairline = Color(0xFFE6ECE8);
-const Color _tile = Color(0xFFF3F6F4);
-const Color _navy = Color(0xFF0B2018);
-const Color _navyDark = Color(0xFF081511);
+const Color _bg = Color(0xFFF4F6F3);
+const Color _ink = Color(0xFF10201A);
+const Color _inkSoft = Color(0xFF34443C);
+const Color _mid = Color(0xFF55645C);
+const Color _light = Color(0xFF64726A);
+const Color _hairline = Color(0xFFE1E7E1);
+const Color _tile = Color(0xFFF0F3EF);
+const Color _navy = Color(0xFF14382A);
+const Color _navyDark = Color(0xFF0C241A);
 // #92D050 is the shop's green. It is light, so what sits on it is dark
 // (_onLime); green words and marks on white use the deeper _brand.
 const Color _lime = Color(0xFF92D050);
 // The light green: only for marks on the dark cards.
 const Color _glow = Color(0xFF92D050);
-const Color _onLime = Color(0xFF102108);
-const Color _brand = Color(0xFF3F7A12);
-const Color _brandDark = Color(0xFF2F5E0C);
-const Color _brandPale = Color(0xFFF0F8E6);
-const Color _green = Color(0xFF08764A);
-const Color _greenPale = Color(0xFFE3F6EC);
-const Color _blue = Color(0xFF1B5FB8);
-const Color _bluePale = Color(0xFFE8F1FD);
-const Color _amber = Color(0xFF9A5205);
-const Color _amberPale = Color(0xFFFFF4DE);
-const Color _ember = Color(0xFFC62828);
-const Color _emberPale = Color(0xFFFEEDED);
+const Color _onLime = Color(0xFF0F2A1E);
+const Color _brand = Color(0xFF2F6F2E);
+const Color _brandDark = Color(0xFF235424);
+const Color _brandPale = Color(0xFFEDF6E3);
+const Color _green = Color(0xFF17753F);
+const Color _greenPale = Color(0xFFE5F4EA);
+const Color _blue = Color(0xFF1F5FA8);
+const Color _bluePale = Color(0xFFE9F1FA);
+const Color _amber = Color(0xFF98560B);
+const Color _amberPale = Color(0xFFFCF2DF);
+const Color _ember = Color(0xFFB82C28);
+const Color _emberPale = Color(0xFFFBECEA);
 
 const Cubic _ease = Cubic(0.23, 1, 0.32, 1);
 
@@ -157,12 +157,21 @@ bool get _isApple =>
         defaultTargetPlatform == TargetPlatform.macOS);
 
 double _trackingFor(double s) {
-  if (s >= 24) return -0.025;
-  if (s >= 20) return -0.020;
-  if (s >= 17) return -0.013;
-  if (s >= 15) return -0.007;
-  if (s >= 13) return 0.0;
-  return 0.008;
+  // Open Sans is spaced well already: only big words close up a little.
+  if (s >= 24) return -0.015;
+  if (s >= 18) return -0.010;
+  if (s >= 15) return -0.003;
+  return 0;
+}
+
+/// The sizes the app uses, small to big, and no others.
+const List<double> _ladder = [12, 13, 14, 15, 16, 17, 18, 20, 22, 25, 28, 32];
+
+double _snap(double s) {
+  for (final l in _ladder) {
+    if (s <= l + 0.4) return l;
+  }
+  return s;
 }
 
 TextStyle _font(
@@ -172,9 +181,12 @@ TextStyle _font(
   double height = 1.3,
   String? family,
 }) {
-  // Small and neat, but never too small to read on a phone.
-  final small = size * _ui * 0.90;
+  // Every size lands on the same short ladder, so two texts are either
+  // clearly the same size or clearly not. Never too small to read.
+  final small = _snap(size * 0.90) * _ui;
   final s = small < 11.5 ? 11.5 : small;
+  // Open Sans stops at 800: asked for more, a phone smears it.
+  if (weight.index > FontWeight.w800.index) weight = FontWeight.w800;
   final base = TextStyle(
     fontSize: s,
     fontWeight: weight,
@@ -184,13 +196,13 @@ TextStyle _font(
   );
   // Each weight is its own font file, with its own name: that way bold
   // is the real bold and not a faked one.
-  // Headings in Inter, everything else in Host Grotesk: like the web panel.
+  // All of it Open Sans, the same as the web panel.
   return base.copyWith(
       fontFamily: family == _display ? _inter(weight) : _host(weight),
       fontFamilyFallback: family == _display ? [_host(weight)] : null);
 }
 
-// ── The Host Grotesk font ──────────────────────────────────────
+// ── The Open Sans font ─────────────────────────────────────────
 // The same font as the web panel. Fetched once from Google Fonts, then
 // kept on the phone. It needs no package, so FlutterFlow builds it
 // whatever version it has. Until it arrives, the phone's own font
@@ -246,9 +258,9 @@ Future<void> _loadHost(int w) async {
   }
 }
 
-// ── Inter, for headings ────────────────────────────────────────
-// Page titles and headings: Inter Black (900), like the web panel's
-// headings. Fetched and kept on the phone the same way as Host Grotesk.
+// ── The same font, for headings ────────────────────────────────
+// Page titles and headings: Open Sans bold. Fetched and kept on the
+// phone the same way.
 const Map<int, String> _interFiles = {
   700: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1y4n',
   800: 'memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgshZ1y4n',
@@ -289,24 +301,25 @@ Future<void> _loadInter(int w) async {
     await loader.load();
     if (fresh) await prefs?.setString(key, base64Encode(file));
   } catch (_) {
-    // No internet: Host Grotesk or the phone's font for now.
+    // No internet: the phone's font for now.
     await Future<void>.delayed(const Duration(seconds: 20));
     _interAsked.remove(w);
   }
 }
 
-/// Headings: Inter Black (900).
+/// Headings: Open Sans bold.
 const String _display = 'display';
 
 /// Cards and rows rise into place, one after another.
 Widget _rise(Widget w, [int i = 0]) => w
     .animate()
-    .fadeIn(duration: 160.ms, delay: (i.clamp(0, 5) * 20).ms);
+    .fadeIn(duration: 220.ms, delay: (i.clamp(0, 6) * 30).ms, curve: _ease)
+    .moveY(begin: 10, end: 0, duration: 260.ms, curve: _ease);
 
 TextStyle _title(double size,
         {FontWeight weight = FontWeight.w700, Color color = _ink}) =>
     _font((size >= 18 ? size * 1.04 : size) * 1.08,
-        weight: FontWeight.w900, color: color, height: 1.15, family: _display);
+        weight: FontWeight.w700, color: color, height: 1.2, family: _display);
 
 TextStyle _txt(double size,
         {FontWeight weight = FontWeight.w400,
@@ -314,9 +327,9 @@ TextStyle _txt(double size,
         double height = 1.35}) =>
     _font(size * 1.15, weight: _calm(weight), color: color, height: height);
 
-/// Only headings (_title) are heavy. Other words sit a step lighter
-/// than asked, like the web panel.
-FontWeight _calm(FontWeight w) => w;
+/// Bold is bold: one heavy weight, the same as the web panel's.
+FontWeight _calm(FontWeight w) =>
+    w.index > FontWeight.w700.index ? FontWeight.w700 : w;
 
 BoxDecoration _liquid({
   Color? tint,
@@ -580,15 +593,15 @@ class _Field extends StatelessWidget {
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFC9D3CB), width: 1.5),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: Color(0xFFCFD8D2), width: 1.5),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFC9D3CB), width: 1.5),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: _brand, width: 2),
           ),
           errorStyle: _txt(12, color: _ember),
@@ -1024,13 +1037,13 @@ class _CartStore extends ChangeNotifier {
 /// the Manager can add a category on the web panel at any time.
 Color _categoryColour(String? name) {
   const palette = [
-    Color(0xFF4A6E8A),
-    Color(0xFF8A5A3C),
-    Color(0xFF3F7F6B),
-    Color(0xFF8A6FAE),
-    Color(0xFF2F6E9E),
-    Color(0xFFB07A2A),
-    Color(0xFF5B6E7F),
+    Color(0xFF2F6F2E),
+    Color(0xFF98560B),
+    Color(0xFF17753F),
+    Color(0xFF1E4D3A),
+    Color(0xFF5B7F3B),
+    Color(0xFF7A6A2E),
+    Color(0xFF55645C),
   ];
   if (name == null || name.isEmpty) return palette[0];
   var h = 0;
@@ -1078,7 +1091,7 @@ class _Chip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
         ),
         child: Text(
           label,
@@ -1103,10 +1116,19 @@ class _BottomBar extends StatelessWidget {
   void _go(BuildContext context, Widget page) =>
       Navigator.of(context).pushReplacement(PageRouteBuilder(
         pageBuilder: (_, __, ___) => page,
-        transitionDuration: const Duration(milliseconds: 180),
+        transitionDuration: const Duration(milliseconds: 220),
         reverseTransitionDuration: const Duration(milliseconds: 140),
-        transitionsBuilder: (_, a, __, child) =>
-            FadeTransition(opacity: CurvedAnimation(parent: a, curve: Curves.easeOut), child: child),
+        transitionsBuilder: (_, a, __, child) {
+          final c = CurvedAnimation(parent: a, curve: _ease);
+          return FadeTransition(
+            opacity: c,
+            child: SlideTransition(
+              position: Tween(begin: const Offset(0, 0.012), end: Offset.zero)
+                  .animate(c),
+              child: child,
+            ),
+          );
+        },
       ));
 
   @override
@@ -1182,7 +1204,7 @@ class _BottomBar extends StatelessWidget {
                                         horizontal: 5, vertical: 1),
                                     decoration: BoxDecoration(
                                       color: _ember,
-                                      borderRadius: BorderRadius.circular(9),
+                                      borderRadius: BorderRadius.circular(10),
                                       border:
                                           Border.all(color: _white, width: 2),
                                     ),
@@ -1268,7 +1290,7 @@ class _Header extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _title(28,
-                                weight: FontWeight.w900, color: _ink)),
+                                weight: FontWeight.w800, color: _ink)),
                       ],
                     ),
                   ),
@@ -1483,7 +1505,7 @@ class _LimitLinePainter extends CustomPainter {
     if (red.width <= 0) return;
     canvas.save();
     canvas.clipRRect(RRect.fromRectAndRadius(red, round));
-    canvas.drawRect(red, Paint()..color = const Color(0xFFF03A2E));
+    canvas.drawRect(red, Paint()..color = const Color(0xFFD64038));
     // Starts before the line and leaves after it, so the loop has no jump.
     final glow = red.width * 0.4;
     final at = Rect.fromLTWH(
@@ -1568,8 +1590,8 @@ class _LoanStripState extends State<_LoanStrip> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
               decoration: BoxDecoration(
-                color: _onLime,
-                borderRadius: BorderRadius.circular(22),
+                color: _navy,
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
                 children: [
@@ -1587,7 +1609,7 @@ class _LoanStripState extends State<_LoanStrip> {
                           alignment: Alignment.centerLeft,
                           child: Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed),
                               style: _title(22,
-                                  weight: FontWeight.w900, color: _white)),
+                                  weight: FontWeight.w800, color: _white)),
                         ),
                         Text('Limit ${_ugx(limit)}',
                             maxLines: 1,
@@ -1679,7 +1701,7 @@ class _LoanStripState extends State<_LoanStrip> {
                             height: 30,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: _onLime,
+                              color: _navy,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Icon(Icons.payments_rounded,
@@ -1819,7 +1841,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                    color: _tile, borderRadius: BorderRadius.circular(12)),
+                    color: _tile, borderRadius: BorderRadius.circular(14)),
                 child: const Icon(Icons.arrow_back_rounded,
                     size: 18, color: _ink),
               ),
@@ -1830,7 +1852,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: _title(20, weight: FontWeight.w900)),
+                Text(title, style: _title(20, weight: FontWeight.w800)),
                 const SizedBox(height: 3),
                 Text(line, style: _txt(13, color: _mid, height: 1.4)),
               ],
@@ -1849,32 +1871,32 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
       key: const ValueKey('choose'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Pay credit', style: _title(24, weight: FontWeight.w900)),
+        Text('Pay credit', style: _title(24, weight: FontWeight.w800)),
         const SizedBox(height: 12),
-        // What is not paid, big, on the shop's green.
+        // What is not paid, big, on the dark green.
         _rise(
             Container(
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
               decoration: BoxDecoration(
-                  color: _lime, borderRadius: BorderRadius.circular(20)),
+                  color: _navy, borderRadius: BorderRadius.circular(18)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(owed < 0 ? 'Paid extra' : 'Not paid',
-                      style: _txt(13, weight: FontWeight.w700, color: _onLime)),
+                      style: _txt(13, weight: FontWeight.w700, color: _white)),
                   const SizedBox(height: 4),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(_ugx(owed.abs()),
-                        style: _title(30, weight: FontWeight.w900, color: _onLime)),
+                        style: _title(30, weight: FontWeight.w800, color: _white)),
                   ),
                   if (s.payFirst > 0) ...[
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                          color: _white, borderRadius: BorderRadius.circular(20)),
+                          color: _white, borderRadius: BorderRadius.circular(18)),
                       child: Text('${_ugx(s.payFirst)} is late. Please pay it',
                           style: _txt(12.5, weight: FontWeight.w800, color: _ember)),
                     ),
@@ -1930,7 +1952,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                          color: bg, borderRadius: BorderRadius.circular(15)),
+                          color: bg, borderRadius: BorderRadius.circular(14)),
                       child: Icon(icon, size: 25, color: tone),
                     ),
                     const SizedBox(width: 14),
@@ -2061,7 +2083,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                     scale: 0.94,
                     onTap: () => setState(() => _network = k),
                     child: _Chip(k == 'mtn' ? 'MTN' : 'Airtel',
-                        bg: _network == k ? _onLime : _white,
+                        bg: _network == k ? _navy : _white,
                         fg: _network == k ? _white : _ink),
                   ),
                 ),
@@ -2088,7 +2110,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: BoxDecoration(
-          color: _brandPale, borderRadius: BorderRadius.circular(16)),
+          color: _brandPale, borderRadius: BorderRadius.circular(18)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2195,7 +2217,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 gradient: _heroGradient,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: _sending
                   ? const SizedBox(
@@ -2204,7 +2226,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
                       child: CircularProgressIndicator(
                           strokeWidth: 2.4, color: _onLime))
                   : Text(someone ? 'Send' : 'I have paid',
-                      style: _txt(16, weight: FontWeight.w900, color: _onLime)),
+                      style: _txt(16, weight: FontWeight.w800, color: _onLime)),
             ),
           ),
         ),
@@ -2230,12 +2252,12 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
           ).animate().scale(
               begin: const Offset(0.8, 0.8), duration: 320.ms, curve: _ease),
           const SizedBox(height: 14),
-          Text('Sent', style: _title(22, weight: FontWeight.w900)),
+          Text('Sent', style: _title(22, weight: FontWeight.w800)),
           if (_number.isNotEmpty) ...[
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-              decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(14)),
               child: Text('Number $_number', style: _txt(15, weight: FontWeight.w800, color: _ink)),
             ),
           ],
@@ -2254,7 +2276,7 @@ class _PayLoanSheetState extends State<_PayLoanSheet> {
               height: 50,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                  color: _tile, borderRadius: BorderRadius.circular(16)),
+                  color: _tile, borderRadius: BorderRadius.circular(14)),
               child: Text('Done',
                   style: _txt(15, weight: FontWeight.w800, color: _ink)),
             ),
@@ -2427,7 +2449,7 @@ class _GuideSheetState extends State<_GuideSheet> {
                     height: 68,
                     decoration: BoxDecoration(
                       color: _brandPale,
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(18),
                     ),
                     child: Icon(icon, size: 34, color: _brand),
                   ),
@@ -2461,7 +2483,7 @@ class _GuideSheetState extends State<_GuideSheet> {
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                        color: _tile, borderRadius: BorderRadius.circular(16)),
+                        color: _tile, borderRadius: BorderRadius.circular(14)),
                     child: Text('Back',
                         style: _txt(15.5, weight: FontWeight.w700, color: _ink)),
                   ),
@@ -2477,7 +2499,7 @@ class _GuideSheetState extends State<_GuideSheet> {
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                      color: _lime, borderRadius: BorderRadius.circular(16)),
+                      color: _lime, borderRadius: BorderRadius.circular(14)),
                   child: Text(last ? 'Got it' : 'Next',
                       style:
                           _txt(15.5, weight: FontWeight.w800, color: _onLime)),
@@ -2576,7 +2598,7 @@ class _UpdateScreen extends StatelessWidget {
                       gradient: const _Flat(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFFA6DD6A), _lime],
+                        colors: [Color(0xFF92D050), _lime],
                       ),
                       borderRadius: BorderRadius.circular(30),
                     ),
@@ -2604,7 +2626,7 @@ class _UpdateScreen extends StatelessWidget {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: _lime,
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text('Update now',
                             style: _txt(17,
@@ -2664,7 +2686,7 @@ class _Empty extends StatelessWidget {
                         ? [_emberPale, _emberPale]
                         : [_brandPale, _brandPale],
                   ),
-                  borderRadius: BorderRadius.circular(26),
+                  borderRadius: BorderRadius.circular(24),
                   border: Border.all(
                       color: tone == _ember
                           ? _ember.withOpacity(0.18)
@@ -2688,7 +2710,7 @@ class _Empty extends StatelessWidget {
                     height: 46,
                     padding: const EdgeInsets.symmetric(horizontal: 22),
                     alignment: Alignment.center,
-                    decoration: _liquid(tint: _lime, radius: 23),
+                    decoration: _liquid(tint: _lime, radius: 14),
                     child: Text(action!,
                         style:
                             _txt(15, weight: FontWeight.w600, color: _onLime)),
@@ -2717,11 +2739,11 @@ class _Sheet extends StatelessWidget {
       // under it and cannot be reached.
       padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
       child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         child: _NoBlur(child: Container(
         decoration: BoxDecoration(
           color: _white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border(top: BorderSide(color: _white.withOpacity(0.9), width: 1.2)),
         ),
         clipBehavior: Clip.antiAlias,
@@ -3048,7 +3070,7 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                       horizontal: 12, vertical: 7),
-                  decoration: _liquid(tint: _lime, radius: 16),
+                  decoration: _liquid(tint: _lime, radius: 14),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -3069,7 +3091,7 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 color: _white,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Text(
                 'Nobody yet. Add a buyer.',
@@ -3088,7 +3110,7 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 color: _white,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Text('No orders in the company name yet.',
                   style: _txt(13.5, color: _mid)),
@@ -3105,7 +3127,7 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: _white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -3134,7 +3156,7 @@ class _AlHadeedCompanyState extends State<AlHadeedCompany> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: _white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Row(
           children: [
@@ -3508,7 +3530,7 @@ class _StaffSheetState extends State<_StaffSheet> {
                   height: 52,
                   width: double.infinity,
                   alignment: Alignment.center,
-                  decoration: _liquid(tint: _lime, radius: 26),
+                  decoration: _liquid(tint: _lime, radius: 14),
                   child: _busy
                       ? const SizedBox(
                           width: 20,
@@ -3534,7 +3556,7 @@ class _StaffSheetState extends State<_StaffSheet> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: _suspended ? _greenPale : _brandPale,
-                            borderRadius: BorderRadius.circular(24),
+                            borderRadius: BorderRadius.circular(14),
                           ),
                           child: Text(_suspended ? 'Turn on' : 'Stop',
                               style: _txt(14,
@@ -3554,7 +3576,7 @@ class _StaffSheetState extends State<_StaffSheet> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: _emberPale,
-                            borderRadius: BorderRadius.circular(24),
+                            borderRadius: BorderRadius.circular(14),
                           ),
                           child: Text('Remove',
                               style: _txt(14,
@@ -3649,7 +3671,7 @@ class _ProfileSheet extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: _emberPale,
-                  borderRadius: BorderRadius.circular(25),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text('Sign out',
                     style: _txt(15, weight: FontWeight.w600, color: _ember)),
@@ -3828,7 +3850,7 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
                   height: 46,
                   width: double.infinity,
                   alignment: Alignment.center,
-                  decoration: _liquid(tint: _ember, radius: 25),
+                  decoration: _liquid(tint: _ember, radius: 14),
                   child: _busy
                       ? const SizedBox(
                           width: 20,
@@ -3909,7 +3931,7 @@ class _ConfirmSheet extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: _tile,
-                        borderRadius: BorderRadius.circular(25),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                       child: Text('Keep it',
                           style: _txt(14.5,
@@ -3925,7 +3947,7 @@ class _ConfirmSheet extends StatelessWidget {
                     child: Container(
                       height: 46,
                       alignment: Alignment.center,
-                      decoration: _liquid(tint: _ember, radius: 25),
+                      decoration: _liquid(tint: _ember, radius: 14),
                       child: Text(confirm,
                           style: _txt(14.5,
                               weight: FontWeight.w600, color: _white)),
@@ -4118,7 +4140,7 @@ class _SignInSheetState extends State<_SignInSheet> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: on ? _white : _white.withOpacity(0),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -4161,7 +4183,7 @@ class _SignInSheetState extends State<_SignInSheet> {
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 color: _bg,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Row(children: [
                 _tab('SMS code', Icons.sms_outlined, false),
@@ -4242,7 +4264,7 @@ class _SignInSheetState extends State<_SignInSheet> {
                   height: 52,
                   width: double.infinity,
                   alignment: Alignment.center,
-                  decoration: _liquid(tint: _lime, radius: 26),
+                  decoration: _liquid(tint: _lime, radius: 14),
                   child: _busy
                       ? const SizedBox(
                           width: 20,
@@ -4279,7 +4301,7 @@ class _SignInSheetState extends State<_SignInSheet> {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: can ? _brandPale : _tile,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: can ? _brand : _tile, width: 1.5),
                       ),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -4376,7 +4398,7 @@ class _CreditCardState extends State<_CreditCard> {
         ? _ember
         : used >= 0.8
             ? _amber
-            : _onLime;
+            : _lime;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -4393,7 +4415,7 @@ class _CreditCardState extends State<_CreditCard> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           decoration: BoxDecoration(
-            color: _lime,
+            color: _navy,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(
@@ -4401,28 +4423,28 @@ class _CreditCardState extends State<_CreditCard> {
             children: [
               Row(children: [
                 const Icon(Icons.account_balance_wallet_rounded,
-                    size: 18, color: _onLime),
+                    size: 18, color: _white),
                 const SizedBox(width: 7),
                 Text('My credit',
-                    style: _txt(13, weight: FontWeight.w700, color: _onLime)),
+                    style: _txt(13, weight: FontWeight.w700, color: _white)),
                 const Spacer(),
                 Text('See all',
-                    style: _txt(12, weight: FontWeight.w700, color: _onLime)),
+                    style: _txt(12, weight: FontWeight.w700, color: _white)),
                 const Icon(Icons.chevron_right_rounded,
-                    size: 18, color: _onLime),
+                    size: 18, color: _white),
               ]),
               const SizedBox(height: 8),
               Text(owed < 0 ? 'Paid in advance' : 'Left to pay',
-                  style: _txt(11.5, color: _onLime.withOpacity(0.75))),
+                  style: _txt(11.5, color: _white.withOpacity(0.75))),
               Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed),
-                  style: _title(25, weight: FontWeight.w800, color: _onLime)),
+                  style: _title(25, weight: FontWeight.w800, color: _white)),
               const SizedBox(height: 10),
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
                 child: LinearProgressIndicator(
                   value: used,
                   minHeight: 7,
-                  backgroundColor: _white.withOpacity(0.45),
+                  backgroundColor: _white.withOpacity(0.14),
                   color: barColour,
                 ),
               ),
@@ -4430,10 +4452,10 @@ class _CreditCardState extends State<_CreditCard> {
               Row(children: [
                 Expanded(
                   child: Text('${_ugx(left)} left to use',
-                      style: _txt(12, weight: FontWeight.w700, color: _onLime)),
+                      style: _txt(12, weight: FontWeight.w700, color: _white)),
                 ),
                 Text('Limit ${_shortUgx(limit)}',
-                    style: _txt(12, color: _onLime.withOpacity(0.8))),
+                    style: _txt(12, color: _white.withOpacity(0.75))),
               ]),
               if (late > 0 || a['blocked'] != null) ...[
                 const SizedBox(height: 10),
@@ -4454,7 +4476,7 @@ class _CreditCardState extends State<_CreditCard> {
               ] else if (a['nextDue'] != null) ...[
                 const SizedBox(height: 6),
                 Text('Next bill due ${_creditDay('${a['nextDue']}')}',
-                    style: _txt(11.5, color: _onLime.withOpacity(0.8))),
+                    style: _txt(11.5, color: _white.withOpacity(0.75))),
               ],
             ],
           ),
@@ -4485,7 +4507,7 @@ class _CreditSheet extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
             decoration: BoxDecoration(
               color: _tile,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -4555,7 +4577,7 @@ class _CreditSheet extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   decoration: BoxDecoration(
                     color: _white,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                         color: '${b['due']}'.compareTo(today) < 0
                             ? _ember.withOpacity(0.4)
@@ -4668,7 +4690,7 @@ class _CreditSheet extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: _brandPale,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
                   'Tap Pay, or pay at Accounts.',
@@ -4747,7 +4769,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
         padding: padding ?? const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: color ?? _white,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: border ?? _hairline),
         ),
         child: child,
@@ -4757,7 +4779,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
   Widget _heading(String t, {String? action, VoidCallback? onAction}) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 22, 2, 10),
         child: Row(children: [
-          Expanded(child: Text(_nice(t), style: _title(18, weight: FontWeight.w900))),
+          Expanded(child: Text(_nice(t), style: _title(18, weight: FontWeight.w800))),
           if (action != null)
             _Pressable(
               scale: 0.94,
@@ -4765,7 +4787,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                    color: _brandPale, borderRadius: BorderRadius.circular(20)),
+                    color: _brandPale, borderRadius: BorderRadius.circular(18)),
                 child: Text(action,
                     style: _txt(12.5, weight: FontWeight.w800, color: _brand)),
               ),
@@ -4872,9 +4894,9 @@ class _CustomerHomeState extends State<_CustomerHome> {
                       width: 58,
                       height: 58,
                       alignment: Alignment.center,
-                      decoration: const BoxDecoration(color: _onLime, shape: BoxShape.circle),
+                      decoration: const BoxDecoration(color: _navy, shape: BoxShape.circle),
                       child: Text(initials,
-                          style: _title(21, weight: FontWeight.w900, color: _lime)),
+                          style: _title(21, weight: FontWeight.w800, color: _lime)),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -4885,7 +4907,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                         Text(name.isEmpty ? 'Customer' : name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: _title(20, weight: FontWeight.w900)),
+                            style: _title(20, weight: FontWeight.w800)),
                         const SizedBox(height: 3),
                         Row(children: [
                           const Icon(Icons.phone_rounded, size: 14, color: _mid),
@@ -4902,7 +4924,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                             decoration: BoxDecoration(
-                                color: _brandPale, borderRadius: BorderRadius.circular(20)),
+                                color: _brandPale, borderRadius: BorderRadius.circular(18)),
                             child: Text('Since ${_creditDay('${me['memberSince']}')}',
                                 style: _txt(11, weight: FontWeight.w800, color: _brand)),
                           ),
@@ -5134,14 +5156,14 @@ class _CustomerHomeState extends State<_CustomerHome> {
           onTap: _openCredit,
           child: Container(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-            decoration: BoxDecoration(color: _onLime, borderRadius: BorderRadius.circular(24)),
+            decoration: BoxDecoration(color: _navy, borderRadius: BorderRadius.circular(18)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 Container(
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                      color: _lime, borderRadius: BorderRadius.circular(11)),
+                      color: _lime, borderRadius: BorderRadius.circular(10)),
                   child: const Icon(Icons.account_balance_wallet_rounded, size: 18, color: _onLime),
                 ),
                 const SizedBox(width: 10),
@@ -5152,7 +5174,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                      color: dark(tone).withOpacity(0.16), borderRadius: BorderRadius.circular(20)),
+                      color: dark(tone).withOpacity(0.16), borderRadius: BorderRadius.circular(18)),
                   child: Text(label, style: _txt(11.5, weight: FontWeight.w800, color: dark(tone))),
                 ),
               ]),
@@ -5161,7 +5183,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(owed < 0 ? '- ${_ugx(-owed)}' : _ugx(owed),
-                    style: _title(32, weight: FontWeight.w900, color: _white)),
+                    style: _title(32, weight: FontWeight.w800, color: _white)),
               ),
               if (atAccounts > 0) ...[
                 const SizedBox(height: 2),
@@ -5236,8 +5258,8 @@ class _CustomerHomeState extends State<_CustomerHome> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                        color: _lime, borderRadius: BorderRadius.circular(19)),
-                    child: Text('Pay', style: _txt(14, weight: FontWeight.w900, color: _onLime)),
+                        color: _lime, borderRadius: BorderRadius.circular(14)),
+                    child: Text('Pay', style: _txt(14, weight: FontWeight.w800, color: _onLime)),
                   ),
                 ),
               ]),
@@ -5275,7 +5297,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
         Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
           decoration: BoxDecoration(
-            color: _onLime,
+            color: _navy,
             borderRadius: BorderRadius.circular(24),
           ),
           child: Column(
@@ -5287,7 +5309,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                   height: 30,
                   decoration: BoxDecoration(
                     color: _glow.withOpacity(0.18),
-                    borderRadius: BorderRadius.circular(9),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(Icons.account_balance_wallet_rounded, size: 17, color: _glow),
                 ),
@@ -5298,7 +5320,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(
-                      color: _white.withOpacity(0.14), borderRadius: BorderRadius.circular(20)),
+                      color: _white.withOpacity(0.14), borderRadius: BorderRadius.circular(18)),
                   child: Text('Not open',
                       style: _txt(11, weight: FontWeight.w800, color: _white)),
                 ),
@@ -5345,7 +5367,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: tone.withOpacity(0.25)),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -5373,7 +5395,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: _white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -5423,7 +5445,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(paid ? '− ${_ugx(_ci(l['credit']))}' : '+ ${_ugx(_ci(l['debit']))}',
-              style: _txt(14, weight: FontWeight.w900, color: paid ? _green : _ink)),
+              style: _txt(14, weight: FontWeight.w800, color: paid ? _green : _ink)),
           const SizedBox(height: 1),
           Text('Owes ${_shortUgx(_ci(l['balance']))}', style: _txt(11, color: _light)),
         ]),
@@ -5436,7 +5458,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
           decoration: BoxDecoration(
             color: _white,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: _hairline),
           ),
           child: Column(
@@ -5447,7 +5469,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(v, style: _title(20, weight: FontWeight.w900)),
+                child: Text(v, style: _title(20, weight: FontWeight.w800)),
               ),
               const SizedBox(height: 1),
               Text(k,
@@ -5594,7 +5616,7 @@ class _StatementCardState extends State<_StatementCard> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-                color: _brandPale, borderRadius: BorderRadius.circular(11)),
+                color: _brandPale, borderRadius: BorderRadius.circular(10)),
             child: const Icon(Icons.description_rounded, size: 19, color: _brand),
           ),
           const SizedBox(width: 12),
@@ -5611,7 +5633,7 @@ class _StatementCardState extends State<_StatementCard> {
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
               color: _tile,
-              borderRadius: BorderRadius.circular(13)),
+              borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
             pick('today', 'Today'),
             pick('month', 'This month'),
@@ -5628,7 +5650,7 @@ class _StatementCardState extends State<_StatementCard> {
                 height: 46,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                    color: _lime, borderRadius: BorderRadius.circular(16)),
+                    color: _lime, borderRadius: BorderRadius.circular(14)),
                 child: _busy
                     ? const SizedBox(
                         width: 22,
@@ -5654,7 +5676,7 @@ class _StatementCardState extends State<_StatementCard> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: _white,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: _lime, width: 1.5),
               ),
               child: Row(children: [

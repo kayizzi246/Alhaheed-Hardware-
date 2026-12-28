@@ -120,11 +120,11 @@ function CloseTill({ onState }) {
           <div className={`rounded-sm border px-4 py-3 text-[13px] ${c.overShort < 0 ? 'border-bad/25 bg-bad-bg text-bad' : c.overShort > 0 ? 'border-warn/30 bg-warn-bg text-warn' : 'border-ok/25 bg-ok-bg text-ok'}`}>
             <b>Closed.</b> Counted {money(c.counted)} against {money(c.expected)} expected:{' '}
             {c.overShort === 0 ? 'exact.' : c.overShort < 0 ? `short by ${money(-c.overShort)}.` : `over by ${money(c.overShort)}.`}
-            {c.note && <span className="block text-[12.5px] text-ink-2">&ldquo;{c.note}&rdquo;</span>}
+            {c.note && <span className="block text-[13px] text-ink-2">&ldquo;{c.note}&rdquo;</span>}
           </div>
         ) : (
           <>
-            <p className="text-[12.5px] text-ink-2">Count the cash. Type the total.</p>
+            <p className="text-[13px] text-ink-2">Count the cash. Type the total.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Cash in the drawer (UGX)">
                 <MoneyField value={counted} onChange={setCounted} strong />

@@ -83,21 +83,21 @@ export function PosShelf({ products, basket, onAdd, searchRef, loading, error, o
         <button
           type="button"
           onClick={() => setInStock((v) => !v)}
-          className={cn('h-10 shrink-0 rounded-lg border px-3 text-[12.5px] font-semibold', inStock ? 'border-brand bg-brand-soft text-brand-dark' : 'border-line bg-surface text-ink-muted')}
+          className={cn('h-10 shrink-0 rounded-lg border px-3 text-[13px] font-semibold', inStock ? 'border-brand bg-brand-soft text-brand-dark' : 'border-line bg-surface text-ink-muted')}
         >
           In stock
         </button>
       </div>
 
       {/* Category keys. */}
-      <div className="flex gap-1.5 overflow-x-auto border-b border-line px-2.5 py-2 [scrollbar-width:thin]">
+      <div className="flex gap-1.5 overflow-x-auto border-b border-line px-2.5 py-2 ah-quiet-bar">
         {[['', live.length], ...cats].map(([c, n]) => (
           <button
             key={c || 'all'}
             type="button"
             onClick={() => setCat(c)}
             className={cn(
-              'shrink-0 rounded-md px-3 py-1.5 text-[12.5px] font-semibold transition-colors',
+              'shrink-0 rounded-md px-3 py-1.5 text-[13px] font-semibold transition-colors',
               cat === c ? 'bg-navy text-lime' : 'bg-surface-sunk text-ink-2 hover:bg-line'
             )}
           >
@@ -109,11 +109,11 @@ export function PosShelf({ products, basket, onAdd, searchRef, loading, error, o
       {/* The keys. */}
       <div className="min-h-0 flex-1 overflow-y-auto bg-surface-2 p-2.5">
         {loading ? (
-          <p className="p-4 text-center text-[12.5px] text-ink-muted">Loading the shelf…</p>
+          <p className="p-4 text-center text-[13px] text-ink-muted">Loading the shelf…</p>
         ) : error ? (
-          <div className="p-4 text-center text-[12.5px] text-bad">{error} {onRetry && <button type="button" onClick={onRetry} className="ml-1 font-semibold underline">Try again</button>}</div>
+          <div className="p-4 text-center text-[13px] text-bad">{error} {onRetry && <button type="button" onClick={onRetry} className="ml-1 font-semibold underline">Try again</button>}</div>
         ) : !shown.length ? (
-          <p className="p-4 text-center text-[12.5px] text-ink-muted">Nothing matches. Try fewer letters, or the code.</p>
+          <p className="p-4 text-center text-[13px] text-ink-muted">Nothing matches. Try fewer letters, or the code.</p>
         ) : (
           <div className={cn('grid gap-2', dense ? 'grid-cols-[repeat(auto-fill,minmax(128px,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(148px,1fr))]')}>
             {shown.map((p) => {
@@ -142,17 +142,17 @@ export function PosShelf({ products, basket, onAdd, searchRef, loading, error, o
                     ) : (
                       <span className="grid size-9 shrink-0 place-items-center rounded-md bg-navy text-[12px] font-extrabold text-lime">{short(p.name)}</span>
                     )}
-                    <span className="tnum mt-0.5 truncate text-[11.5px] font-semibold text-ink-muted">{p.code}</span>
+                    <span className="tnum mt-0.5 truncate text-[12px] font-semibold text-ink-muted">{p.code}</span>
                   </div>
-                  <span className="mt-1.5 line-clamp-2 text-[12.5px] font-semibold leading-snug text-ink">{p.name}</span>
+                  <span className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-ink">{p.name}</span>
                   <span className="mt-auto flex flex-wrap items-end justify-between gap-x-1 gap-y-0.5 pt-1.5">
                     <span className={cn('tnum text-[13px] font-extrabold', noPrice ? 'text-warn' : 'text-ink')}>{noPrice ? 'No price' : money(p.price)}</span>
-                    <span className={cn('tnum shrink-0 rounded px-1.5 py-0.5 text-[11.5px] font-bold', out ? 'bg-bad-bg text-bad' : stock < 10 ? 'bg-warn-bg text-warn' : 'bg-ok-bg text-ok')}>
+                    <span className={cn('tnum shrink-0 rounded px-1.5 py-0.5 text-[12px] font-bold', out ? 'bg-bad-bg text-bad' : stock < 10 ? 'bg-warn-bg text-warn' : 'bg-ok-bg text-ok')}>
                       {out ? 'OUT' : `${qtyText(stock - n)} ${p.unit || ''}`}
                     </span>
                   </span>
                   {n > 0 && (
-                    <span className="tnum absolute right-1.5 top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-fill px-1.5 text-[12.5px] font-extrabold text-on-fill shadow">
+                    <span className="tnum absolute right-1.5 top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-fill px-1.5 text-[13px] font-extrabold text-on-fill shadow">
                       {qtyText(n)}
                     </span>
                   )}
@@ -224,13 +224,13 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
           <span className="tnum normal-case tracking-normal">{now}</span>
         </div>
         <div className="mt-1.5 flex items-end justify-between gap-3">
-          <span className="text-[12.5px] text-white/60">{count ? `${qtyText(count)} ${count === 1 ? 'item' : 'items'} · ${basket.length} ${basket.length === 1 ? 'line' : 'lines'}` : 'Ready'}</span>
-          <span className="tnum text-[22px] font-bold leading-none tracking-tight text-lime [text-shadow:0_0_14px_rgba(146,208,80,.35)]">
+          <span className="text-[13px] text-white/60">{count ? `${qtyText(count)} ${count === 1 ? 'item' : 'items'} · ${basket.length} ${basket.length === 1 ? 'line' : 'lines'}` : 'Ready'}</span>
+          <span className="tnum text-[24px] font-bold leading-none tracking-tight text-lime [text-shadow:0_0_14px_rgba(146,208,80,.35)]">
             {money(total).replace('UGX ', '')}
           </span>
         </div>
-        <div className="mt-0.5 text-right text-[11.5px] font-semibold tracking-[.12em] text-white/45">TOTAL · UGX</div>
-        {sub && <div className="mt-2 border-t border-white/10 pt-2 text-[12.5px] text-white/75">{sub}</div>}
+        <div className="mt-0.5 text-right text-[12px] font-semibold tracking-[.12em] text-white/45">TOTAL · UGX</div>
+        {sub && <div className="mt-2 border-t border-white/10 pt-2 text-[13px] text-white/75">{sub}</div>}
       </div>
 
       {top}
@@ -244,7 +244,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
               <div className="mx-auto mb-2 grid size-11 place-items-center rounded-full bg-surface-sunk text-ink-muted">
                 <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true"><path d="M4 3h12v14l-2-1.5L12 17l-2-1.5L8 17l-2-1.5L4 17z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /><path d="M7 7h6M7 10h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
               </div>
-              <p className="text-[12.5px] text-ink-muted">Tap an item to ring it up.<br />Tap again for one more.</p>
+              <p className="text-[13px] text-ink-muted">Tap an item to ring it up.<br />Tap again for one more.</p>
             </div>
           </div>
         ) : (
@@ -262,8 +262,8 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
                   >
                     <span className="tnum w-5 shrink-0 text-[12px] font-semibold text-ink-faint">{i + 1}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[12.5px] font-semibold text-ink">{l.product.name}</span>
-                      <span className="tnum block text-[12.5px] text-ink-muted">{qtyText(l.qty)} {l.product.unit || ''} × {money(l.product.price).replace('UGX ', '')}</span>
+                      <span className="block truncate text-[13px] font-semibold text-ink">{l.product.name}</span>
+                      <span className="tnum block text-[13px] text-ink-muted">{qtyText(l.qty)} {l.product.unit || ''} × {money(l.product.price).replace('UGX ', '')}</span>
                     </span>
                     <span className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                       <button type="button" aria-label="One fewer" onClick={() => onQty(l.product.id, l.qty - 1)} className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-[16px] font-bold text-ink-2 active:scale-90">−</button>
@@ -281,7 +281,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
                         className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-[16px] font-bold text-ink-2 active:scale-90 disabled:opacity-30"
                       >+</button>
                     </span>
-                    <span className="tnum w-[86px] shrink-0 text-right text-[12.5px] font-bold text-ink">{money(l.qty * Number(l.product.price || 0)).replace('UGX ', '')}</span>
+                    <span className="tnum w-[86px] shrink-0 text-right text-[13px] font-bold text-ink">{money(l.qty * Number(l.product.price || 0)).replace('UGX ', '')}</span>
                   </div>
                 </li>
               );
@@ -292,8 +292,8 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
 
       {/* Totals, like the bottom of a slip. */}
       <div className="border-t-2 border-dashed border-line-firm bg-surface px-4 py-2.5">
-        <div className="flex justify-between text-[12.5px] text-ink-muted"><span>Items</span><span className="tnum">{qtyText(count)}</span></div>
-        <div className="flex justify-between text-[12.5px] text-ink-muted"><span>Subtotal</span><span className="tnum">{money(total)}</span></div>
+        <div className="flex justify-between text-[13px] text-ink-muted"><span>Items</span><span className="tnum">{qtyText(count)}</span></div>
+        <div className="flex justify-between text-[13px] text-ink-muted"><span>Subtotal</span><span className="tnum">{money(total)}</span></div>
         <div className="mt-1 flex items-baseline justify-between">
           <span className="text-[13px] font-extrabold tracking-[.06em] text-ink">Total</span>
           <span className="tnum text-[16px] font-extrabold text-ink">{money(total)}</span>
@@ -306,7 +306,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
       {/* The number pad, for the selected line. */}
       {keypad && basket.length > 0 && pad && (
         <div className="border-t border-line bg-surface-2 p-2.5">
-          <div className="mb-2 flex items-center gap-2 text-[12.5px]">
+          <div className="mb-2 flex items-center gap-2 text-[13px]">
             <span className="min-w-0 flex-1 truncate text-ink-muted">Quantity for <b className="text-ink">{selected?.product.name}</b></span>
             <span className="tnum min-w-[72px] rounded-md bg-navy px-2.5 py-1 text-right text-[15px] font-bold text-lime">{typed || qtyText(selected?.qty || 0)}</span>
             <button type="button" aria-label="Close the number pad" onClick={() => setPad(false)} className="grid size-7 shrink-0 place-items-center rounded-md border border-line text-ink-muted hover:bg-surface hover:text-ink">✕</button>
@@ -318,7 +318,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
                 type="button"
                 onClick={() => press(k)}
                 className={cn(
-                  'h-10 rounded-lg border text-[13.5px] font-bold active:scale-95 transition-transform duration-75',
+                  'h-10 rounded-lg border text-[14px] font-bold active:scale-95 transition-transform duration-75',
                   k === 'QTY' ? 'row-span-2 h-auto border-navy bg-navy text-[13px] text-lime'
                     : k === '0' ? 'col-span-2 border-line bg-surface text-ink'
                       : ['⌫', 'C'].includes(k) ? 'border-line bg-surface-sunk text-ink-2'
@@ -332,7 +332,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
         </div>
       )}
 
-      {problem && <p className="border-t border-line bg-bad-bg px-3 py-2 text-[12.5px] font-medium text-bad">{problem}</p>}
+      {problem && <p className="border-t border-line bg-bad-bg px-3 py-2 text-[13px] font-medium text-bad">{problem}</p>}
 
       {/* The payment keys. */}
       {payKeys && (
@@ -346,7 +346,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
                 onClick={k.onClick}
                 className={cn(
                   'flex h-12 items-center justify-center gap-2 rounded-lg text-[13px] font-extrabold transition-transform duration-75 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40',
-                  k.primary ? 'col-span-2 h-14 bg-fill text-[14.5px] text-on-fill hover:brightness-105' : 'border border-line bg-surface text-ink hover:bg-surface-2'
+                  k.primary ? 'col-span-2 h-14 bg-fill text-[15px] text-on-fill hover:brightness-105' : 'border border-line bg-surface text-ink hover:bg-surface-2'
                 )}
               >
                 {k.icon}{busy && k.primary ? 'Saving…' : k.label}
@@ -354,7 +354,7 @@ export function PosTicket({ basket, onQty, onClear, title = 'Sale', sub, top, pa
             ))}
           </div>
           {onClear && basket.length > 0 && (
-            <button type="button" onClick={onClear} className="mt-2 w-full text-center text-[12.5px] font-semibold text-ink-muted hover:text-bad">Void the sale</button>
+            <button type="button" onClick={onClear} className="mt-2 w-full text-center text-[13px] font-semibold text-ink-muted hover:text-bad">Void the sale</button>
           )}
         </div>
       )}

@@ -72,7 +72,7 @@ export default function BackupPage() {
       <div className="grid gap-3 xl:grid-cols-3">
         <Card>
           <CardHead><CardTitle>1. Backup</CardTitle></CardHead>
-          <div className="space-y-3 p-4 text-[13.5px] text-ink-2">
+          <div className="space-y-3 p-4 text-[14px] text-ink-2">
             <p>One file with everything.</p>
             <Button block disabled={!!busy} onClick={backup}>{busy === 'backup' ? 'Making the backup…' : 'Backup now'}</Button>
           </div>
@@ -80,7 +80,7 @@ export default function BackupPage() {
 
         <Card>
           <CardHead><CardTitle>2. Restore</CardTitle></CardHead>
-          <div className="space-y-3 p-4 text-[13.5px] text-ink-2">
+          <div className="space-y-3 p-4 text-[14px] text-ink-2">
             <p>Put a backup back.</p>
             <label className="flex cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-line-firm px-4 py-5 font-semibold text-ink hover:bg-surface-2">
               <input type="file" accept=".gz" className="sr-only" onChange={(e) => e.target.files?.[0] && setRestoring({ file: e.target.files[0] })} />
@@ -91,7 +91,7 @@ export default function BackupPage() {
 
         <Card>
           <CardHead><CardTitle>3. Start fresh</CardTitle></CardHead>
-          <div className="space-y-3 p-4 text-[13.5px] text-ink-2">
+          <div className="space-y-3 p-4 text-[14px] text-ink-2">
             <p>Start the whole shop new: delete every order, receipt, payment, loan and credit limit, the cash book, the stock history, returns, discounts, expenses and purchases.</p>
             <p className="text-[13px] text-ink-muted">Products and prices, customers, staff and settings stay. Every product's stock is set to 0 to count in fresh. A backup is made first.</p>
             <Button block variant="danger" disabled={!!busy} onClick={() => setFresh(true)}>Start fresh</Button>
@@ -104,11 +104,11 @@ export default function BackupPage() {
         {!saved ? (
           <Loading>Loading…</Loading>
         ) : saved.length === 0 ? (
-          <p className="p-4 text-[13.5px] text-ink-muted">None yet. Tap Backup now.</p>
+          <p className="p-4 text-[14px] text-ink-muted">None yet. Tap Backup now.</p>
         ) : (
           <ul className="divide-y divide-line">
             {saved.map((b) => (
-              <li key={b.file} className="flex flex-wrap items-center gap-3 px-4 py-3 text-[13.5px]">
+              <li key={b.file} className="flex flex-wrap items-center gap-3 px-4 py-3 text-[14px]">
                 <span className="min-w-0 flex-1">
                   <b className="block text-ink">{b.at}</b>
                   <span className="text-[13px] text-ink-muted">
@@ -194,7 +194,7 @@ function TypeToConfirm({ title, word, body, button, onClose, run, onDone }) {
     >
       <div className="space-y-3">
         <Alert>{error}</Alert>
-        <p className="text-[13.5px] text-ink-2">{body}</p>
+        <p className="text-[14px] text-ink-2">{body}</p>
         <Field label={`Type ${word} to confirm`}>
           <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={word} autoFocus />
         </Field>

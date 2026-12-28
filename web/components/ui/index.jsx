@@ -33,7 +33,7 @@ const buttonVariants = cva(
   // The press is on every variant. Without it the screen does not feel
   // like it heard you.
   // Square-ish with soft corners, a clear label, no shadow.
-  'group/btn relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-[9px] font-[700] tracking-[-0.005em] ' +
+  'group/btn relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg font-[700] tracking-[-0.005em] ' +
     'transition-[transform,background-color,border-color,color,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ' +
     'active:scale-[.97] disabled:pointer-events-none disabled:opacity-45 ' +
     '[&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:pointer-events-none',
@@ -48,7 +48,7 @@ const buttonVariants = cva(
       },
       size: {
         sm: 'h-10 px-4 text-[13px]',
-        md: 'h-11 px-5 text-[14.5px]',
+        md: 'h-11 px-5 text-[15px]',
         lg: 'h-[52px] px-7 text-[16px]',
         icon: 'h-11 w-11',
       },
@@ -94,7 +94,7 @@ IconButton.displayName = 'IconButton';
 export const Card = React.forwardRef(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn('overflow-hidden rounded-[14px] border border-line bg-surface shadow-sm', className)}
+    className={cn('overflow-hidden rounded-2xl border border-line bg-surface shadow-sm', className)}
     {...props}
   />
 ));
@@ -113,11 +113,11 @@ export const CardHead = ({ className, children, ...props }) => (
 );
 
 export const CardTitle = ({ className, ...props }) => (
-  <h2 className={cn('text-[17px] tracking-[-0.015em] text-ink', className)} {...props} />
+  <h2 className={cn('text-[17px] text-ink', className)} {...props} />
 );
 
 export const CardNote = ({ className, ...props }) => (
-  <p className={cn('mt-0.5 font-display text-[12.5px] text-ink-muted', className)} {...props} />
+  <p className={cn('mt-0.5 font-display text-[13px] text-ink-muted', className)} {...props} />
 );
 
 export const CardBody = ({ className, ...props }) => (
@@ -127,7 +127,7 @@ export const CardBody = ({ className, ...props }) => (
 /* ── Chip ────────────────────────────────────────────────────────── */
 
 const chipVariants = cva(
-  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] px-2 py-[5px] text-[12.5px] leading-none font-semibold',
+  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-[5px] text-[13px] leading-none font-semibold',
   {
     variants: {
       tone: {
@@ -174,13 +174,13 @@ export const StatusChip = ({ status, children }) => (
 // the layout sideways on every phone. 16px on a phone, back to 14px
 // from the small breakpoint up, where no browser does this.
 const fieldBase =
-  'w-full rounded-[8px] border border-line-firm bg-surface px-3 text-base sm:text-[13px] text-ink ' +
+  'w-full rounded-lg border border-line-firm bg-surface px-3 text-base sm:text-[13px] text-ink ' +
   'placeholder:text-ink-faint transition-[border-color,box-shadow] duration-150 ease-out ' +
   'focus:border-brand focus:outline-none focus:ring-[3px] focus:ring-brand/20 ' +
   'disabled:cursor-not-allowed disabled:opacity-60';
 
 export const Input = React.forwardRef(({ className, ...props }, ref) => (
-  <input ref={ref} className={cn(fieldBase, 'h-10 text-[13.5px]', className)} {...props} />
+  <input ref={ref} className={cn(fieldBase, 'h-10 text-[14px]', className)} {...props} />
 ));
 Input.displayName = 'Input';
 
@@ -290,22 +290,22 @@ export const Textarea = React.forwardRef(({ className, ...props }, ref) => (
 Textarea.displayName = 'Textarea';
 
 export const Label = ({ className, ...props }) => (
-  <label className={cn('mb-2 block text-[12.5px] font-semibold text-ink-2', className)} {...props} />
+  <label className={cn('mb-2 block text-[13px] font-semibold text-ink-2', className)} {...props} />
 );
 
 export const Field = ({ label, hint, error, children, className }) => (
   <div className={cn('min-w-0', className)}>
     {label && <Label>{label}</Label>}
     {children}
-    {hint && !error && <p className="mt-1.5 text-[12.5px] text-ink-muted">{hint}</p>}
-    {error && <p className="mt-1.5 text-[12.5px] font-medium text-bad">{error}</p>}
+    {hint && !error && <p className="mt-1.5 text-[13px] text-ink-muted">{hint}</p>}
+    {error && <p className="mt-1.5 text-[13px] font-medium text-bad">{error}</p>}
   </div>
 );
 
 /** A checkbox that looks the same in every browser. */
 export function Checkbox({ label, className, ...props }) {
   return (
-    <label className={cn('inline-flex cursor-pointer select-none items-center gap-2 text-[12.5px] text-ink-2', className)}>
+    <label className={cn('inline-flex cursor-pointer select-none items-center gap-2 text-[13px] text-ink-2', className)}>
       <span className="relative grid place-items-center">
         <input type="checkbox" className="peer sr-only" {...props} />
         <span
@@ -338,7 +338,7 @@ export function Checkbox({ label, className, ...props }) {
 /** Two or three choices belong on screen, not inside a dropdown. */
 export function Segmented({ value, onChange, options, label }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex gap-1 rounded-sm bg-surface-sunk p-1">
+    <div role="radiogroup" aria-label={label} className="ah-quiet-bar inline-flex max-w-full gap-1 overflow-x-auto rounded-xl bg-surface-sunk p-1">
       {options.map((o) => {
         const on = value === o.value;
         return (
@@ -349,7 +349,7 @@ export function Segmented({ value, onChange, options, label }) {
             aria-checked={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              'rounded-[8px] px-4 py-2.5 text-[13.5px] font-bold transition-[color,background-color,box-shadow] duration-150 ease-out',
+              'shrink-0 whitespace-nowrap rounded-lg px-3 py-2.5 text-[14px] font-bold sm:px-4 transition-[color,background-color,box-shadow] duration-150 ease-out',
               on ? 'bg-fill text-on-fill shadow-sm ring-1 ring-inset ring-black/5' : 'text-ink-muted hover:text-ink'
             )}
           >
@@ -369,14 +369,14 @@ export const TableWrap = ({ className, ...props }) => (
 );
 
 export const Table = ({ className, ...props }) => (
-  <table className={cn('w-full border-collapse text-[12.5px]', className)} {...props} />
+  <table className={cn('w-full border-collapse text-[13px]', className)} {...props} />
 );
 
 export const Th = ({ className, num, ...props }) => (
   <th
     className={cn(
       'whitespace-nowrap border-b border-line-firm bg-surface-2 px-3 py-2.5 sm:first:pl-4 sm:last:pr-4',
-      'text-[11px] font-bold tracking-[.08em] text-ink-faint',
+      'text-[12px] font-bold tracking-[.08em] text-ink-faint',
       num ? 'text-right' : 'text-left',
       className
     )}
@@ -386,7 +386,7 @@ export const Th = ({ className, num, ...props }) => (
 
 export const Td = ({ className, num, ...props }) => (
   <td
-    className={cn('border-b border-line/70 px-3 py-2.5 align-middle text-[12.5px] sm:first:pl-4 sm:last:pr-4 text-ink-2', num && 'tnum text-right', className)}
+    className={cn('border-b border-line/70 px-3 py-2.5 align-middle text-[13px] sm:first:pl-4 sm:last:pr-4 text-ink-2', num && 'tnum text-right', className)}
     {...props}
   />
 );
@@ -406,7 +406,7 @@ export const Empty = ({ title, children, action, icon }) => (
       {icon || Icon.queue()}
     </span>
     {title && <p className="text-base font-semibold text-ink">{title}</p>}
-    {children && <p className="mx-auto mt-1.5 max-w-sm text-[12.5px] leading-relaxed text-ink-muted">{children}</p>}
+    {children && <p className="mx-auto mt-1.5 max-w-sm text-[13px] leading-relaxed text-ink-muted">{children}</p>}
     {action && <div className="mt-5">{action}</div>}
   </div>
 );
@@ -422,7 +422,7 @@ export const Empty = ({ title, children, action, icon }) => (
 export const LoadFailed = ({ children, onRetry, title = 'This could not be loaded' }) => (
   <div role="alert" className="px-4 py-12 text-center">
     <p className="text-base font-semibold text-ink">{title}</p>
-    <p className="mx-auto mt-1.5 max-w-sm text-[12.5px] leading-relaxed text-ink-muted">
+    <p className="mx-auto mt-1.5 max-w-sm text-[13px] leading-relaxed text-ink-muted">
       {children || 'The shop could not be reached.'} Nothing has been changed.
     </p>
     {onRetry && (
@@ -459,7 +459,7 @@ export function Alert({ kind = 'bad', children, onDone }) {
     <div
       role={kind === 'bad' ? 'alert' : 'status'}
       className={cn(
-        'mb-4 flex animate-rise-in items-start gap-3 rounded-[12px] border px-4 py-3 text-[13.5px] font-semibold leading-relaxed',
+        'mb-4 flex animate-rise-in items-start gap-3 rounded-xl border px-4 py-3 text-[14px] font-semibold leading-relaxed',
         kind === 'bad' && 'border-bad/25 bg-bad-bg text-bad',
         kind === 'ok' && 'border-ok/25 bg-ok-bg text-ok',
         kind === 'warn' && 'border-warn/25 bg-warn-bg text-warn'
@@ -472,7 +472,7 @@ export function Alert({ kind = 'bad', children, onDone }) {
 }
 
 export const Loading = ({ children = 'Loading…' }) => (
-  <div className="px-4 py-14 text-center text-[12.5px] text-ink-muted">{children}</div>
+  <div className="px-4 py-14 text-center text-[13px] text-ink-muted">{children}</div>
 );
 
 export const Spinner = ({ className }) => (
@@ -493,8 +493,8 @@ export const PageHead = ({ title, sub, eyebrow, children }) => (
     <div className="flex min-w-0 items-center gap-3.5">
       <div className="min-w-0">
         {/* The band already names the page: only a real second name shows. */}
-        {eyebrow && <p className="text-[11px] font-semibold tracking-[.12em] text-ink-faint">{eyebrow}</p>}
-        <h1 className="font-display text-[26px] font-black leading-none tracking-[-0.025em] text-ink sm:text-[30px]">{title}</h1>
+        {eyebrow && <p className="text-[12px] font-semibold tracking-[.12em] text-ink-faint">{eyebrow}</p>}
+        <h1 className="font-display text-[22px] leading-tight text-ink sm:text-[24px]">{title}</h1>
         {sub && <p className="mt-1.5 text-[13px] text-ink-muted">{sub}</p>}
       </div>
     </div>
@@ -512,7 +512,7 @@ export const PageHead = ({ title, sub, eyebrow, children }) => (
  * A large tight number as the one thing to read; a coloured icon, when
  * there is one, carrying the figure's state (amber waiting, red low,
  * green fine) so the number itself stays plain. The figure that matters
- * most on a screen is the hero — deep blue, white text — and a tile
+ * most on a screen is the hero — deep green, white text — and a tile
  * that leads somewhere is a link to the place you would act on it.
  *
  * `lead` and `hero` mean the same. Without an icon, `tone` colours the
@@ -527,29 +527,24 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
       {...(href ? { href } : {})}
       {...(!big && ['ok', 'warn', 'bad'].includes(tone) ? { 'data-tone': tone } : {})}
       className={cn(
-        'group relative isolate flex min-w-0 flex-col overflow-hidden rounded-[16px] p-3.5 [container-type:inline-size]',
+        'group relative isolate flex min-w-0 flex-col overflow-hidden rounded-2xl p-4 [container-type:inline-size]',
         'transition-[transform,border-color,filter] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
         big
-          ? 'ah-run shadow ring-1 ring-inset ring-white/15'
+          ? 'bg-navy text-white shadow'
           : 'ah-tile',
         href && (big
           ? 'hover:brightness-[1.06] active:scale-[0.985]'
-          : 'hover:brightness-[.97] active:scale-[0.985]'),
+          : 'active:scale-[0.985]'),
         'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand/30',
         className
       )}
     >
-      {big && (
-        // A soft light in the corner, so the blue has depth.
-        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 -z-10 size-56 rounded-full bg-white/15 blur-3xl" />
-      )}
-
       <div className="flex min-h-7 items-center gap-2.5">
         {icon && (
           <span
             className={cn(
-              'grid size-9 shrink-0 place-items-center rounded-[10px] [&>svg]:size-[18px]',
-              big ? 'bg-black/10 text-on-fill ring-1 ring-inset ring-black/10' : 'ah-tile-ico'
+              'grid size-9 shrink-0 place-items-center rounded-lg [&>svg]:size-[18px]',
+              big ? 'bg-white/10 text-lime' : 'ah-tile-ico'
             )}
           >
             {icon}
@@ -557,9 +552,9 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
         )}
         <span
           className={cn(
-            'min-w-0 flex-1 text-[12.5px] font-bold leading-tight [overflow-wrap:anywhere]',
+            'min-w-0 flex-1 text-[13px] font-bold leading-tight [overflow-wrap:anywhere]',
             
-            big ? 'text-on-fill/80' : 'ah-tile-word text-[13px]'
+            big ? 'text-white/75' : 'ah-tile-word'
           )}
         >
           {label}
@@ -571,7 +566,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
             className={cn(
               'size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5',
               
-              big ? 'text-on-fill/80' : 'ah-tile-word'
+              big ? 'text-white/75' : 'ah-tile-word'
             )}
           >
             <path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
@@ -581,22 +576,22 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
 
       <strong
         className={cn(
-          'tnum block font-display font-black leading-none tracking-[-0.03em]',
+          'tnum block font-display font-bold leading-none tracking-[-0.02em]',
           icon ? 'mt-2.5' : 'mt-2',
           String(value ?? '').length > 11 ? 'text-[clamp(17px,10cqi,24px)]' : 'text-[clamp(20px,13cqi,29px)]',
-          big ? 'text-on-fill' : !icon && tone === 'ok' ? 'text-ok' : !icon && tone === 'bad' ? 'text-bad' : 'text-ink'
+          big ? 'text-white' : !icon && tone === 'ok' ? 'text-ok' : !icon && tone === 'bad' ? 'text-bad' : 'text-ink'
         )}
       >
         {value}
       </strong>
 
       {(note || (delta !== null && delta !== undefined)) && (
-        <span className={cn('mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px] font-semibold leading-snug', big ? 'text-on-fill/80' : 'text-ink-muted')}>
+        <span className={cn('mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-semibold leading-snug', big ? 'text-white/75' : 'text-ink-muted')}>
           {delta !== null && delta !== undefined && (
             <span
               className={cn(
-                'tnum inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[12.5px] font-bold',
-                big ? 'bg-black/10 text-on-fill' : delta >= 0 ? 'bg-ok-bg text-ok' : 'bg-bad-bg text-bad'
+                'tnum inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[13px] font-bold',
+                big ? 'bg-white/10 text-white' : delta >= 0 ? 'bg-ok-bg text-ok' : 'bg-bad-bg text-bad'
               )}
             >
               <svg viewBox="0 0 12 12" aria-hidden="true" className={cn('size-3', delta < 0 && 'rotate-180')}>
@@ -615,7 +610,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
 // Two across even on a phone. One per row filled the whole first screen
 // with figures and pushed the actual work — the queue — out of sight.
 export const Stats = ({ children, className }) => (
-  <div className={cn('mb-4 grid grid-cols-2 gap-3 lg:gap-3 lg:grid-cols-4', className)}>{children}</div>
+  <div className={cn('ah-stats mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4', className)}>{children}</div>
 );
 
 /** When the screen last checked. It polls; it does not pretend to push. */
@@ -623,7 +618,7 @@ export const Fresh = ({ at, failing }) => (
   <span
     title="This screen re-checks the shop on its own"
     className={cn(
-      'inline-flex items-center gap-2 whitespace-nowrap rounded-full border bg-surface-2 px-3.5 py-1.5 text-[12.5px] font-medium',
+      'inline-flex items-center gap-2 whitespace-nowrap rounded-full border bg-surface-2 px-3.5 py-1.5 text-[13px] font-medium',
       failing ? 'border-bad/30 text-bad' : 'border-transparent text-ink-muted'
     )}
   >
@@ -645,7 +640,7 @@ export const DialogClose = DialogPrimitive.Close;
 export const DialogContent = React.forwardRef(
   ({ className, title, description, children, ...props }, ref) => (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-navy-deep/40 backdrop-blur-[6px] data-[state=open]:animate-pop-in" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-navy-deep/45 data-[state=open]:animate-fade-in" />
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
@@ -669,7 +664,7 @@ export const DialogContent = React.forwardRef(
           <div className="min-w-0">
             <DialogPrimitive.Title className="text-base font-bold text-ink">{title}</DialogPrimitive.Title>
             {description && (
-              <DialogPrimitive.Description className="mt-1 text-[12.5px] leading-relaxed text-ink-muted">
+              <DialogPrimitive.Description className="mt-1 text-[13px] leading-relaxed text-ink-muted">
                 {description}
               </DialogPrimitive.Description>
             )}
@@ -740,7 +735,7 @@ export const TabsList = ({ className, ...props }) => (
 export const TabsTrigger = ({ className, ...props }) => (
   <TabsPrimitive.Trigger
     className={cn(
-      'rounded-[8px] px-4 py-2 text-[13.5px] font-bold text-ink-muted transition-[color,background-color,box-shadow] duration-150 hover:text-ink',
+      'rounded-lg px-4 py-2 text-[14px] font-bold text-ink-muted transition-[color,background-color,box-shadow] duration-150 hover:text-ink',
       'data-[state=active]:bg-fill data-[state=active]:text-on-fill data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-inset data-[state=active]:ring-black/5 data-[state=active]:hover:text-on-fill',
       className
     )}

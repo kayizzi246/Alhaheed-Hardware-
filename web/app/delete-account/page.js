@@ -79,8 +79,8 @@ export default function DeleteAccount() {
 
   return (
     <main className="mx-auto max-w-lg px-4 py-12 sm:py-16">
-      <p className="text-[12.5px] font-semibold text-brand-dark">Al Hadeed Hardware</p>
-      <h1 className="mt-1 text-[19px] leading-tight text-ink">Delete your account</h1>
+      <p className="text-[13px] font-semibold text-brand-dark">Al Hadeed Hardware</p>
+      <h1 className="mt-1 text-[20px] leading-tight text-ink">Delete your account</h1>
       <p className="mt-3 text-[13px] leading-relaxed text-ink-2">
         For customers of the Al Hadeed Hardware app. You can also do this in the app, under{' '}
         <b>Account</b>, then <b>Delete account</b>.
@@ -88,7 +88,7 @@ export default function DeleteAccount() {
 
       <Card className="mt-4">
         <CardBody>
-          <h2 className="text-[14.5px] font-bold text-ink">What happens</h2>
+          <h2 className="text-[15px] font-bold text-ink">What happens</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-[13px] leading-relaxed text-ink-2">
             <li><b>Deleted at once:</b> your account, name, phone number, email, addresses and sign-in.</li>
             <li><b>Kept without your name:</b> past orders, receipts and payment records, because the shop must keep its accounts. A payment screenshot sent to the shop stays with its receipt.</li>
@@ -103,7 +103,7 @@ export default function DeleteAccount() {
           <Alert>{error}</Alert>
           {done ? (
             <div role="status">
-              <h2 className="text-[14.5px] font-bold text-ink">Your account has been deleted</h2>
+              <h2 className="text-[15px] font-bold text-ink">Your account has been deleted</h2>
               <p className="mt-2 text-[13px] text-ink-2">Thank you for shopping with us. You can make a new account any time.</p>
             </div>
           ) : account ? (

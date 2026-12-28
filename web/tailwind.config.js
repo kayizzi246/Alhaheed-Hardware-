@@ -70,26 +70,30 @@ export default {
 
       fontFamily: {
         // Set in app/layout.js.
-        sans: ['var(--font-geist-sans)', 'var(--font-inter)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-open)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         // One family now. 'display' stays as a name so the markup that
         // asks for it keeps working, and so a second face can be put
         // back in one line if it is ever wanted.
-        display: ['var(--font-geist-sans)', 'var(--font-inter)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['var(--font-open)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
 
-      // Geist reads thin at light weights, so the scale is nudged up a
-      // step: clearer and friendlier on the eyes, headings still 900.
+      // Open Sans stops at 800, and 700 already reads as a heading: heavier
+      // than that the letters close up.
       fontWeight: {
         medium: '500',
         semibold: '600',
         bold: '700',
-        extrabold: '800',
+        extrabold: '700',
+        black: '700',
       },
 
       borderRadius: {
         sm: 'var(--radius-sm)',
         DEFAULT: 'var(--radius)',
         lg: 'var(--radius-lg)',
+        md: 'var(--radius-sm)',
+        xl: '12px',
+        '2xl': '16px',
       },
 
       boxShadow: {
@@ -130,6 +134,7 @@ export default {
           from: { opacity: '0', transform: 'translateY(6px)' },
           to: { opacity: '1', transform: 'none' },
         },
+        'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
         shimmer: {
           '50%': { opacity: '.55' },
         },
@@ -147,6 +152,7 @@ export default {
         'pop-in': 'pop-in 160ms cubic-bezier(0.23, 1, 0.32, 1) both',
         'dialog-in': 'dialog-in 170ms cubic-bezier(0.23, 1, 0.32, 1) both',
         'rise-in': 'rise-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both',
+        'fade-in': 'fade-in 180ms ease-out both',
         shimmer: 'shimmer 1.1s linear infinite',
         bell: 'bell 700ms cubic-bezier(0.23, 1, 0.32, 1) 1',
       },

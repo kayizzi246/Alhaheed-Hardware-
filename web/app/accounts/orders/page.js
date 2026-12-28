@@ -146,7 +146,7 @@ function CashierQueue() {
           <Card className="mb-3 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-[12.5px] text-ink-muted">Pending orders</p>
+                <p className="text-[13px] text-ink-muted">Pending orders</p>
                 <p className={cn('tnum font-display text-[26px] font-black leading-none', orders.length ? 'text-warn' : 'text-ok')}>
                   {orders.length}
                 </p>
@@ -174,15 +174,15 @@ function CashierQueue() {
                         className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2"
                       >
                         <span className="min-w-0 flex-1">
-                          <b className="block truncate text-[14.5px] text-ink">{o.company_name || o.ordered_by_name || 'Walk-in customer'}</b>
-                          <span className="tnum block truncate text-[12.5px] text-ink-muted">
+                          <b className="block truncate text-[15px] text-ink">{o.company_name || o.ordered_by_name || 'Walk-in customer'}</b>
+                          <span className="tnum block truncate text-[13px] text-ink-muted">
                             {o.order_no} · {o.item_count} {Number(o.item_count) === 1 ? 'item' : 'items'} · {time(o.created_at)}
                             {o.fulfilment === 'delivery' && ' · delivery'}
                           </span>
-                          {f && <span className={cn('mt-1 inline-block rounded-full px-2 py-0.5 text-[11.5px] font-semibold', tone[f[0]])}>{f[1]}</span>}
+                          {f && <span className={cn('mt-1 inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold', tone[f[0]])}>{f[1]}</span>}
                         </span>
-                        <b className="tnum shrink-0 text-[14.5px] font-black text-ink">{money(o.total)}</b>
-                        <span className="ah-run shrink-0 rounded-xl px-4 py-2.5 text-[13.5px] font-bold text-[#102108] max-sm:hidden">Show Order</span>
+                        <b className="tnum shrink-0 text-[15px] font-black text-ink">{money(o.total)}</b>
+                        <span className="ah-run shrink-0 rounded-xl px-4 py-2.5 text-[14px] font-bold text-on-fill max-sm:hidden">Show Order</span>
                       </button>
                     </li>
                   );
@@ -217,13 +217,13 @@ function CashierQueue() {
                         className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2"
                       >
                         <span className="min-w-0 flex-1">
-                          <b className="block truncate text-[14.5px] text-ink">{o.company_name || o.ordered_by_name || 'Walk-in customer'}</b>
-                          <span className="tnum block truncate text-[12.5px] text-ink-muted">
+                          <b className="block truncate text-[15px] text-ink">{o.company_name || o.ordered_by_name || 'Walk-in customer'}</b>
+                          <span className="tnum block truncate text-[13px] text-ink-muted">
                             {o.order_no} · {o.item_count} {Number(o.item_count) === 1 ? 'item' : 'items'} · {time(o.created_at)}
                           </span>
                         </span>
                         <span className="flex shrink-0 flex-col items-end gap-1">
-                          <b className="tnum text-[14.5px] font-black text-ink">{money(o.total)}</b>
+                          <b className="tnum text-[15px] font-black text-ink">{money(o.total)}</b>
                           <StatusChip status={o.status}>{statusLabel(o.status)}</StatusChip>
                         </span>
                       </button>
