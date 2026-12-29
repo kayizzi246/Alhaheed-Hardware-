@@ -61,6 +61,9 @@ class AH_Settings {
 			// The oldest app that may still be used. Older phones are asked to update.
 			'app_min_version'      => '1.0.0',
 			'app_update_url'       => '',
+			// The newest app in the Play Store, and what is new in it.
+			'app_latest_version'   => '',
+			'app_update_news'      => '',
 			'pay_mtn_number'    => '',
 			'pay_mtn_name'      => '',
 			'pay_airtel_number' => '',
@@ -374,16 +377,30 @@ class AH_Settings {
 				<div class="ah-card">
 					<h2 style="margin-top:0">App updates</h2>
 					<p class="description" style="margin-bottom:12px">
-						When you publish a new app, type its version here. Phones with an older
-						app see "Update the app" and cannot go on until they update.
+						When a new app is in the Play Store, type its version here. Phones with
+						an older app are told to update. The manager can do this in the panel
+						too, on "App update".
 					</p>
 					<table class="form-table">
+						<tr>
+							<th><label for="ah_app_latest_version">Newest app</label></th>
+							<td><input id="ah_app_latest_version" type="text" placeholder="1.2.0"
+								name="<?php echo esc_attr( self::OPTION ); ?>[app_latest_version]"
+								value="<?php echo esc_attr( $o['app_latest_version'] ); ?>">
+								<p class="description">Older apps show "A new app is ready". People can press Later. Leave empty for no note.</p></td>
+						</tr>
+						<tr>
+							<th><label for="ah_app_update_news">What is new</label></th>
+							<td><input id="ah_app_update_news" class="regular-text" type="text" maxlength="120"
+								name="<?php echo esc_attr( self::OPTION ); ?>[app_update_news]"
+								value="<?php echo esc_attr( $o['app_update_news'] ); ?>"></td>
+						</tr>
 						<tr>
 							<th><label for="ah_app_min_version">Oldest app allowed</label></th>
 							<td><input id="ah_app_min_version" type="text" placeholder="1.0.0"
 								name="<?php echo esc_attr( self::OPTION ); ?>[app_min_version]"
 								value="<?php echo esc_attr( $o['app_min_version'] ); ?>">
-								<p class="description">Like 1.2.0. Leave 1.0.0 to let every app in.</p></td>
+								<p class="description">Apps older than this must update before they can go on. Leave 1.0.0 to let every app in.</p></td>
 						</tr>
 						<tr>
 							<th><label for="ah_app_update_url">Where to get the new app</label></th>

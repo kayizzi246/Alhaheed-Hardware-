@@ -3055,12 +3055,13 @@ class _GuideSheetState extends State<_GuideSheet> {
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  MUST UPDATE: an app older than the one the shop allows stops here.
-//  Raise _appVersion with every new app you publish, then type the
-//  same number in Settings → App updates on the website.
+//  A NEW APP IS READY: the shop says which app is the newest, and
+//  whether an older one must update or can wait.
+//  Raise _appVersion with every new app you publish (in all 7 widgets),
+//  then type the same number in the panel, on App update.
 // ═══════════════════════════════════════════════════════════════
 
-const String _appVersion = '1.0.0';
+const String _appVersion = '1.1.0';
 
 /// True when version a is older than b ("1.2.0" < "1.10.0").
 bool _olderThan(String a, String b) {
@@ -3074,7 +3075,8 @@ bool _olderThan(String a, String b) {
   return false;
 }
 
-/// Sits in the header, draws nothing. Asks the shop once per launch.
+/// Sits in the header, draws nothing. Asks the shop when the app opens,
+/// and again every few hours while it stays open.
 class _UpdateCheck extends StatefulWidget {
   const _UpdateCheck();
 
@@ -3083,14 +3085,15 @@ class _UpdateCheck extends StatefulWidget {
 }
 
 class _UpdateCheckState extends State<_UpdateCheck> {
-  static bool _asked = false;
+  static DateTime? _askedAt;
   static bool _showing = false;
 
   @override
   void initState() {
     super.initState();
-    if (_asked) return;
-    _asked = true;
+    final was = _askedAt;
+    if (was != null && DateTime.now().difference(was).inHours < 3) return;
+    _askedAt = DateTime.now();
     _check();
   }
 
@@ -3098,11 +3101,16 @@ class _UpdateCheckState extends State<_UpdateCheck> {
     try {
       final r = await _apiGet('/api/app/version');
       final min = '${r['min'] ?? '1.0.0'}';
-      if (!_olderThan(_appVersion, min) || !mounted || _showing) return;
+      if (!mounted || _showing) return;
+      if (!_olderThan(_appVersion, min)) {
+        await _tell('${r['latest'] ?? ''}', '${r['url'] ?? ''}', '${r['news'] ?? ''}');
+        return;
+      }
       _showing = true;
       await Navigator.of(context, rootNavigator: true).push(PageRouteBuilder(
         opaque: true,
-        pageBuilder: (_, __, ___) => _UpdateScreen(url: '${r['url'] ?? ''}'),
+        pageBuilder: (_, __, ___) => _UpdateScreen(
+            url: '${r['url'] ?? ''}', news: '${r['news'] ?? ''}'),
         transitionsBuilder: (_, a, __, c) =>
             FadeTransition(opacity: a, child: c),
       ));
@@ -3112,13 +3120,100 @@ class _UpdateCheckState extends State<_UpdateCheck> {
     }
   }
 
+  /// A newer app that can wait: a sheet with Later on it, once a day.
+  Future<void> _tell(String latest, String url, String news) async {
+    if (latest.isEmpty || url.isEmpty || !_olderThan(_appVersion, latest)) return;
+    final p = await SharedPreferences.getInstance();
+    final now = DateTime.now();
+    final day = '$latest ${now.year}-${now.month}-${now.day}';
+    if (p.getString('alhadeed.updateTold') == day) return;
+    // Let the page come in first. Something is open on top of it (the
+    // guide, an order): do not cover it, ask again with the next page.
+    await Future.delayed(const Duration(milliseconds: 1200));
+    if (!mounted || _showing) return;
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      _askedAt = null;
+      return;
+    }
+    _showing = true;
+    await p.setString('alhadeed.updateTold', day);
+    if (!mounted) {
+      _showing = false;
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (c) => _Sheet(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                      color: _lime, borderRadius: BorderRadius.circular(22)),
+                  child: const Icon(Icons.system_update_rounded,
+                      size: 36, color: _onLime),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text('A new app is ready',
+                  textAlign: TextAlign.center, style: _title(24)),
+              const SizedBox(height: 8),
+              Text(news.isEmpty ? 'Please update it in the Play Store.' : news,
+                  textAlign: TextAlign.center,
+                  style: _txt(16, color: _inkSoft, height: 1.45)),
+              const SizedBox(height: 22),
+              _Pressable(
+                scale: 0.97,
+                onTap: () {
+                  _Shut(c).pop();
+                  launchURL(url);
+                },
+                child: Container(
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                      color: _lime, borderRadius: BorderRadius.circular(14)),
+                  child: Text('Update now',
+                      style: _txt(17, weight: FontWeight.w800, color: _onLime)),
+                ),
+              ),
+              const SizedBox(height: 8),
+              _Pressable(
+                scale: 0.97,
+                onTap: () => _Shut(c).pop(),
+                child: Container(
+                  height: 50,
+                  alignment: Alignment.center,
+                  child: Text('Later',
+                      style: _txt(16, weight: FontWeight.w700, color: _inkSoft)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    _showing = false;
+  }
+
   @override
   Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 class _UpdateScreen extends StatelessWidget {
-  const _UpdateScreen({required this.url});
+  const _UpdateScreen({required this.url, this.news = ''});
   final String url;
+  final String news;
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -3154,7 +3249,9 @@ class _UpdateScreen extends StatelessWidget {
                       textAlign: TextAlign.center, style: _title(28)),
                   const SizedBox(height: 10),
                   Text(
-                      'A new app is ready. Please update.',
+                      news.isEmpty
+                          ? 'A new app is ready. Please update.'
+                          : 'A new app is ready. $news',
                       textAlign: TextAlign.center,
                       style: _txt(16.5, color: _inkSoft, height: 1.5)),
                   const Spacer(),

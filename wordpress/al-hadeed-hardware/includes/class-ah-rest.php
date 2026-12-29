@@ -487,23 +487,12 @@ class AH_Rest {
 		AH_PayNotices::routes();
 		AH_Discounts::routes();
 		AH_Banners::routes();
+		AH_App_Update::routes();
 		// The day's orders with their Venus ECN numbers, for the manager.
 		register_rest_route( self::NS, '/manager/ecn-report', array(
 			'methods'             => WP_REST_Server::READABLE,
 			'permission_callback' => self::desk( array( 'manager' ) ),
 			'callback'            => array( __CLASS__, 'ecn_report' ),
-		) );
-
-		// Anyone may ask: the app checks this before anything else.
-		register_rest_route( self::NS, '/app/version', array(
-			'methods'             => WP_REST_Server::READABLE,
-			'permission_callback' => '__return_true',
-			'callback'            => function () {
-				return array(
-					'min' => (string) AH_Settings::get( 'app_min_version' ) ?: '1.0.0',
-					'url' => (string) AH_Settings::get( 'app_update_url' ),
-				);
-			},
 		) );
 
 		// Writing to suppliers from inside the shop, instead of the
