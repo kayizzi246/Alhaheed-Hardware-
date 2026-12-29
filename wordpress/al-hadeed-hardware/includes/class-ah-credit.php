@@ -1361,10 +1361,7 @@ class AH_Credit {
 	public static function asked_total( $order ) {
 		$total = (float) $order->get_total();
 		foreach ( $order->get_items() as $item ) {
-			$was = $item->get_meta( '_ah_total_ordered' );
-			if ( '' !== (string) $was ) {
-				$total += (float) $was - (float) $item->get_total();
-			}
+			$total += AH_Shape::asked( $item )[1] - (float) $item->get_total();
 		}
 		return AH_Shape::money( $total );
 	}

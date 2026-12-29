@@ -26,21 +26,28 @@ const METHODS = [
 ];
 
 /**
- * Not enough on the shelf: Accounts gives less of an item, or 0 to take it
- * off, before taking the money. The customer gets an SMS with the new price.
+ * Accounts gives less of an item (0 takes it off), or more when the customer
+ * wants more, before taking the money. Never more than the shop has. The
+ * customer gets an SMS with the new price.
  */
+const Sign = ({ minus }) => (
+  <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d={minus ? 'M4.5 10h11' : 'M10 4.5v11M4.5 10h11'} /></svg>
+);
+
 function ChangeQuantity({ order, items, onClose, onChanged }) {
   const was = Object.fromEntries(items.map((i) => [i.id, Number(i.quantity)]));
-  // A half item can be rounded up one step when the store has no half:
-  // a 0.5 order may be given as 1, a 2.5 as 3. The customer returns the
-  // extra later. Whole orders have no extra (ceil of a whole is itself).
-  const cap = Object.fromEntries(items.map((i) => [i.id, Math.ceil(was[i.id])]));
+  // As high as the free stock goes. A shop not updated yet does not say
+  // how many are free: there only a half goes up, to the next whole one.
+  const cap = Object.fromEntries(items.map((i) => [i.id, Math.max(was[i.id], i.stock_free != null ? Number(i.stock_free) : Math.ceil(was[i.id]))]));
+  const step = (i) => (was[i.id] % 1 ? 0.5 : 1);
+  const move = (i, by) => setNow({ ...now, [i.id]: Math.min(cap[i.id], Math.max(0, Number(now[i.id] || 0) + by)) });
+  const tooMany = (i) => Number(now[i.id]) > cap[i.id] + 0.001;
   const [now, setNow] = useState(was);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const changed = items.filter((i) => Math.abs(Number(now[i.id]) - was[i.id]) > 0.001);
+  const changed = items.filter((i) => now[i.id] !== '' && Math.abs(Number(now[i.id]) - was[i.id]) > 0.001);
   const ok = changed.length > 0 && items.some((i) => Number(now[i.id]) > 0)
-    && items.every((i) => Number(now[i.id]) >= 0 && Number(now[i.id]) <= cap[i.id] + 0.001);
+    && items.every((i) => Number(now[i.id]) >= 0 && !tooMany(i));
 
   async function save() {
     setBusy(true);
@@ -65,17 +72,20 @@ function ChangeQuantity({ order, items, onClose, onChanged }) {
     >
       <div className="space-y-3">
         <Alert>{error}</Alert>
-        <p className="text-[13px] text-ink-2">Not enough? Give less. 0 cancels the item. No half? Round a half up to the next whole.</p>
+        <p className="text-[13px] text-ink-2">Give more or less. 0 takes the item off. The customer gets an SMS with the new price.</p>
         <ul className="divide-y divide-line rounded-sm border border-line">
           {items.map((i) => (
-            <li key={i.id} className="flex items-center gap-3 px-3 py-2.5">
+            <li key={i.id} className="flex items-center gap-1.5 px-3 py-2.5 sm:gap-3">
               <span className="min-w-0 flex-1">
-                <b className="block truncate text-[13px] font-semibold text-ink">{i.product_name}</b>
-                <span className="text-[13px] text-ink-muted">Ordered {was[i.id]} {i.unit || ''}</span>
-                {Number(now[i.id]) <= 0 && was[i.id] > 0 && (
+                <b className="block text-[13px] leading-snug [overflow-wrap:anywhere] font-semibold text-ink">{i.product_name}</b>
+                <span className={cn('block text-[13px]', tooMany(i) ? 'font-semibold text-bad' : 'text-ink-muted')}>
+                  {tooMany(i) ? `Only ${cap[i.id]} in stock` : `Ordered ${was[i.id]}${i.stock_free != null ? ` · ${i.stock_free} in stock` : ''}`}
+                </span>
+                {now[i.id] !== '' && Number(now[i.id]) <= 0 && was[i.id] > 0 && (
                   <span className="mt-0.5 inline-block rounded-full bg-bad-bg px-2 py-0.5 text-[12px] font-semibold text-bad">Cancelled</span>
                 )}
               </span>
+              <Button size="sm" variant="outline" className="size-10 shrink-0 px-0" disabled={Number(now[i.id]) <= 0} onClick={() => move(i, -step(i))} aria-label={`Less ${i.product_name}`}><Sign minus /></Button>
               <Input
                 type="number"
                 inputMode="decimal"
@@ -84,13 +94,13 @@ function ChangeQuantity({ order, items, onClose, onChanged }) {
                 step="0.5"
                 value={now[i.id]}
                 onChange={(e) => setNow({ ...now, [i.id]: e.target.value })}
-                className="w-24 text-right tnum"
+                className="ah-plain-number w-14 shrink-0 px-1 sm:w-20 text-center font-semibold tnum"
                 aria-label={`New quantity for ${i.product_name}`}
               />
+              <Button size="sm" variant="outline" className="size-10 shrink-0 px-0" disabled={Number(now[i.id]) >= cap[i.id]} onClick={() => move(i, step(i))} aria-label={`More ${i.product_name}`}><Sign /></Button>
             </li>
           ))}
         </ul>
-        <p className="text-[13px] text-ink-muted">Give less than was ordered, or round a half up to the next whole pc.</p>
       </div>
     </Modal>
   );
@@ -390,7 +400,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
 
         {/* What they bought, then what they pay. */}
         <div className="overflow-hidden rounded-sm border border-line">
-          <div className="flex items-center justify-between gap-2 bg-surface-2 px-4 py-2 text-[13px] font-bold tracking-[.07em] text-ink-muted">
+          <div className="flex items-center justify-between gap-2 bg-surface-2 px-4 py-2 text-[13px] font-bold tracking-[.01em] text-ink-muted">
             What they bought
             {items.length > 0 && (
               <Button
@@ -398,9 +408,9 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
                 size="sm"
                 variant={/^Not enough/.test(error) ? 'primary' : 'outline'}
                 onClick={() => setChanging(true)}
-                className="normal-case tracking-normal"
+                className="tracking-normal"
               >
-                Not enough stock? Change quantity
+                {/^Not enough/.test(error) ? 'Not enough stock. Change quantity' : 'Change quantity'}
               </Button>
             )}
           </div>

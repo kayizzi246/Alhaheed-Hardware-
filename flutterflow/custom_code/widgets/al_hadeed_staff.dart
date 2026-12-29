@@ -4710,7 +4710,7 @@ class _OrderSheetState extends State<_OrderSheet> {
     await _send('/api/orders/$_id/cancel', {'reason': reason});
   }
 
-  /// "Not enough stock? Change quantity": stands out when paying failed
+  /// "Change quantity": stands out when paying failed
   /// because the shelf is short.
   Widget _changeQtyButton() {
     if (_full == null || _items.isEmpty) return const SizedBox.shrink();
@@ -4731,7 +4731,7 @@ class _OrderSheetState extends State<_OrderSheet> {
             Icon(Icons.edit_note_rounded, size: 22, color: short ? _amber : _inkSoft),
             const SizedBox(width: 10),
             Expanded(
-              child: Text('Not enough stock? Change quantity',
+              child: Text(short ? 'Not enough stock. Change quantity' : 'Change quantity',
                   style: _txt(14, weight: FontWeight.w800, color: short ? _amber : _ink)),
             ),
             Icon(Icons.chevron_right_rounded, size: 22, color: short ? _amber : _light),
@@ -4741,11 +4741,27 @@ class _OrderSheetState extends State<_OrderSheet> {
     );
   }
 
-  /// Accounts gives less of an item (or 0 to take it off) before taking
-  /// the money. The customer gets an SMS with the new price.
+  /// Accounts gives less of an item (0 takes it off), or more when the
+  /// customer wants more, before taking the money. Never more than the
+  /// shop has. The customer gets an SMS with the new price.
   Future<void> _changeQty() async {
     final was = {for (final i in _items) _int(i['id']): _num(i['quantity'])};
     final now = Map<int, double>.of(was);
+    // As high as the stock goes. A shop not updated yet does not say how
+    // many are free: there only a half goes up, to the next whole one.
+    double top(Map<String, dynamic> i) {
+      final had = was[_int(i['id'])] ?? 0;
+      final free = i['stock_free'];
+      final most = free == null
+          ? ((had * 100).round() / 100).ceilToDouble()
+          : _num(free);
+      return most > had ? most : had;
+    }
+
+    final boxes = {
+      for (final e in was.entries)
+        e.key: TextEditingController(text: _qtyText(e.value)),
+    };
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -4762,7 +4778,7 @@ class _OrderSheetState extends State<_OrderSheet> {
               children: [
                 Text('Change quantity', style: _title(20)),
                 const SizedBox(height: 4),
-                Text('Not enough on the shelf? Give less. 0 takes the item off. The customer gets an SMS.',
+                Text('Give more or less. 0 takes the item off. The customer gets an SMS.',
                     style: _txt(13, color: _mid, height: 1.4)),
                 const SizedBox(height: 12),
                 for (final i in _items)
@@ -4773,32 +4789,90 @@ class _OrderSheetState extends State<_OrderSheet> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${i['product_name']}',
                               style: _txt(14, weight: FontWeight.w700, color: _ink)),
-                          Text('Ordered ${_qtyText(was[_int(i['id'])] ?? 0)} ${i['unit'] ?? ''}',
-                              style: _txt(12, color: _mid)),
+                          Text(
+                              'Ordered ${_qtyText(was[_int(i['id'])] ?? 0)}'
+                              '${i['stock_free'] == null ? '' : ' · ${_qtyText(_num(i['stock_free']))} in stock'}',
+                              style: _txt(13, color: _mid)),
                         ]),
                       ),
+                      const SizedBox(width: 8),
                       _Pressable(
                         scale: 0.85,
                         onTap: () => set(() {
                           final id = _int(i['id']);
-                          now[id] = ((now[id] ?? 0) - _step(i)).clamp(0.0, was[id] ?? 0);
+                          now[id] = ((now[id] ?? 0) - _step(i)).clamp(0.0, top(i));
+                          boxes[id]!.text = _qtyText(now[id]!);
                         }),
-                        child: const Icon(Icons.remove_circle_outline_rounded, size: 28, color: _mid),
+                        child: const Padding(
+                          padding: EdgeInsets.all(6),
+                          child: Icon(Icons.remove_circle_outline_rounded, size: 32, color: _mid),
+                        ),
                       ),
+                      // Tap the number to type it: quicker than many taps.
                       SizedBox(
-                        width: 48,
-                        child: Text(_qtyText(now[_int(i['id'])] ?? 0),
-                            textAlign: TextAlign.center,
-                            style: _title(17, weight: FontWeight.w800)),
+                        width: 62,
+                        child: TextField(
+                          controller: boxes[_int(i['id'])],
+                          textAlign: TextAlign.center,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+                          cursorColor: _brand,
+                          style: _title(18, weight: FontWeight.w800),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            filled: true,
+                            fillColor: _white,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Color(0xFFC9D3CB), width: 1.5),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: _lime, width: 2),
+                            ),
+                          ),
+                          onTap: () {
+                            final box = boxes[_int(i['id'])]!;
+                            box.selection = TextSelection(baseOffset: 0, extentOffset: box.text.length);
+                          },
+                          onChanged: (t) => set(() {
+                            final id = _int(i['id']);
+                            final said = double.tryParse(t);
+                            // An empty box is not 0: it changes nothing yet.
+                            if (said == null) {
+                              now[id] = was[id] ?? 0;
+                              return;
+                            }
+                            now[id] = said.clamp(0.0, top(i));
+                            if (said > top(i)) {
+                              final most = _qtyText(top(i));
+                              boxes[id]!.value = TextEditingValue(
+                                  text: most,
+                                  selection: TextSelection.collapsed(offset: most.length));
+                            }
+                          }),
+                        ),
                       ),
-                      _Pressable(
-                        scale: 0.85,
-                        onTap: () => set(() {
-                          final id = _int(i['id']);
-                          now[id] = ((now[id] ?? 0) + _step(i)).clamp(0.0, was[id] ?? 0);
-                        }),
-                        child: const Icon(Icons.add_circle_outline_rounded, size: 28, color: _brand),
-                      ),
+                      Builder(builder: (_) {
+                        final id = _int(i['id']);
+                        final full = (now[id] ?? 0) >= top(i);
+                        // Pale when it cannot go higher.
+                        return _Pressable(
+                          scale: 0.85,
+                          onTap: full
+                              ? null
+                              : () => set(() {
+                                    now[id] = ((now[id] ?? 0) + _step(i)).clamp(0.0, top(i));
+                                    boxes[id]!.text = _qtyText(now[id]!);
+                                  }),
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Icon(Icons.add_circle_outline_rounded,
+                                size: 32, color: full ? _hairline : _brand),
+                          ),
+                        );
+                      }),
                     ]),
                   ),
                 const SizedBox(height: 12),
@@ -4816,6 +4890,11 @@ class _OrderSheetState extends State<_OrderSheet> {
         ),
       ),
     );
+    Future.delayed(const Duration(milliseconds: 400), () {
+      for (final b in boxes.values) {
+        b.dispose();
+      }
+    });
     if (ok != true || !mounted) return;
     setState(() {
       _busy = true;
@@ -5172,6 +5251,7 @@ class _OrderSheetState extends State<_OrderSheet> {
         'cancelled' => 'Cancelled',
         'looked_up' => 'Opened at the store',
         'ecn_changed' => 'Invoice number corrected',
+        'quantity_changed' => 'Quantity changed',
         _ => a.replaceAll('_', ' '),
       };
 

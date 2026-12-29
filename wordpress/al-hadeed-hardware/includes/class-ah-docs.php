@@ -753,8 +753,7 @@ class AH_Docs {
 		$prices = array();
 		if ( $order ) {
 			foreach ( $order->get_items() as $it ) {
-				$qo = (float) ( '' !== (string) $it->get_meta( '_ah_qty_ordered' ) ? $it->get_meta( '_ah_qty_ordered' ) : $it->get_quantity() );
-				$to = (float) ( '' !== (string) $it->get_meta( '_ah_total_ordered' ) ? $it->get_meta( '_ah_total_ordered' ) : $it->get_total() );
+				list( $qo, $to ) = AH_Shape::asked( $it );
 				$prices[ $it->get_name() ] = $qo > 0 ? (int) round( $to / $qo ) : 0;
 			}
 		}
@@ -881,10 +880,8 @@ class AH_Docs {
 					foreach ( $o->get_items() as $it ) {
 						// As it was sold: what the store did not have comes off
 						// below as its own "Not given" line.
-						$q0   = $it->get_meta( '_ah_qty_ordered' );
-						$q    = '' !== (string) $q0 ? (float) $q0 : (float) $it->get_quantity();
-						$t0   = $it->get_meta( '_ah_total_ordered' );
-						$line = AH_Shape::money( '' !== (string) $t0 ? $t0 : $it->get_total() );
+						list( $q, $line ) = AH_Shape::asked( $it );
+						$line = AH_Shape::money( $line );
 						$each = $q > 0 ? (int) round( $line / $q ) : $line;
 						$sum += $line;
 						$rows[] = array( $day, $ref, 'Invoice', $it->get_name() . ' - ' . $qty( $q ) . ' @ ' . $each, $line, 0 );

@@ -728,6 +728,12 @@ class AH_Flow {
 		return AH_Shape::order( $order, true );
 	}
 
+	/** How many of an item are free: in the book, less what is sold and waiting. */
+	public static function free_stock( $pid ) {
+		$held = AH_Ledger::reserved( $pid );
+		return max( 0, round( (float) AH_Ledger::book( $pid ) - (float) ( $held[ $pid ] ?? 0 ), 2 ) );
+	}
+
 	/** Null when the shelf has enough for the order; else what to say. */
 	private static function not_enough_stock( $order ) {
 		global $wpdb;
@@ -746,16 +752,14 @@ class AH_Flow {
 			}
 		}
 		foreach ( $want as $pid => $qty ) {
-			$book     = (float) AH_Ledger::book( $pid );
-			$reserved = AH_Ledger::reserved( $pid );
-			$free     = $book - (float) ( $reserved[ $pid ] ?? 0 );
+			$free = self::free_stock( $pid );
 			if ( $qty > $free + 0.001 ) {
 				$p = wc_get_product( $pid );
 				return sprintf(
 					'Not enough %s. %s wanted, %s left. Other orders took the rest. Change the order first.',
 					$p ? $p->get_name() : 'stock',
 					AH_Stock::qty_text( $qty ),
-					AH_Stock::qty_text( max( 0, $free ) )
+					AH_Stock::qty_text( $free )
 				);
 			}
 		}

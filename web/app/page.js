@@ -175,7 +175,7 @@ export default function LoginPage() {
         </header>
 
         <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-10">
-          <h1 className="font-display text-[24px] font-black leading-[1.1] tracking-[-.03em] text-ink sm:text-[32px]">
+          <h1 className="font-display text-[24px] leading-[1.1] text-ink sm:text-[32px]">
             Sign in
           </h1>
           <p className="mt-2 text-[14px] text-ink-muted">

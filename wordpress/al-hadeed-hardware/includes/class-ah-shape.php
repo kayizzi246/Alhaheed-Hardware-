@@ -247,6 +247,16 @@ class AH_Shape {
 		}
 
 		$row['items']   = self::items( $order );
+		// Not paid yet, and the shop is looking: how many of each item are
+		// free, so "Change quantity" knows how high it can go.
+		if ( in_array( $row['status'], array( 'pending_payment', 'rejected' ), true ) ) {
+			$me = class_exists( 'AH_Auth' ) ? AH_Auth::current() : null;
+			if ( $me && AH_Roles::desk_of( $me ) ) {
+				foreach ( $row['items'] as $k => $it ) {
+					$row['items'][ $k ]['stock_free'] = $it['product_id'] ? AH_Flow::free_stock( $it['product_id'] ) : null;
+				}
+			}
+		}
 		// The order as the customer made it, and what the store did not
 		// have: ordered − not given = total to pay.
 		$asked = 0;
@@ -372,6 +382,21 @@ class AH_Shape {
 		return implode( ', ', array_slice( $names, 0, 3 ) ) . ( $more > 0 ? " + {$more} more" : '' );
 	}
 
+	/**
+	 * What was ordered on one line: array( how many, the money ). The store
+	 * or Accounts giving less never changes it. Giving more does: the line
+	 * is never shown as ordered for less than it now holds.
+	 */
+	public static function asked( $item ) {
+		$qty   = (float) $item->get_quantity();
+		$total = (float) $item->get_total();
+		$q     = $item->get_meta( '_ah_qty_ordered' );
+		$t     = $item->get_meta( '_ah_total_ordered' );
+		$q     = '' !== (string) $q ? (float) $q : $qty;
+		$t     = '' !== (string) $t ? (float) $t : $total;
+		return $qty > $q + 0.001 ? array( $qty, $total ) : array( $q, $t );
+	}
+
 	public static function items( $order ) {
 		$out = array();
 		foreach ( $order->get_items() as $item ) {
@@ -380,8 +405,8 @@ class AH_Shape {
 			$total   = self::money( $item->get_total() );
 			// What the customer first asked for. The store giving less
 			// never changes this: it is what was ordered.
-			$asked     = '' !== (string) $item->get_meta( '_ah_qty_ordered' ) ? (float) $item->get_meta( '_ah_qty_ordered' ) : $qty;
-			$asked_sum = '' !== (string) $item->get_meta( '_ah_total_ordered' ) ? self::money( $item->get_meta( '_ah_total_ordered' ) ) : $total;
+			list( $asked, $asked_sum ) = self::asked( $item );
+			$asked_sum = self::money( $asked_sum );
 			$each      = $asked > 0 ? (int) round( $asked_sum / $asked ) : ( $qty > 0 ? (int) round( $total / $qty ) : $total );
 
 			$out[] = array(

@@ -5,8 +5,9 @@ import Providers from '@/components/Providers';
 import Splash from '@/components/Splash';
 import './globals.css';
 
-// One typeface for every word, the same as the phone app: Inter, with a
-// real 900 for page headings.
+// One typeface for every word, the same as the phone app: Inter. This file
+// also carries its drawing for big sizes (the "opsz" axis): headings and
+// big figures get the finer, tighter letters, small words the open ones.
 const inter = localFont({
   src: './fonts/Inter.woff2',
   variable: '--font-main',

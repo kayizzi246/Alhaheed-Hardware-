@@ -33,7 +33,7 @@ const buttonVariants = cva(
   // The press is on every variant. Without it the screen does not feel
   // like it heard you.
   // Square-ish with soft corners, a clear label, no shadow.
-  'group/btn relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg font-[700] tracking-[-0.005em] ' +
+  'group/btn relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg font-semibold tracking-[-0.003em] ' +
     'transition-[transform,background-color,border-color,color,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ' +
     'active:scale-[.97] disabled:pointer-events-none disabled:opacity-45 ' +
     '[&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:pointer-events-none',
@@ -349,7 +349,7 @@ export function Segmented({ value, onChange, options, label }) {
             aria-checked={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              'shrink-0 whitespace-nowrap rounded-lg px-3 py-2.5 text-[13px] font-bold sm:px-4 transition-[color,background-color,box-shadow] duration-150 ease-out',
+              'shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold sm:px-4 transition-[color,background-color,box-shadow] duration-150 ease-out',
               on ? 'bg-fill text-on-fill shadow-sm ring-1 ring-inset ring-black/5' : 'text-ink-muted hover:text-ink'
             )}
           >
@@ -375,8 +375,8 @@ export const Table = ({ className, ...props }) => (
 export const Th = ({ className, num, ...props }) => (
   <th
     className={cn(
-      'whitespace-nowrap border-b border-line-firm bg-surface-2 px-3 py-3 first:pl-4 last:pr-4',
-      'text-[12px] font-bold tracking-[.08em] text-ink-faint',
+      'whitespace-nowrap border-b border-line bg-surface-2 px-3 py-2.5 first:pl-4 last:pr-4',
+      'text-[12px] font-semibold tracking-[.01em] text-ink-muted',
       num ? 'text-right' : 'text-left',
       className
     )}
@@ -459,14 +459,14 @@ export function Alert({ kind = 'bad', children, onDone }) {
     <div
       role={kind === 'bad' ? 'alert' : 'status'}
       className={cn(
-        'mb-4 flex animate-rise-in items-start gap-3 rounded-xl border px-4 py-3 text-[13px] font-semibold leading-relaxed',
+        'mb-4 flex animate-rise-in items-start gap-3 rounded-xl border px-4 py-3 text-[13px] font-medium leading-relaxed',
         kind === 'bad' && 'border-bad/25 bg-bad-bg text-bad',
         kind === 'ok' && 'border-ok/25 bg-ok-bg text-ok',
         kind === 'warn' && 'border-warn/25 bg-warn-bg text-warn'
       )}
     >
       <Mark className="mt-px size-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">{children}</div>
+      <div className="ah-say min-w-0 flex-1 [overflow-wrap:anywhere]">{children}</div>
     </div>
   );
 }
@@ -489,13 +489,12 @@ export const Spinner = ({ className }) => (
 /* ── Page furniture ──────────────────────────────────────────────── */
 
 export const PageHead = ({ title, sub, eyebrow, children }) => (
-  <header className="mb-4 flex flex-wrap items-center justify-between gap-4 py-1">
+  <header className="ah-pagehead mb-4 flex flex-wrap items-center justify-between gap-4 py-1">
     <div className="flex min-w-0 items-center gap-3.5">
       <div className="min-w-0">
-        {/* The band already names the page: only a real second name shows. */}
         {eyebrow && <p className="text-[12px] font-semibold tracking-[.12em] text-ink-faint">{eyebrow}</p>}
-        <h1 className="font-display text-[22px] leading-tight text-ink sm:text-[22px]">{title}</h1>
-        {sub && <p className="mt-1.5 text-[13px] text-ink-muted">{sub}</p>}
+        <h1 className="font-display text-[24px] leading-tight text-ink sm:text-[26px]">{title}</h1>
+        {sub && <p className="mt-1 text-[14px] text-ink-muted">{sub}</p>}
       </div>
     </div>
     {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -552,8 +551,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
         )}
         <span
           className={cn(
-            'min-w-0 flex-1 text-[13px] font-bold leading-tight [overflow-wrap:anywhere]',
-            
+            'min-w-0 flex-1 text-[13px] font-medium leading-tight [overflow-wrap:anywhere]',
             big ? 'text-on-fill/80' : 'ah-tile-word'
           )}
         >
@@ -576,9 +574,9 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
 
       <strong
         className={cn(
-          'tnum block font-display font-bold leading-none tracking-[-0.02em]',
+          'ah-figure tnum block font-display leading-7',
           icon ? 'mt-2.5' : 'mt-2',
-          String(value ?? '').length > 11 ? 'text-[clamp(17px,10cqi,24px)]' : 'text-[clamp(20px,13cqi,29px)]',
+          String(value ?? '').length > 11 ? 'text-[clamp(17px,10cqi,24px)]' : 'text-[clamp(18px,11cqi,26px)]',
           big ? 'text-on-fill' : !icon && tone === 'ok' ? 'text-ok' : !icon && tone === 'bad' ? 'text-bad' : 'text-ink'
         )}
       >
@@ -586,7 +584,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
       </strong>
 
       {(note || (delta !== null && delta !== undefined)) && (
-        <span className={cn('mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-semibold leading-snug', big ? 'text-on-fill/80' : 'text-ink-muted')}>
+        <span className={cn('mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] leading-snug', big ? 'text-on-fill/80' : 'text-ink-muted')}>
           {delta !== null && delta !== undefined && (
             <span
               className={cn(
@@ -600,7 +598,7 @@ export function Stat({ label, value, note, lead, hero, tone, icon, href, delta, 
               {Math.abs(delta)}%
             </span>
           )}
-          {note && <span className="min-w-0">{note}</span>}
+          {note && <span className="ah-say min-w-0">{note}</span>}
         </span>
       )}
     </Box>
@@ -662,7 +660,7 @@ export const DialogContent = React.forwardRef(
       >
         <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-4">
           <div className="min-w-0">
-            <DialogPrimitive.Title className="text-[14px] font-bold text-ink">{title}</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="text-[16px] text-ink">{title}</DialogPrimitive.Title>
             {description && (
               <DialogPrimitive.Description className="mt-1 text-[13px] leading-relaxed text-ink-muted">
                 {description}
@@ -729,13 +727,13 @@ export function Modal({ open = true, title, description, onClose, children, foot
 export const Tabs = TabsPrimitive.Root;
 
 export const TabsList = ({ className, ...props }) => (
-  <TabsPrimitive.List className={cn('inline-flex gap-1 rounded-sm bg-surface-sunk p-1', className)} {...props} />
+  <TabsPrimitive.List className={cn('inline-flex gap-1 rounded-xl bg-surface-sunk p-1', className)} {...props} />
 );
 
 export const TabsTrigger = ({ className, ...props }) => (
   <TabsPrimitive.Trigger
     className={cn(
-      'rounded-lg px-4 py-2 text-[13px] font-bold text-ink-muted transition-[color,background-color,box-shadow] duration-150 hover:text-ink',
+      'rounded-lg px-4 py-2 text-[13px] font-semibold text-ink-muted transition-[color,background-color,box-shadow] duration-150 hover:text-ink',
       'data-[state=active]:bg-fill data-[state=active]:text-on-fill data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-inset data-[state=active]:ring-black/5 data-[state=active]:hover:text-on-fill',
       className
     )}

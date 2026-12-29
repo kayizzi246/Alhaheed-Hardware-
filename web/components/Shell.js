@@ -223,20 +223,18 @@ export default function Shell({ allow, children }) {
             <span className="bg-fill text-on-fill grid size-10 place-items-center rounded-full text-[13px] font-extrabold">{initials(user.fullName)}</span>
           </span>
           <span className="rail-words min-w-0 leading-tight">
-            <b className="block truncate text-[16px] font-extrabold capitalize text-white">{user.fullName}</b>
-            <span className="block truncate text-[13px] font-semibold text-white/75">{user.phone || DESK_LABEL[user.role]}</span>
+            <b className="block truncate text-[15px] font-semibold capitalize text-white">{user.fullName}</b>
+            <span className="mt-0.5 block truncate text-[13px] text-white/65">{user.phone || DESK_LABEL[user.role]}</span>
           </span>
         </Link>
-        <p className="rail-words shrink-0 px-6 pb-2 text-[12px] font-bold tracking-[.08em] text-white/70">Main menu</p>
-
         {/* The one thing done most, at the top; so it is not in the list again. */}
         {action && (
-          <div className="shrink-0 px-4 pb-4 pt-1">
+          <div className="shrink-0 px-4 pt-1">
             <Link
               href={action.href}
               title={action.label}
               onPointerEnter={() => warmPage(action.href)}
-              className="bg-fill text-on-fill flex h-12 items-center justify-center gap-3 rounded-xl text-[14px] font-extrabold transition-[filter,transform] duration-150 ease-out hover:brightness-105 active:scale-[.98]"
+              className="bg-fill text-on-fill flex h-12 items-center justify-center gap-3 rounded-xl text-[14px] font-semibold transition-[filter,transform] duration-150 ease-out hover:brightness-105 active:scale-[.98]"
             >
               <svg viewBox="0 0 20 20" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M10 3.5v13M3.5 10h13" /></svg>
               <span className="rail-words">{action.label}</span>
@@ -244,7 +242,7 @@ export default function Shell({ allow, children }) {
           </div>
         )}
 
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden py-6 pb-5 pl-3 lg:pr-0 max-lg:pr-3" aria-label="Menu">
+        <nav className="mb-2 flex-1 overflow-y-auto overflow-x-hidden py-6 pb-5 pl-3 lg:pr-0 max-lg:pr-3" aria-label="Menu">
           {/* Every page shows straight away: no "More" to open first. */}
           {items.filter((i) => i.href && i !== action).map((item) => (
             <NavLink key={item.href} item={item} on={item === current} big />
@@ -253,7 +251,7 @@ export default function Shell({ allow, children }) {
 
         <div
           title="These screens check the shop by themselves"
-          className="rail-row mx-4 mb-4 flex h-11 shrink-0 items-center gap-3 rounded-lg border border-white/15 bg-white/10 px-3.5 text-[13px] font-bold text-white/85"
+          className="rail-row mx-4 mb-4 flex h-11 shrink-0 items-center gap-3 rounded-lg border border-white/15 bg-white/10 px-3.5 text-[13px] font-medium text-white/80"
         >
           <i className={cn('size-2 shrink-0 rounded-full ring-[3px]', failing ? 'bg-bad ring-bad/20' : 'bg-fill ring-fill/25')} />
           <span className="rail-words truncate">{freshness(at, failing)}</span>
@@ -273,21 +271,24 @@ export default function Shell({ allow, children }) {
 
       {/* ── The page ──────────────────────────────────────────────── */}
       <div ref={sheet} className="ah-sheet min-h-dvh bg-bg lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-[20px] print:m-0 print:h-auto print:overflow-visible print:rounded-none">
-      <header data-scrolled="no" className="group/top sticky top-0 z-30 flex h-[64px] items-center gap-2 border-b border-line bg-bg/90 px-4 text-ink backdrop-blur-md sm:h-[72px] sm:gap-3 sm:px-5 lg:px-7">
+      <header data-scrolled="no" data-past="no" className="group/top sticky top-0 z-30 flex h-[64px] items-center gap-2 border-b border-line bg-bg/90 px-4 text-ink backdrop-blur-md sm:h-[72px] sm:gap-3 sm:px-5 lg:px-7">
         {/* Phone: opens the menu. Big screen: the menu narrow or wide. */}
         <IconButton className="shrink-0 border-transparent text-ink hover:bg-surface-2" onClick={() => (window.matchMedia('(min-width: 1024px)').matches ? resize() : setMenuOpen((m) => !m))} aria-label="Menu" aria-expanded={menuOpen}>
           {Icon.menu()}
         </IconButton>
 
-        <div className="flex min-w-0 flex-1 items-baseline gap-x-5">
+        <div className="ah-bar min-w-0 flex-1">
+         <span className="ah-bar-day truncate text-[14px] text-ink-muted" aria-hidden="true">{today()}</span>
+         <div className="ah-bar-name flex min-w-0 items-baseline gap-x-5">
           <h1 className="min-w-0 truncate text-[18px] leading-tight text-ink sm:text-[22px]">
             {home ? <><span className="sm:hidden">Hi</span><span className="hidden sm:inline">{greeting()}</span>, <span className="capitalize">{first}</span></> : title}
           </h1>
           {home && (
-            <Link href="/notifications" className="hidden shrink-0 text-[14px] text-ink-2 hover:text-ink md:inline">
-              {unread ? <>you have <b className="font-medium text-brand">{unread} new {unread === 1 ? 'alert' : 'alerts'}</b></> : 'No new alerts'}
+            <Link href="/notifications" className="ah-say hidden shrink-0 text-[14px] text-ink-muted hover:text-ink md:inline-block">
+              {unread ? <>You have <b className="font-medium text-brand">{unread} new {unread === 1 ? 'alert' : 'alerts'}</b></> : 'No new alerts'}
             </Link>
           )}
+         </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
@@ -374,6 +375,9 @@ function scroller(sheet) {
   return null;
 }
 
+/** "Tuesday, 29 December", at the top of a page that names itself below. */
+const today = () => new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
 /** Follows the scroll without re-rendering: one frame per change, at most. */
 function useScroll(sheet, onMove) {
   useEffect(() => {
@@ -409,6 +413,7 @@ function ScrollProgress({ sheet }) {
     b.style.transform = `scaleX(${room > 0 ? Math.min(1, top / room) : 0})`;
     b.style.opacity = top > 4 && room > 0 ? '1' : '0';
     b.parentElement?.setAttribute('data-scrolled', top > 4 ? 'yes' : 'no');
+    b.parentElement?.setAttribute('data-past', top > 56 ? 'yes' : 'no');
   }, []);
   useScroll(sheet, move);
   return (
@@ -573,7 +578,7 @@ function Alerts({ unread, role, onSeen }) {
             {rows !== null && rows.length > 0 &&
               groupByDay(rows.slice(0, SHOWN)).map(([day, items], g) => (
                 <section key={day}>
-                  <p className="sticky top-0 z-[1] border-y border-line bg-surface-2/90 px-4 py-1.5 font-display text-[12px] font-bold tracking-[.07em] text-ink-faint backdrop-blur">
+                  <p className="sticky top-0 z-[1] border-y border-line bg-surface-2/90 px-4 py-1.5 font-display text-[12px] font-bold tracking-[.01em] text-ink-faint backdrop-blur">
                     {day}
                   </p>
                   {items.map((n, i) => (
@@ -709,8 +714,8 @@ function NavLink({ item, on, big }) {
       onFocus={() => warmPage(item.href)}
       className={cn(
         'rail-row relative mb-1 flex scroll-my-8 items-center gap-3.5 rounded-l-full px-4 transition-[background-color,color] duration-150 ease-out [&_svg]:shrink-0',
-        big ? 'h-12 text-[14px] font-bold [&_svg]:size-[22px]' : 'h-11 text-[13px] [&_svg]:size-5',
-        on ? 'ah-tab-on bg-bg font-extrabold text-ink max-lg:rounded-full' : 'text-white hover:bg-white/10 max-lg:rounded-full'
+        big ? 'h-11 text-[14px] font-medium [&_svg]:size-5' : 'h-11 text-[13px] [&_svg]:size-5',
+        on ? 'ah-tab-on bg-bg font-semibold text-ink max-lg:rounded-full' : 'text-white/80 hover:bg-white/10 hover:text-white max-lg:rounded-full'
       )}
     >
       {Icon[item.icon]?.()}
@@ -737,10 +742,10 @@ function SoundAsleep() {
     <div className="px-4 pt-3 sm:px-5 lg:px-7 print:hidden">
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-3 rounded-2xl bg-warn-bg px-4 py-3 text-left text-[13px] font-semibold text-warn transition-transform duration-150 ease-out active:scale-[.99]"
+        className="flex w-full items-center justify-between gap-3 rounded-xl bg-warn-bg py-1.5 pl-4 pr-1.5 text-left text-[13px] font-medium text-warn transition-transform duration-150 ease-out active:scale-[.99]"
       >
-        <span>The alert sound is asleep.</span>
-        <span className="shrink-0 rounded-full bg-warn px-3.5 py-1.5 text-[13px] text-surface">Turn on sound</span>
+        <span className="ah-say inline-block">The alert sound is off.</span>
+        <span className="shrink-0 rounded-lg bg-warn px-3 py-1.5 text-[13px] font-semibold text-surface">Turn on sound</span>
       </button>
     </div>
   );

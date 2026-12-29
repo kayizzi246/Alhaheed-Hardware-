@@ -75,13 +75,16 @@ export default {
         display: ['var(--font-main)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
 
+      // A real ladder: words 450, names 550, labels and buttons 600, money
+      // and card titles 680. When everything is heavy nothing stands out.
       // 900 is kept for page headings (globals.css).
       fontWeight: {
-        medium: '600',
-        semibold: '700',
-        bold: '800',
-        extrabold: '800',
-        black: '800',
+        normal: '450',
+        medium: '550',
+        semibold: '600',
+        bold: '650',
+        extrabold: '700',
+        black: '750',
       },
 
       borderRadius: {

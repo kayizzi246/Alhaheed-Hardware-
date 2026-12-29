@@ -175,14 +175,14 @@ function Cell({ href, Icon, label, value, format, note, bad, plain }) {
       className={cn('ah-tile group flex min-w-0 flex-col gap-3 rounded-2xl p-4 transition-[box-shadow,transform] duration-150 active:scale-[.985] sm:p-4 [container-type:inline-size]', plain && 'ah-plain')}>
       <span className="flex min-w-0 items-center gap-3">
         <span className="ah-tile-ico grid size-9 shrink-0 place-items-center rounded-xl sm:size-10"><Icon className="size-[18px] sm:size-5" strokeWidth={1.8} /></span>
-        <span className={cn('min-w-0 flex-1 text-[13px] font-bold leading-tight sm:truncate sm:text-[14px]', plain ? 'text-ink' : 'ah-tile-word')}>{label}</span>
+        <span className={cn('min-w-0 flex-1 text-[13px] font-medium leading-tight sm:truncate sm:text-[14px]', plain ? 'text-ink' : 'ah-tile-word')}>{label}</span>
         <ChevronRight className={cn('hidden size-5 shrink-0 sm:block transition-transform duration-150 group-hover:translate-x-0.5', plain ? 'text-ink-faint' : 'ah-tile-word')} strokeWidth={2} />
       </span>
       <span className="min-w-0">
-        <b className="tnum block text-[22px] font-display font-black leading-none tracking-[-0.03em] text-ink sm:text-[24px]">
+        <b className="ah-figure tnum block font-display text-[22px] leading-none text-ink sm:text-[26px]">
           <CountUp value={value} format={format} />
         </b>
-        <span className={cn('mt-1.5 block truncate text-[13px] font-semibold', bad ? 'text-bad' : 'text-ink-muted')}>{note}</span>
+        <span className={cn('ah-say mt-2 block truncate text-[13px]', bad ? 'text-bad' : 'text-ink-muted')}>{note}</span>
       </span>
     </Link>
   );

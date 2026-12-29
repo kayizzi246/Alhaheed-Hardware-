@@ -191,10 +191,18 @@
     @apply bg-bg text-ink font-sans;
     font-size: 13px;
     line-height: 1.5;
-    font-weight: 500; /* a little firmer than regular: easier to read */
-    /* Every word starts with a capital, across the whole panel. */
+    font-weight: 450; /* a little firmer than regular: easier to read */
+    font-optical-sizing: auto;
+    /* Names, labels, buttons and headings start each word with a capital. */
     text-transform: capitalize;
   }
+
+  /* The browser takes the capitals off buttons: they match the rest. */
+  button, th { text-transform: capitalize; }
+
+  /* A sentence reads as a sentence: one capital, at its start. */
+  p, li p, .ah-say { text-transform: none; }
+  p::first-letter, .ah-say::first-letter { text-transform: uppercase; }
 
   /* What must stay exactly as entered: what you type, the figures,
      order and receipt numbers, codes, times and e-mails. */
@@ -205,17 +213,18 @@
   /* Headings: Inter bold, the same as the phone app. */
   h1, h2, h3, h4 {
     @apply font-display;
-    font-weight: 700 !important;
-    letter-spacing: -0.017em;
+    font-weight: 680 !important;
+    letter-spacing: -0.014em;
   }
-  b, strong { font-weight: 700; }
-  td { font-weight: 600; }
+  b, strong { font-weight: 650; }
+  td { font-weight: 500; }
 
   /* The page title is the one thing on the screen that should be
      unmistakably the heaviest. */
   h1 {
     font-weight: 900 !important;
-    letter-spacing: -0.022em;
+    letter-spacing: -0.006em;
+    word-spacing: 0.04em;
     line-height: 1.2;
   }
 
@@ -496,7 +505,7 @@ input.box-solid:focus { border-color: #000; box-shadow: 0 0 0 1.5px #000; }
 .ah-tile[data-tone="ok"] { --t: var(--green); }
 .ah-tile .ah-tile-ico { background: rgb(var(--t) / .12); color: rgb(var(--t)); }
 /* The plain one: the shop green itself. */
-.ah-tile:not([data-tone]) .ah-tile-ico { background: rgb(var(--fill)); color: rgb(var(--on-fill)); }
+.ah-tile:not([data-tone]) .ah-tile-ico { background: rgb(var(--fill) / .26); color: rgb(var(--brand)); }
 .ah-tile .ah-tile-word { color: rgb(var(--muted)); }
 a.ah-tile:hover, button.ah-tile:hover { filter: none; box-shadow: inset 0 0 0 1px rgb(var(--border-firm)), var(--shadow); }
 
@@ -517,9 +526,26 @@ a.ah-tile:hover, button.ah-tile:hover { filter: none; box-shadow: inset 0 0 0 1p
 
 /* ── Money and figures ─────────────────────────────────────────────
    The heaviest words in a table or a card, whatever class they carry. */
-b.tnum, td.tnum.text-right { font-weight: 800; }
+b.tnum, td.tnum.text-right { font-weight: 680; }
+/* The big ones use the letters drawn for big sizes. */
+.ah-figure::first-letter { text-transform: uppercase; }
+.ah-figure { font-weight: 750; font-variation-settings: 'opsz' 32; letter-spacing: -0.018em; }
+
+/* ── The page name, once ───────────────────────────────────────────
+   A page with its own big heading does not say it twice: the bar shows the
+   day, and takes the name over when the heading has scrolled away. */
+.ah-bar { display: grid; align-items: center; }
+.ah-bar > * { grid-area: 1 / 1; transition: opacity 180ms ease, transform 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+.ah-bar-day { opacity: 0; }
+.ah-sheet:has(.ah-pagehead) header[data-past="no"] .ah-bar-name { opacity: 0; transform: translateY(6px); }
+.ah-sheet:has(.ah-pagehead) header[data-past="no"] .ah-bar-day { opacity: 1; }
 
 /* ── Spacing ───────────────────────────────────────────────────────
    One rule for every card: 16px inside, 16px between cards, and what
    follows a card's title starts right under it. */
 .ah-head + .ah-body:not(.border-t) { padding-top: 0; }
+
+/* A number box with its own − and + buttons: no browser arrows. */
+.ah-plain-number { appearance: textfield; -moz-appearance: textfield; }
+.ah-plain-number::-webkit-inner-spin-button,
+.ah-plain-number::-webkit-outer-spin-button { appearance: none; margin: 0; }

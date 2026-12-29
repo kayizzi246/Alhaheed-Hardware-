@@ -267,7 +267,7 @@ function Body({ o, lines, onDone }) {
 
 const Box = ({ title, children }) => (
   <section className="rounded-xl border border-line p-3.5">
-    <h3 className="mb-2 text-[12px] font-bold tracking-[.06em] text-ink-muted">{title}</h3>
+    <h3 className="mb-2 text-[12px] font-bold tracking-[.01em] text-ink-muted">{title}</h3>
     <div className="space-y-1.5">{children}</div>
   </section>
 );

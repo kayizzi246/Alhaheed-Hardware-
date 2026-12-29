@@ -1679,9 +1679,10 @@ class AH_Rest {
 	// -----------------------------------------------------------------
 
 	/**
-	 * Not enough on the shelf: Accounts changes how many of an item the
-	 * order takes, before the money is taken. Only while the order is not
-	 * paid. 0 takes the item off the order. The price per item stays.
+	 * Accounts changes how many of an item the order takes, before the
+	 * money is taken: less when the shelf has not enough, more when the
+	 * customer wants more. Only while the order is not paid. 0 takes the
+	 * item off. The price per item stays. Never more than is in stock.
 	 * Body: { lines: [ { id: <order item id>, quantity: <new> } ] }
 	 */
 	public static function change_quantities( $req ) {
@@ -1711,40 +1712,52 @@ class AH_Rest {
 		if ( 0 === $left ) {
 			return self::err( 'ah_empty', 'At least one item must stay. To stop the whole order, cancel it.' );
 		}
+		// Going up: only as far as the free stock. The same item can be on
+		// two lines, so all lines of a product are counted together.
 		foreach ( $said as $id => $qty ) {
-			// A half may be rounded up one step to the next whole pc when the
-			// store has no half (0.5 -> 1, 2.5 -> 3). Nothing higher.
-			$max = (float) ceil( round( (float) $items[ $id ]->get_quantity(), 2 ) );
-			if ( $qty > $max + 0.001 ) {
-				return self::err( 'ah_more', sprintf( '%s: at most %s. A half may be rounded up to the next whole pc, nothing more.', $items[ $id ]->get_name(), AH_Stock::qty_text( $max ) ) );
+			$pid = (int) $items[ $id ]->get_product_id();
+			if ( ! $pid || $qty <= (float) $items[ $id ]->get_quantity() + 0.001 ) {
+				continue;
+			}
+			$want = 0;
+			foreach ( $items as $other => $it ) {
+				if ( (int) $it->get_product_id() === $pid ) {
+					$want += isset( $said[ $other ] ) ? $said[ $other ] : (float) $it->get_quantity();
+				}
+			}
+			$free = AH_Flow::free_stock( $pid );
+			if ( $want > $free + 0.001 ) {
+				return self::err( 'ah_no_stock', sprintf( '%s: only %s in stock.', $items[ $id ]->get_name(), AH_Stock::qty_text( $free ) ), 409 );
 			}
 		}
 
 		$changes = array();
-		$cut     = 0;  // money of what Accounts took off, for the statement
-		$cuts    = array();
+		$short   = false; // something is given less than before
 		foreach ( $said as $id => $qty ) {
 			$it  = $items[ $id ];
 			$was = (float) $it->get_quantity();
 			if ( abs( $qty - $was ) < 0.001 ) {
 				continue;
 			}
-			$each = $was > 0 ? (float) $it->get_total() / $was : 0;
-			// What the customer ordered is kept as it was: the gap is "not
-			// given", the same as when the store does not have it.
-			if ( '' === (string) $it->get_meta( '_ah_qty_ordered' ) ) {
-				$it->update_meta_data( '_ah_qty_ordered', $was );
-				$it->update_meta_data( '_ah_total_ordered', (float) $it->get_total() );
+			list( $asked, $asked_sum ) = AH_Shape::asked( $it );
+			// The price of one. An item taken off (0) still knows it from
+			// what was ordered, so it can come back at the same price.
+			$each = $was > 0 ? (float) $it->get_total() / $was : ( $asked > 0 ? $asked_sum / $asked : 0 );
+			// Less than the customer first ordered: the gap is "not given".
+			// More: the customer now orders that many, so the lines on the
+			// invoice still add up to the total. The first order is kept, so
+			// 2 raised to 11 by mistake and put to 3 is 3, not 8 missing.
+			$first = $it->get_meta( '_ah_qty_first' );
+			if ( '' === (string) $first ) {
+				$first = $asked;
+				$it->update_meta_data( '_ah_qty_first', $first );
 			}
-			// Shortfall below what was ordered, never negative: raising a half
-			// up to the next whole is extra goods, not a "not given" credit.
-			$prev_ng = (float) $it->get_meta( '_ah_qty_not_given' );
-			$new_ng  = max( 0, $prev_ng + ( $was - $qty ) );
-			$it->update_meta_data( '_ah_qty_not_given', $new_ng );
-			$cut   += (int) round( $each * ( $new_ng - $prev_ng ) );
-			if ( $new_ng > $prev_ng ) {
-				$cuts[] = AH_Stock::qty_text( $new_ng - $prev_ng ) . ' ' . $it->get_name();
-			}
+			$asked     = max( (float) $first, $qty );
+			$asked_sum = round( $each * $asked );
+			$it->update_meta_data( '_ah_qty_ordered', $asked );
+			$it->update_meta_data( '_ah_total_ordered', $asked_sum );
+			$it->update_meta_data( '_ah_qty_not_given', round( $asked - $qty, 2 ) );
+			$short = $short || $qty < $was;
 			if ( $qty <= 0 ) {
 				// The whole item is taken off: say it plainly, "cancelled".
 				$changes[] = sprintf( '%s cancelled (ordered %s)', $it->get_name(), AH_Stock::qty_text( $was ) );
@@ -1762,16 +1775,27 @@ class AH_Rest {
 		$order->calculate_totals( false );
 		// Kept on the order: the statement shows it as "Not given", so the
 		// order still reads as the customer made it.
-		$order->update_meta_data( '_ah_desk_cut', (int) $order->get_meta( '_ah_desk_cut' ) + $cut );
-		$order->update_meta_data( '_ah_desk_cut_what', trim( (string) $order->get_meta( '_ah_desk_cut_what' ) . '; ' . implode( '; ', $cuts ), '; ' ) );
+		// Counted again from the items each time: an item cut and then
+		// given back leaves nothing behind.
+		$cut  = 0;
+		$cuts = array();
+		foreach ( $items as $it ) {
+			$gap = (float) $it->get_meta( '_ah_qty_not_given' );
+			if ( $gap > 0 ) {
+				list( , $asked_sum ) = AH_Shape::asked( $it );
+				$cut   += (int) round( $asked_sum - (float) $it->get_total() );
+				$cuts[] = AH_Stock::qty_text( $gap ) . ' ' . $it->get_name();
+			}
+		}
+		$order->update_meta_data( '_ah_desk_cut', $cut );
+		$order->update_meta_data( '_ah_desk_cut_what', implode( '; ', $cuts ) );
 		// This Accounts credit note takes its number from the same running
 		// sequence as the Store's, so the two can never share a number.
-		if ( '' === (string) $order->get_meta( '_ah_desk_cut_cn' ) && class_exists( 'AH_Credit' ) ) {
+		if ( $cut > 0 && '' === (string) $order->get_meta( '_ah_desk_cut_cn' ) && class_exists( 'AH_Credit' ) ) {
 			$order->update_meta_data( '_ah_desk_cut_cn', AH_Credit::next_cn() );
 		}
-		// "Not enough stock" only when something was actually given short;
-		// a plain round-up is just a change.
-		$short = $cut > 0;
+		// "Not enough stock" only when something is given less; going up is
+		// just a change.
 		$note  = 'Changed by ' . $user->display_name . ( $short ? ' (not enough stock): ' : ': ' ) . implode( '; ', $changes );
 		$order->add_order_note( $note );
 		$order->save();
