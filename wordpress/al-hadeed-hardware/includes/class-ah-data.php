@@ -32,6 +32,7 @@ class AH_Data {
 			array( '/manager/backup', WP_REST_Server::CREATABLE, 'backup' ),
 			array( '/manager/backup/list', WP_REST_Server::READABLE, 'saved' ),
 			array( '/manager/backup/file', WP_REST_Server::READABLE, 'download' ),
+			array( '/manager/backup/delete', WP_REST_Server::CREATABLE, 'delete_saved' ),
 			array( '/manager/backup/restore', WP_REST_Server::CREATABLE, 'restore' ),
 			array( '/manager/start-fresh', WP_REST_Server::CREATABLE, 'start_fresh' ),
 		) as $r ) {
@@ -131,10 +132,25 @@ class AH_Data {
 	public static function saved( $req ) {
 		$out = array();
 		foreach ( glob( self::dir() . '/al-hadeed-*.sql.gz' ) ?: array() as $p ) {
-			$out[] = array( 'file' => basename( $p ), 'size' => filesize( $p ), 'at' => wp_date( 'Y-m-d H:i', filemtime( $p ) ) );
+			$out[] = array( 'file' => basename( $p ), 'size' => filesize( $p ), 'at' => wp_date( 'Y-m-d H:i', filemtime( $p ) ), 'time' => filemtime( $p ) );
 		}
-		usort( $out, function ( $a, $b ) { return strcmp( $b['at'], $a['at'] ); } );
+		usort( $out, function ( $a, $b ) { return $b['time'] <=> $a['time']; } );
 		return array( 'backups' => $out );
+	}
+
+	/** Delete one backup file from the server. The shop is not touched. */
+	public static function delete_saved( $req ) {
+		$name = basename( (string) $req->get_param( 'file' ) );
+		$path = self::dir() . '/' . $name;
+		if ( ! preg_match( '/^al-hadeed-[A-Za-z0-9-]+\.sql\.gz$/', $name ) || ! file_exists( $path ) ) {
+			return self::err( 'ah_not_found', 'That backup is not on the server.', 404 );
+		}
+		if ( ! @unlink( $path ) ) { // phpcs:ignore
+			return self::err( 'ah_not_deleted', 'The backup could not be deleted.', 500 );
+		}
+		$me = AH_Auth::current();
+		AH_Flow::log_event( 0, 'manager', 'backup_deleted', null, null, $me ? $me->ID : null, 'Backup deleted: ' . $name );
+		return self::saved( $req );
 	}
 
 	public static function download( $req ) {
@@ -143,6 +159,12 @@ class AH_Data {
 		if ( ! preg_match( '/^al-hadeed-[A-Za-z0-9-]+\.sql\.gz$/', $name ) || ! file_exists( $path ) ) {
 			return self::err( 'ah_not_found', 'That backup is not on the server.', 404 );
 		}
+		// Sent from here, so the panel's address must be let in here too:
+		// without this the browser refuses the file.
+		while ( ob_get_level() ) {
+			ob_end_clean();
+		}
+		AH_Fast::cors_headers();
 		nocache_headers();
 		header( 'Content-Type: application/gzip' );
 		header( 'Content-Disposition: attachment; filename="' . $name . '"' );

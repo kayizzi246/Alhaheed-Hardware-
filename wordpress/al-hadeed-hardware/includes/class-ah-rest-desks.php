@@ -838,6 +838,7 @@ class AH_Rest_Desks {
 			'return_asked'         => 'Customer is returning goods',
 			'backup_made'          => 'Backup made',
 			'backup_restored'      => 'Backup put back',
+			'backup_deleted'       => 'Backup deleted',
 			'started_fresh'        => 'Test sales deleted: started fresh',
 			'products_replaced'    => 'Product list replaced',
 			'return_received'      => 'Returned goods received at the store',

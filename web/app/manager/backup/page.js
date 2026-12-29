@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, upload } from '@/lib/api';
 import { list } from '@/lib/format';
+import { confirmAction } from '@/components/Confirm';
 import {
   Alert, Button, Card, CardHead, CardTitle, Field, Input, Loading, Modal, PageHead,
 } from '@/components/ui';
@@ -32,6 +33,7 @@ export default function BackupPage() {
   useEffect(() => { load(); }, [load]);
 
   async function download(file) {
+    setError('');
     try {
       const res = await api(`/api/manager/backup/file?file=${encodeURIComponent(file)}`, { raw: true });
       if (!res.ok) throw new Error('The backup could not be downloaded.');
@@ -41,8 +43,32 @@ export default function BackupPage() {
       a.download = file;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
+      return true;
     } catch (e) {
       setError(e.message);
+      return false;
+    }
+  }
+
+  async function remove(b) {
+    const ok = await confirmAction({
+      title: 'Delete this backup?',
+      body: `Made on ${b.at}.`,
+      points: [
+        saved.length === 1 ? 'This is your only backup on the server.' : 'You cannot put it back after this.',
+        'The shop does not change.',
+      ],
+    });
+    if (!ok) return;
+    setBusy(b.file);
+    setError('');
+    try {
+      setSaved(list((await api('/api/manager/backup/delete', { method: 'POST', body: { file: b.file } })).backups));
+      setNotice('Backup deleted.');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy('');
     }
   }
 
@@ -50,10 +76,11 @@ export default function BackupPage() {
     setBusy('backup');
     setError('');
     try {
-      const r = await api('/api/manager/backup', { method: 'POST' });
-      await download(r.file);
-      setNotice('Backup made and downloaded. Keep the file somewhere safe.');
+      // A big shop takes longer than an ordinary question.
+      const r = await api('/api/manager/backup', { method: 'POST', timeout: 180000 });
       load();
+      if (await download(r.file)) setNotice('Backup made and downloaded. Keep the file somewhere safe.');
+      else setError('The backup is made and is in the list below, but it did not download. Press Download.');
     } catch (e) {
       setError(e.message);
     } finally {
@@ -117,6 +144,7 @@ export default function BackupPage() {
                 </span>
                 <Button size="sm" variant="outline" onClick={() => download(b.file)}>Download</Button>
                 <Button size="sm" variant="outline" onClick={() => setRestoring({ saved: b.file, at: b.at })}>Put back</Button>
+                <Button size="sm" variant="outline" className="text-bad" disabled={!!busy} onClick={() => remove(b)}>{busy === b.file ? 'Deleting…' : 'Delete'}</Button>
               </li>
             ))}
           </ul>
