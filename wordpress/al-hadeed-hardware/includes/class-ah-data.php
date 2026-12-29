@@ -10,7 +10,7 @@
  *                a wrong file can be undone.
  *   Start fresh  Deletes the test sales: orders, receipts, payments, the
  *                cash book, loans, returns, discounts, expenses,
- *                payslips, supplier bills, History. Keeps products (with
+ *                payslips, supplier bills, reward points, History. Keeps products (with
  *                the stock on the shelf now), customers, staff, workers,
  *                suppliers and settings. A backup is made first.
  *
@@ -251,7 +251,7 @@ class AH_Data {
 		'credit_entries', 'approvals', 'pay_notices', 'discounts', 'returns',
 		'expenses', 'payslips', 'supplier_bills', 'bill_payments',
 		'purchase_orders', 'po_lines', 'supplier_mail', 'stock_counts',
-		'stock_count_lines', 'journal', 'journal_lines', 'otp',
+		'stock_count_lines', 'journal', 'journal_lines', 'otp', 'rewards',
 	);
 
 	public static function start_fresh( $req ) {
@@ -318,7 +318,7 @@ class AH_Data {
 		}
 
 		$me = AH_Auth::current();
-		AH_Flow::log_event( 0, 'manager', 'started_fresh', null, null, $me ? $me->ID : null, sprintf( 'Reset to a fresh start: %d orders deleted, stock set to 0, loans cleared, numbers restarted. Backup kept as %s', count( (array) $orders ), $saved ) );
+		AH_Flow::log_event( 0, 'manager', 'started_fresh', null, null, $me ? $me->ID : null, sprintf( 'Reset to a fresh start: %d orders deleted, stock set to 0, loans and points cleared, numbers restarted. Backup kept as %s', count( (array) $orders ), $saved ) );
 		return array( 'ok' => true, 'orders' => count( (array) $orders ), 'backup' => $saved );
 	}
 }
