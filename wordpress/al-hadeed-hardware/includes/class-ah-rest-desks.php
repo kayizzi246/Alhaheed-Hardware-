@@ -814,6 +814,7 @@ class AH_Rest_Desks {
 			'customer_added'       => 'Customer added',
 			'points_given'         => 'Points given',
 			'points_taken'         => 'Points taken away',
+			'points_percent'       => 'Customer reward % changed',
 			'price_changed'        => 'Price changed',
 			'stock_count_approved' => 'Stock count approved',
 			'stock_count_deleted'  => 'Stock count deleted',

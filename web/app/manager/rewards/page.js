@@ -72,6 +72,7 @@ export default function RewardsPage() {
   usePoll(load, 30000);
 
   const levels = list(data?.levels);
+  const shopPct = data?.pct ?? 0;
   const typed = Number(pct);
   const good = isNum(pct) && typed >= 0 && typed <= 100;
   const giving = levels.filter((l) => l.n > 1);
@@ -129,10 +130,15 @@ export default function RewardsPage() {
     },
     { id: 'used', header: 'Used', num: true, sort: (c) => c.used, cell: (c) => pts(c.usedPoints) },
     {
+      // Their own percent, dark; the shop's, grey.
+      id: 'pct', header: 'Earns', num: true, sort: (c) => c.pct ?? shopPct,
+      cell: (c) => (c.pct == null ? `${shopPct}%` : <span className="font-bold text-ink">{c.pct}%</span>),
+    },
+    {
       id: 'change', header: '', num: true,
       cell: (c) => <Button size="sm" variant="outline" aria-label={`Change points: ${c.name}`} onClick={() => setOpenId(c.customerId)}>Change points</Button>,
     },
-  ], [levels]);
+  ], [levels, shopPct]);
 
   // The same sum the server does, on UGX 100,000 sold and 90,000 bought.
   const vat = data?.vatIncluded ? 1.18 : 1;
@@ -239,7 +245,7 @@ export default function RewardsPage() {
                   </Field>
                   <Button
                     disabled={!!busy || !good || typed === Number(data.pct)}
-                    onClick={() => save('pct', { pct: typed }, { title: `Give ${typed}% of the profit?`, body: 'This is for new orders. Old points stay.' })}
+                    onClick={() => save('pct', { pct: typed }, { title: `Give ${typed}% of the profit?`, body: 'This is for new orders. Old points stay. Customers with their own % keep it.' })}
                   >
                     {busy === 'pct' ? 'Saving…' : 'Save'}
                   </Button>
@@ -250,7 +256,7 @@ export default function RewardsPage() {
                   <p className="tnum">Profit{data.vatIncluded ? ' without VAT' : ''}: {money(Math.round(profit))}.</p>
                   <p className="tnum font-bold text-ink">Customer gets {pts(gives / data.pointWorth)} points ({money(gives)}).</p>
                 </div>
-                <p className="mt-3 text-[13px] text-ink-muted">Every sale counts: from the app and from the shop. 1 point is {money(data.pointWorth)}. Customers do not see this %.</p>
+                <p className="mt-3 text-[13px] text-ink-muted">Every sale counts: from the app and from the shop. 1 point is {money(data.pointWorth)}. Customers do not see this %. To give one customer another %, tap Change points.</p>
               </CardBody>
             </Card>
           </div>
@@ -276,11 +282,12 @@ function Points({ id, onClose, onSaved }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
+  const [pct, setPct] = useState('');
 
   useEffect(() => {
     let on = true;
     api(`/api/manager/rewards/${id}`)
-      .then((r) => { if (on) setC(r); })
+      .then((r) => { if (on) { setC(r); setPct(r.pct == null ? '' : String(r.pct)); } })
       .catch((e) => { if (on) setError(/no route/i.test(e.message) ? 'Upload the new plugin first.' : e.message); });
     return () => { on = false; };
   }, [id]);
@@ -289,6 +296,31 @@ function Points({ id, onClose, onSaved }) {
   const worth = isNum(points) ? Math.round(n * (c?.pointWorth || 0)) : 0;
   const tooMany = way === 'take' && worth > (c?.balance || 0);
   const good = worth > 0 && n <= 1000 && !tooMany;
+
+  const pctGood = pct.trim() === '' || (isNum(pct) && Number(pct) <= 100);
+  const pctNew = pct.trim() === '' ? c?.pct != null : Number(pct) !== c?.pct;
+
+  async function savePct() {
+    const own = pct.trim() !== '';
+    if (!(await confirmAction({
+      title: own ? `Give ${c.name} ${Number(pct)}% of the profit?` : `Give ${c.name} the shop's ${c.shopPct}%?`,
+      body: 'This is for new orders. Old points stay.', confirm: 'Save', tone: 'ok',
+    }))) return;
+    setBusy(true);
+    setError('');
+    setNote('');
+    try {
+      const r = await api(`/api/manager/rewards/${id}`, { method: 'POST', body: { pct: pct.trim() } });
+      setC(r);
+      setPct(r.pct == null ? '' : String(r.pct));
+      setNote('Saved.');
+      onSaved();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function save() {
     const title = way === 'give' ? `Give ${pts(n)} points to ${c.name}?` : `Take ${pts(n)} points from ${c.name}?`;
@@ -330,6 +362,23 @@ function Points({ id, onClose, onSaved }) {
               <p className="tnum text-ink-muted">{l.next ? `${money(l.next - l.bought)} more to Level ${l.n + 1}` : 'Top level'}</p>
             </div>
           </div>
+
+          {/* An older plugin does not know this yet. */}
+          {c.shopPct !== undefined && (
+            <>
+              <h3 className="mb-2 mt-5 text-[14px] font-bold text-ink">Part of the profit for this customer (%)</h3>
+              <div className="flex flex-wrap items-start gap-3">
+                <Field className="w-[140px]" error={pctGood ? undefined : 'From 0 to 100'}>
+                  <Input inputMode="decimal" aria-label="Part of the profit for this customer (%)" placeholder={String(c.shopPct)}
+                    value={pct} onChange={(e) => setPct(digits(e.target.value))} />
+                </Field>
+                <Button onClick={savePct} disabled={busy || !pctGood || !pctNew}>Save</Button>
+              </div>
+              <p className="mt-1.5 text-[13px] text-ink-muted">
+                {c.pct == null ? `Now: the same as the shop, ${c.shopPct}%.` : `Now: ${c.pct}%. The shop gives ${c.shopPct}%. Leave it empty to use the shop's.`} The customer does not see this.
+              </p>
+            </>
+          )}
 
           <h3 className="mb-2 mt-5 text-[14px] font-bold text-ink">Change points</h3>
           <Segmented label="Give or take away" value={way} onChange={setWay}

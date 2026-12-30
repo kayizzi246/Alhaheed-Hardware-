@@ -41,6 +41,12 @@ class AH_Rewards {
 		return max( 0, min( 100, $v ) );
 	}
 
+	/** This customer's own percent, or null: then the shop's is used. */
+	private static function own_pct( $customer_id ) {
+		$v = get_user_meta( (int) $customer_id, 'ah_reward_pct', true );
+		return is_numeric( $v ) ? max( 0, min( 100, (float) $v ) ) : null;
+	}
+
 	/** Shillings as points: 25,000 is 2.5. A tiny amount keeps more figures. */
 	public static function points( $amount ) {
 		return round( (int) $amount / self::POINT, abs( (int) $amount ) < 100 ? 4 : 2 );
@@ -312,7 +318,7 @@ class AH_Rewards {
 		// never takes points back from an old order.
 		$pct = $order->get_meta( '_ah_reward_pct' );
 		if ( ! is_numeric( $pct ) ) {
-			$pct = '' === $had ? self::pct() : self::OLD_PCT;
+			$pct = '' === $had ? ( self::own_pct( $cid ) ?? self::pct() ) : self::OLD_PCT;
 		}
 		$due  = self::due( $order, (float) $pct );
 		$diff = $due - (int) $had;
@@ -467,6 +473,7 @@ class AH_Rewards {
 				'points'     => self::points( $bal ),
 				'used'       => $gone,
 				'usedPoints' => self::points( $gone ),
+				'pct'        => self::own_pct( $user->ID ),
 			);
 		}
 		$levels = array();
@@ -573,17 +580,44 @@ class AH_Rewards {
 			'balance'    => $bal,
 			'points'     => self::points( $bal ),
 			'pointWorth' => self::POINT,
+			'pct'        => self::own_pct( $user->ID ),
+			'shopPct'    => self::pct(),
 			'level'      => self::level( $user->ID ),
 			'history'    => self::history( $user->ID, 100 ),
 		);
 	}
 
-	/** The manager gives points (more than 0) or takes some away (less). */
+	/** This customer's own percent, for new orders. Empty: the shop's again. */
+	private static function save_own_pct( $user, $v ) {
+		$v = is_string( $v ) ? trim( $v ) : $v;
+		if ( null === $v || '' === $v ) {
+			delete_user_meta( $user->ID, 'ah_reward_pct' );
+			$say = 'the same as the shop';
+		} elseif ( is_numeric( $v ) && $v >= 0 && $v <= 100 ) {
+			$v = round( (float) $v, 2 );
+			update_user_meta( $user->ID, 'ah_reward_pct', (string) $v );
+			$say = $v . '%';
+		} else {
+			return self::err( 'ah_bad_pct', 'Type a number from 0 to 100.' );
+		}
+		$me = AH_Auth::current();
+		AH_Flow::log_event( 0, 'manager', 'points_percent', null, null, $me ? $me->ID : null, $user->display_name . ': ' . $say );
+		return true;
+	}
+
+	/**
+	 * The manager gives points (more than 0) or takes some away (less),
+	 * or sets this customer's own percent.
+	 */
 	public static function change( $req ) {
 		global $wpdb;
 		$user = self::customer( $req['id'] );
 		if ( ! $user ) {
 			return self::err( 'ah_no_customer', 'That customer is not on the list', 404 );
+		}
+		if ( $req->has_param( 'pct' ) ) {
+			$ok = self::save_own_pct( $user, $req->get_param( 'pct' ) );
+			return is_wp_error( $ok ) ? $ok : self::one( $req );
 		}
 		$points = $req->get_param( 'points' );
 		$amount = is_numeric( $points ) ? (int) round( (float) $points * self::POINT ) : 0;

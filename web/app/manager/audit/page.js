@@ -52,6 +52,7 @@ const ACTION_LABEL = {
   customer_added: 'Customer added',
   points_given: 'Points given',
   points_taken: 'Points taken away',
+  points_percent: 'Customer reward % changed',
 };
 
 /**
