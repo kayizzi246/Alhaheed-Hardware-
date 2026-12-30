@@ -3337,9 +3337,12 @@ class _Empty extends StatelessWidget {
 /// The shell every sheet in the app sits in: grab handle, rounded top,
 /// lifted clear of the keyboard.
 class _Sheet extends StatelessWidget {
-  const _Sheet({required this.child});
+  const _Sheet({required this.child, this.foot});
 
   final Widget child;
+
+  /// Stays at the bottom while the rest scrolls.
+  final Widget? foot;
 
   @override
   Widget build(BuildContext context) {
@@ -3358,7 +3361,7 @@ class _Sheet extends StatelessWidget {
           border: Border(top: BorderSide(color: _white.withOpacity(0.9), width: 1.2)),
         ),
         clipBehavior: Clip.antiAlias,
-        child: SingleChildScrollView(
+        child: foot != null ? _withFoot(mq) : SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -3380,6 +3383,40 @@ class _Sheet extends StatelessWidget {
       ),
     );
   }
+
+  Widget _withFoot(MediaQueryData mq) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              margin: const EdgeInsets.only(top: 10, bottom: 8),
+              decoration: BoxDecoration(
+                color: _hairline,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          Flexible(child: SingleChildScrollView(child: child)),
+          Container(
+            // A small phone with the keyboard open: the foot scrolls too.
+            constraints: BoxConstraints(
+                maxHeight: math.max(
+                    60.0,
+                    mq.size.height -
+                        mq.viewInsets.bottom -
+                        mq.viewPadding.top -
+                        30)),
+            decoration: const BoxDecoration(
+              color: _white,
+              border: Border(top: BorderSide(color: _hairline)),
+            ),
+            child: SingleChildScrollView(child: foot!),
+          ),
+        ],
+      );
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -9400,8 +9437,9 @@ class _StockInSheetState extends State<_StockInSheet> {
 
   @override
   Widget build(BuildContext context) => _Sheet(
+        foot: _foot(context),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('Approve stock ${widget.list['number']}', style: _title(21, weight: FontWeight.w800)),
             const SizedBox(height: 4),
@@ -9416,16 +9454,26 @@ class _StockInSheetState extends State<_StockInSheet> {
             ],
             const SizedBox(height: 14),
             for (final i in _items) _line(i),
+          ]),
+        ),
+      );
+
+  /// The total, the invoice and the button: always in sight, however
+  /// long the list is.
+  Widget _foot(BuildContext context) => Padding(
+          padding: EdgeInsets.fromLTRB(
+              20, 12, 20, MediaQuery.paddingOf(context).bottom + 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (!widget.store) ...[
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(14)),
                 child: Row(children: [
                   Expanded(child: Text('Total', style: _txt(15, weight: FontWeight.w800, color: _ink))),
                   Text(_ugx(_int(widget.list['total'])), style: _title(18)),
                 ]),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               Text('Invoice number from Venus', style: _txt(13.5, weight: FontWeight.w800, color: _ink)),
               const SizedBox(height: 6),
               _Field(
@@ -9439,11 +9487,10 @@ class _StockInSheetState extends State<_StockInSheet> {
               const SizedBox(height: 10),
               Text(_error!, style: _txt(13.5, weight: FontWeight.w700, color: _ember)),
             ],
-            const SizedBox(height: 16),
+            if (!widget.store || _error != null) const SizedBox(height: 12),
             _BigButton('Approve stock', _ok ? _approve : null, busy: _busy),
           ]),
-        ),
-      );
+        );
 }
 
 /// Orders the store must give out, newest first. Tap one to open it.

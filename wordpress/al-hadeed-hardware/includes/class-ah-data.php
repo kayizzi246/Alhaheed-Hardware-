@@ -97,7 +97,9 @@ class AH_Data {
 					foreach ( $rows as $row ) {
 						$cells = array();
 						foreach ( $row as $v ) {
-							$cells[] = null === $v ? 'NULL' : "'" . str_replace( array( "\r", "\n" ), array( '\\r', '\\n' ), esc_sql( $v ) ) . "'";
+							// esc_sql() hides every % behind a code that only
+							// this request can undo: put the % back.
+							$cells[] = null === $v ? 'NULL' : "'" . str_replace( array( "\r", "\n" ), array( '\\r', '\\n' ), $wpdb->remove_placeholder_escape( esc_sql( $v ) ) ) . "'";
 						}
 						$vals[] = '(' . implode( ',', $cells ) . ')';
 					}
@@ -227,6 +229,8 @@ class AH_Data {
 			}
 			$stmt .= $line;
 			if ( ";\n" === substr( $stmt, -2 ) || ';' === substr( rtrim( $stmt ), -1 ) && gzeof( $gz ) ) {
+				// Backups made before 1.52.41 hold a code in place of every %.
+				$stmt = preg_replace( '/\{[0-9a-f]{64}\}/', '%', $stmt ) ?? $stmt;
 				if ( false === $wpdb->query( rtrim( $stmt ) ) ) {
 					++$bad;
 				} else {
@@ -287,6 +291,9 @@ class AH_Data {
 				$wpdb->query( "TRUNCATE TABLE `{$name}`" );
 			}
 		}
+
+		// The levels start again with the orders gone, and give again.
+		delete_metadata( 'user', 0, 'ah_level_got', '', true );
 
 		// 4. Every product counted back to zero, so the shop counts it in
 		//    fresh. The product and its price stay; only the number goes.

@@ -50,6 +50,8 @@ const ACTION_LABEL = {
   category_changed: 'Category changed',
   category_deleted: 'Category deleted',
   customer_added: 'Customer added',
+  points_given: 'Points given',
+  points_taken: 'Points taken away',
 };
 
 /**

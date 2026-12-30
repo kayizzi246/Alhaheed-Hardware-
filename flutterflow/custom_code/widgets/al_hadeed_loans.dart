@@ -3442,8 +3442,8 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
   bool _sessionRead = false;
   bool _loading = true;
   String? _error;
-  // 'wait' (not approved) | 'ok' (approved). Null: open the one that has
-  // something waiting.
+  // 'wait' (not approved) | 'ok' (approved goods) | 'paid' (money that
+  // came). Null: open the one that has something waiting.
   String? _picked;
   String get _tab =>
       _picked ?? (_unchecked.isNotEmpty ? 'wait' : 'ok');
@@ -3459,8 +3459,45 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
     if (!mounted) return;
     setState(() => _sessionRead = true);
     if (_Session().isStaff) return;
+    _LoanStore().addListener(_news);
     await _CartStore().load();
     await _load();
+  }
+
+  @override
+  void dispose() {
+    _LoanStore().removeListener(_news);
+    super.dispose();
+  }
+
+  bool _telling = false;
+
+  /// Accounts took a payment since the last look: say so, once. The first
+  /// time on a phone only remembers where we are, so old payments stay quiet.
+  Future<void> _news() async {
+    final who = _Session().user?['id'];
+    if (_telling || !mounted || who == null || _LoanStore().data == null) return;
+    // Another sheet is open (sending a payment): the next look will do.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    _telling = true;
+    try {
+      Map<String, dynamic>? last;
+      for (final p in _payments) {
+        if (last == null || _n(p['id']) > _n(last['id'])) last = p;
+      }
+      final at = _n(last?['id']);
+      final key = 'alhadeed.paid.$who';
+      final prefs = await SharedPreferences.getInstance();
+      final was = prefs.getInt(key);
+      if (was != null && at <= was) return;
+      await prefs.setInt(key, at);
+      if (was == null || last == null || !mounted) return;
+      HapticFeedback.mediumImpact();
+      setState(() => _picked = 'paid');
+      await _showPayment(last);
+    } finally {
+      _telling = false;
+    }
   }
 
   Future<void> _load() async {
@@ -3636,7 +3673,11 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
             ),
           ),
           _rewardCard(),
-          ...(_tab == 'wait' ? _waitRows() : _okRows()),
+          ...switch (_tab) {
+            'wait' => _waitRows(),
+            'paid' => _paidTab(),
+            _ => _okRows(),
+          },
         ],
       ),
     );
@@ -3644,28 +3685,46 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
 
   // ── Today, or everything ──────────────────────────────────────
 
-  /// Approved shows today only, until the customer asks for the rest.
+  /// Approved and Paid show today only, until the customer asks for more.
   bool _all = false;
 
-  bool _isToday(Map<String, dynamic> m) => '${m['date'] ?? ''}'
+  /// A bill paid in full goes by the day it was cleared.
+  bool _isToday(Map<String, dynamic> m) =>
+      '${m['left'] == 0 ? m['paidOn'] ?? '' : m['date'] ?? ''}'
       .startsWith(DateTime.now().toIso8601String().substring(0, 10));
 
   bool _seen(Map<String, dynamic> m) => _all || _isToday(m);
 
   List<Widget> _okRows() {
-    final rows = [..._openRows(), ..._paidRows()];
+    final rows = [..._openRows(), ..._offRows()];
     // What today's list leaves out, so a bill is never forgotten.
     final old = [for (final b in _list('bills')) if (!_isToday(b)) b];
     final owed = old.fold<int>(0, (n, b) => n + _n(b['left']));
-    final more = old.isNotEmpty || _list('statement').any((s) => !_isToday(s));
+    return _withOlder(rows,
+        more: old.isNotEmpty || _takenOff.any((s) => !_isToday(s)),
+        owed: owed,
+        empty: 'Nothing today');
+  }
+
+  /// Paid: the money that came, then the credits paid in full.
+  List<Widget> _paidTab() {
+    final full = _list('paidBills');
+    return _withOlder([..._payRows(), ..._fullRows()],
+        more: _payments.any((s) => !_isToday(s)) || full.any((b) => !_isToday(b)),
+        empty: 'No payment today');
+  }
+
+  /// Today's rows, and under them the button for the older ones.
+  List<Widget> _withOlder(List<Widget> rows,
+      {required bool more, required String empty, int owed = 0}) {
     return [
-      if (!_all && rows.isEmpty)
+      if (rows.isEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 32, bottom: 18),
           child: Column(children: [
             const Icon(Icons.today_rounded, size: 40, color: _mid),
             const SizedBox(height: 8),
-            Text('Nothing today', style: _title(18)),
+            Text(empty, style: _title(18)),
           ]),
         ),
       ...rows,
@@ -3722,19 +3781,36 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
           onTap: on ? null : () => setState(() => _picked = value),
           child: AnimatedContainer(
             duration: 180.ms,
-            height: 48,
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             alignment: Alignment.center,
             decoration: on
                 ? BoxDecoration(color: _white, borderRadius: BorderRadius.circular(10))
                 : const BoxDecoration(),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, size: 20, color: on ? _brandDark : _mid),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(n > 0 ? '$label ($n)' : label,
+            // The picture over the word: three words fit side by side.
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 21, color: on ? _brandDark : _mid),
+                if (n > 0) ...[
+                  const SizedBox(width: 5),
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 20),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    decoration: BoxDecoration(
+                        color: on ? _lime : _hairline,
+                        borderRadius: BorderRadius.circular(10)),
+                    child: Text('$n',
+                        style: _txt(12, weight: FontWeight.w800, color: _ink)),
+                  ),
+                ],
+              ]),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _txt(15,
+                    style: _txt(14.5,
                         weight: on ? FontWeight.w800 : FontWeight.w600,
                         color: on ? _ink : _mid)),
               ),
@@ -3751,6 +3827,8 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
         tab('Not approved', 'wait', _unchecked.length,
             Icons.hourglass_top_rounded),
         tab('Approved', 'ok', _list('bills').where(_seen).length, Icons.verified_rounded),
+        tab('Paid', 'paid', _payments.where(_seen).length,
+            Icons.payments_rounded),
       ]),
     );
   }
@@ -3898,95 +3976,165 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
     return rows;
   }
 
-  // ── Paid ──────────────────────────────────────────────────────
+  // ── Taken off: not given, returned, cancelled ─────────────────
 
-  List<Widget> _paidRows() {
+  /// Came off the credit, but nobody paid it.
+  List<Map<String, dynamic>> get _takenOff => [
+        for (final s in _list('statement'))
+          if (s['kind'] != 'payment' && _n(s['credit']) > 0) s,
+      ];
+
+  List<Widget> _offRows() {
     final rows = <Widget>[];
     var i = 0;
-    // Every loan order still open, so a sale here that is not open is paid.
-    final open = {for (final b in _list('bills')) '${b['creditRef'] ?? b['ref']}'};
-    for (final s in _list('statement').where(_seen)) {
-      if (s['kind'] == 'short') {
-        // Less came than the customer said: what did not come.
-        rows.add(_rise(_row(
-          icon: Icons.error_outline_rounded,
-          tone: _amber,
-          pale: _amberPale,
-          title: 'Not received',
-          line: '${s['ref'] ?? ''} · ${s['note'] ?? ''}',
-          amount: _n(s['debit']),
-          chip: 'Not paid',
-          kind: 'Credit',
-        ), i++));
-      } else if (s['kind'] == 'not_given' ||
-          (s['kind'] == 'reversal' && '${s['note'] ?? ''}'.startsWith('Not given'))) {
-        // The shop did not have all the goods: that much comes off.
-        rows.add(_rise(_row(
-          icon: Icons.remove_circle_outline_rounded,
-          tone: _amber,
-          pale: _amberPale,
-          title: s['orderNo'] != null ? 'Not given · ${s['orderNo']}' : 'Not given',
-          line: '${s['note'] ?? ''}'.replaceFirst(RegExp(r'^Not given:\s*'), ''),
-          amount: _n(s['credit']),
-          chip: 'Taken off',
-          kind: 'Debit',
-        ), i++));
-      } else if (s['kind'] == 'payment' || _n(s['credit']) > 0) {
-        final pay = s['kind'] == 'payment';
-        // Every line has a number. An older website may not send one.
-        final ref = '${s['ref'] ?? ''}'.isNotEmpty
-            ? '${s['ref']}'
-            : '${pay ? 'RC' : 'CN'}-${s['id'] ?? ''}';
-        // A recorded payment has a receipt to download (its PD number).
-        final receipt = '${s['receipt'] ?? ''}';
-        rows.add(_rise(_row(
-          icon: pay ? Icons.check_circle_rounded : Icons.assignment_return_rounded,
-          tone: _green,
-          pale: _greenPale,
-          title: pay
-              ? 'Payment${_method(s['method'])}'
-              : '${s['what'] ?? 'Credit note'}',
-          line: [
-            _loanDay(s['date']),
-            '${pay ? 'Receipt' : 'Ref'} $ref',
-          ].join(' · '),
-          amount: _n(s['credit']),
-          chip: 'Paid',
-          kind: 'Debit',
-          onReceipt: pay && receipt.isNotEmpty
-              ? () => _openDoc(context, 'receipt', receipt, download: true)
-              : null,
-        ), i++));
-      } else if (_n(s['debit']) > 0 &&
-          !open.contains('${s['creditRef'] ?? s['ref']}')) {
-        rows.add(_rise(_row(
-          icon: Icons.receipt_long_rounded,
-          tone: _green,
-          pale: _greenPale,
-          title:
-              'Credit ${_cref(s)}',
-          line: [
-            'Taken ${_loanDay(s['date'])}',
-            if (_venus(s).isNotEmpty) 'Invoice ${_venus(s)}',
-            'Paid off',
-          ].join(' · '),
-          amount: _n(s['debit']),
-          chip: 'Paid',
-          kind: 'Credit',
-        ), i++));
-      }
+    for (final s in _takenOff.where(_seen)) {
+      final note = '${s['note'] ?? ''}';
+      // The shop did not have all the goods: that much comes off.
+      final short = s['kind'] == 'not_given' ||
+          (s['kind'] == 'reversal' && note.startsWith('Not given'));
+      final gone = s['kind'] == 'cancelled' || (s['kind'] == 'reversal' && !short);
+      final no = '${s['orderNo'] ?? s['ref'] ?? ''}';
+      rows.add(_rise(_row(
+        icon: gone
+            ? Icons.cancel_rounded
+            : short
+                ? Icons.remove_circle_outline_rounded
+                : Icons.assignment_return_rounded,
+        tone: gone ? _mid : _amber,
+        pale: gone ? _tile : _amberPale,
+        title: [
+          short ? 'Not given' : gone ? 'Cancelled' : '${s['what'] ?? 'Credit note'}',
+          if (no.isNotEmpty) no,
+        ].join(' · '),
+        line: short || s['kind'] == 'cancelled'
+            ? note.replaceFirst(RegExp(r'^(Not given|Cancelled):\s*'), '')
+            : _loanDay(s['date']),
+        amount: _n(s['credit']),
+        chip: gone ? 'Cancelled' : 'Taken off',
+      ), i++));
     }
     if (rows.isNotEmpty) {
-      rows.insert(0, _group('Paid', Icons.check_circle_rounded, _green));
+      rows.insert(0, _group('Taken off', Icons.remove_circle_outline_rounded, _mid));
+    }
+    return rows;
+  }
+
+  // ── Paid ──────────────────────────────────────────────────────
+
+  /// The money Accounts received, newest first.
+  List<Map<String, dynamic>> get _payments => [
+        for (final s in _list('statement'))
+          if (s['kind'] == 'payment') s,
+      ];
+
+  /// What really came. Less than the customer said when some was missing.
+  int _came(Map<String, dynamic> s) =>
+      _n(s['received']) > 0 ? _n(s['received']) : _n(s['credit']);
+
+  /// Every payment has a number. An older website may not send one.
+  String _payNo(Map<String, dynamic> s) => '${s['ref'] ?? ''}'.isNotEmpty
+      ? '${s['ref']}'
+      : 'RC-${s['id'] ?? ''}';
+
+  Future<void> _showPaid(_PaidSheet sheet) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        builder: (_) => sheet,
+      );
+
+  Future<void> _showPayment(Map<String, dynamic> s) {
+    final receipt = '${s['receipt'] ?? ''}';
+    final said = _n(s['credit']);
+    final how = _method(s['method']);
+    return _showPaid(_PaidSheet(
+      title: 'Payment received',
+      amount: _came(s),
+      facts: [
+        ('Receipt', _payNo(s)),
+        ('Date', _loanDay(s['date'])),
+        if (how.isNotEmpty) ('Paid with', how),
+        if (said > _came(s)) ...[
+          ('You said', _ugx(said)),
+          ('Not received', _ugx(said - _came(s))),
+        ],
+      ],
+      owed: _n(_LoanStore().account?['owed']),
+      onReceipt: receipt.isEmpty
+          ? null
+          : () => _openDoc(context, 'receipt', receipt, download: true),
+    ));
+  }
+
+  List<Widget> _payRows() {
+    final rows = <Widget>[];
+    var i = 0;
+    for (final s in _payments.where(_seen)) {
+      final said = _n(s['credit']);
+      final how = _method(s['method']);
+      rows.add(_rise(_row(
+        icon: Icons.check_circle_rounded,
+        tone: _green,
+        pale: _greenPale,
+        title: how.isEmpty ? 'Payment' : how,
+        line: '${_payNo(s)} · ${_loanDay(s['date'])}',
+        amount: _came(s),
+        sub: said > _came(s) ? 'of ${_ugx(said)}' : null,
+        chip: 'Received',
+        kind: 'Debit',
+        onTap: () => _showPayment(s),
+      ), i++));
+    }
+    if (rows.isNotEmpty) {
+      rows.insert(0, _group('Money you paid', Icons.payments_rounded, _green));
+    }
+    return rows;
+  }
+
+  /// Credits with nothing left to pay.
+  List<Widget> _fullRows() {
+    final rows = <Widget>[];
+    var i = 0;
+    for (final b in _list('paidBills').where(_seen)) {
+      rows.add(_rise(_row(
+        icon: Icons.verified_rounded,
+        tone: _green,
+        pale: _greenPale,
+        title: 'Credit ${_cref(b)}',
+        line: [
+          'Paid ${_loanDay(b['paidOn'])}',
+          if (_venus(b).isNotEmpty) 'Invoice ${_venus(b)}',
+        ].join(' · '),
+        amount: _n(b['amount']),
+        chip: 'Fully paid',
+        kind: 'Credit',
+        onTap: () => _showPaid(_PaidSheet(
+          title: 'Fully paid',
+          amount: _n(b['amount']),
+          facts: [
+            ('Credit', _cref(b)),
+            if (_venus(b).isNotEmpty) ('Invoice number', _venus(b)),
+            ('Taken', _loanDay(b['date'])),
+            ('Paid', _loanDay(b['paidOn'])),
+          ],
+          goods: [for (final g in (b['details'] as List? ?? const [])) '$g'],
+          owed: _n(_LoanStore().account?['owed']),
+        )),
+      ), i++));
+    }
+    if (rows.isNotEmpty) {
+      rows.insert(0, _group('Fully paid', Icons.verified_rounded, _green));
     }
     return rows;
   }
 
   String _method(Object? m) => switch ('$m') {
-        'cash' => ' · Cash',
-        'mobile_money' => ' · Mobile Money',
-        'bank' => ' · Bank',
-        'card' => ' · Card',
+        'cash' => 'Cash',
+        'mobile_money' => 'Mobile Money',
+        'bank' => 'Bank',
+        'card' => 'Card',
         _ => '',
       };
 
@@ -4001,8 +4149,8 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
     String? sub,
     /// 'Credit' (goods taken) or 'Debit' (money paid), over the amount.
     String? kind,
-    /// When set, the card can be tapped to download the receipt PDF.
-    VoidCallback? onReceipt,
+    /// When set, the card can be tapped to see it in full.
+    VoidCallback? onTap,
   }) {
       final card = Container(
         margin: const EdgeInsets.only(top: 10),
@@ -4034,12 +4182,12 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: _txt(12, color: _mid, height: 1.35)),
-                  if (onReceipt != null) ...[
+                  if (onTap != null) ...[
                     const SizedBox(height: 7),
                     Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.download_rounded, size: 15, color: _brandDark),
+                      Icon(Icons.receipt_long_rounded, size: 15, color: _brandDark),
                       const SizedBox(width: 4),
-                      Text('Get receipt',
+                      Text('Tap to see',
                           style: _txt(12,
                               weight: FontWeight.w800, color: _brandDark)),
                     ]),
@@ -4073,8 +4221,171 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
           ],
         ),
       );
-      if (onReceipt == null) return card;
-      return _Pressable(scale: 0.99, onTap: onReceipt, child: card);
+      if (onTap == null) return card;
+      return _Pressable(scale: 0.99, onTap: onTap, child: card);
+  }
+}
+
+/// The good news, from the bottom: a payment that came, or a credit paid
+/// in full. The money big, then the facts, then what is left to pay.
+class _PaidSheet extends StatelessWidget {
+  const _PaidSheet({
+    required this.title,
+    required this.amount,
+    required this.facts,
+    required this.owed,
+    this.goods = const [],
+    this.onReceipt,
+  });
+
+  final String title;
+  final int amount;
+  final List<(String, String)> facts;
+
+  /// What the customer owes now, after this.
+  final int owed;
+  final List<String> goods;
+  final VoidCallback? onReceipt;
+
+  Widget _button(String label, IconData? icon, Color color, VoidCallback onTap) =>
+      _Pressable(
+        scale: 0.97,
+        onTap: onTap,
+        child: Container(
+          height: 54,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+              color: color, borderRadius: BorderRadius.circular(14)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (icon != null) ...[
+              Icon(icon, size: 21, color: _onLime),
+              const SizedBox(width: 8),
+            ],
+            Text(label,
+                style: _txt(16, weight: FontWeight.w800, color: _onLime)),
+          ]),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    Widget tick = Container(
+      width: 76,
+      height: 76,
+      decoration: const BoxDecoration(color: _lime, shape: BoxShape.circle),
+      child: const Icon(Icons.check_rounded, size: 46, color: _onLime),
+    );
+    if (!still) {
+      tick = tick
+          .animate()
+          .fadeIn(duration: 160.ms)
+          .scale(begin: const Offset(0.7, 0.7), duration: 380.ms, curve: Curves.easeOutBack);
+    }
+    return _Sheet(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 104,
+              child: Stack(alignment: Alignment.center, children: [
+                // One soft ring that opens out from the tick, once.
+                if (!still)
+                  Container(
+                    width: 76,
+                    height: 76,
+                    decoration: BoxDecoration(
+                        color: _lime.withOpacity(0.35), shape: BoxShape.circle),
+                  )
+                      .animate(delay: 180.ms)
+                      .scale(end: const Offset(1.4, 1.4), duration: 620.ms, curve: _ease)
+                      .fadeOut(duration: 620.ms),
+                tick,
+              ]),
+            ),
+            const SizedBox(height: 6),
+            Text(title, textAlign: TextAlign.center, style: _title(21)),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(_ugx(amount),
+                  style: _title(34, weight: FontWeight.w900)),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+              decoration: BoxDecoration(
+                  color: _tile, borderRadius: BorderRadius.circular(16)),
+              child: Column(children: [
+                for (final (label, value) in facts)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: _txt(14.5, color: _mid)),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Text(value,
+                              textAlign: TextAlign.right,
+                              style: _txt(14.5,
+                                  weight: FontWeight.w800, color: _ink)),
+                        ),
+                      ],
+                    ),
+                  ),
+              ]),
+            ),
+            if (goods.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Text('Items', style: _txt(14, weight: FontWeight.w800, color: _ink)),
+              for (final g in goods)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(g, style: _txt(13.5, color: _inkSoft, height: 1.35)),
+                ),
+            ],
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
+              decoration: BoxDecoration(
+                  color: owed > 0 ? _amberPale : _greenPale,
+                  borderRadius: BorderRadius.circular(16)),
+              child: Row(children: [
+                Icon(owed > 0 ? Icons.schedule_rounded : Icons.verified_rounded,
+                    size: 21, color: owed > 0 ? _amber : _green),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                      owed > 0
+                          ? 'Left to pay now'
+                          : owed < 0
+                              ? 'You paid extra'
+                              : 'All paid',
+                      style: _txt(14.5,
+                          weight: FontWeight.w800,
+                          color: owed > 0 ? _amber : _green)),
+                ),
+                if (owed != 0)
+                  Text(_ugx(owed.abs()),
+                      style: _txt(15,
+                          weight: FontWeight.w800,
+                          color: owed > 0 ? _amber : _green)),
+              ]),
+            ),
+            const SizedBox(height: 18),
+            if (onReceipt != null) ...[
+              _button('Get receipt', Icons.download_rounded, _lime, onReceipt!),
+              const SizedBox(height: 10),
+            ],
+            _button('Done', null, onReceipt == null ? _lime : _tile,
+                () => _Shut(context).pop()),
+          ],
+        ),
+      ),
+    );
   }
 }
 

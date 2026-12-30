@@ -812,6 +812,8 @@ class AH_Rest_Desks {
 			'approval_rules'       => 'Approval rules changed',
 			'customers_deleted'    => 'Customers deleted',
 			'customer_added'       => 'Customer added',
+			'points_given'         => 'Points given',
+			'points_taken'         => 'Points taken away',
 			'price_changed'        => 'Price changed',
 			'stock_count_approved' => 'Stock count approved',
 			'stock_count_deleted'  => 'Stock count deleted',

@@ -3914,8 +3914,9 @@ class AlHadeedShop extends StatefulWidget {
   State<AlHadeedShop> createState() => _AlHadeedShopState();
 }
 
-/// The wide "Order now" button floating over the shop, just above the
-/// bottom bar. With items in the cart it says how many and the total.
+/// The small "Go to cart" button floating over the shop, just above the
+/// bottom bar. It says how many items and the total, and is only as wide
+/// as its words, so it hides as little of the shop as possible.
 class _OrderNowBar extends StatelessWidget {
   const _OrderNowBar();
 
@@ -3928,8 +3929,8 @@ class _OrderNowBar extends StatelessWidget {
           // nothing to order.
           if (n == 0) return const SizedBox.shrink();
           return Center(
-            child: FractionallySizedBox(
-              widthFactor: 0.86,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
               child: _Pressable(
                 scale: 0.97,
                 onTap: () => Navigator.of(context).pushReplacement(
@@ -3940,37 +3941,31 @@ class _OrderNowBar extends StatelessWidget {
                       FadeTransition(opacity: a, child: c),
                 )),
                 child: Container(
-                  height: 58,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  height: 44,
+                  padding: const EdgeInsets.only(left: 7, right: 12),
                   decoration: BoxDecoration(
                     color: _lime,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Row(children: [
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Container(
-                      width: 42,
-                      height: 42,
+                      height: 30,
+                      constraints: const BoxConstraints(minWidth: 30),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
                       alignment: Alignment.center,
-                      decoration: const BoxDecoration(
-                          color: _white, shape: BoxShape.circle),
-                      child: n == 0
-                          ? const Icon(Icons.shopping_cart_rounded,
-                              size: 20, color: _onLime)
-                          : Text('$n',
-                              style: _title(16, color: _onLime)),
+                      decoration: BoxDecoration(
+                          color: _white,
+                          borderRadius: BorderRadius.circular(15)),
+                      child: Text('$n', style: _title(14, color: _onLime)),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text('Go to cart',
-                          style: _title(18, color: _onLime)),
-                    ),
-                    if (n > 0)
-                      Text(_ugx(_CartStore().subtotal),
-                          style: _title(15, color: _onLime)),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 9),
+                    Text('Go to cart', style: _title(15, color: _onLime)),
+                    const SizedBox(width: 14),
+                    Text(_ugx(_CartStore().subtotal),
+                        style: _title(14, color: _onLime)),
+                    const SizedBox(width: 5),
                     const Icon(Icons.arrow_forward_rounded,
-                        size: 22, color: _onLime),
-                    const SizedBox(width: 10),
+                        size: 18, color: _onLime),
                   ]),
                 ),
               ),
@@ -4291,7 +4286,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                     _body(mq),
                     // Order now: always in reach, just above the bar.
                     const Positioned(
-                        left: 0, right: 0, bottom: 10, child: _OrderNowBar()),
+                        left: 16, right: 16, bottom: 10, child: _OrderNowBar()),
                   ]),
                 ),
               ],
@@ -6274,7 +6269,6 @@ class _ProductSheetState extends State<_ProductSheet> {
   /// the shop for the next item.
   Future<void> _order({required bool straightToCart}) async {
     final navigator = _Shut(context);
-    final messenger = ScaffoldMessenger.of(context);
     if (_qty > _stock) _qty = _CartStore.q(_stock);
     if (_qty <= 0) return;
     final added = await _CartStore().add(_p, _qty);
@@ -6291,17 +6285,7 @@ class _ProductSheetState extends State<_ProductSheet> {
       ));
       return;
     }
-
-    messenger.showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        elevation: 0,
-        backgroundColor: _ink,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        content: Text('${_CartStore.text(_qty)} added to your order.',
-            style: _txt(13.5, color: _white)),
-      ),
-    );
+    // No message: the number on the cart goes up.
   }
 
   Widget _stepButton(IconData icon, {VoidCallback? onTap}) => _Pressable(

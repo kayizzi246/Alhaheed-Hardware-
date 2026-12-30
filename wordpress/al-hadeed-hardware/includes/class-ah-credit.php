@@ -113,6 +113,32 @@ class AH_Credit {
 	 * the oldest bills first. Each: amount left, date, due date.
 	 */
 	public static function open_bills( $customer_id ) {
+		return array_values( array_filter( self::bills( $customer_id ), function ( $b ) {
+			return $b['left'] > 0;
+		} ) );
+	}
+
+	/**
+	 * The bills paid to the last shilling, the last one cleared first, each
+	 * with the day it was cleared. Cancelled sales are not in here.
+	 */
+	public static function paid_bills( $customer_id, $limit = 50 ) {
+		$list = array_values( array_filter( self::bills( $customer_id ), function ( $b ) {
+			return $b['left'] <= 0;
+		} ) );
+		usort( $list, function ( $a, $b ) {
+			return strcmp( $b['paidOn'], $a['paidOn'] ) ?: $b['id'] - $a['id'];
+		} );
+		$list = array_slice( $list, 0, $limit );
+		foreach ( $list as &$b ) {
+			$b['details'] = $b['orderId'] ? self::item_lines( wc_get_order( $b['orderId'] ), true ) : array();
+		}
+		unset( $b );
+		return $list;
+	}
+
+	/** Every bill, paid or not, oldest first, with what is left on it. */
+	private static function bills( $customer_id ) {
 		global $wpdb;
 		$rows = $wpdb->get_results( $wpdb->prepare(
 			'SELECT id, kind, amount, order_id, receipt_no, entry_date, due_on FROM ' . self::t( 'credit_entries' ) . ' WHERE customer_id = %d ORDER BY entry_date, id',
@@ -127,6 +153,7 @@ class AH_Credit {
 		}
 		$bills = array();
 		$paid  = 0;
+		$when  = array(); // Each time money came off: the day, and all so far.
 		foreach ( (array) $rows as $r ) {
 			$a = (int) $r['amount'];
 			if ( 'reversal' === $r['kind'] && (int) $r['order_id'] ) {
@@ -156,19 +183,31 @@ class AH_Credit {
 					'venus'   => $o_bill ? trim( (string) $o_bill->get_meta( '_ah_ecn' ) ) : '',
 				);
 			} else {
-				$paid += -$a;
+				$paid  += -$a;
+				$when[] = array( $r['entry_date'], $paid );
 			}
 		}
 		// Oldest first.
+		$sum = 0;
 		foreach ( $bills as &$b ) {
-			$take       = min( $paid, $b['left'] );
-			$b['left'] -= $take;
-			$paid      -= $take;
+			$take        = min( $paid, $b['left'] );
+			$b['left']  -= $take;
+			$paid       -= $take;
+			$sum        += $b['amount'];
+			$b['paidOn'] = '';
+			if ( $b['left'] <= 0 ) {
+				// The day enough had come in. Paid ahead: the day it was taken.
+				$b['paidOn'] = $b['date'];
+				foreach ( $when as $w ) {
+					if ( $w[1] >= $sum ) {
+						$b['paidOn'] = max( $w[0], $b['date'] );
+						break;
+					}
+				}
+			}
 		}
 		unset( $b );
-		return array_values( array_filter( $bills, function ( $b ) {
-			return $b['left'] > 0;
-		} ) );
+		return $bills;
 	}
 
 	/** Days since a date. */
@@ -570,15 +609,19 @@ class AH_Credit {
 	/**
 	 * Every product on an order, one short line each: "Name - qty @ price".
 	 * The statement uses this to show the full details of a line, not just
-	 * its total. Quantities are the amount ordered.
+	 * its total. Quantities are the amount ordered, or with $given what was
+	 * given and paid for.
 	 */
-	public static function item_lines( $order ) {
+	public static function item_lines( $order, $given = false ) {
 		if ( ! $order instanceof WC_Order ) {
 			return array();
 		}
 		$out = array();
 		foreach ( AH_Shape::items( $order ) as $it ) {
-			$qty  = ( $it['qty_ordered'] ?: $it['quantity'] );
+			$qty  = $given ? $it['quantity'] : ( $it['qty_ordered'] ?: $it['quantity'] );
+			if ( $given && $qty <= 0 ) {
+				continue;
+			}
 			$qty  = rtrim( rtrim( number_format( (float) $qty, 2, '.', '' ), '0' ), '.' );
 			$out[] = sprintf( '%s - %s @ %s', $it['product_name'], $qty, number_format( (int) $it['unit_price'] ) );
 		}
@@ -951,6 +994,8 @@ class AH_Credit {
 				'available' => max( 0, $limit - $owed - $waiting ),
 			) ),
 			'bills'     => self::open_bills( $user->ID ),
+			// The ones paid in full, for the Paid list.
+			'paidBills' => self::paid_bills( $user->ID ),
 			// Loan orders taken but not yet booked at Accounts.
 			'waitingOrders' => self::waiting_list( $user->ID ),
 			'statement' => self::statement( $user->ID, 100 ),
