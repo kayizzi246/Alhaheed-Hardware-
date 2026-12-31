@@ -79,6 +79,10 @@ class AH_Docs {
 		if ( 'supplier' === $type ) {
 			return $user && user_can( $user, 'ah_desk_manager' ) ? true : self::err( 'ah_forbidden', 'Only the manager can open this', 403 );
 		}
+		// The store never sees money, and every one of these papers has it.
+		if ( $user && 'store' === AH_Roles::desk_of( $user ) ) {
+			return self::err( 'ah_forbidden', 'The store cannot open this', 403 );
+		}
 		$owner = self::owner_of( $type, $id );
 		if ( is_wp_error( $owner ) ) {
 			return $owner;
@@ -442,6 +446,7 @@ class AH_Docs {
 				'name'     => $o->get_meta( '_ah_company_name' ) ?: trim( $o->get_formatted_billing_full_name() ),
 				'phone'    => $o->get_billing_phone(),
 				'order'    => AH_Shape::order_no( $o ),
+				'goods'    => $o,
 				'when'     => $p['created_at'],
 				'amount'   => $paid,
 				'handed'   => (int) $p['amount_paid'],
@@ -465,6 +470,7 @@ class AH_Docs {
 			'name'     => $u ? $u->display_name : '',
 			'phone'    => $u ? ( get_user_meta( $u->ID, 'ah_phone', true ) ?: get_user_meta( $u->ID, 'billing_phone', true ) ) : '',
 			'order'    => $o ? AH_Shape::order_no( $o ) : '',
+			'goods'    => $o ?: null,
 			'when'     => $e['created_at'],
 			'amount'   => -(int) $e['amount'],
 			'handed'   => -(int) $e['amount'],
@@ -479,7 +485,9 @@ class AH_Docs {
 
 	public static function receipt( $no ) {
 		$r = self::receipt_row( $no );
-		$p = new AH_Pdf( AH_Pdf::ROLL, 2000, true, 'Receipt ' . $no );
+		// Every item is on it: a long order makes a longer paper.
+		$items = ! empty( $r['goods'] ) ? AH_Shape::items( $r['goods'] ) : array();
+		$p     = new AH_Pdf( AH_Pdf::ROLL, 2000 + 90 * count( $items ), true, 'Receipt ' . $no );
 		$w = AH_Pdf::ROLL;
 		$c = $w / 2;
 		$y = 22;
@@ -518,6 +526,29 @@ class AH_Docs {
 		}
 		$p->line( 12, $y, $w - 12, $y, self::SOFT, 0.6, true );
 		$y += 16;
+		if ( $items ) {
+			$p->text( 12, $y, 'ITEMS (' . count( $items ) . ')', 8, true, self::INK );
+			$y  += 14;
+			$sum = 0;
+			foreach ( $items as $i ) {
+				foreach ( AH_Pdf::lines( $i['product_name'], 8.5, $w - 24, true ) as $l ) {
+					$p->text( 12, $y, $l, 8.5, true, self::INK );
+					$y += 11;
+				}
+				$qty = rtrim( rtrim( number_format( $i['quantity'], 2 ), '0' ), '.' );
+				$p->text( 12, $y, $qty . ' ' . $i['unit'] . ' x ' . number_format( $i['unit_price'] ), 8, false, self::SOFT );
+				$p->text( $w - 12, $y, self::ugx( $i['line_total'] ), 8.5, true, self::INK, 'right' );
+				$y   += 15;
+				$sum += (int) $i['line_total'];
+			}
+			$total = AH_Shape::money( $r['goods']->get_total() );
+			if ( $total !== $sum ) {
+				$row( $total < $sum ? 'Discount' : 'Delivery and other', ( $total < $sum ? '-' : '' ) . self::ugx( abs( $total - $sum ) ) );
+			}
+			$row( 'Order total', self::ugx( $total ), true );
+			$p->line( 12, $y - 4, $w - 12, $y - 4, self::SOFT, 0.6, true );
+			$y += 12;
+		}
 		$row( 'Not paid before', self::ugx( max( 0, $r['before'] ) ) );
 		$p->rect( 8, $y - 10, $w - 16, 24, self::LIME );
 		$p->text( 14, $y + 5.5, 'AMOUNT PAID', 9, true, self::DARK );

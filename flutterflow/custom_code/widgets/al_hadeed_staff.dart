@@ -3592,6 +3592,14 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
                   _shortTime(r['created_at']?.toString()),
                 ],
                 amount: _int(r['amount_paid']),
+                onTap: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                  builder: (_) => _ReceiptSheet(r),
+                ),
               ),
             )
           ),
@@ -4349,13 +4357,18 @@ class _BigButton extends StatelessWidget {
 
 class _PlainCard extends StatelessWidget {
   const _PlainCard(
-      {required this.title, required this.line, required this.amount});
+      {required this.title, required this.line, required this.amount, this.onTap});
   final String title;
   final List<Object?> line;
   final int amount;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => onTap == null
+      ? _box()
+      : _Pressable(scale: 0.98, onTap: onTap, child: _box());
+
+  Widget _box() => Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(16),
         decoration: _cardBox(),
@@ -4378,9 +4391,161 @@ class _PlainCard extends StatelessWidget {
             const SizedBox(width: 10),
             Text(amount < 0 ? '-${_ugx(-amount)}' : _ugx(amount),
                 style: _title(14.5, color: amount < 0 ? _ember : _ink)),
+            if (onTap != null) ...[
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right_rounded, size: 22, color: _ink),
+            ],
           ],
         ),
       );
+}
+
+/// One receipt with every item on it. The PDF is one tap away.
+class _ReceiptSheet extends StatefulWidget {
+  const _ReceiptSheet(this.row);
+  final Map<String, dynamic> row;
+
+  @override
+  State<_ReceiptSheet> createState() => _ReceiptSheetState();
+}
+
+class _ReceiptSheetState extends State<_ReceiptSheet> {
+  Map<String, dynamic>? _r;
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _error = null);
+    try {
+      final no = Uri.encodeComponent('${widget.row['receipt_no']}');
+      final r = await _apiGet('/api/cashier/receipts/$no');
+      if (mounted) setState(() => _r = (r['receipt'] as Map).cast<String, dynamic>());
+    } on _ApiError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  Future<void> _pdf() async {
+    setState(() => _busy = true);
+    try {
+      // Goods taken on credit are not a payment: their paper is the order.
+      final credit = widget.row['method'] == 'credit';
+      final id = credit ? '${widget.row['order_id']}' : '${widget.row['receipt_no']}';
+      final r = await _apiGet(
+          '/api/docs/link?type=${credit ? 'order' : 'receipt'}&id=${Uri.encodeQueryComponent(id)}');
+      await launchURL('${r['url']}&download=1');
+    } on _ApiError catch (e) {
+      if (mounted) _toast(context, e.message, bad: true);
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Widget _line(String k, String v, {bool big = false}) => Padding(
+        padding: const EdgeInsets.only(bottom: 9),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(k, style: big ? _title(16) : _txt(13.5, color: _mid)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(v,
+                textAlign: TextAlign.right,
+                style: big
+                    ? _title(17, weight: FontWeight.w800)
+                    : _txt(13.5, weight: FontWeight.w700, color: _ink)),
+          ),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final r = _r;
+    final items = ((r?['items'] as List?) ?? const [])
+        .map((x) => (x as Map).cast<String, dynamic>())
+        .toList();
+    final sum = items.fold<int>(0, (a, i) => a + _int(i['line_total']));
+    final total = _int(r?['total']);
+    final credit = r?['method'] == 'credit';
+    return _Sheet(
+      foot: Padding(
+        padding: EdgeInsets.fromLTRB(
+            20, 12, 20, MediaQuery.paddingOf(context).bottom + 14),
+        child: _Pressable(
+          scale: 0.98,
+          onTap: _busy || r == null ? null : _pdf,
+          child: Container(
+            height: 50,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                color: _lime, borderRadius: BorderRadius.circular(14)),
+            child: Text(_busy ? 'Opening…' : 'Download PDF',
+                style: _txt(15.5, weight: FontWeight.w800, color: _onLime)),
+          ),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Receipt ${widget.row['receipt_no']}', style: _title(20)),
+          const SizedBox(height: 14),
+          if (_error != null) ...[
+            Text(_error!, style: _txt(14, weight: FontWeight.w600, color: _ember)),
+            TextButton(
+                onPressed: _load,
+                child: Text('Try again',
+                    style: _txt(14.5, weight: FontWeight.w800, color: _ink))),
+          ] else if (r == null)
+            const Padding(
+              padding: EdgeInsets.all(30),
+              child: Center(child: CircularProgressIndicator(color: _lime)),
+            )
+          else ...[
+            _line('Order', '${r['orderNo']}'),
+            _line('Customer', '${r['customer'] ?? ''}'),
+            _line('When', _when(r['dateTime']?.toString())),
+            _line('Paid by', credit ? 'On credit' : _method(r['method'])),
+            if ('${r['transactionRef'] ?? ''}'.isNotEmpty)
+              _line('Transaction ID', '${r['transactionRef']}'),
+            _line('Taken by', '${r['cashier'] ?? ''}'),
+            const Divider(height: 18, color: _hairline),
+            Text('Items (${items.length})', style: _title(15)),
+            const SizedBox(height: 10),
+            for (final i in items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${i['product_name'] ?? ''}',
+                          style: _txt(14, weight: FontWeight.w700, color: _ink)),
+                      const SizedBox(height: 2),
+                      Text(
+                          '${_qtyText(_num(i['quantity']))} ${i['unit'] ?? ''} × ${_ugx(_int(i['unit_price']))}',
+                          style: _txt(12.5, color: _mid)),
+                    ]),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(_ugx(_int(i['line_total'])),
+                      style: _txt(14, weight: FontWeight.w700, color: _ink)),
+                ]),
+              ),
+            const Divider(height: 18, color: _hairline),
+            if (total != sum)
+              _line(total < sum ? 'Discount' : 'Delivery and other',
+                  '${total < sum ? '− ' : ''}${_ugx((total - sum).abs())}'),
+            _line('Total', _ugx(total), big: true),
+            _line(credit ? 'Paid now' : 'Paid', _ugx(_int(r['amountPaid']))),
+            if (_int(r['change']) > 0) _line('Change', _ugx(_int(r['change']))),
+            if (credit) _line('On credit', _ugx(_int(r['onLoan']))),
+          ],
+        ]),
+      ),
+    );
+  }
 }
 
 /// One order the store gave out: a short line, tap to see it.

@@ -4763,8 +4763,55 @@ class _ReceiptSheet extends StatelessWidget {
         'cash' => 'Cash',
         'mobile_money' => 'Mobile Money',
         'card' => 'Card',
+        'credit' => 'On credit',
         _ => payment['method'] as String? ?? '',
       };
+
+  /// Everything bought, one line for each item, then the total.
+  List<Widget> _goods() {
+    final items = ((order['items'] as List?) ?? const [])
+        .map((x) => (x as Map).cast<String, dynamic>())
+        .toList();
+    if (items.isEmpty) return const [];
+    int n(Object? v) => (v as num?)?.toInt() ?? 0;
+    final sum = items.fold<int>(0, (a, i) => a + n(i['line_total']));
+    final total = n(order['total']);
+    return [
+      const SizedBox(height: 4),
+      const Divider(height: 1, thickness: 1, color: _hairline),
+      const SizedBox(height: 14),
+      Text('Items (${items.length})', style: _title(15)),
+      const SizedBox(height: 10),
+      for (final i in items)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${i['product_name'] ?? i['name'] ?? ''}',
+                    style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
+                const SizedBox(height: 2),
+                Text(
+                    '${_CartStore.text(i['quantity'] as num? ?? 0)} ${i['unit'] ?? ''} × ${_ugx(n(i['unit_price']))}',
+                    style: _txt(12.5, color: _mid)),
+              ]),
+            ),
+            const SizedBox(width: 12),
+            Text(_ugx(n(i['line_total'])),
+                style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
+          ]),
+        ),
+      const Divider(height: 1, thickness: 1, color: _hairline),
+      const SizedBox(height: 12),
+      if (total != sum)
+        _row(total < sum ? 'Discount' : 'Delivery and other',
+            '${total < sum ? '− ' : ''}${_ugx((total - sum).abs())}'),
+      Row(children: [
+        Expanded(child: Text('Total', style: _title(16))),
+        Text(_ugx(total), style: _title(17, weight: FontWeight.w800)),
+      ]),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -4817,6 +4864,7 @@ class _ReceiptSheet extends StatelessWidget {
               _row('Code', payment['transaction_ref'] as String),
             _row('Received by', payment['cashier_name'] as String? ?? ''),
             _row('When', _when(payment['created_at'] as String?)),
+            ..._goods(),
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(16),
