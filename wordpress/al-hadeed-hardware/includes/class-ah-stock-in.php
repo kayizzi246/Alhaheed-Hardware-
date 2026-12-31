@@ -3,10 +3,13 @@
  * Stock in: how new stock gets onto the shelf.
  *
  *   1. The manager lists the goods: how many, the buying price and the
- *      selling price of each. Sent to the store.
+ *      selling price of each, who supplied it, and remarks. Sent to the
+ *      store.
  *   2. The store counts what really came. Less than the list: they say
- *      so ("less by 3") before they approve. The store never sees money.
- *   3. Accounts types the invoice number from Venus and approves.
+ *      so ("less by 3") before they approve. They can put remarks on any
+ *      item ("damaged"). The store never sees money.
+ *   3. Accounts types the EFRIS number, the invoice number from Venus and
+ *      remarks, and approves.
  *   4. Only then does the stock go up, with the new prices.
  *
  * @package AlHadeed
@@ -55,6 +58,10 @@ class AH_Stock_In {
 		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::t() . ' WHERE id = %d', (int) $id ), ARRAY_A );
 	}
 
+	private static function words( $v, $most ) {
+		return mb_substr( trim( sanitize_text_field( (string) $v ) ), 0, $most );
+	}
+
 	private static function items_of( $r ) {
 		$items = json_decode( (string) $r['items'], true );
 		return is_array( $items ) ? $items : array();
@@ -77,6 +84,9 @@ class AH_Stock_In {
 				// What the store said: "Less by 3", and why.
 				'less'      => null !== $got ? max( 0, round( (float) $l['qty'] - $got, 2 ) ) : 0,
 				'note'      => (string) ( $l['note'] ?? '' ),
+				'supplier'  => (string) ( $l['supplier'] ?? '' ),
+				// What the manager said about it.
+				'remark'    => (string) ( $l['remark'] ?? '' ),
 			);
 			if ( $money ) {
 				$line['cost']  = (int) $l['cost'];
@@ -107,6 +117,8 @@ class AH_Stock_In {
 			'accountsBy'  => (string) $r['accounts_name'],
 			'accountsAt'  => $r['accounts_at'],
 			'invoice'     => (string) $r['invoice'],
+			'efris'       => (string) ( $r['efris'] ?? '' ),
+			'accountsNote' => (string) ( $r['accounts_note'] ?? '' ),
 		);
 		if ( $money ) {
 			$out['total'] = $cost;
@@ -144,6 +156,7 @@ class AH_Stock_In {
 				'have'     => max( 0, round( (float) $p['book'] - (float) ( $held[ $p['id'] ] ?? 0 ), 2 ) ),
 				'cost'     => (int) $p['cost'],
 				'price'    => (int) $p['price'],
+				'supplier' => (string) get_post_meta( $p['id'], '_ah_supplier', true ),
 			);
 		}
 		usort( $out, function ( $a, $b ) {
@@ -188,6 +201,8 @@ class AH_Stock_In {
 				'qty'       => $qty,
 				'cost'      => $cost,
 				'price'     => $price,
+				'supplier'  => self::words( $l['supplier'] ?? '', 120 ),
+				'remark'    => self::words( $l['remark'] ?? '', 200 ),
 			);
 		}
 		if ( ! $items ) {
@@ -261,12 +276,15 @@ class AH_Stock_In {
 			if ( $got > (float) $l['qty'] + 0.001 ) {
 				return self::err( 'ah_too_many', sprintf( '%s: the list says %s. More than that, ask the manager.', $l['name'], AH_Stock::qty_text( $l['qty'] ) ) );
 			}
-			$note        = mb_substr( trim( sanitize_text_field( (string) ( $s['note'] ?? '' ) ) ), 0, 200 );
+			$note        = self::words( $s['note'] ?? '', 200 );
 			$short       = round( (float) $l['qty'] - $got, 2 );
+			if ( $short > 0 && 'less' === strtolower( $note ) ) {
+				$note = ''; // "Less by 3" says it already.
+			}
 			$l['received'] = $got;
 			$l['note']   = $short > 0 ? trim( 'Less by ' . AH_Stock::qty_text( $short ) . ( $note ? '. ' . $note : '' ) ) : $note;
-			if ( $short > 0 ) {
-				$less[] = $l['name'] . ' less by ' . AH_Stock::qty_text( $short );
+			if ( '' !== $l['note'] ) {
+				$less[] = $l['name'] . ': ' . $l['note'];
 			}
 		}
 		unset( $l );
@@ -283,7 +301,7 @@ class AH_Stock_In {
 		$what = $less ? implode( '; ', $less ) : 'All came';
 		AH_Flow::log_event( 0, 'store', 'stock_in_store', null, null, $me->ID, $no . ' · ' . $what );
 		if ( class_exists( 'AH_Push' ) ) {
-			AH_Push::send( AH_Push::desk( 'accounts' ), 'Approve stock', sprintf( '%s: the store counted it. Type the Venus invoice and approve.', $no ), array( 'kind' => 'stock_in', 'id' => (int) $r['id'] ) );
+			AH_Push::send( AH_Push::desk( 'accounts' ), 'Approve stock', sprintf( '%s: the store counted it. Type the EFRIS number and the Venus invoice, then approve.', $no ), array( 'kind' => 'stock_in', 'id' => (int) $r['id'] ) );
 		}
 		return array( 'list' => self::shape( self::row( (int) $r['id'] ), false ) );
 	}
@@ -331,20 +349,33 @@ class AH_Stock_In {
 			return self::err( 'ah_no_invoice', 'Type the right invoice number from Venus.' );
 		}
 		$old = (string) $r['invoice'];
-		if ( $invoice === $old ) {
+		// The EFRIS number can be put right here too.
+		$old_efris = (string) ( $r['efris'] ?? '' );
+		$efris     = $req->has_param( 'efris' ) ? self::clean_invoice( $req->get_param( 'efris' ) ) : $old_efris;
+		if ( $efris !== $old_efris && ( strlen( $efris ) < 3 || strlen( $efris ) > 64 ) ) {
+			return self::err( 'ah_no_efris', 'Type the right EFRIS number.' );
+		}
+		if ( $invoice === $old && $efris === $old_efris ) {
 			return self::err( 'ah_nothing', 'That is the number it has now.' );
 		}
 		$used = self::invoice_used( $invoice, $r['id'] );
 		if ( $used ) {
 			return $used;
 		}
-		if ( false === $wpdb->update( self::t(), array( 'invoice' => $invoice ), array( 'id' => (int) $r['id'] ) ) ) {
+		if ( false === $wpdb->update( self::t(), array( 'invoice' => $invoice, 'efris' => $efris ), array( 'id' => (int) $r['id'] ) ) ) {
 			return self::err( 'ah_not_saved', 'The number was not saved. Try again.', 500 );
 		}
 		$no = self::number( $r['id'] );
 		$wpdb->update( AH_Install::table( 'stock_moves' ), array( 'ref' => $invoice ), array( 'kind' => 'received', 'note' => $no, 'ref' => $old ) );
 		$me = AH_Auth::current();
-		AH_Flow::log_event( 0, 'accounts', 'stock_in_invoice', null, null, $me->ID, sprintf( '%s · invoice %s → %s', $no, '' !== $old ? $old : 'none', $invoice ) );
+		$said = array();
+		if ( $invoice !== $old ) {
+			$said[] = sprintf( 'invoice %s → %s', '' !== $old ? $old : 'none', $invoice );
+		}
+		if ( $efris !== $old_efris ) {
+			$said[] = sprintf( 'EFRIS %s → %s', '' !== $old_efris ? $old_efris : 'none', $efris );
+		}
+		AH_Flow::log_event( 0, 'accounts', 'stock_in_invoice', null, null, $me->ID, $no . ' · ' . implode( ' · ', $said ) );
 		return array( 'list' => self::shape( self::row( (int) $r['id'] ) ) );
 	}
 
@@ -369,6 +400,18 @@ class AH_Stock_In {
 			$used = self::invoice_used( $invoice, $r['id'] );
 			if ( $used ) {
 				return $used;
+			}
+			// An app from before these boxes does not send them: it still
+			// works, or Accounts could approve nothing until it is updated.
+			$efris  = self::clean_invoice( $req->get_param( 'efris' ) );
+			$remark = mb_substr( trim( sanitize_textarea_field( (string) $req->get_param( 'note' ) ) ), 0, 500 );
+			if ( $req->has_param( 'efris' ) ) {
+				if ( strlen( $efris ) < 3 || strlen( $efris ) > 64 ) {
+					return self::err( 'ah_no_efris', 'Type the EFRIS number.' );
+				}
+				if ( mb_strlen( $remark ) < 2 ) {
+					return self::err( 'ah_no_remarks', 'Type the remarks. If all is good, type All good.' );
+				}
 			}
 			$me = AH_Auth::current();
 			$no = self::number( $r['id'] );
@@ -401,11 +444,13 @@ class AH_Stock_In {
 			$wpdb->update( self::t(), array(
 				'status'        => 'done',
 				'invoice'       => $invoice,
+				'efris'         => $efris,
+				'accounts_note' => $remark,
 				'accounts_by'   => $me->ID,
 				'accounts_name' => $me->display_name,
 				'accounts_at'   => current_time( 'mysql' ),
 			), array( 'id' => (int) $r['id'] ) );
-			AH_Flow::log_event( 0, 'accounts', 'stock_in_done', null, null, $me->ID, sprintf( '%s · invoice %s', $no, $invoice ) );
+			AH_Flow::log_event( 0, 'accounts', 'stock_in_done', null, null, $me->ID, $no . ' · invoice ' . $invoice . ( $efris ? ' · EFRIS ' . $efris : '' ) . ( $remark ? ' · ' . $remark : '' ) );
 			if ( class_exists( 'AH_Push' ) ) {
 				AH_Push::send( AH_Push::desk( 'store' ), 'Stock added', sprintf( '%s is approved. The stock is updated.', $no ), array( 'kind' => 'stock_in', 'id' => (int) $r['id'] ) );
 			}

@@ -2831,13 +2831,13 @@ const Map<String, (String, List<(IconData, String, String)>)> _guides = {
     (Icons.account_balance_wallet_rounded, 'Credit', 'In the Credit tab, check payments customers sent and take credit payments.'),
   ]),
   'accounts': ('Accounts', [
-    (Icons.move_to_inbox_rounded, 'Approve stock', 'The store counted new stock. Type the invoice from Venus, then approve.'),
+    (Icons.move_to_inbox_rounded, 'Approve stock', 'The store counted new stock. Type the EFRIS number and the invoice from Venus, then approve.'),
     (Icons.payments_rounded, 'Orders', 'Tap an order. Take cash, Mobile Money or card, or put it on credit.'),
     (Icons.inventory_2_rounded, 'Then the store', 'Then the order goes to the store. The store gives out the goods.'),
     (Icons.account_balance_wallet_rounded, 'Credit', 'In Credit, check payments customers sent and take credit payments.'),
   ]),
   'store': ('Store', [
-    (Icons.move_to_inbox_rounded, 'Approve stock', 'New stock came? Count it. If less, type how many came. Then approve.'),
+    (Icons.move_to_inbox_rounded, 'Approve stock', 'New stock came? Count it. If less or damaged, say so in Remarks. Then approve.'),
     (Icons.notifications_active_rounded, 'A new order', 'You get a message when Accounts finishes an order. Open it.'),
     (Icons.outbox_rounded, 'Give out', 'Tap Give. Choose how many go now.'),
     (Icons.photo_camera_rounded, 'Take a photo', 'Take a photo of the goods on the truck. Then it is done.'),
@@ -9032,7 +9032,8 @@ class _FindOrderTabState extends State<_FindOrderTab> {
 
 // ═══════════════════════════════════════════════════════════════
 //  APPROVE STOCK: the manager lists new stock, the store counts it,
-//  Accounts types the Venus invoice. Then the stock goes up.
+//  Accounts types the EFRIS number, the Venus invoice and remarks.
+//  Then the stock goes up.
 // ═══════════════════════════════════════════════════════════════
 
 class _StockInBox extends StatefulWidget {
@@ -9254,6 +9255,7 @@ class _InvoicesSheetState extends State<_InvoicesSheet> {
                       Text(
                           [
                             '${l['number']}',
+                            if ('${l['efris'] ?? ''}'.isNotEmpty) 'EFRIS ${l['efris']}',
                             _ugx(_int(l['total'])),
                             _when(l['accountsAt']?.toString()),
                           ].where((x) => x.isNotEmpty).join(' · '),
@@ -9273,8 +9275,9 @@ class _InvoicesSheetState extends State<_InvoicesSheet> {
       );
 }
 
-/// Store: count each item, say what came less, approve.
-/// Accounts: see the list, type the Venus invoice, approve.
+/// Store: count each item, put remarks (less, damaged), approve.
+/// Accounts: see the list, type the EFRIS number, the Venus invoice and
+/// remarks, approve.
 class _StockInSheet extends StatefulWidget {
   const _StockInSheet({required this.list, required this.store});
   final Map<String, dynamic> list;
@@ -9295,11 +9298,15 @@ class _StockInSheetState extends State<_StockInSheet> {
     for (final i in _items) _int(i['productId']): TextEditingController(),
   };
   final _invoice = TextEditingController();
+  final _efris = TextEditingController();
+  final _remarks = TextEditingController();
   bool _busy = false;
   String? _error;
 
   @override
   void dispose() {
+    _efris.dispose();
+    _remarks.dispose();
     for (final c in [..._got.values, ..._why.values]) {
       c.dispose();
     }
@@ -9314,7 +9321,11 @@ class _StockInSheetState extends State<_StockInSheet> {
 
   bool get _ok {
     if (_busy) return false;
-    if (!widget.store) return _invoice.text.trim().length >= 2;
+    if (!widget.store) {
+      return _efris.text.trim().length >= 3 &&
+          _invoice.text.trim().length >= 2 &&
+          _remarks.text.trim().length >= 2;
+    }
     for (final i in _items) {
       final c = _counted(i);
       if (c < 0 || c > _num(i['qty']) + 0.001) return false;
@@ -9341,7 +9352,11 @@ class _StockInSheetState extends State<_StockInSheet> {
           ],
         });
       } else {
-        await _apiPost('/api/accounts/stock-in/$id/approve', {'invoice': _invoice.text.trim()});
+        await _apiPost('/api/accounts/stock-in/$id/approve', {
+          'efris': _efris.text.trim(),
+          'invoice': _invoice.text.trim(),
+          'note': _remarks.text.trim(),
+        });
       }
       HapticFeedback.mediumImpact();
       if (mounted) {
@@ -9358,6 +9373,36 @@ class _StockInSheetState extends State<_StockInSheet> {
       }
     }
   }
+
+  /// Who supplied it, and what the manager said about it.
+  List<Widget> _words(Map<String, dynamic> i) => [
+        if ('${i['supplier'] ?? ''}'.isNotEmpty)
+          Text('Supplier: ${i['supplier']}', style: _txt(12.5, color: _inkSoft)),
+        if ('${i['remark'] ?? ''}'.isNotEmpty)
+          Text('Remarks: ${i['remark']}', style: _txt(12.5, color: _inkSoft)),
+      ];
+
+  /// Ready words for the remarks: one tap, no typing. A second tap
+  /// takes the word out again.
+  Widget _quick(TextEditingController c, List<String> words) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final w in words)
+            _Pressable(
+              scale: 0.95,
+              onTap: () => setState(() => c.text = c.text.trim() == w ? '' : w),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                decoration: BoxDecoration(
+                  color: c.text.trim() == w ? _lime : _white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: c.text.trim() == w ? _lime : _hairline, width: 1.5),
+                ),
+                child: Text(w, style: _txt(13, weight: FontWeight.w700, color: _ink)),
+              ),
+            ),
+        ]),
+      );
 
   Widget _line(Map<String, dynamic> i) {
     final id = _int(i['productId']);
@@ -9379,8 +9424,9 @@ class _StockInSheetState extends State<_StockInSheet> {
               Text('Sent ${_qtyText(sent)} · Got ${_qtyText(_num(i['received']))} $unit × ${_ugx(_int(i['cost']))}',
                   style: _txt(12.5, color: _mid)),
               Text('Sell ${_ugx(_int(i['price']))}', style: _txt(12.5, color: _mid)),
+              ..._words(i),
               if ('${i['note'] ?? ''}'.isNotEmpty)
-                Text('${i['note']}', style: _txt(12.5, weight: FontWeight.w800, color: _amber)),
+                Text('Store: ${i['note']}', style: _txt(12.5, weight: FontWeight.w800, color: _amber)),
             ]),
           ),
           Text(_ugx(_int(i['total'])), style: _txt(14, weight: FontWeight.w800, color: _ink)),
@@ -9396,11 +9442,13 @@ class _StockInSheetState extends State<_StockInSheet> {
       decoration: BoxDecoration(
         color: less > 0.001 || over ? _amberPale : _white,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _hairline),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('${i['name']}', style: _txt(15, weight: FontWeight.w800, color: _ink)),
         const SizedBox(height: 2),
         Text('List says: ${_qtyText(sent)} $unit', style: _txt(13, color: _mid)),
+        ..._words(i),
         const SizedBox(height: 8),
         Row(children: [
           Text('Came: ', style: _txt(14, weight: FontWeight.w700, color: _ink)),
@@ -9423,14 +9471,29 @@ class _StockInSheetState extends State<_StockInSheet> {
             child: Text('More than the list. Ask the manager.',
                 style: _txt(13, weight: FontWeight.w800, color: _ember)),
           )
-        else if (less > 0.001) ...[
+        else if (less > 0.001)
           Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 6),
+            padding: const EdgeInsets.only(top: 6),
             child: Text('Less by ${_qtyText(less)} $unit',
                 style: _txt(14, weight: FontWeight.w800, color: _amber)),
           ),
-          _Field(controller: _why[id]!, hint: 'Why? (if you know)'),
-        ],
+        const SizedBox(height: 12),
+        Text('Remarks', style: _txt(13.5, weight: FontWeight.w800, color: _ink)),
+        const SizedBox(height: 6),
+        _Field(
+          controller: _why[id]!,
+          hint: 'Example: 2 damaged',
+          maxLength: 200,
+          capitalisation: TextCapitalization.sentences,
+          onChanged: (_) => setState(() {}),
+        ),
+        _quick(_why[id]!, const ['Less', 'Damaged', 'Wrong item']),
+        if (RegExp(r'damage|broken|\bless\b', caseSensitive: false).hasMatch(_why[id]!.text))
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text('In "Came", count only the good ones.',
+                style: _txt(13, weight: FontWeight.w700, color: _amber)),
+          ),
       ]),
     );
   }
@@ -9445,8 +9508,8 @@ class _StockInSheetState extends State<_StockInSheet> {
             const SizedBox(height: 4),
             Text(
                 widget.store
-                    ? 'Count what came. If less, type how many came.'
-                    : 'Counted by ${widget.list['storeBy'] ?? 'the store'}. Type the invoice from Venus.',
+                    ? 'Count what came. Less or damaged? Say it in Remarks.'
+                    : 'Counted by ${widget.list['storeBy'] ?? 'the store'}.',
                 style: _txt(13.5, color: _mid, height: 1.4)),
             if ('${widget.list['note'] ?? ''}'.isNotEmpty) ...[
               const SizedBox(height: 6),
@@ -9458,13 +9521,15 @@ class _StockInSheetState extends State<_StockInSheet> {
         ),
       );
 
-  /// The total, the invoice and the button: always in sight, however
-  /// long the list is.
+  /// The total, the numbers, the remarks and the button: always in
+  /// sight, however long the list is.
   Widget _foot(BuildContext context) => Padding(
           padding: EdgeInsets.fromLTRB(
               20, 12, 20, MediaQuery.paddingOf(context).bottom + 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (!widget.store) ...[
+              // The keyboard is open: its room is for the boxes.
+              if (MediaQuery.viewInsetsOf(context).bottom < 1) ...[
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(14)),
@@ -9474,14 +9539,23 @@ class _StockInSheetState extends State<_StockInSheet> {
                 ]),
               ),
               const SizedBox(height: 10),
-              Text('Invoice number from Venus', style: _txt(13.5, weight: FontWeight.w800, color: _ink)),
+              ],
+              Row(children: [
+                Expanded(child: _number('EFRIS number', _efris)),
+                const SizedBox(width: 10),
+                Expanded(child: _number('Venus invoice', _invoice)),
+              ]),
+              const SizedBox(height: 10),
+              Text('Remarks', style: _txt(13.5, weight: FontWeight.w800, color: _ink)),
               const SizedBox(height: 6),
               _Field(
-                controller: _invoice,
-                hint: 'Invoice number',
-                capitalisation: TextCapitalization.characters,
+                controller: _remarks,
+                hint: 'Example: All good',
+                maxLength: 500,
+                capitalisation: TextCapitalization.sentences,
                 onChanged: (_) => setState(() {}),
               ),
+              _quick(_remarks, const ['All good', 'Less', 'Damaged']),
             ],
             if (_error != null) ...[
               const SizedBox(height: 10),
@@ -9491,6 +9565,25 @@ class _StockInSheetState extends State<_StockInSheet> {
             _BigButton('Approve stock', _ok ? _approve : null, busy: _busy),
           ]),
         );
+
+  /// A box for one number, with its name over it.
+  Widget _number(String label, TextEditingController c) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _txt(13.5, weight: FontWeight.w800, color: _ink)),
+          const SizedBox(height: 6),
+          _Field(
+            controller: c,
+            hint: 'Number',
+            maxLength: 64,
+            capitalisation: TextCapitalization.characters,
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      );
 }
 
 /// Orders the store must give out, newest first. Tap one to open it.

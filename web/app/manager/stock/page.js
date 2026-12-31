@@ -6,11 +6,12 @@ import { money, list, dateTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Alert, Button, Card, CardHead, CardTitle, Chip, Field, Input, Loading, LoadFailed, Modal, PageHead } from '@/components/ui';
 import { MoneyField } from '@/components/Fields';
-import { InvoiceFix } from '@/components/StockIn';
+import { InvoiceFix, ItemWords } from '@/components/StockIn';
 
 /**
- * Stock: one job. The manager lists what came in, the store counts it,
- * Accounts types the Venus invoice, and then the stock goes up.
+ * Stock: one job. The manager lists what came in and who supplied it,
+ * the store counts it, Accounts types the EFRIS number and the Venus
+ * invoice, and then the stock goes up.
  */
 const qty = (n) => {
   const v = Number(n || 0);
@@ -59,7 +60,7 @@ export default function StockPage() {
                   <span className="min-w-0 flex-1">
                     <b className="block text-[13px] text-ink">{l.number} · {l.count} {l.count === 1 ? 'item' : 'items'}</b>
                     <span className="text-[13px] text-ink-muted">
-                      {day(l.createdAt)}{l.invoice ? ` · Invoice ${l.invoice}` : ''}
+                      {day(l.createdAt)}{l.invoice ? ` · Invoice ${l.invoice}` : ''}{l.efris ? ` · EFRIS ${l.efris}` : ''}
                       {l.items.some((i) => i.less > 0) ? ' · Some came less' : ''}
                     </span>
                   </span>
@@ -91,12 +92,19 @@ function AddStock({ onClose, onSent }) {
   const [pick, setPick] = useState(null);
   const [note, setNote] = useState('');
   const [bulkQty, setBulkQty] = useState('');
+  const [bulkSup, setBulkSup] = useState('');
+  const [suppliers, setSuppliers] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     api('/api/manager/stock-in/products').then((r) => setProducts(list(r.products))).catch((e) => setError(e.message));
+    // Names to choose from. Without them the name is simply typed.
+    api('/api/suppliers').then((r) => setSuppliers(list(r.suppliers).filter((s) => s.active).map((s) => s.name))).catch(() => {});
   }, []);
+
+  // The last supplier typed: goods mostly come from one at a time.
+  const lastSup = [...lines].reverse().find((l) => l.supplier)?.supplier || '';
 
   const found = useMemo(() => {
     const all = products || [];
@@ -123,7 +131,7 @@ function AddStock({ onClose, onSent }) {
   // many of each came in. Items left at zero are not sent.
   function addAll() {
     setLines((ls) => (products || []).map((p) => ls.find((l) => l.productId === p.id)
-      || { productId: p.id, name: p.name, unit: p.unit, qty: 0, cost: Number(p.cost) || 0, price: Number(p.price) || 0 }));
+      || { productId: p.id, name: p.name, unit: p.unit, qty: 0, cost: Number(p.cost) || 0, price: Number(p.price) || 0, supplier: p.supplier || '', remark: '' }));
   }
 
   function setQtyFor(id, v) {
@@ -137,6 +145,11 @@ function AddStock({ onClose, onSent }) {
     setLines((ls) => ls.map((l) => ({ ...l, qty: nq })));
   }
 
+  // One supplier for every item on the list.
+  function setAllSup(v) {
+    setLines((ls) => ls.map((l) => ({ ...l, supplier: v.trim() })));
+  }
+
   const ready = lines.filter((l) => l.qty > 0);
 
   async function send() {
@@ -147,7 +160,7 @@ function AddStock({ onClose, onSent }) {
     try {
       const r = await api('/api/manager/stock-in', {
         method: 'POST',
-        body: { items: ready.map((l) => ({ productId: l.productId, qty: l.qty, cost: l.cost, price: l.price })), note: note.trim() },
+        body: { items: ready.map((l) => ({ productId: l.productId, qty: l.qty, cost: l.cost, price: l.price, supplier: l.supplier || '', remark: l.remark || '' })), note: note.trim() },
       });
       onSent(r.list);
     } catch (e) { setError(e.message); setBusy(false); }
@@ -218,6 +231,13 @@ function AddStock({ onClose, onSent }) {
                 <Button size="sm" variant="outline" disabled={bulkQty === ''} onClick={() => setAllQty(bulkQty)}>Apply to all</Button>
               </div>
             )}
+            {lines.length > 0 && (
+              <div className="mt-2 flex items-center gap-2">
+                <Input value={bulkSup} maxLength={120} list="ah-suppliers" placeholder="Supplier for every item" aria-label="Supplier for every item" onChange={(e) => setBulkSup(e.target.value)} className="h-9 min-w-0 flex-1" />
+                <Button size="sm" variant="outline" disabled={!bulkSup.trim()} onClick={() => setAllSup(bulkSup)}>Apply to all</Button>
+              </div>
+            )}
+            <datalist id="ah-suppliers">{suppliers.map((s) => <option key={s} value={s} />)}</datalist>
           </div>
           {!lines.length ? (
             <p className="px-3 py-8 text-center text-[13px] text-ink-muted">Nothing yet. Tap Add on an item.</p>
@@ -232,10 +252,11 @@ function AddStock({ onClose, onSent }) {
                   <div className="mt-1 flex items-center gap-2">
                     <Input type="number" inputMode="decimal" min={0} step="0.5" value={l.qty || ''} placeholder="0" aria-label={`How many ${l.name} came in`} onChange={(e) => setQtyFor(l.productId, e.target.value)} className="h-9 w-20 text-right tnum" />
                     <span className="text-[13px] text-ink-muted">{l.unit}</span>
-                    <button type="button" className="ml-auto text-right text-[12px] font-semibold text-brand-dark hover:underline" onClick={() => setPick(products?.find((p) => p.id === l.productId) || { id: l.productId, name: l.name, unit: l.unit, cost: l.cost, price: l.price, have: 0 })}>
+                    <button type="button" className="ml-auto text-right text-[12px] font-semibold text-brand-dark hover:underline" onClick={() => setPick(products?.find((p) => p.id === l.productId) || { id: l.productId, name: l.name, unit: l.unit, cost: l.cost, price: l.price, supplier: l.supplier, have: 0 })}>
                       Buy {money(l.cost)} · Sell {money(l.price)}
                     </button>
                   </div>
+                  {(l.supplier || l.remark) && <span className="mt-1 block text-[12px] text-ink-muted">{[l.supplier, l.remark].filter(Boolean).join(' · ')}</span>}
                   {l.qty > 0 && (!(l.cost > 0) || !(l.price > 0)) && <span className="mt-1 block text-[12px] font-bold text-bad">Tap the price to set buy &amp; sell</span>}
                   {l.cost > 0 && l.price > 0 && l.price < l.cost && <span className="mt-1 block text-[12px] font-bold text-bad">Sells below cost</span>}
                   {l.qty > 0 && <div className="mt-1 text-right"><b className="tnum text-[13px] text-ink">{money(l.qty * l.cost)}</b></div>}
@@ -253,16 +274,18 @@ function AddStock({ onClose, onSent }) {
         </div>
       </div>
 
-      {pick && <AddOne p={pick} line={lines.find((l) => l.productId === pick.id)} onClose={() => setPick(null)} onAdd={put} />}
+      {pick && <AddOne p={pick} lastSup={lastSup} line={lines.find((l) => l.productId === pick.id)} onClose={() => setPick(null)} onAdd={put} />}
     </Modal>
   );
 }
 
-/** One item: how many came in, the buying and the selling price. */
-function AddOne({ p, line, onClose, onAdd }) {
+/** One item: how many came in, the two prices, the supplier, remarks. */
+function AddOne({ p, line, lastSup, onClose, onAdd }) {
   const [n, setN] = useState(line ? String(line.qty) : '');
   const [cost, setCost] = useState(String(line?.cost || p.cost || ''));
   const [price, setPrice] = useState(String(line?.price || p.price || ''));
+  const [supplier, setSupplier] = useState(line ? line.supplier || '' : lastSup || p.supplier || '');
+  const [remark, setRemark] = useState(line?.remark || '');
   const q = Number(n || 0);
   const c = Number(cost || 0);
   const s = Number(price || 0);
@@ -274,7 +297,7 @@ function AddOne({ p, line, onClose, onAdd }) {
       onClose={onClose}
       footer={<>
         <Button variant="outline" onClick={onClose}>Back</Button>
-        <Button disabled={!ok} onClick={() => onAdd({ productId: p.id, name: p.name, unit: p.unit, qty: q, cost: c, price: s })}>
+        <Button disabled={!ok} onClick={() => onAdd({ productId: p.id, name: p.name, unit: p.unit, qty: q, cost: c, price: s, supplier: supplier.trim(), remark: remark.trim() })}>
           {line ? 'Save' : 'Add to list'}
         </Button>
       </>}
@@ -290,6 +313,12 @@ function AddOne({ p, line, onClose, onAdd }) {
         <Field label="Buying price (each)"><MoneyField value={cost} onChange={setCost} strong /></Field>
         <Field label="Selling price (each)" hint={s > 0 && c > 0 && s < c ? 'This sells below the buying price.' : undefined}>
           <MoneyField value={price} onChange={setPrice} strong invalid={s > 0 && c > 0 && s < c} />
+        </Field>
+        <Field label="Supplier name">
+          <Input value={supplier} maxLength={120} list="ah-suppliers" onChange={(e) => setSupplier(e.target.value)} placeholder="Who sold it to you?" />
+        </Field>
+        <Field label="Remarks">
+          <Input value={remark} maxLength={200} onChange={(e) => setRemark(e.target.value)} placeholder="If you want" />
         </Field>
       </div>
     </Modal>
@@ -329,10 +358,10 @@ function ViewList({ l, onClose, onChanged }) {
             <li key={i.productId} className={cn('flex items-center gap-3 px-3 py-2.5 text-[13px]', i.less > 0 && 'bg-warn-bg')}>
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-ink">{i.name}</b>
-                <span className="tnum text-[13px] text-ink-muted">
+                <span data-no-caps className="block text-[13px] tabular-nums text-ink-muted">
                   Sent {qty(i.qty)} {i.unit}{i.received != null ? ` · Store got ${qty(i.received)}` : ''} · Buy {money(i.cost)} · Sell {money(i.price)}
                 </span>
-                {i.note && <span className="block text-[13px] font-bold text-warn">{i.note}</span>}
+                <ItemWords i={i} />
               </span>
               <b className="tnum text-ink">{money(i.total)}</b>
             </li>
@@ -346,7 +375,7 @@ function ViewList({ l, onClose, onChanged }) {
       <div className="mt-3 space-y-1 text-[13px] text-ink-2">
         {l.note && <p>Note: {l.note}</p>}
         <p>Store: {l.storeBy ? `${l.storeBy} · ${day(l.storeAt)}${l.storeNote ? ` · ${l.storeNote}` : ''}` : 'not counted yet'}</p>
-        <p>Accounts: {l.accountsBy ? `${l.accountsBy} · ${day(l.accountsAt)}` : 'not approved yet'}</p>
+        <p>Accounts: {l.accountsBy ? `${l.accountsBy} · ${day(l.accountsAt)}${l.accountsNote ? ` · ${l.accountsNote}` : ''}` : 'not approved yet'}</p>
         <InvoiceFix l={l} onDone={onChanged} />
       </div>
     </Modal>

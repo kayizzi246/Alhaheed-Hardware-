@@ -76,9 +76,9 @@ const G = {
   '/manager/stock': {
     title: 'Add stock',
     steps: [
-      ['plus', 'Add stock', 'Click Add stock. Find each item. Type how many.'],
+      ['plus', 'Add stock', 'Click Add stock. Find each item. Type how many, and the supplier.'],
       ['truck', 'Send to the store', 'The store counts it and says if any came less.'],
-      ['box', 'Accounts approves', 'Accounts types the Venus invoice. Then the stock goes up by itself.'],
+      ['box', 'Accounts approves', 'Accounts types the EFRIS number, the Venus invoice and remarks. Then the stock goes up by itself.'],
     ],
   },
   '/manager/products': {
