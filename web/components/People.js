@@ -18,7 +18,7 @@ export function orderedBy(o) {
  * The people who can order on a customer's account, each from their own
  * phone. The manager adds, stops and removes them; Accounts can look.
  */
-export default function People({ customerId, canChange }) {
+export default function People({ customerId, canChange, onChanged }) {
   const [people, setPeople] = useState(null);
   const [form, setForm] = useState({ name: '', phone: '' });
   const [busy, setBusy] = useState(false);
@@ -46,6 +46,7 @@ export default function People({ customerId, canChange }) {
       setPeople(list(r.people));
       setNotice(said(r));
       setRemoving(null);
+      onChanged?.();
       return true;
     } catch (e) {
       setError(e.message);

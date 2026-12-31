@@ -4900,7 +4900,7 @@ Widget _bLoanCard(Map<String, dynamic> a) {
         _bPill(label, fg, bg),
       ]),
       const SizedBox(height: 10),
-      Text(owed < 0 ? 'Paid ahead' : 'Not paid',
+      Text(owed < 0 ? 'Paid ahead' : 'To pay',
           style: _txt(11.5, color: _onLime.withOpacity(0.78))),
       Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed), style: _title(27, weight: FontWeight.w800, color: _onLime)),
       const SizedBox(height: 12),
@@ -4930,6 +4930,29 @@ Widget _bLoanCard(Map<String, dynamic> a) {
             late > 0 ? _lateDark : _onLime),
         fig('Days to pay', '${_bn(a['termsDays'])}', _onLime),
       ]),
+      // All the money that came so far.
+      if (a['paid'] != null) ...[
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+              color: _white, borderRadius: BorderRadius.circular(12)),
+          child: Row(children: [
+            const Icon(Icons.check_circle_rounded, size: 20, color: _green),
+            const SizedBox(width: 8),
+            Text('Paid so far', style: _txt(12.5, weight: FontWeight.w700, color: _ink)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(_ugx(_bn(a['paid'])),
+                    style: _title(16, weight: FontWeight.w800, color: _green)),
+              ),
+            ),
+          ]),
+        ),
+      ],
     ]),
   );
 }
@@ -5029,7 +5052,7 @@ class _LoansListState extends State<_LoansList> with _Live<_LoansList> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(color: _lime, borderRadius: BorderRadius.circular(18)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Not paid', style: _txt(11, color: _onLime.withOpacity(0.78))),
+                    Text('To pay', style: _txt(11, color: _onLime.withOpacity(0.78))),
                     const SizedBox(height: 2),
                     Text(_shortUgx(_bn(s['owed'])), style: _title(19, weight: FontWeight.w800, color: _onLime)),
                     Text('${_bn(s['owing'])} customers', style: _txt(10.5, color: _onLime.withOpacity(0.78))),
@@ -5067,6 +5090,26 @@ class _LoansListState extends State<_LoansList> with _Live<_LoansList> {
                 ),
               ),
             ]),
+            if (s['paid'] != null) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(color: _greenPale, borderRadius: BorderRadius.circular(18)),
+                child: Row(children: [
+                  const Icon(Icons.check_circle_rounded, size: 20, color: _green),
+                  const SizedBox(width: 8),
+                  Text('Paid so far', style: _txt(13, weight: FontWeight.w700, color: _ink)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(_ugx(_bn(s['paid'])), style: _title(17, weight: FontWeight.w800, color: _green)),
+                    ),
+                  ),
+                ]),
+              ),
+            ],
             const SizedBox(height: 12),
           ],
           _Field(
@@ -5076,7 +5119,7 @@ class _LoansListState extends State<_LoansList> with _Live<_LoansList> {
           ),
           const SizedBox(height: 10),
           _bChoice([
-            ('owing', 'Not paid ${all.where((a) => keep(a, 'owing')).length}'),
+            ('owing', 'To pay ${all.where((a) => keep(a, 'owing')).length}'),
             ('late', 'Late ${all.where((a) => keep(a, 'late')).length}'),
             ('all', 'All ${all.length}'),
           ], _show, (v) => setState(() => _show = v)),
@@ -5138,10 +5181,17 @@ class _LoansListState extends State<_LoansList> with _Live<_LoansList> {
                       overflow: TextOverflow.ellipsis,
                       style: _txt(13.5, weight: FontWeight.w700, color: _ink)),
                 ),
-                Text(owed < 0 ? '- ${_shortUgx(-owed)}' : _ugx(owed),
-                    style: _txt(13.5, weight: FontWeight.w800, color: owed < 0 ? _green : _ink)),
+                const SizedBox(width: 6),
+                _bPill(label, fg, bg),
               ]),
-              const SizedBox(height: 5),
+              const SizedBox(height: 7),
+              // What they paid, and what they must still pay.
+              Row(children: [
+                if (a['paid'] != null) _two('Paid', _bn(a['paid']), _green),
+                _two(owed < 0 ? 'Paid ahead' : 'To pay', owed.abs(),
+                    owed < 0 ? _green : _bn(a['overdue']) > 0 ? _ember : _ink),
+              ]),
+              const SizedBox(height: 7),
               ClipRRect(
                 borderRadius: BorderRadius.circular(3),
                 child: LinearProgressIndicator(
@@ -5164,7 +5214,6 @@ class _LoansListState extends State<_LoansList> with _Live<_LoansList> {
                       overflow: TextOverflow.ellipsis,
                       style: _txt(11, color: _mid)),
                 ),
-                _bPill(label, fg, bg),
               ]),
             ]),
           ),
@@ -5172,6 +5221,20 @@ class _LoansListState extends State<_LoansList> with _Live<_LoansList> {
       ),
     );
   }
+
+  /// A name with its money under it: two sit side by side.
+  Widget _two(String k, int v, Color c) => Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(k, style: _txt(11, color: _mid)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(_ugx(v),
+                maxLines: 1,
+                style: _txt(13.5, weight: FontWeight.w800, color: c)),
+          ),
+        ]),
+      );
 }
 
 /// "Payments to check": a customer says they sent money for their loan
@@ -5587,6 +5650,8 @@ class _LoanSheetState extends State<_LoanSheet> {
     final lines = ((_d?['statement'] as List?) ?? const [])
         .map((x) => (x as Map).cast<String, dynamic>())
         .toList();
+    // The money that came, newest first.
+    final paid = lines.where((l) => l['kind'] == 'payment').toList();
     final today = _bToday();
 
     return _Sheet(
@@ -5658,7 +5723,7 @@ class _LoanSheetState extends State<_LoanSheet> {
                   onSaved: (r) => setState(() => _d = r),
                 ),
               if (bills.isNotEmpty) ...[
-                _bHead('BILLS NOT PAID', trailing: 'oldest paid first'),
+                _bHead('TO PAY', trailing: 'oldest paid first'),
                 for (final b in bills)
                   Container(
                     margin: const EdgeInsets.only(bottom: 6),
@@ -5685,6 +5750,17 @@ class _LoanSheetState extends State<_LoanSheet> {
                     ]),
                   ),
               ],
+              if (paid.isNotEmpty) ...[
+                _bHead('PAYMENTS RECEIVED',
+                    trailing: '${a['payments'] ?? paid.length} in all'),
+                for (final p in paid.take(_allPaid ? paid.length : 5)) _paidRow(p),
+                if (paid.length > 5)
+                  TextButton(
+                    onPressed: () => setState(() => _allPaid = !_allPaid),
+                    child: Text(_allPaid ? 'Show less' : 'Show all ${paid.length}',
+                        style: _txt(13, weight: FontWeight.w800, color: _brandDark)),
+                  ),
+              ],
               if (lines.isNotEmpty) ...[
                 _bHead('LATEST', trailing: '${lines.length} lines'),
                 Container(
@@ -5701,6 +5777,40 @@ class _LoanSheetState extends State<_LoanSheet> {
           ],
         ),
       ),
+    );
+  }
+
+  bool _allPaid = false;
+
+  /// One payment that came: how, its receipt, the day and how much.
+  Widget _paidRow(Map<String, dynamic> p) {
+    final got = _bn(p['received']) > 0 ? _bn(p['received']) : _bn(p['credit']);
+    final how = _bMethod(p['method']);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+          color: _greenPale, borderRadius: BorderRadius.circular(14)),
+      child: Row(children: [
+        const Icon(Icons.check_circle_rounded, size: 20, color: _green),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(how.isEmpty ? 'Payment' : how,
+                style: _txt(12.5, weight: FontWeight.w700, color: _ink)),
+            Text(
+                [
+                  _bDay(p['date']),
+                  if ('${p['ref'] ?? ''}'.isNotEmpty) '${p['ref']}',
+                ].join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _txt(11.5, color: _mid)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        Text(_ugx(got), style: _txt(13, weight: FontWeight.w800, color: _green)),
+      ]),
     );
   }
 

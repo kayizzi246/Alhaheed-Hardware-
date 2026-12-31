@@ -47,6 +47,9 @@ export default function Customers({ canAdd = false, from = '/api/customers', can
   const [notice, setNotice] = useState('');
   const [adding, setAdding] = useState(false);  // false | { phone?, customer? }
   const [viewing, setViewing] = useState(null); // a customer row
+  const [viewAt, setViewAt] = useState('summary'); // where their window opens: summary | sales | edit
+  const manager = getUser()?.role === 'manager';
+  const show = (c, at = 'summary') => { setViewAt(at); setViewing(c); };
   const [paying, setPaying] = useState(null);   // { order, customer }
   const [fresh, setFresh] = useState(null);
   const [picked, setPicked] = useState(() => new Set());
@@ -169,7 +172,7 @@ export default function Customers({ canAdd = false, from = '/api/customers', can
             {/* Tap a heading to sort; 25 a page. A new customer stays on top. */}
             <DataTable
               data={rows.slice().sort((a, b) => (fresh === b.id) - (fresh === a.id) || (b.totalSpent || 0) - (a.totalSpent || 0))}
-              onRow={(c) => setViewing(c)}
+              onRow={(c) => show(c)}
               rowClassName={(c) => cn(fresh === c.id && 'bg-brand-soft/60', picked.has(c.id) && 'bg-brand-soft/40')}
               columns={[
                 ...(canDelete ? [{
@@ -202,7 +205,7 @@ export default function Customers({ canAdd = false, from = '/api/customers', can
                     <>
                       <button
                         type="button"
-                        onClick={(e) => { e.stopPropagation(); setViewing(c); }}
+                        onClick={(e) => { e.stopPropagation(); show(c); }}
                         className="text-left font-semibold text-ink hover:text-brand hover:underline"
                       >
                         {c.fullName}
@@ -244,7 +247,18 @@ export default function Customers({ canAdd = false, from = '/api/customers', can
                 },
                 {
                   id: 'status', header: 'Status', sort: (c) => c.status,
-                  cell: (c) => <Chip tone={c.status === 'active' ? 'good' : 'grey'}>{c.status === 'active' ? 'Active' : 'Suspended'}</Chip>,
+                  cell: (c) => <Chip tone={c.status === 'active' ? 'good' : 'grey'}>{c.status === 'active' ? 'Active' : 'Stopped'}</Chip>,
+                },
+                {
+                  id: 'do', header: <span className="sr-only">Buttons</span>,
+                  // Pinned to the right, so the buttons show however wide the table is.
+                  headClassName: 'sticky right-0 z-[1]', className: 'sticky right-0 z-[1] w-px whitespace-nowrap border-l border-line bg-surface',
+                  cell: (c) => (
+                    <span className="flex flex-col gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      {manager && <Button size="sm" variant="outline" aria-label={`Edit ${c.fullName}`} onClick={() => show(c, 'edit')}>Edit</Button>}
+                      <Button size="sm" variant="outline" aria-label={`Orders of ${c.fullName}`} onClick={() => show(c, 'sales')}>Open orders</Button>
+                    </span>
+                  ),
                 },
               ]}
             />
@@ -285,6 +299,7 @@ export default function Customers({ canAdd = false, from = '/api/customers', can
       {viewing && (
         <CustomerHistory
           customer={viewing}
+          openAt={viewAt}
           canSell={canAdd}
           onChanged={load}
           onClose={() => setViewing(null)}
@@ -601,7 +616,7 @@ function CounterSale({ start, onClose, onAdded, onSold }) {
  * Everything one customer has bought: each sale with its items, what
  * they buy most, and anything still not paid for.
  */
-function CustomerHistory({ customer, canSell, onClose, onSell, onChanged }) {
+function CustomerHistory({ customer, openAt = 'summary', canSell, onClose, onSell, onChanged }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
@@ -615,7 +630,8 @@ function CustomerHistory({ customer, canSell, onClose, onSell, onChanged }) {
   useEffect(load, [load]);
 
   const [edited, setEdited] = useState(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(openAt === 'edit');
+  const [saves, setSaves] = useState(0);
   const [saved, setSaved] = useState('');
   const c = { ...(data ? data.customer : customer), ...(edited || {}) };
   const orders = data ? list(data.orders) : [];
@@ -626,7 +642,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell, onChanged }) {
     api(`/api/credit/${customer.id}`).then((r) => setCredit(r.account)).catch(() => setCredit(null));
   }, [customer.id]);
   useEffect(loadCredit, [loadCredit]);
-  const [tab, setTab] = useState('summary');
+  const [tab, setTab] = useState(openAt === 'sales' ? 'sales' : 'summary');
   const [pwOpen, setPwOpen] = useState(false);
   const manager = getUser()?.role === 'manager';
 
@@ -639,20 +655,41 @@ function CustomerHistory({ customer, canSell, onClose, onSell, onChanged }) {
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose}>Close</Button>
-          {manager && <Button type="button" variant="outline" onClick={() => { setSaved(''); setEditing(true); }}>Edit</Button>}
+          {manager && !editing && <Button type="button" variant="outline" onClick={() => { setSaved(''); setEditing(true); }}>Edit</Button>}
           {manager && <Button type="button" variant="outline" onClick={() => setPwOpen(true)}>New password</Button>}
-          {canSell && <Button type="button" onClick={() => onSell(c)}>New sale for them</Button>}
+          {canSell && !editing && <Button type="button" onClick={() => onSell(c)}>New sale for them</Button>}
         </>
       }
     >
       {!data ? (
         error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading…</Loading>
       ) : editing ? (
-        <EditCustomer
-          customer={c}
-          onCancel={() => setEditing(false)}
-          onSaved={(n, said) => { setEdited(n); setEditing(false); setSaved(said); onChanged?.(); }}
-        />
+        <div className="space-y-5">
+          {saved && <Alert kind="ok" onDone={() => setSaved('')}>{saved}</Alert>}
+          {c.status === 'suspended' && <Alert>This customer is stopped. They cannot sign in.</Alert>}
+          <section>
+            <h3 className="mb-2 text-[14px] font-bold text-ink">Name and phone</h3>
+            <EditCustomer
+              key={saves}
+              customer={c}
+              onCancel={() => (openAt === 'edit' ? onClose() : setEditing(false))}
+              onSaved={(n, said) => { setEdited(n); setSaves((v) => v + 1); setSaved(said); onChanged?.(); }}
+            />
+          </section>
+          <section>
+            <h3 className="mb-2 text-[14px] font-bold text-ink">Account</h3>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <Figure label="Orders" value={orders.length} />
+              <Figure label="Paid for" value={money(data.spent)} />
+              <Figure label="Orders not paid" value={money(data.unpaid)} warn={data.unpaid > 0} />
+              <Figure label="Credit to pay" value={credit && credit.status !== 'none' ? money(credit.owed) : 'No credit'} warn={credit?.owed > 0} />
+            </div>
+          </section>
+          <section>
+            <h3 className="mb-2 text-[14px] font-bold text-ink">Who can order for them</h3>
+            <People customerId={customer.id} canChange={manager} onChanged={onChanged} />
+          </section>
+        </div>
       ) : (
         <div className="space-y-4">
           {saved && <Alert kind="ok" onDone={() => setSaved('')}>{saved}</Alert>}
@@ -665,7 +702,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell, onChanged }) {
               { value: 'summary', label: 'Summary' },
               { value: 'people', label: 'People' },
               { value: 'statement', label: 'Statement' },
-              { value: 'sales', label: `Sales (${orders.length})` },
+              { value: 'sales', label: `Orders (${orders.length})` },
             ]}
           />
           {tab === 'people' && <People customerId={customer.id} canChange={manager} />}
@@ -696,7 +733,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell, onChanged }) {
           {tab === 'summary' && <div className="grid grid-cols-3 gap-2">
             <Figure label="Paid for" value={money(data.spent)} />
             <Figure label="Orders not paid" value={money(data.unpaid)} warn={data.unpaid > 0} />
-            <Figure label="Sales" value={orders.length} />
+            <Figure label="Orders" value={orders.length} />
           </div>}
 
           {tab === 'summary' && list(data.topItems).length > 0 && (
@@ -713,7 +750,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell, onChanged }) {
           )}
 
           {tab === 'sales' && <section>
-            <h3 className="mb-2 text-[14px] font-bold tracking-[.01em] text-ink-muted">Every sale</h3>
+            <h3 className="mb-2 text-[14px] font-bold tracking-[.01em] text-ink-muted">All orders</h3>
             {orders.length === 0 ? (
               <p className="rounded-sm border border-dashed border-line px-4 py-8 text-center text-[13px] text-ink-muted">
                 Nothing bought yet.{canSell ? ' Use New sale for them to ring up what they are taking.' : ''}

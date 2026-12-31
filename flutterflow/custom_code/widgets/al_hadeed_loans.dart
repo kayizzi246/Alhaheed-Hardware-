@@ -3654,6 +3654,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
+          _paidAndToPay(),
           _tabs(),
           const SizedBox(height: 8),
           // The three words, once, in plain English.
@@ -3680,6 +3681,77 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
           },
         ],
       ),
+    );
+  }
+
+  /// The two sums: all the money that came, and what is still to pay.
+  /// A tap opens the list behind each one, old ones too.
+  Widget _paidAndToPay() {
+    final a = _LoanStore().account;
+    // An older website does not send the sum: say nothing, not a wrong one.
+    if (a == null || a['paid'] == null) return const SizedBox.shrink();
+    final owed = _n(a['owed']);
+    final late = _n(a['overdue']);
+    final times = _n(a['payments']);
+
+    Widget box(String label, int amount, String line, IconData icon,
+            Color tone, Color pale, String tab) =>
+        Expanded(
+          child: _Pressable(
+            scale: 0.97,
+            onTap: () => setState(() {
+              _picked = tab;
+              _all = true;
+            }),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+              decoration: BoxDecoration(
+                  color: pale, borderRadius: BorderRadius.circular(18)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Icon(icon, size: 18, color: tone),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _txt(13, weight: FontWeight.w800, color: _ink)),
+                    ),
+                  ]),
+                  const SizedBox(height: 5),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(_ugx(amount), style: _title(19, color: tone)),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(line,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _txt(11.5, color: _inkSoft)),
+                ],
+              ),
+            ),
+          ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(children: [
+        box('You paid', _n(a['paid']), times == 1 ? '1 payment' : '$times payments',
+            Icons.check_circle_rounded, _green, _greenPale, 'paid'),
+        const SizedBox(width: 10),
+        if (owed > 0)
+          box('To pay', owed, late > 0 ? '${_ugx(late)} late' : 'Not late',
+              Icons.schedule_rounded, late > 0 ? _ember : _amber,
+              late > 0 ? _emberPale : _amberPale, 'ok')
+        else
+          box(owed < 0 ? 'Paid extra' : 'To pay', -owed,
+              owed < 0 ? 'For your next order' : 'All paid',
+              Icons.verified_rounded, _green, _greenPale, 'ok'),
+      ]),
     );
   }
 

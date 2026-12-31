@@ -135,10 +135,10 @@ export default function Credit() {
       {s && (
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <Stat hero label="Not paid yet" value={money(Math.max(0, s.owed))} note={`${s.owing} ${s.owing === 1 ? 'customer' : 'customers'}`} icon={Icon.cash()} />
+            <Stat hero label="To pay" value={money(Math.max(0, s.owed))} note={`${s.owing} ${s.owing === 1 ? 'customer' : 'customers'}`} icon={Icon.cash()} />
             <Stat label="Late" value={money(s.overdue)} note={`${s.overdueCount} ${s.overdueCount === 1 ? 'customer' : 'customers'}`} tone={s.overdue ? 'bad' : 'ok'} icon={Icon.clock()} />
             <Stat label="Taken today" value={money(s.soldToday)} note="on loan" icon={Icon.receipt()} />
-            <Stat label="Paid today" value={money(s.paidToday)} note="money in" tone="ok" icon={Icon.check()} />
+            <Stat label="Paid today" value={money(s.paidToday)} note={s.paid != null ? `${money(s.paid)} so far` : 'money in'} tone="ok" icon={Icon.check()} />
           </div>
 
           <Card>
@@ -200,7 +200,8 @@ export default function Credit() {
                       </>
                     ),
                   },
-                  { id: 'owed', header: 'Not paid', num: true, className: 'text-[14px] font-bold text-ink', sort: (a) => Number(a.owed) || 0, cell: (a) => money(a.owed) },
+                  { id: 'paid', header: 'Paid so far', num: true, className: 'font-semibold text-ok', sort: (a) => Number(a.paid) || 0, cell: (a) => (a.paid == null ? '-' : money(a.paid)) },
+                  { id: 'owed', header: 'To pay', num: true, className: 'text-[14px] font-bold text-ink', sort: (a) => Number(a.owed) || 0, cell: (a) => money(a.owed) },
                   {
                     id: 'used', header: 'Can still take', className: 'hidden min-w-[160px] md:table-cell', headClassName: 'hidden md:table-cell', sort: (a) => Number(a.available) || 0,
                     cell: (a) => (
@@ -363,6 +364,31 @@ function GiveCredit({ onClose, onDone }) {
 
 // ─────────────────────────────────────────────────────────────────────
 
+/** The payments that came, newest first. */
+function Received({ rows }) {
+  if (!rows.length) return null;
+  return (
+    <div>
+      <h3 className="mb-1.5 text-[14px] font-bold tracking-wide text-ink-muted">Payments received ({rows.length})</h3>
+      <TableWrap className="max-h-[220px] overflow-y-auto rounded-lg border border-line">
+        <Table>
+          <thead><tr><Th>Date</Th><Th>Receipt</Th><Th>How</Th><Th num>Paid</Th></tr></thead>
+          <tbody>
+            {rows.map((p) => (
+              <Tr key={p.id}>
+                <Td className="whitespace-nowrap">{day(p.date)}</Td>
+                <Td className="tnum">{p.ref || '-'}</Td>
+                <Td>{PAY_METHOD[p.method] || (p.method === 'cheque' ? 'Cheque' : '-')}</Td>
+                <Td num className="font-semibold text-ok">{money(p.received || p.credit)}</Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableWrap>
+    </div>
+  );
+}
+
 /**
  * One customer's credit: what they owe, the bills still open, the full
  * statement, and taking a payment. The manager can change the limit,
@@ -411,14 +437,15 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
       {!d && !error && <Loading>Loading…</Loading>}
       {a && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
             {[
-              a.owed < 0 ? ['Paid in advance', money(-a.owed), 'text-ok'] : ['Not paid', money(a.owed), a.owed > a.limit ? 'text-bad' : 'text-ink'],
+              ...(a.paid != null ? [['Paid so far', money(a.paid), 'text-ok']] : []),
+              a.owed < 0 ? ['Paid in advance', money(-a.owed), 'text-ok'] : ['To pay', money(a.owed), a.owed > a.limit ? 'text-bad' : 'text-ink'],
               ['Loan limit', money(a.limit), 'text-ink'],
               ['Left to use', money(a.available), a.available > 0 ? 'text-ok' : 'text-bad'],
               ['Late', a.overdue ? money(a.overdue) : 'Nothing', a.overdue ? 'text-bad' : 'text-ok'],
             ].map(([k, v, c]) => (
-              <div key={k} className="rounded-xl border border-line bg-surface-2 px-3.5 py-2.5">
+              <div key={k} className="rounded-xl border border-line bg-surface-2 px-3.5 py-2.5 last:odd:col-span-2 sm:last:odd:col-span-1">
                 <span className="block text-[13px] font-semibold text-ink-muted">{k}</span>
                 <b className={cn('tnum text-[14px]', c)}>{v}</b>
               </div>
@@ -438,9 +465,11 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
 
           {a.owed > 0 && <Aging aging={a.aging} total={a.owed} />}
 
+          <Received rows={list(d.statement).filter((l) => l.kind === 'payment')} />
+
           {list(d.bills).length > 0 && (
             <div>
-              <h3 className="mb-1.5 text-[14px] font-bold tracking-wide text-ink-muted">Bills not paid</h3>
+              <h3 className="mb-1.5 text-[14px] font-bold tracking-wide text-ink-muted">To pay</h3>
               <TableWrap className="rounded-lg border border-line">
                 <Table>
                   <thead><tr><Th>Date</Th><Th>Receipt</Th><Th num>Bill</Th><Th num>Not paid yet</Th><Th>Due</Th></tr></thead>

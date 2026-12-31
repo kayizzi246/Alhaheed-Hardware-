@@ -257,6 +257,12 @@ class AH_Credit {
 			$customer_id
 		), ARRAY_A );
 
+		// All the money that came for this credit, and how many times.
+		$paid = $wpdb->get_row( $wpdb->prepare(
+			"SELECT COALESCE(SUM(-amount),0) AS total, COUNT(*) AS n FROM " . self::t( 'credit_entries' ) . " WHERE customer_id = %d AND kind = 'payment'",
+			$customer_id
+		), ARRAY_A );
+
 		$user = get_user_by( 'id', $customer_id );
 		return array(
 			'customerId'  => (int) $customer_id,
@@ -267,6 +273,8 @@ class AH_Credit {
 			'termsDays'   => $account ? (int) $account['terms_days'] : 0,
 			'note'        => $account ? (string) $account['note'] : '',
 			'owed'        => $owed,
+			'paid'        => $paid ? (int) $paid['total'] : 0,
+			'payments'    => $paid ? (int) $paid['n'] : 0,
 			// Money paid in advance and not yet used.
 			'advance'     => max( 0, -$owed ),
 			'available'   => max( 0, $limit - $owed ),
@@ -852,6 +860,8 @@ class AH_Credit {
 				'owed'          => array_sum( array_filter( wp_list_pluck( $list, 'owed' ), function ( $v ) { return $v > 0; } ) ),
 				'paidAhead'     => -array_sum( array_filter( wp_list_pluck( $list, 'owed' ), function ( $v ) { return $v < 0; } ) ),
 				'overdue'       => array_sum( wp_list_pluck( $list, 'overdue' ) ),
+				// All the money these customers have paid so far.
+				'paid'          => array_sum( wp_list_pluck( $list, 'paid' ) ),
 				'limits'        => array_sum( wp_list_pluck( $list, 'limit' ) ),
 				'customers'     => count( array_filter( $list, function ( $a ) { return 'none' !== $a['status'] && 'closed' !== $a['status']; } ) ),
 				'owing'         => count( array_filter( $list, function ( $a ) { return $a['owed'] > 0; } ) ),
