@@ -41,6 +41,9 @@ class AH_Account {
 		if ( AH_Roles::desk_of( $user ) || user_can( $user, 'edit_posts' ) ) {
 			return self::err( 'ah_staff_account', 'This is a staff account. Ask the manager to close it.', 403 );
 		}
+		if ( AH_Auth::member() ) {
+			return self::err( 'ah_not_owner', 'Only the main number can delete this account.', 403 );
+		}
 		if ( 'DELETE' !== strtoupper( trim( (string) $req->get_param( 'confirm' ) ) ) ) {
 			return self::err( 'ah_not_confirmed', 'Type DELETE to confirm', 400 );
 		}
@@ -120,6 +123,7 @@ class AH_Account {
 			return self::err( 'ah_not_deleted', 'The account could not be deleted. Please try again.', 500 );
 		}
 
+		AH_Members::forget( $id );
 		AH_Flow::log_event( 0, 'customer', 'account_deleted', null, null, null, 'A customer deleted their account.' );
 
 		return array( 'deleted' => true );
@@ -153,7 +157,7 @@ class AH_Account {
 		$order->set_customer_ip_address( '' );
 		$order->set_customer_user_agent( '' );
 		$order->set_customer_id( 0 );
-		foreach ( array( '_ah_location', '_ah_collected_by' ) as $key ) {
+		foreach ( array( '_ah_location', '_ah_collected_by', '_ah_placed_by' ) as $key ) {
 			$order->delete_meta_data( $key );
 		}
 		$order->update_meta_data( '_anonymized', 'yes' );

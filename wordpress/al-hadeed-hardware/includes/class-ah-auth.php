@@ -45,11 +45,27 @@ class AH_Auth {
 		return base64_decode( strtr( $raw, '-_', '+/' ) );
 	}
 
-	/** Issue a token for a user. */
-	public static function issue( $user_id ) {
+	/** The person using a customer's account from their own phone, or null. */
+	private static $member = null;
+
+	/**
+	 * Null for the customer themselves and for staff. A row of ah_members
+	 * when the caller signed in with a number the customer added.
+	 */
+	public static function member() {
+		self::current();
+		return self::$member;
+	}
+
+	/**
+	 * Issue a token for a user. `$member_id` names the person, when it is
+	 * somebody the customer added and not the customer.
+	 */
+	public static function issue( $user_id, $member_id = 0 ) {
 		$payload = wp_json_encode(
 			array(
 				'uid' => (int) $user_id,
+				'mid' => (int) $member_id,
 				'iat' => time(),
 				'exp' => time() + ( AH_Roles::desk_of( get_user_by( 'id', (int) $user_id ) ) ? self::TTL : self::CUSTOMER_TTL ),
 			)
@@ -99,6 +115,15 @@ class AH_Auth {
 		if ( $after && ( empty( $payload['iat'] ) || (int) $payload['iat'] < $after ) ) {
 			return null;
 		}
+		// One of the customer's people: only while they are still allowed.
+		$member = null;
+		if ( ! empty( $payload['mid'] ) ) {
+			$member = AH_Members::allowed( (int) $payload['mid'], $user->ID );
+			if ( ! $member || AH_Roles::desk_of( $user ) ) {
+				return null;
+			}
+		}
+		self::$member = $member;
 		return $user;
 	}
 
@@ -196,6 +221,13 @@ class AH_Auth {
 		$phone = AH_Sms::normalise_phone( $phone );
 		if ( ! $phone ) {
 			return null;
+		}
+
+		// Somebody a customer added orders on that customer's account.
+		$person = AH_Members::by_phone( $phone );
+		$whose  = $person ? get_user_by( 'id', (int) $person['customer_id'] ) : null;
+		if ( $whose ) {
+			return $whose;
 		}
 
 		$users = get_users(

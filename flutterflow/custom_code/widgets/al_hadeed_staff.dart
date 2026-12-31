@@ -3664,6 +3664,12 @@ class _AlHadeedStaffState extends State<AlHadeedStaff> {
             _StockTab(onExpired: out)
           ),
           (
+            'Customers',
+            Icons.groups_outlined,
+            Icons.groups_rounded,
+            _CustomersTab(onExpired: out)
+          ),
+          (
             'Workers',
             Icons.badge_outlined,
             Icons.badge_rounded,
@@ -4589,6 +4595,7 @@ class _GivenRow extends StatelessWidget {
               Text(
                   [
                     '${order['company_name'] ?? order['ordered_by_name'] ?? ''}',
+                    if (order['placed_by'] is Map) 'by ${(order['placed_by'] as Map)['name']}',
                     '$items ${oneItem ? 'item' : 'items'}',
                   ].join(' · '),
                   maxLines: 1,
@@ -4667,6 +4674,9 @@ class _OrderCard extends StatelessWidget {
             Text(
                 '${order['company_name'] ?? order['ordered_by_name'] ?? ''}',
                 style: _txt(13.5, weight: FontWeight.w600)),
+            if (_orderedBy(order).isNotEmpty)
+              Text('Ordered by ${_orderedBy(order)}',
+                  style: _txt(13, weight: FontWeight.w700, color: _brandDark)),
             // What they ordered, without opening it.
             if ('${order['item_names'] ?? ''}'.isNotEmpty) ...[
               const SizedBox(height: 3),
@@ -4917,8 +4927,35 @@ class _OrderSheetState extends State<_OrderSheet> {
           .map((x) => (x as Map).cast<String, dynamic>())
           .toList();
 
-  /// Cancel an order with no money on it. Accounts and the manager can do
-  /// this; the customer is told why.
+  bool get _notApproved => const ['pending_payment', 'rejected']
+      .contains('${(_full ?? widget.order)['status']}');
+
+  /// Cancel, in every place an order opens. Accounts: until it is approved.
+  /// The manager: until the goods start to leave.
+  List<Widget> _cancelPart() {
+    final o = _full;
+    final role = _Session().role;
+    final boss = role == 'manager';
+    if (o == null || !(boss || role == 'accounts' || role == 'cashier')) return const [];
+    if (const ['released', 'cancelled', 'refunded'].contains('${o['status']}')) return const [];
+    String? no;
+    if (_items.any((i) => _num(i['qty_released']) > 0)) {
+      no = 'Some goods are given out. This order cannot be cancelled.';
+    } else if (!boss && !_notApproved) {
+      no = 'Already approved. Only the manager can cancel it.';
+    }
+    return [
+      const SizedBox(height: 10),
+      if (no == null)
+        _cancelButton()
+      else
+        Text(no,
+            textAlign: TextAlign.center,
+            style: _txt(13, weight: FontWeight.w600, color: _mid)),
+    ];
+  }
+
+  /// The customer is told why.
   Widget _cancelButton() => _Pressable(
         scale: 0.98,
         onTap: _busy ? null : _cancelOrder,
@@ -4963,6 +5000,9 @@ class _OrderSheetState extends State<_OrderSheet> {
 
   Future<void> _cancelOrder() async {
     final why = TextEditingController();
+    // Approved already: the money or the credit goes back too.
+    final approved = !_notApproved;
+    final least = approved ? 5 : 3;
     final reason = await showDialog<String>(
       context: context,
       builder: (c) => StatefulBuilder(
@@ -4977,7 +5017,9 @@ class _OrderSheetState extends State<_OrderSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Only an order with no money on it. The customer is told why.',
+              Text(approved
+                      ? 'This order is approved. Money paid must go back to the customer. Credit is taken off.'
+                      : 'The customer is told why.',
                   style: _txt(13, color: _mid)),
               const SizedBox(height: 10),
               _Field(
@@ -4995,11 +5037,13 @@ class _OrderSheetState extends State<_OrderSheet> {
                 child: Text('Back',
                     style: _txt(14, weight: FontWeight.w700, color: _mid))),
             TextButton(
-                onPressed: why.text.trim().length < 3
+                onPressed: why.text.trim().length < least
                     ? null
                     : () => _Shut(c).pop(why.text.trim()),
                 child: Text('Cancel order',
-                    style: _txt(14, weight: FontWeight.w800, color: _ember))),
+                    style: _txt(14,
+                        weight: FontWeight.w800,
+                        color: why.text.trim().length < least ? _light : _ember))),
           ],
         ),
       ),
@@ -5301,12 +5345,6 @@ class _OrderSheetState extends State<_OrderSheet> {
                 : null,
             busy: _busy,
           ),
-          // Nothing paid yet: Accounts can cancel it (e.g. the customer
-          // walked away). The customer is told why.
-          if (_int(widget.order['paid_amount']) == 0) ...[
-            const SizedBox(height: 10),
-            _cancelButton(),
-          ],
         ];
       case 'verify':
         if (_rejecting) {
@@ -5689,6 +5727,9 @@ class _OrderSheetState extends State<_OrderSheet> {
             _card('Customer', [
               _kv(Icons.person_outline_rounded, 'Name',
                   o['company_name'] ?? o['ordered_by_name']),
+              _kv(Icons.how_to_reg_rounded, 'Ordered by',
+                  o['placed_by'] is Map ? (o['placed_by'] as Map)['name'] : null,
+                  color: _brandDark),
               _kv(Icons.phone_iphone_rounded, 'Phone', phone,
                   onTap: phone.isEmpty ? null : () => launchURL('tel:$phone')),
               _kv(Icons.location_on_outlined, 'Deliver to', o['delivery_address']),
@@ -5937,6 +5978,7 @@ class _OrderSheetState extends State<_OrderSheet> {
             ],
             const SizedBox(height: 6),
             ..._actions(),
+            ..._cancelPart(),
           ],
         ),
       ),
@@ -9886,6 +9928,9 @@ class _StoreQueueState extends State<_StoreQueue> with _Live<_StoreQueue> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _txt(13.5, weight: FontWeight.w600, color: _inkSoft)),
+                        if (_orderedBy(o).isNotEmpty)
+              Text('Ordered by ${_orderedBy(o)}',
+                  style: _txt(12.5, weight: FontWeight.w700, color: _brandDark)),
                         if ('${o['item_names'] ?? ''}'.isNotEmpty)
                           Text('${o['item_names']}',
                               maxLines: 2,
@@ -10029,6 +10074,9 @@ class _DeliveryState extends State<_Delivery> {
           const SizedBox(height: 4),
           Text('${o['company_name'] ?? o['ordered_by_name'] ?? ''}',
               style: _txt(13.5, weight: FontWeight.w600)),
+          if (_orderedBy(o).isNotEmpty)
+              Text('Ordered by ${_orderedBy(o)}',
+                  style: _txt(13, weight: FontWeight.w700, color: _brandDark)),
           if (o['collector'] is Map) ...[
             const SizedBox(height: 10),
             Container(
@@ -12300,6 +12348,9 @@ class _LoanSheetState extends State<_LoanSheet> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${l['what']}', style: _txt(12.5, weight: FontWeight.w700, color: _ink)),
+            if ('${l['orderedBy'] ?? ''}'.isNotEmpty)
+              Text('Ordered by ${l['orderedBy']}',
+                  style: _txt(11.5, weight: FontWeight.w700, color: _brandDark)),
             Text(
                 [
                   _bDay(l['date']),
@@ -13466,7 +13517,10 @@ class _NewSaleTabState extends State<_NewSaleTab> {
 /// Finds a saved customer by name or phone, or saves a new one. Pops
 /// the customer tapped or saved.
 class _CustomerSheet extends StatefulWidget {
-  const _CustomerSheet();
+  const _CustomerSheet({this.addOnly = false});
+
+  /// Opens on the new customer form.
+  final bool addOnly;
 
   @override
   State<_CustomerSheet> createState() => _CustomerSheetState();
@@ -13482,7 +13536,7 @@ class _CustomerSheetState extends State<_CustomerSheet> {
   // Adding a new customer.
   final _name = TextEditingController();
   final _phone = TextEditingController();
-  bool _adding = false;
+  late bool _adding = widget.addOnly;
   bool _welcome = true;
   bool _saving = false;
   String? _note;
@@ -13589,10 +13643,12 @@ class _CustomerSheetState extends State<_CustomerSheet> {
             tooltip: 'Back',
             onPressed: _saving
                 ? null
-                : () => setState(() {
-                      _adding = false;
-                      _error = null;
-                    }),
+                : widget.addOnly
+                    ? () => _Shut(context).pop()
+                    : () => setState(() {
+                          _adding = false;
+                          _error = null;
+                        }),
             icon: const Icon(Icons.arrow_back_rounded, size: 22, color: _ink),
           ),
           Expanded(child: Text('New customer', style: _title(21))),
@@ -13732,4 +13788,914 @@ String _points(int ugx) {
   final part = p[1].replaceFirst(RegExp(r'0+$'), '');
   return '${ugx < 0 ? '-' : ''}${_MoneyFormatter.show(int.parse(p[0]))}'
       '${part.isEmpty ? '' : '.$part'}';
+}
+
+/// Who ordered on the customer's account: "Moses · 0772 123 456", or
+/// nothing when the customer did it.
+String _orderedBy(Map o) {
+  final by = o['placed_by'];
+  if (by is! Map) return '';
+  final p = '${by['phone'] ?? ''}';
+  final local = p.startsWith('+256') ? '0${p.substring(4)}' : p;
+  return [by['name'], local].where((x) => '${x ?? ''}'.isNotEmpty).join(' · ');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  PEOPLE WHO CAN ORDER ON A CUSTOMER'S ACCOUNT
+//
+//  One account, many phones. Each person has a name and a number, gets
+//  an SMS, and signs in with that number. What they order goes on the
+//  customer's account, with their name on it.
+// ═══════════════════════════════════════════════════════════════
+
+/// +256772123456 the way people write it: 0772 123 456.
+String _localPhone(Object? raw) {
+  final p = '${raw ?? ''}'.replaceAll(' ', '');
+  if (!RegExp(r'^\+256\d{9}$').hasMatch(p)) return p;
+  return '0${p.substring(4, 7)} ${p.substring(7, 10)} ${p.substring(10)}';
+}
+
+class _PeoplePart extends StatefulWidget {
+  const _PeoplePart({required this.path, this.onCount});
+
+  /// '/api/me/people' for the customer, '/api/customers/12/people' for
+  /// the manager.
+  final String path;
+  final ValueChanged<int>? onCount;
+
+  @override
+  State<_PeoplePart> createState() => _PeoplePartState();
+}
+
+class _PeoplePartState extends State<_PeoplePart> {
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  List<Map<String, dynamic>>? _people;
+  String? _error;
+  String? _done;
+  int? _open;
+  bool _busy = false;
+  bool _adding = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  void _take(Map<String, dynamic> r) {
+    _people = ((r['people'] as List?) ?? const [])
+        .map((x) => (x as Map).cast<String, dynamic>())
+        .toList();
+    widget.onCount?.call(_people!.length);
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await _apiGet(widget.path);
+      if (mounted) setState(() => _take(r));
+    } on _ApiError catch (e) {
+      if (mounted) {
+        setState(() => _error = e.code == 'rest_no_route'
+            ? 'This needs the new website update.'
+            : e.message);
+      }
+    }
+  }
+
+  bool get _ok =>
+      !_busy &&
+      _name.text.trim().length >= 2 &&
+      _phone.text.replaceAll(RegExp(r'\D'), '').length >= 9;
+
+  Future<void> _add() async {
+    if (!_ok) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = true;
+      _error = null;
+      _done = null;
+    });
+    final who = _name.text.trim();
+    try {
+      final r = await _apiPost(
+          widget.path, {'name': who, 'phone': _phone.text.trim()});
+      HapticFeedback.mediumImpact();
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _adding = false;
+        _take(r);
+        _name.clear();
+        _phone.clear();
+        _done = r['smsSent'] == true
+            ? '$who can order now. SMS sent.'
+            : '$who can order now. The SMS did not go. Tell them to sign in with their number.';
+      });
+    } on _ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e.message;
+      });
+    }
+  }
+
+  Future<void> _set(Map<String, dynamic> p, String status) async {
+    if (_busy) return;
+    if (status == 'removed') {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          elevation: 0,
+          title: Text('Remove ${p['name']}?', style: _title(18)),
+          content: Text(
+              'They cannot order here any more. Old orders keep their name.',
+              style: _txt(14, height: 1.45)),
+          actions: [
+            TextButton(
+                onPressed: () => _Shut(c).pop(false),
+                child: Text('Keep',
+                    style: _txt(14, weight: FontWeight.w600))),
+            TextButton(
+                onPressed: () => _Shut(c).pop(true),
+                child: Text('Remove',
+                    style: _txt(14, weight: FontWeight.w700, color: _ember))),
+          ],
+        ),
+      );
+      if (sure != true || !mounted) return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _done = null;
+    });
+    try {
+      final r = await _apiPost('${widget.path}/${p['id']}', {'status': status});
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _open = null;
+        _take(r);
+        _done = switch (status) {
+          'active' => '${p['name']} can order again.',
+          'stopped' => '${p['name']} is stopped.',
+          _ => '${p['name']} is removed.',
+        };
+      });
+    } on _ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e.message;
+      });
+    }
+  }
+
+  Widget _button(String label, IconData icon, VoidCallback? onTap,
+          {Color bg = _lime, Color fg = _onLime, double height = 50, bool wait = false}) =>
+      _Pressable(
+        scale: 0.98,
+        onTap: onTap,
+        child: Opacity(
+          opacity: onTap == null && !wait ? 0.45 : 1,
+          child: Container(
+            height: height,
+            alignment: Alignment.center,
+            decoration:
+                BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+            child: wait
+                ? SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.4, color: fg))
+                : Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(icon, size: 20, color: fg),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _txt(15, weight: FontWeight.w800, color: fg)),
+                    ),
+                  ]),
+          ),
+        ),
+      );
+
+  Widget _note(String text, Color fg, Color bg, IconData icon) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: 20, color: fg),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text(text,
+                  style: _txt(13.5, weight: FontWeight.w700, color: fg, height: 1.35))),
+        ]),
+      );
+
+  Widget _person(Map<String, dynamic> p) {
+    final stopped = p['status'] == 'stopped';
+    final id = (p['id'] as num).toInt();
+    final open = _open == id;
+    final name = '${p['name']}';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: _white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: open ? _lime : _hairline, width: open ? 1.6 : 1),
+      ),
+      child: Column(children: [
+        _Pressable(
+          scale: 0.99,
+          onTap: () => setState(() => _open = open ? null : id),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
+            child: Row(children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    color: stopped ? _tile : _brandPale, shape: BoxShape.circle),
+                child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                    style: _title(17, color: stopped ? _mid : _brandDark)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _txt(15,
+                          weight: FontWeight.w800, color: stopped ? _mid : _ink)),
+                  Text(_localPhone(p['phone']),
+                      style: _txt(13, weight: FontWeight.w600, color: _inkSoft)),
+                ]),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                    color: stopped ? _emberPale : _greenPale,
+                    borderRadius: BorderRadius.circular(18)),
+                child: Text(stopped ? 'Stopped' : 'Can order',
+                    style: _txt(11.5,
+                        weight: FontWeight.w800, color: stopped ? _ember : _green)),
+              ),
+              Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                  size: 24, color: _light),
+            ]),
+          ),
+        ),
+        if (open)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Row(children: [
+              Expanded(
+                child: stopped
+                    ? _button('Allow', Icons.check_circle_rounded,
+                        _busy ? null : () => _set(p, 'active'), height: 44)
+                    : _button('Stop', Icons.pause_circle_rounded,
+                        _busy ? null : () => _set(p, 'stopped'),
+                        bg: _amberPale, fg: _amber, height: 44),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _button('Remove', Icons.delete_outline_rounded,
+                    _busy ? null : () => _set(p, 'removed'),
+                    bg: _emberPale, fg: _ember, height: 44),
+              ),
+            ]),
+          ),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final people = _people;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (_done != null)
+        _note(_done!, _green, _greenPale, Icons.check_circle_rounded),
+      if (_error != null) _note(_error!, _ember, _emberPale, Icons.error_rounded),
+      if (people == null && _error == null)
+        const Padding(
+          padding: EdgeInsets.all(22),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: _lime)),
+        ),
+      if (people != null) ...[
+        if (people.isEmpty && !_adding)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Text('Nobody added yet.',
+                textAlign: TextAlign.center, style: _txt(14, color: _mid)),
+          ),
+        for (final p in people) _person(p),
+        const SizedBox(height: 4),
+        if (!_adding)
+          _button('Add a person', Icons.person_add_alt_1_rounded,
+              () => setState(() {
+                    _adding = true;
+                    _done = null;
+                    _error = null;
+                  }))
+        else ...[
+          _Field(
+            key: const ValueKey('person-name'),
+            controller: _name,
+            hint: 'Name',
+            autofocus: true,
+            capitalisation: TextCapitalization.words,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          _Field(
+            key: const ValueKey('person-phone'),
+            controller: _phone,
+            hint: 'Phone, like 0772 123 456',
+            keyboardType: TextInputType.phone,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 10),
+          _button('Add and send SMS', Icons.sms_rounded, _ok ? _add : null, wait: _busy),
+          TextButton(
+            onPressed: _busy ? null : () => setState(() => _adding = false),
+            child: Text('Cancel',
+                style: _txt(14, weight: FontWeight.w700, color: _mid)),
+          ),
+        ],
+      ],
+    ]);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CUSTOMERS — the manager finds, adds and looks after them
+// ═══════════════════════════════════════════════════════════════
+
+class _CustomersTab extends StatefulWidget {
+  const _CustomersTab({required this.onExpired});
+  final Future<void> Function() onExpired;
+
+  @override
+  State<_CustomersTab> createState() => _CustomersTabState();
+}
+
+class _CustomersTabState extends State<_CustomersTab> {
+  final _q = TextEditingController();
+  Timer? _wait;
+  int _ask = 0;
+  List<Map<String, dynamic>>? _rows;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    _q.dispose();
+    super.dispose();
+  }
+
+  /// A phone typed with 0 or +256 in front is found either way.
+  String get _word {
+    final t = _q.text.trim();
+    final plain = t.replaceAll(RegExp(r'[\s+()-]'), '');
+    return RegExp(r'^\d{4,}$').hasMatch(plain)
+        ? plain.replaceFirst(RegExp('^256'), '').replaceFirst(RegExp('^0'), '')
+        : t;
+  }
+
+  Future<void> _load() async {
+    final n = ++_ask;
+    try {
+      final r = await _apiGet('/api/customers?q=${Uri.encodeQueryComponent(_word)}');
+      if (!mounted || n != _ask) return;
+      setState(() {
+        _error = null;
+        _rows = [
+          for (final x in (r['customers'] as List? ?? const []))
+            if ((x as Map)['role'] == null || x['role'] == 'customer')
+              x.cast<String, dynamic>(),
+        ]..sort((a, b) => '${a['fullName']}'
+            .toLowerCase()
+            .compareTo('${b['fullName']}'.toLowerCase()));
+      });
+    } on _ApiError catch (e) {
+      if (!mounted || n != _ask) return;
+      if (e.unauthorised) {
+        await widget.onExpired();
+        return;
+      }
+      setState(() => _error = e.message);
+    }
+  }
+
+  Future<T?> _show<T>(Widget sheet) => showModalBottomSheet<T>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        builder: (_) => sheet,
+      );
+
+  Future<void> _open(Map<String, dynamic> c) async {
+    final said = await _show<String>(_CustomerCareSheet(c));
+    if (!mounted) return;
+    await _load();
+    if (said != null && mounted) _toast(context, said);
+  }
+
+  Future<void> _add() async {
+    final c = await _show<Map<String, dynamic>>(const _CustomerSheet(addOnly: true));
+    if (c == null || !mounted) return;
+    await _open(c);
+  }
+
+  Widget _card(Map<String, dynamic> c) {
+    final name = '${c['fullName'] ?? ''}';
+    final stopped = c['status'] == 'suspended';
+    final people = (c['people'] as List? ?? const []).length;
+    final orders = _int(c['orderCount']);
+    return _Pressable(
+      scale: 0.98,
+      onTap: () => _open(c),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+        decoration: _cardBox(),
+        child: Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                color: stopped ? _tile : _brandPale, shape: BoxShape.circle),
+            child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                style: _title(18, color: stopped ? _mid : _brandDark)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _txt(15, weight: FontWeight.w800, color: _ink)),
+              Text(_localPhone(c['phone']),
+                  style: _txt(13, weight: FontWeight.w600, color: _inkSoft)),
+              const SizedBox(height: 2),
+              Text(
+                  [
+                    '$orders ${orders == 1 ? 'order' : 'orders'}',
+                    if (people > 0) '+$people ${people == 1 ? 'person' : 'people'}',
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _txt(12, color: _mid)),
+            ]),
+          ),
+          const SizedBox(width: 6),
+          if (stopped)
+            const _Chip('Stopped', bg: _emberPale, fg: _ember)
+          else
+            Text(_shortUgx(_int(c['totalSpent'])),
+                style: _txt(13.5, weight: FontWeight.w800, color: _ink)),
+          const Icon(Icons.chevron_right_rounded, size: 22, color: _light),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = _rows;
+    return Column(children: [
+      _Header(
+        title: 'Customers',
+        subtitle: '${_deskName(_Session().role)} · ${_Session().fullName}',
+      ),
+      Expanded(
+        child: RefreshIndicator(
+          color: _lime,
+          onRefresh: _load,
+          child: ListView(
+            physics:
+                const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+            padding: const EdgeInsets.fromLTRB(12, 14, 12, 20),
+            children: [
+              _Field(
+                key: const ValueKey('find-customer'),
+                controller: _q,
+                hint: 'Name or phone',
+                onChanged: (_) {
+                  _wait?.cancel();
+                  _wait = Timer(const Duration(milliseconds: 300), _load);
+                },
+              ),
+              const SizedBox(height: 10),
+              _BigButton('New customer', _add),
+              const SizedBox(height: 14),
+              if (_error != null)
+                _Empty(
+                  icon: Icons.cloud_off_rounded,
+                  tone: _ember,
+                  title: 'This could not be loaded',
+                  line: _error!,
+                  action: 'Try again',
+                  onAction: _load,
+                )
+              else if (rows == null)
+                const Padding(
+                  padding: EdgeInsets.all(30),
+                  child: Center(child: CircularProgressIndicator(color: _lime)),
+                )
+              else if (rows.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text('Nobody found.',
+                      textAlign: TextAlign.center, style: _txt(14, color: _mid)),
+                )
+              else ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                  child: Text(
+                      '${rows.length} ${rows.length == 1 ? 'customer' : 'customers'}',
+                      style: _txt(13, weight: FontWeight.w700, color: _mid)),
+                ),
+                for (final c in rows) _card(c),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+/// One customer: who they are, their credit, who can order for them,
+/// their last orders, and the changes only the manager makes. Pops a
+/// line to say when they are deleted.
+class _CustomerCareSheet extends StatefulWidget {
+  const _CustomerCareSheet(this.customer);
+  final Map<String, dynamic> customer;
+
+  @override
+  State<_CustomerCareSheet> createState() => _CustomerCareSheetState();
+}
+
+class _CustomerCareSheetState extends State<_CustomerCareSheet> {
+  late Map<String, dynamic> _c = widget.customer;
+  late final _name = TextEditingController(text: '${_c['fullName'] ?? ''}');
+  late final _phone = TextEditingController(text: _localPhone(_c['phone']));
+  Map<String, dynamic>? _d;
+  Map<String, dynamic>? _credit;
+  bool _editing = false;
+  bool _busy = false;
+  String? _error;
+  String? _done;
+
+  int get _id => _int(_c['id']);
+  bool get _stopped => _c['status'] == 'suspended';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await _apiGet('/api/customers/$_id');
+      if (!mounted) return;
+      setState(() {
+        _d = r;
+        _c = (r['customer'] as Map).cast<String, dynamic>();
+      });
+    } on _ApiError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+    try {
+      final r = await _apiGet('/api/credit/$_id');
+      final a = (r['account'] as Map?)?.cast<String, dynamic>();
+      if (mounted) setState(() => _credit = a?['status'] == 'none' ? null : a);
+    } on _ApiError {/* no credit */}
+  }
+
+  Future<void> _change(Map<String, dynamic> body, String said) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _done = null;
+    });
+    try {
+      final r = await _apiPost('/api/customers/$_id/edit', body);
+      HapticFeedback.mediumImpact();
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _editing = false;
+        _done = said;
+        _c = {..._c, ...(r['customer'] as Map).cast<String, dynamic>()};
+      });
+    } on _ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e.message;
+      });
+    }
+  }
+
+  Future<bool> _sure(String title, String text, String yes) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          elevation: 0,
+          title: Text(title, style: _title(18)),
+          content: Text(text, style: _txt(14, height: 1.45)),
+          actions: [
+            TextButton(
+                onPressed: () => _Shut(c).pop(false),
+                child: Text('No', style: _txt(14, weight: FontWeight.w600))),
+            TextButton(
+                onPressed: () => _Shut(c).pop(true),
+                child: Text(yes,
+                    style: _txt(14, weight: FontWeight.w700, color: _ember))),
+          ],
+        ),
+      ) ==
+      true;
+
+  Future<void> _stop() async {
+    if (_stopped) {
+      return _change({'status': 'active'}, 'They can order again.');
+    }
+    if (await _sure(
+        'Stop ${_c['fullName']}?',
+        'They and their people cannot sign in or order in the app. You can allow them again.',
+        'Stop')) {
+      await _change({'status': 'suspended'}, 'Stopped.');
+    }
+  }
+
+  Future<void> _delete() async {
+    if (!await _sure('Delete ${_c['fullName']}?',
+        'Their old orders stay in the books. This cannot be undone.', 'Delete')) {
+      return;
+    }
+    if (!mounted) return;
+    final shut = _Shut(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await _apiPost('/api/customers/delete', {
+        'ids': [_id]
+      });
+      if (!mounted) return;
+      if (_int(r['deleted']) > 0) {
+        shut.pop('${_c['fullName']} is deleted.');
+        return;
+      }
+      final kept = (r['kept'] as List? ?? const []);
+      setState(() {
+        _busy = false;
+        _error = kept.isEmpty ? 'Not deleted.' : '${(kept.first as Map)['why']}';
+      });
+    } on _ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e.message;
+      });
+    }
+  }
+
+  Widget _head(String t) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 20, 2, 10),
+        child: Text(t, style: _title(17, weight: FontWeight.w900)),
+      );
+
+  Widget _figure(String k, String v, {Color? color}) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          decoration: BoxDecoration(
+              color: _tile, borderRadius: BorderRadius.circular(14)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(k, maxLines: 1, style: _txt(11.5, color: _mid)),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(v, style: _title(16, color: color ?? _ink)),
+            ),
+          ]),
+        ),
+      );
+
+  Widget _act(String label, IconData icon, VoidCallback? onTap,
+          {Color bg = _brandPale, Color fg = _brandDark}) =>
+      Expanded(
+        child: _Pressable(
+          scale: 0.96,
+          onTap: _busy ? null : onTap,
+          child: Container(
+            height: 60,
+            alignment: Alignment.center,
+            decoration:
+                BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 21, color: fg),
+              const SizedBox(height: 3),
+              Text(label,
+                  maxLines: 1,
+                  style: _txt(12.5, weight: FontWeight.w800, color: fg)),
+            ]),
+          ),
+        ),
+      );
+
+  void _openCredit() => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        builder: (_) => _LoanSheet(customerId: _id, name: '${_c['fullName']}'),
+      ).then((_) => _load());
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = '${_c['phone'] ?? ''}';
+    final orders = ((_d?['orders'] as List?) ?? const [])
+        .map((x) => (x as Map).cast<String, dynamic>())
+        .toList();
+    final ready = _name.text.trim().length >= 2 &&
+        _phone.text.replaceAll(RegExp(r'\D'), '').length >= 9;
+
+    return _Sheet(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+            16, 6, 16, MediaQuery.paddingOf(context).bottom + 20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${_c['fullName'] ?? ''}',
+                    style: _title(22, weight: FontWeight.w900)),
+                Text(_localPhone(phone),
+                    style: _txt(14.5, weight: FontWeight.w600, color: _inkSoft)),
+              ]),
+            ),
+            _Chip(_stopped ? 'Stopped' : 'Can order',
+                bg: _stopped ? _emberPale : _greenPale,
+                fg: _stopped ? _ember : _green),
+          ]),
+          const SizedBox(height: 12),
+          if (_done != null) ...[
+            Text(_done!, style: _txt(13.5, weight: FontWeight.w700, color: _green)),
+            const SizedBox(height: 8),
+          ],
+          if (_error != null) ...[
+            Text(_error!, style: _txt(13.5, weight: FontWeight.w700, color: _ember)),
+            const SizedBox(height: 8),
+          ],
+          if (_editing) ...[
+            _Field(
+              key: const ValueKey('edit-name'),
+              controller: _name,
+              hint: 'Name',
+              capitalisation: TextCapitalization.words,
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 8),
+            _Field(
+              key: const ValueKey('edit-phone'),
+              controller: _phone,
+              hint: 'Phone, like 0772 123 456',
+              keyboardType: TextInputType.phone,
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 6),
+            Text('A new number signs everybody out. They sign in again.',
+                style: _txt(12.5, color: _mid)),
+            const SizedBox(height: 10),
+            _BigButton(
+                'Save',
+                ready
+                    ? () => _change({
+                          'fullName': _name.text.trim(),
+                          'phone': _phone.text.trim(),
+                        }, 'Saved.')
+                    : null,
+                busy: _busy),
+            TextButton(
+              onPressed: _busy ? null : () => setState(() => _editing = false),
+              child: Text('Cancel',
+                  style: _txt(14, weight: FontWeight.w700, color: _mid)),
+            ),
+          ] else ...[
+            Row(children: [
+              _act('Call', Icons.call_rounded,
+                  phone.isEmpty ? null : () => launchURL('tel:$phone'),
+                  bg: _greenPale, fg: _green),
+              const SizedBox(width: 8),
+              _act('Edit', Icons.edit_rounded, () {
+                _name.text = '${_c['fullName'] ?? ''}';
+                _phone.text = _localPhone(_c['phone']);
+                setState(() {
+                  _editing = true;
+                  _done = null;
+                  _error = null;
+                });
+              }),
+              const SizedBox(width: 8),
+              _stopped
+                  ? _act('Allow', Icons.check_circle_rounded, _stop, bg: _lime, fg: _onLime)
+                  : _act('Stop', Icons.pause_circle_rounded, _stop,
+                      bg: _amberPale, fg: _amber),
+            ]),
+            const SizedBox(height: 10),
+            Row(children: [
+              _figure('Orders', _d == null ? '…' : '${orders.length}'),
+              const SizedBox(width: 8),
+              _figure('Paid for', _d == null ? '…' : _shortUgx(_int(_d!['spent']))),
+              const SizedBox(width: 8),
+              _figure('Credit', _credit == null ? 'None' : _shortUgx(_int(_credit!['owed'])),
+                  color: _int(_credit?['overdue']) > 0 ? _ember : null),
+            ]),
+            if (_credit != null) ...[
+              const SizedBox(height: 8),
+              _Pressable(
+                scale: 0.98,
+                onTap: _openCredit,
+                child: Container(
+                  height: 48,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                      color: _brandPale, borderRadius: BorderRadius.circular(14)),
+                  child: Row(children: [
+                    const Icon(Icons.account_balance_wallet_rounded,
+                        size: 20, color: _brandDark),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: Text('Credit and statement',
+                            style: _txt(14, weight: FontWeight.w800, color: _brandDark))),
+                    const Icon(Icons.chevron_right_rounded, size: 22, color: _brandDark),
+                  ]),
+                ),
+              ),
+            ],
+          ],
+
+          _head('People who can order'),
+          _PeoplePart(path: '/api/customers/$_id/people'),
+
+          if (orders.isNotEmpty) ...[
+            _head('Last orders'),
+            Container(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              decoration: BoxDecoration(
+                  color: _tile, borderRadius: BorderRadius.circular(20)),
+              child: Column(children: [
+                for (final o in orders.take(5)) _OrderCard(o, done: _load),
+              ]),
+            ),
+          ],
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: _busy ? null : _delete,
+            child: Text('Delete customer',
+                style: _txt(14, weight: FontWeight.w700, color: _ember)),
+          ),
+        ]),
+      ),
+    );
+  }
 }

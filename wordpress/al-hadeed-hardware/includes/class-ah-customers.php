@@ -53,6 +53,17 @@ class AH_Customers {
 			)
 		);
 
+		// Change a customer's name or number, or stop them: the manager.
+		register_rest_route(
+			$ns,
+			'/customers/(?P<id>\d+)/edit',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'permission_callback' => AH_Rest::desk( array( 'manager' ) ),
+				'callback'            => array( __CLASS__, 'edit' ),
+			)
+		);
+
 		// Taking customers off the list: the manager only, one or many.
 		register_rest_route(
 			$ns,
@@ -92,6 +103,12 @@ class AH_Customers {
 				$kept[] = array( 'id' => $id, 'name' => $user->display_name, 'why' => 'A company account. Manage it on the company page.' );
 				continue;
 			}
+			// Never a customer with money on them.
+			$owes = (int) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SELECT COALESCE(SUM(amount),0) FROM ' . AH_Install::table( 'credit_entries' ) . ' WHERE customer_id = %d', $id ) );
+			if ( 0 !== $owes ) {
+				$kept[] = array( 'id' => $id, 'name' => $user->display_name, 'why' => $owes > 0 ? 'They still owe UGX ' . number_format( $owes ) . '.' : 'They paid ahead UGX ' . number_format( -$owes ) . '. Give it back first.' );
+				continue;
+			}
 			$orders = wc_get_orders( array( 'customer_id' => $id, 'limit' => -1 ) );
 			$busy   = array_filter( $orders, function ( $o ) use ( $open ) { return in_array( $o->get_status(), $open, true ); } );
 			if ( $busy ) {
@@ -110,6 +127,7 @@ class AH_Customers {
 				$o->save();
 			}
 			wp_delete_user( $id );
+			AH_Members::forget( $id );
 			$deleted[] = $user->display_name;
 		}
 		if ( $deleted ) {
@@ -117,6 +135,68 @@ class AH_Customers {
 			AH_Flow::log_event( 0, 'manager', 'customers_deleted', null, null, $me ? $me->ID : null, sprintf( '%d deleted: %s', count( $deleted ), implode( ', ', array_slice( $deleted, 0, 20 ) ) ) );
 		}
 		return array( 'deleted' => count( $deleted ), 'names' => $deleted, 'kept' => $kept );
+	}
+
+	/**
+	 * The manager puts a customer right: a new name, a new number, or
+	 * stopped / on again. Only what is sent changes. Orders already made
+	 * keep the name and number they were made with.
+	 */
+	public static function edit( $req ) {
+		$user = get_user_by( 'id', (int) $req['id'] );
+		if ( ! $user || AH_Roles::desk_of( $user ) || ! in_array( 'customer', (array) $user->roles, true ) ) {
+			return new WP_Error( 'ah_no_customer', 'That customer is not on the list', array( 'status' => 404 ) );
+		}
+		$id    = (int) $user->ID;
+		$told  = array();
+		$name  = null === $req->get_param( 'fullName' ) ? null : trim( sanitize_text_field( (string) $req->get_param( 'fullName' ) ) );
+		$phone = null === $req->get_param( 'phone' ) ? null : AH_Sms::normalise_phone( (string) $req->get_param( 'phone' ) );
+		$state = null === $req->get_param( 'status' ) ? null : sanitize_key( (string) $req->get_param( 'status' ) );
+		$had   = AH_Shape::user( $user );
+
+		// Everything is checked before anything is saved.
+		if ( null !== $name && mb_strlen( $name ) < 2 ) {
+			return new WP_Error( 'ah_bad_name', 'Type the customer\'s name.', array( 'status' => 400 ) );
+		}
+		if ( null !== $phone && $phone !== AH_Sms::normalise_phone( (string) $had['phone'] ) ) {
+			if ( ! preg_match( '/^\+256\d{9}$/', (string) $phone ) || AH_Auth::is_review( $phone ) ) {
+				return new WP_Error( 'ah_bad_phone', 'Check the phone number. It should be like 0772 123 456.', array( 'status' => 400 ) );
+			}
+			$person = AH_Members::by_phone( $phone, false );
+			$taken  = array_filter( AH_Auth::users_by_phone( $phone ), function ( $u ) use ( $id ) { return (int) $u->ID !== $id; } );
+			if ( $person || $taken ) {
+				return new WP_Error( 'ah_phone_taken', 'Somebody already uses that number: ' . ( $person ? $person['name'] : reset( $taken )->display_name ) . '.', array( 'status' => 409 ) );
+			}
+		} else {
+			$phone = null;
+		}
+		if ( null !== $state && ! in_array( $state, array( 'active', 'suspended' ), true ) ) {
+			return new WP_Error( 'ah_bad_status', 'Choose stop or allow.', array( 'status' => 400 ) );
+		}
+
+		if ( null !== $name && $name !== $user->display_name ) {
+			$ok = wp_update_user( array( 'ID' => $id, 'display_name' => $name, 'first_name' => $name ) );
+			if ( is_wp_error( $ok ) ) {
+				return new WP_Error( 'ah_failed', 'Could not save. Please try again.', array( 'status' => 500 ) );
+			}
+			update_user_meta( $id, 'billing_first_name', $name );
+			$told[] = sprintf( 'name %s to %s', $user->display_name, $name );
+		}
+		if ( null !== $phone ) {
+			update_user_meta( $id, 'ah_phone', $phone );
+			update_user_meta( $id, 'billing_phone', $phone );
+			// The old number may be a lost phone: everybody signs in again.
+			AH_Auth::end_sessions( $id );
+			$told[] = sprintf( 'phone %s to %s', $had['phone'], $phone );
+		}
+		if ( null !== $state && $state !== $had['status'] ) {
+			update_user_meta( $id, 'ah_status', $state );
+			$told[] = 'active' === $state ? 'can order again' : 'stopped';
+		}
+		if ( $told ) {
+			AH_Flow::log_event( 0, 'manager', 'customer_changed', null, null, get_current_user_id(), ( $name ?: $user->display_name ) . ': ' . implode( ', ', $told ) );
+		}
+		return array( 'customer' => AH_Shape::user( $id ) );
 	}
 
 	/**
@@ -169,6 +249,7 @@ class AH_Customers {
 
 		$customer          = AH_Shape::user( $user );
 		$customer['notes'] = (string) get_user_meta( $user->ID, 'ah_notes', true ) ?: null;
+		$customer['people']  = AH_Members::people( $user->ID );
 		$customer['address'] = (string) get_user_meta( $user->ID, 'ah_location', true ) ?: null;
 
 		return array(
@@ -219,6 +300,14 @@ class AH_Customers {
 					'ah_staff_number',
 					'That number belongs to a member of staff, not a customer.',
 					array( 'status' => 409 )
+				);
+			}
+			$person = AH_Members::by_phone( $phone );
+			if ( $person ) {
+				return new WP_Error(
+					'ah_customer_exists',
+					sprintf( 'That number is %s, who orders for %s.', $person['name'], $existing->display_name ),
+					array( 'status' => 409, 'customer' => AH_Shape::user( $existing ) )
 				);
 			}
 			return new WP_Error(

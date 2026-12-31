@@ -3951,6 +3951,9 @@ class _AlHadeedManagerState extends State<AlHadeedManager> with _Live<AlHadeedMa
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _txt(11.5, color: _mid)),
+                        if (_orderedBy(o).isNotEmpty)
+              Text('Ordered by ${_orderedBy(o)}',
+                  style: _txt(11.5, weight: FontWeight.w700, color: _brandDark)),
                       ],
                     ),
                   ),
@@ -4327,6 +4330,9 @@ class _StageSheetState extends State<_StageSheet> with _Live<_StageSheet> {
                               overflow: TextOverflow.ellipsis,
                               style: _txt(12, color: _mid),
                             ),
+                            if (_orderedBy(o).isNotEmpty)
+              Text('Ordered by ${_orderedBy(o)}',
+                  style: _txt(12, weight: FontWeight.w700, color: _brandDark)),
                           ],
                         ),
                       ),
@@ -5817,6 +5823,9 @@ class _LoanSheetState extends State<_LoanSheet> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${l['what']}', style: _txt(12.5, weight: FontWeight.w700, color: _ink)),
+            if ('${l['orderedBy'] ?? ''}'.isNotEmpty)
+              Text('Ordered by ${l['orderedBy']}',
+                  style: _txt(11.5, weight: FontWeight.w700, color: _brandDark)),
             Text(
                 [
                   _bDay(l['date']),
@@ -7674,4 +7683,14 @@ class _TodaySheet extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Who ordered on the customer's account: "Moses · 0772 123 456", or
+/// nothing when the customer did it.
+String _orderedBy(Map o) {
+  final by = o['placed_by'];
+  if (by is! Map) return '';
+  final p = '${by['phone'] ?? ''}';
+  final local = p.startsWith('+256') ? '0${p.substring(4)}' : p;
+  return [by['name'], local].where((x) => '${x ?? ''}'.isNotEmpty).join(' · ');
 }

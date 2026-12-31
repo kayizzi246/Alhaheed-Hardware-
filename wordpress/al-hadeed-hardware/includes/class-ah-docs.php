@@ -372,7 +372,11 @@ class AH_Docs {
 		$y = 104;
 		$l = $y;
 		self::kv( $p, 40, $l, 'CUSTOMER', $s['company_name'] ?: ( $s['ordered_by_name'] ?? trim( $order->get_formatted_billing_full_name() ) ) );
-		self::kv( $p, 40, $l, 'PHONE', $s['ordered_by_phone'] ?? $order->get_billing_phone() );
+		if ( ! empty( $s['placed_by'] ) ) {
+			self::kv( $p, 40, $l, 'ORDERED BY', AH_Members::line( $order ) );
+		} else {
+			self::kv( $p, 40, $l, 'PHONE', $s['ordered_by_phone'] ?? $order->get_billing_phone() );
+		}
 		if ( ! empty( $s['delivery_address'] ) ) {
 			self::kv( $p, 40, $l, 'DELIVER TO', $s['delivery_address'] );
 		}
@@ -1001,6 +1005,8 @@ class AH_Docs {
 			}
 			for ( $i = $start; $i < count( $rows ); $i++ ) {
 				$rows[ $i ][6] = $their( $oid ) ?: ( 'payment' === $e['kind'] ? $rows[ $i ][1] : '' );
+				// Who ordered, once, on the first line of the order.
+				$rows[ $i ][8] = $i === $start && $oid && 'sale' === $e['kind'] ? AH_Members::line( wc_get_order( $oid ) ) : '';
 				$keys[ $i ]    = substr( $e['entry_date'], 0, 10 ) . sprintf( '|%010d|%04d', (int) $e['id'], $i );
 			}
 		}
@@ -1039,8 +1045,8 @@ class AH_Docs {
 			if ( ! $pairs ) {
 				$pairs[] = array( $no, (int) AH_Credit::asked_total( $o ) );
 			}
-			foreach ( $pairs as $pr ) {
-				$rows[] = array( $dref, $iref, 'Invoice', $pr[0], $pr[1], 0, $their6 );
+			foreach ( $pairs as $n => $pr ) {
+				$rows[] = array( $dref, $iref, 'Invoice', $pr[0], $pr[1], 0, $their6, 0, 0 === $n ? AH_Members::line( $o ) : '' );
 				$keys[] = $when . sprintf( '|9999999998|%04d', count( $keys ) );
 				$rows[] = array( $dref, preg_replace( '/^[A-Z]+-/i', '', $no ), $word, 'Cancelled: ' . $pr[0] . ( '' !== $why ? ' - ' . $why : '' ), 0, $pr[1], $their6 );
 				$keys[] = $when . sprintf( '|9999999999|%04d', count( $keys ) );
@@ -1080,9 +1086,9 @@ class AH_Docs {
 					$lines[] = array( 'Invoice', 'Delivery', $line );
 				}
 				$sum = 0;
-				foreach ( $lines as $l ) {
+				foreach ( $lines as $n => $l ) {
 					$sum   += $l[2];
-					$rows[] = array( self::venus_day( $when ), $inv, $l[0], $l[1], max( 0, $l[2] ), max( 0, -$l[2] ), $their( $oid ) );
+					$rows[] = array( self::venus_day( $when ), $inv, $l[0], $l[1], max( 0, $l[2] ), max( 0, -$l[2] ), $their( $oid ), 0, 0 === $n ? AH_Members::line( $o ) : '' );
 					$keys[] = $when . sprintf( '|0000000000|%04d', count( $keys ) );
 				}
 				$how    = self::method( $r['method'] );
@@ -1156,7 +1162,7 @@ class AH_Docs {
 			return array(
 				1 => $over( $r[1], $x[2] - $x[1] - 4 ),
 				2 => $over( $r[2], $x[3] - $x[2] - 7 ),
-				3 => $over( $r[3], $x[4] - $x[3] - 8 ),
+				3 => array_merge( $over( $r[3], $x[4] - $x[3] - 8 ), empty( $r[8] ) ? array() : $over( 'Ordered by ' . $r[8], $x[4] - $x[3] - 8 ) ),
 				6 => $over( $r[6] ?? '', $x[5] - $x[4] - 8 ),
 			);
 		};

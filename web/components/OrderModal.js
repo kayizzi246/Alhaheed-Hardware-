@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, getUser } from '@/lib/api';
+import { orderedBy } from '@/components/People';
 import { money, dateTime, statusLabel, methodLabel, list } from '@/lib/format';
 import { ordered } from '@/components/OrderLine';
 import EcnFix from '@/components/EcnFix';
@@ -51,7 +52,7 @@ export default function OrderModal({ id, onClose }) {
     <Modal
       wide
       title={o ? `Order ${o.order_no}` : 'Order'}
-      description={o ? [o.company_name || o.ordered_by_name, o.ordered_by_phone, dateTime(o.created_at)].filter(Boolean).join(' · ') : ''}
+      description={o ? [o.company_name || o.ordered_by_name, orderedBy(o) ? `Ordered by ${orderedBy(o)}` : o.ordered_by_phone, dateTime(o.created_at)].filter(Boolean).join(' · ') : ''}
       onClose={onClose}
       footer={<>
         {manager && <Button asChild variant="outline"><Link href={`/manager/orders/${id}`}>Full page</Link></Button>}

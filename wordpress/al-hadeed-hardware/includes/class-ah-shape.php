@@ -201,6 +201,9 @@ class AH_Shape {
 			'cancel_reason'    => $order->get_meta( '_ah_cancel_reason' ) ?: null,
 			'ordered_by_name'  => $name,
 			'ordered_by_phone' => $order->get_billing_phone() ?: null,
+			// The person who ordered on the customer's account: { name, phone },
+			// or null when the customer did it.
+			'placed_by'        => AH_Members::placed_by( $order ),
 			'item_count'       => $order->get_item_count(),
 			'item_names'       => self::item_names( $order ),
 			'source'           => $order->get_meta( '_ah_source' ) ?: 'web',

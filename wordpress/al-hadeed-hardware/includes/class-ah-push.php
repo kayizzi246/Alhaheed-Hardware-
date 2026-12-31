@@ -132,7 +132,8 @@ class AH_Push {
 
 	private static function who( $order ) {
 		$name = trim( $order->get_formatted_billing_full_name() );
-		return $name ? $name : 'Walk-in';
+		$by   = AH_Members::placed_by( $order );
+		return ( $name ? $name : 'Walk-in' ) . ( $by ? ' (' . $by['name'] . ')' : '' );
 	}
 
 	/** A new order from the app: the cashier is waiting for the customer. */

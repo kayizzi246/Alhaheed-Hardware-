@@ -7,6 +7,7 @@ import Link from 'next/link';
 import DocButtons from '@/components/DocButtons';
 import ReleasePhoto from '@/components/ReleasePhoto';
 import { api, peek } from '@/lib/api';
+import { orderedBy } from '@/components/People';
 import { money, dateTime, statusLabel, methodLabel, list } from '@/lib/format';
 import { ordered } from '@/components/OrderLine';
 import EcnFix from '@/components/EcnFix';
@@ -96,7 +97,10 @@ export default function ManagerOrderDetail() {
               <StatusChip status={order.status}>{statusLabel(order.status)}</StatusChip>
             </div>
             <p className="mt-2 text-[14px] font-semibold text-ink">{customer}</p>
-            {order.company_name && order.ordered_by_name && (
+            {orderedBy(order) && (
+              <p className="text-[13px] font-semibold text-brand-dark">Ordered by {order.placed_by.name}</p>
+            )}
+            {order.company_name && order.ordered_by_name && !orderedBy(order) && (
               <p className="text-[13px] text-ink-muted">Ordered by {order.ordered_by_name}</p>
             )}
             {order.ordered_by_phone && (

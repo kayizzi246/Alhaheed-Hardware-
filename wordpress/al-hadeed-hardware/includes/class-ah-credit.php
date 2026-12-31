@@ -179,6 +179,7 @@ class AH_Credit {
 					'creditRef' => self::ref( (int) $r['order_id'], (int) $r['id'] ),
 					'orderId' => (int) $r['order_id'],
 					'orderNo' => $o_bill ? AH_Shape::order_no( $o_bill ) : null,
+					'orderedBy' => $o_bill ? AH_Members::line( $o_bill ) : '',
 					// The Venus invoice number (ECN), if the cashier typed one.
 					'venus'   => $o_bill ? trim( (string) $o_bill->get_meta( '_ah_ecn' ) ) : '',
 				);
@@ -687,6 +688,8 @@ class AH_Credit {
 					: null,
 				'due'     => $r['due_on'],
 				'by'      => $r['user_name'],
+				// Who ordered, when it was one of the customer's people.
+				'orderedBy' => $r['order_id'] ? AH_Members::line( $co ?: wc_get_order( (int) $r['order_id'] ) ) : '',
 			);
 			if ( $cut > 0 ) {
 				$bal  -= $cut;
@@ -787,6 +790,7 @@ class AH_Credit {
 					'details'   => null,
 					'due'       => null,
 					'by'        => '',
+					'orderedBy' => AH_Members::line( $o ),
 				);
 				$ins[] = array(
 					'id'        => -( $o->get_id() * 100 + $k++ ),
@@ -805,6 +809,7 @@ class AH_Credit {
 					'details'   => null,
 					'due'       => null,
 					'by'        => '',
+					'orderedBy' => AH_Members::line( $o ),
 				);
 			}
 			array_splice( $out, $at, 0, $ins );

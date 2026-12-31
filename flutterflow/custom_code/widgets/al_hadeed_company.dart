@@ -780,6 +780,8 @@ class _Session extends ChangeNotifier {
   String get phone => user?['phone'] as String? ?? '';
   String get accountType => user?['accountType'] as String? ?? 'individual';
   bool get isCompany => accountType != 'individual';
+  /// Set when this phone was added by the customer: { name, phone }.
+  Map? get member => user?['member'] as Map?;
   bool get isCompanyOwner => accountType == 'company_owner';
   String? get staffRole => user?['staffRole'] as String?;
   int? get spendingLimit => (user?['spendingLimit'] as num?)?.toInt();
@@ -4298,7 +4300,7 @@ class _ProfileSheet extends StatelessWidget {
             ),
             const _VersionLine(),
             const SizedBox(height: 6),
-            Center(
+            if (s.member == null) Center(
               child: TextButton(
                 onPressed: () => _DeleteAccountSheet.open(context),
                 child: Text('Delete account',
@@ -5855,6 +5857,9 @@ class _CreditSheet extends StatelessWidget {
                                   if (lines[i]['ref'] != null) '${lines[i]['ref']}',
                                 ].join(' · '),
                                 style: _txt(11, color: _mid)),
+                            if ('${lines[i]['orderedBy'] ?? ''}'.isNotEmpty)
+                              Text('Ordered by ${lines[i]['orderedBy']}',
+                                  style: _txt(11, weight: FontWeight.w700, color: _brandDark)),
                           ],
                         ),
                       ),
@@ -5938,7 +5943,16 @@ class _CustomerHomeState extends State<_CustomerHome> {
     var orders = const <Map<String, dynamic>>[];
     try {
       me = ((await _apiGet('/api/auth/me'))['user'] as Map?)?.cast<String, dynamic>();
-    } on _ApiError {/* keep what the phone knows */}
+    } on _ApiError catch (e) {
+      // Stopped or removed by the customer: this phone is out.
+      if (e.unauthorised && _Session().member != null) {
+        await _Session().signOut();
+        await _CartStore().clear();
+        if (mounted) _go(const AlHadeedShop());
+        return;
+      }
+      /* else keep what the phone knows */
+    }
     try {
       credit = await _apiGet('/api/me/credit');
     } on _ApiError {/* no credit, or an older shop */}
@@ -6059,6 +6073,7 @@ class _CustomerHomeState extends State<_CustomerHome> {
   Widget build(BuildContext context) {
     final s = _Session();
     final me = _me ?? s.user ?? const {};
+    final member = (_me == null ? s.member : _me!['member'] as Map?);
     final name = '${me['fullName'] ?? s.fullName}'.trim();
     final initials = name.isEmpty
         ? '?'
@@ -6121,7 +6136,18 @@ class _CustomerHomeState extends State<_CustomerHome> {
                                 style: _txt(13, weight: FontWeight.w600, color: _inkSoft)),
                           ),
                         ]),
-                        if ('${me['memberSince'] ?? ''}'.isNotEmpty) ...[
+                        if (member != null) ...[
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                                color: _brandPale, borderRadius: BorderRadius.circular(18)),
+                            child: Text('You: ${member['name']}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: _txt(11.5, weight: FontWeight.w800, color: _brandDark)),
+                          ),
+                        ] else if ('${me['memberSince'] ?? ''}'.isNotEmpty) ...[
                           const SizedBox(height: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -6168,8 +6194,15 @@ class _CustomerHomeState extends State<_CustomerHome> {
           const SizedBox(height: 10),
           _box(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-            child: _link(Icons.card_giftcard_rounded, 'My points',
-                () => _openRewards(context)),
+            child: Column(children: [
+              _link(Icons.card_giftcard_rounded, 'My points',
+                  () => _openRewards(context)),
+              if (member == null) ...[
+                const Divider(height: 1, indent: 52, color: _hairline),
+                _link(Icons.group_add_rounded, 'People who can order',
+                    () => _PeopleSheet.open(context)),
+              ],
+            ]),
           ),
 
           if (!_loaded)
@@ -6283,10 +6316,12 @@ class _CustomerHomeState extends State<_CustomerHome> {
                 // Out: the shop opens and asks who is there.
                 if (mounted) _go(const AlHadeedShop());
               }, tone: _onLime, pale: _lime),
-              const Divider(height: 1, indent: 52, color: _hairline),
-              _link(Icons.person_remove_rounded, 'Delete my account',
-                  () => _DeleteAccountSheet.open(context),
-                  colour: _ember, tone: _ember, pale: _emberPale),
+              if (member == null) ...[
+                const Divider(height: 1, indent: 52, color: _hairline),
+                _link(Icons.person_remove_rounded, 'Delete my account',
+                    () => _DeleteAccountSheet.open(context),
+                    colour: _ember, tone: _ember, pale: _emberPale),
+              ],
             ]),
           ),
           const SizedBox(height: 14),
@@ -6654,6 +6689,9 @@ class _CustomerHomeState extends State<_CustomerHome> {
                     if (l['orderNo'] != null) '${l['orderNo']}',
                   ].join(' · '),
                   style: _txt(11.5, color: _mid)),
+              if ('${l['orderedBy'] ?? ''}'.isNotEmpty)
+                Text('Ordered by ${l['orderedBy']}',
+                    style: _txt(11.5, weight: FontWeight.w700, color: _brandDark)),
             ],
           ),
         ),
@@ -7291,4 +7329,379 @@ String _loanDay(Object? stamp) {
   final m = int.tryParse(s.substring(5, 7)) ?? 1;
   final d = int.tryParse(s.substring(8, 10)) ?? 1;
   return '$d ${months[m - 1]} ${s.substring(0, 4)}';
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  PEOPLE WHO CAN ORDER ON A CUSTOMER'S ACCOUNT
+//
+//  One account, many phones. Each person has a name and a number, gets
+//  an SMS, and signs in with that number. What they order goes on the
+//  customer's account, with their name on it.
+// ═══════════════════════════════════════════════════════════════
+
+/// +256772123456 the way people write it: 0772 123 456.
+String _localPhone(Object? raw) {
+  final p = '${raw ?? ''}'.replaceAll(' ', '');
+  if (!RegExp(r'^\+256\d{9}$').hasMatch(p)) return p;
+  return '0${p.substring(4, 7)} ${p.substring(7, 10)} ${p.substring(10)}';
+}
+
+class _PeoplePart extends StatefulWidget {
+  const _PeoplePart({required this.path, this.onCount});
+
+  /// '/api/me/people' for the customer, '/api/customers/12/people' for
+  /// the manager.
+  final String path;
+  final ValueChanged<int>? onCount;
+
+  @override
+  State<_PeoplePart> createState() => _PeoplePartState();
+}
+
+class _PeoplePartState extends State<_PeoplePart> {
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  List<Map<String, dynamic>>? _people;
+  String? _error;
+  String? _done;
+  int? _open;
+  bool _busy = false;
+  bool _adding = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  void _take(Map<String, dynamic> r) {
+    _people = ((r['people'] as List?) ?? const [])
+        .map((x) => (x as Map).cast<String, dynamic>())
+        .toList();
+    widget.onCount?.call(_people!.length);
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await _apiGet(widget.path);
+      if (mounted) setState(() => _take(r));
+    } on _ApiError catch (e) {
+      if (mounted) {
+        setState(() => _error = e.code == 'rest_no_route'
+            ? 'This needs the new website update.'
+            : e.message);
+      }
+    }
+  }
+
+  bool get _ok =>
+      !_busy &&
+      _name.text.trim().length >= 2 &&
+      _phone.text.replaceAll(RegExp(r'\D'), '').length >= 9;
+
+  Future<void> _add() async {
+    if (!_ok) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = true;
+      _error = null;
+      _done = null;
+    });
+    final who = _name.text.trim();
+    try {
+      final r = await _apiPost(
+          widget.path, {'name': who, 'phone': _phone.text.trim()});
+      HapticFeedback.mediumImpact();
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _adding = false;
+        _take(r);
+        _name.clear();
+        _phone.clear();
+        _done = r['smsSent'] == true
+            ? '$who can order now. SMS sent.'
+            : '$who can order now. The SMS did not go. Tell them to sign in with their number.';
+      });
+    } on _ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e.message;
+      });
+    }
+  }
+
+  Future<void> _set(Map<String, dynamic> p, String status) async {
+    if (_busy) return;
+    if (status == 'removed') {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          elevation: 0,
+          title: Text('Remove ${p['name']}?', style: _title(18)),
+          content: Text(
+              'They cannot order here any more. Old orders keep their name.',
+              style: _txt(14, height: 1.45)),
+          actions: [
+            TextButton(
+                onPressed: () => _Shut(c).pop(false),
+                child: Text('Keep',
+                    style: _txt(14, weight: FontWeight.w600))),
+            TextButton(
+                onPressed: () => _Shut(c).pop(true),
+                child: Text('Remove',
+                    style: _txt(14, weight: FontWeight.w700, color: _ember))),
+          ],
+        ),
+      );
+      if (sure != true || !mounted) return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _done = null;
+    });
+    try {
+      final r = await _apiPost('${widget.path}/${p['id']}', {'status': status});
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _open = null;
+        _take(r);
+        _done = switch (status) {
+          'active' => '${p['name']} can order again.',
+          'stopped' => '${p['name']} is stopped.',
+          _ => '${p['name']} is removed.',
+        };
+      });
+    } on _ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e.message;
+      });
+    }
+  }
+
+  Widget _button(String label, IconData icon, VoidCallback? onTap,
+          {Color bg = _lime, Color fg = _onLime, double height = 50, bool wait = false}) =>
+      _Pressable(
+        scale: 0.98,
+        onTap: onTap,
+        child: Opacity(
+          opacity: onTap == null && !wait ? 0.45 : 1,
+          child: Container(
+            height: height,
+            alignment: Alignment.center,
+            decoration:
+                BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+            child: wait
+                ? SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.4, color: fg))
+                : Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(icon, size: 20, color: fg),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _txt(15, weight: FontWeight.w800, color: fg)),
+                    ),
+                  ]),
+          ),
+        ),
+      );
+
+  Widget _note(String text, Color fg, Color bg, IconData icon) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: 20, color: fg),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text(text,
+                  style: _txt(13.5, weight: FontWeight.w700, color: fg, height: 1.35))),
+        ]),
+      );
+
+  Widget _person(Map<String, dynamic> p) {
+    final stopped = p['status'] == 'stopped';
+    final id = (p['id'] as num).toInt();
+    final open = _open == id;
+    final name = '${p['name']}';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: _white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: open ? _lime : _hairline, width: open ? 1.6 : 1),
+      ),
+      child: Column(children: [
+        _Pressable(
+          scale: 0.99,
+          onTap: () => setState(() => _open = open ? null : id),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
+            child: Row(children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    color: stopped ? _tile : _brandPale, shape: BoxShape.circle),
+                child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                    style: _title(17, color: stopped ? _mid : _brandDark)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _txt(15,
+                          weight: FontWeight.w800, color: stopped ? _mid : _ink)),
+                  Text(_localPhone(p['phone']),
+                      style: _txt(13, weight: FontWeight.w600, color: _inkSoft)),
+                ]),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                    color: stopped ? _emberPale : _greenPale,
+                    borderRadius: BorderRadius.circular(18)),
+                child: Text(stopped ? 'Stopped' : 'Can order',
+                    style: _txt(11.5,
+                        weight: FontWeight.w800, color: stopped ? _ember : _green)),
+              ),
+              Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                  size: 24, color: _light),
+            ]),
+          ),
+        ),
+        if (open)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Row(children: [
+              Expanded(
+                child: stopped
+                    ? _button('Allow', Icons.check_circle_rounded,
+                        _busy ? null : () => _set(p, 'active'), height: 44)
+                    : _button('Stop', Icons.pause_circle_rounded,
+                        _busy ? null : () => _set(p, 'stopped'),
+                        bg: _amberPale, fg: _amber, height: 44),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _button('Remove', Icons.delete_outline_rounded,
+                    _busy ? null : () => _set(p, 'removed'),
+                    bg: _emberPale, fg: _ember, height: 44),
+              ),
+            ]),
+          ),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final people = _people;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (_done != null)
+        _note(_done!, _green, _greenPale, Icons.check_circle_rounded),
+      if (_error != null) _note(_error!, _ember, _emberPale, Icons.error_rounded),
+      if (people == null && _error == null)
+        const Padding(
+          padding: EdgeInsets.all(22),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: _lime)),
+        ),
+      if (people != null) ...[
+        if (people.isEmpty && !_adding)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Text('Nobody added yet.',
+                textAlign: TextAlign.center, style: _txt(14, color: _mid)),
+          ),
+        for (final p in people) _person(p),
+        const SizedBox(height: 4),
+        if (!_adding)
+          _button('Add a person', Icons.person_add_alt_1_rounded,
+              () => setState(() {
+                    _adding = true;
+                    _done = null;
+                    _error = null;
+                  }))
+        else ...[
+          _Field(
+            key: const ValueKey('person-name'),
+            controller: _name,
+            hint: 'Name',
+            autofocus: true,
+            capitalisation: TextCapitalization.words,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          _Field(
+            key: const ValueKey('person-phone'),
+            controller: _phone,
+            hint: 'Phone, like 0772 123 456',
+            keyboardType: TextInputType.phone,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 10),
+          _button('Add and send SMS', Icons.sms_rounded, _ok ? _add : null, wait: _busy),
+          TextButton(
+            onPressed: _busy ? null : () => setState(() => _adding = false),
+            child: Text('Cancel',
+                style: _txt(14, weight: FontWeight.w700, color: _mid)),
+          ),
+        ],
+      ],
+    ]);
+  }
+}
+
+/// The customer's own list, from their Account page.
+class _PeopleSheet extends StatelessWidget {
+  const _PeopleSheet();
+
+  static Future<void> open(BuildContext context) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        builder: (_) => const _PeopleSheet(),
+      );
+
+  @override
+  Widget build(BuildContext context) => _Sheet(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+              18, 6, 18, MediaQuery.paddingOf(context).bottom + 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('People who can order', style: _title(22, weight: FontWeight.w900)),
+              const SizedBox(height: 4),
+              Text(
+                  'They sign in with their own phone number. Their orders go on your account.',
+                  style: _txt(13.5, color: _inkSoft, height: 1.4)),
+              const SizedBox(height: 14),
+              const _PeoplePart(path: '/api/me/people'),
+            ],
+          ),
+        ),
+      );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api, upload, getUser } from '@/lib/api';
+import { orderedBy } from '@/components/People';
 import { readPaymentText, normaliseRef } from '@/lib/txref';
 import { readImageText, shrinkImage } from '@/lib/ocr';
 import { money } from '@/lib/format';
@@ -358,7 +359,7 @@ export default function ReceivePayment({ order, onClose, onDone, onCancelled, in
     <Modal
       wide
       title={`Order ${order.order_no}`}
-      description={`${order.company_name || order.ordered_by_name} · ${order.item_count} ${
+      description={`${order.company_name || order.ordered_by_name}${orderedBy(order) ? ` · ordered by ${orderedBy(order)}` : ''} · ${order.item_count} ${
         order.item_count === 1 ? 'item' : 'items'
       }`}
       onClose={onClose}

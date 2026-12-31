@@ -812,6 +812,11 @@ class AH_Rest_Desks {
 			'approval_rules'       => 'Approval rules changed',
 			'customers_deleted'    => 'Customers deleted',
 			'customer_added'       => 'Customer added',
+			'customer_changed'     => 'Customer changed',
+			'person_added'         => 'Person added to a customer',
+			'person_allowed'       => 'Person can order again',
+			'person_stopped'       => 'Person stopped',
+			'person_removed'       => 'Person removed',
 			'points_given'         => 'Points given',
 			'points_taken'         => 'Points taken away',
 			'points_percent'       => 'Customer reward % changed',
@@ -1074,6 +1079,14 @@ class AH_Rest_Desks {
 				}
 			}
 		}
+		// By the people who order for a customer, too.
+		if ( '' !== $q ) {
+			$more = array_diff( AH_Members::search( $q ), array_map( 'intval', wp_list_pluck( $users, 'ID' ) ) );
+			if ( $more ) {
+				$users = array_merge( $users, get_users( array( 'role' => 'customer', 'include' => $more ) ) );
+			}
+		}
+		$people = AH_Members::of_many( wp_list_pluck( $users, 'ID' ) );
 		// One aggregate for everybody, rather than a pair of queries per
 		// customer and then a full order load for each of their orders.
 		// Two hundred customers with ten orders each used to be two
@@ -1091,6 +1104,7 @@ class AH_Rest_Desks {
 			$row['shopOrders'] = $t['shopOrders'];
 			$row['shopSpent']  = $t['shopSpent'];
 			$row['lastBought'] = $t['lastAt'];
+			$row['people']     = $people[ $u->ID ] ?? array();
 			$out[]             = $row;
 		}
 

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { api, getUser, peek } from '@/lib/api';
+import { orderedBy } from '@/components/People';
 import { usePoll } from '@/lib/live';
 import { money, shortMoney, methodLabel, time, list } from '@/lib/format';
 import {
@@ -120,6 +121,7 @@ export default function VerifyPayments() {
                   <span className="tnum text-[13px] font-bold text-ink">{money(o.amount_paid)}</span>
                 </div>
                 <p className="mt-0.5 text-[13px] font-medium text-ink">{o.company_name || o.ordered_by_name}</p>
+                {orderedBy(o) && <span className="block truncate text-[13px] font-semibold text-brand-dark">Ordered by {orderedBy(o)}</span>}
                 <p className="mt-1 text-[13px] text-ink-muted">
                   {methodLabel(o.method)}
                   {o.transaction_ref ? <> · <span className="tnum">{o.transaction_ref}</span></> : null}
@@ -154,9 +156,10 @@ export default function VerifyPayments() {
                     <Td className="tnum">{o.receipt_no}</Td>
                     <Td>
                       <span className="font-medium text-ink">{o.company_name || o.ordered_by_name}</span>
-                      {o.company_name && (
+                      {o.company_name && !orderedBy(o) && (
                         <span className="block text-[13px] text-ink-muted">Ordered by {o.ordered_by_name}</span>
                       )}
+                      {orderedBy(o) && <span className="block truncate text-[13px] font-semibold text-brand-dark">Ordered by {orderedBy(o)}</span>}
                     </Td>
                     <Td>{methodLabel(o.method)}</Td>
                     <Td>

@@ -3980,6 +3980,11 @@ class _AlHadeedOrdersState extends State<AlHadeedOrders> {
                     overflow: TextOverflow.ellipsis,
                     style: _txt(12, color: _mid),
                   ),
+                  if (_orderedBy(o).isNotEmpty)
+                    Text('Ordered by ${_orderedBy(o)}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _txt(12, weight: FontWeight.w700, color: _brandDark)),
                   if ('${o['item_names'] ?? ''}'.isNotEmpty)
                     Text('${o['item_names']}',
                         maxLines: 2,
@@ -4238,7 +4243,9 @@ class _TrackingSheetState extends State<_TrackingSheet> {
     final items = ((o['items'] as List?) ?? const [])
         .cast<Map<String, dynamic>>();
     final payment = o['payment'] as Map<String, dynamic>?;
-    final canCancel = status == 'pending_payment';
+    // Until Accounts approves it. After that only the shop can.
+    final canCancel = const ['pending_payment', 'rejected'].contains(status);
+    final askShop = const ['paid', 'payment_verified'].contains(status);
 
     return WillPopScope(
       onWillPop: () async {
@@ -4306,7 +4313,9 @@ class _TrackingSheetState extends State<_TrackingSheet> {
                       [
                         '${_CartStore.text(_gap(o, items).count)} ${_gap(o, items).count == 1 ? 'item' : 'items'} ordered',
                         o['fulfilment'] == 'delivery' ? 'Delivery' : 'Pick-up',
-                        if (o['ordered_by_name'] != null)
+                        if (_orderedBy(o).isNotEmpty)
+                          'Ordered by ${_orderedBy(o)}'
+                        else if (o['ordered_by_name'] != null)
                           'Ordered by ${o['ordered_by_name']}',
                       ].join(' · '),
                       style: _txt(12.5, color: _onLime.withOpacity(0.78)),
@@ -4549,6 +4558,14 @@ class _TrackingSheetState extends State<_TrackingSheet> {
                         style: _txt(14.5,
                             weight: FontWeight.w600, color: _ember)),
                   ),
+                ),
+              ],
+              if (askShop) ...[
+                const SizedBox(height: 14),
+                Center(
+                  child: Text('Already approved. To cancel, call the shop.',
+                      textAlign: TextAlign.center,
+                      style: _txt(13, weight: FontWeight.w600, color: _mid)),
                 ),
               ],
               SizedBox(height: mq.padding.bottom + 4),
@@ -6206,4 +6223,14 @@ class _CalendarState extends State<_Calendar> {
       ),
     );
   }
+}
+
+/// Who ordered on the customer's account: "Moses · 0772 123 456", or
+/// nothing when the customer did it.
+String _orderedBy(Map o) {
+  final by = o['placed_by'];
+  if (by is! Map) return '';
+  final p = '${by['phone'] ?? ''}';
+  final local = p.startsWith('+256') ? '0${p.substring(4)}' : p;
+  return [by['name'], local].where((x) => '${x ?? ''}'.isNotEmpty).join(' · ');
 }

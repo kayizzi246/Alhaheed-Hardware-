@@ -9,6 +9,7 @@ import { openOrder } from '@/components/OrderModal';
 import { StockInChecks } from '@/components/StockIn';
 import { usePoll } from '@/lib/live';
 import { money, time, methodLabel, statusLabel, list } from '@/lib/format';
+import { orderedBy } from '@/components/People';
 import { cn } from '@/lib/cn';
 import { NewAlerts } from '@/components/NewAlerts';
 import {
@@ -175,6 +176,7 @@ function CashierQueue() {
                       >
                         <span className="min-w-0 flex-1">
                           <b className="block truncate text-[14px] text-ink">{o.company_name || o.ordered_by_name || 'Walk-in customer'}</b>
+                          {orderedBy(o) && <span className="block truncate text-[13px] font-semibold text-brand-dark">Ordered by {orderedBy(o)}</span>}
                           <span className="tnum block truncate text-[13px] text-ink-muted">
                             {o.order_no} · {o.item_count} {Number(o.item_count) === 1 ? 'item' : 'items'} · {time(o.created_at)}
                             {o.fulfilment === 'delivery' && ' · delivery'}
@@ -218,6 +220,7 @@ function CashierQueue() {
                       >
                         <span className="min-w-0 flex-1">
                           <b className="block truncate text-[14px] text-ink">{o.company_name || o.ordered_by_name || 'Walk-in customer'}</b>
+                          {orderedBy(o) && <span className="block truncate text-[13px] font-semibold text-brand-dark">Ordered by {orderedBy(o)}</span>}
                           <span className="tnum block truncate text-[13px] text-ink-muted">
                             {o.order_no} · {o.item_count} {Number(o.item_count) === 1 ? 'item' : 'items'} · {time(o.created_at)}
                           </span>

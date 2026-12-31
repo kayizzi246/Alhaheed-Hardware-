@@ -11,6 +11,7 @@ import {
   Alert, Button, Card, Checkbox, Chip, Empty, Field, Input, Loading, Modal, PageHead,
   Segmented, Stat, Stats, StatusChip, Table, TableWrap, Td, Textarea, Th, Tr, LoadFailed } from '@/components/ui';
 import { Icon } from '@/components/icons';
+import People, { EditCustomer, orderedBy } from '@/components/People';
 import ReceivePayment from '@/components/ReceivePayment';
 import DateInput from '@/components/DateInput';
 import SaleBlocked from '@/components/SaleBlocked';
@@ -210,7 +211,12 @@ export default function Customers({ canAdd = false, from = '/api/customers', can
                     </>
                   ),
                 },
-                { id: 'phone', header: 'Phone', className: 'tnum whitespace-nowrap', cell: (c) => c.phone || '' },
+                { id: 'phone', header: 'Phone', className: 'tnum whitespace-nowrap', cell: (c) => (
+                  <>
+                    {c.phone || ''}
+                    {list(c.people).length > 0 && <span className="block text-[13px] text-ink-muted">+ {list(c.people).length} can order</span>}
+                  </>
+                ) },
                 {
                   id: 'buys', header: 'Buys', className: 'text-ink-muted',
                   cell: (c) => (
@@ -280,6 +286,7 @@ export default function Customers({ canAdd = false, from = '/api/customers', can
         <CustomerHistory
           customer={viewing}
           canSell={canAdd}
+          onChanged={load}
           onClose={() => setViewing(null)}
           onSell={(c) => { setViewing(null); setAdding({ customer: c }); }}
         />
@@ -594,7 +601,7 @@ function CounterSale({ start, onClose, onAdded, onSold }) {
  * Everything one customer has bought: each sale with its items, what
  * they buy most, and anything still not paid for.
  */
-function CustomerHistory({ customer, canSell, onClose, onSell }) {
+function CustomerHistory({ customer, canSell, onClose, onSell, onChanged }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
@@ -607,7 +614,10 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
 
   useEffect(load, [load]);
 
-  const c = data ? data.customer : customer;
+  const [edited, setEdited] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState('');
+  const c = { ...(data ? data.customer : customer), ...(edited || {}) };
   const orders = data ? list(data.orders) : [];
   // Their credit, if any: what they owe, and a way to open it.
   const [credit, setCredit] = useState(null);
@@ -629,6 +639,7 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose}>Close</Button>
+          {manager && <Button type="button" variant="outline" onClick={() => { setSaved(''); setEditing(true); }}>Edit</Button>}
           {manager && <Button type="button" variant="outline" onClick={() => setPwOpen(true)}>New password</Button>}
           {canSell && <Button type="button" onClick={() => onSell(c)}>New sale for them</Button>}
         </>
@@ -636,18 +647,28 @@ function CustomerHistory({ customer, canSell, onClose, onSell }) {
     >
       {!data ? (
         error ? <LoadFailed onRetry={load}>{error}</LoadFailed> : <Loading>Loading…</Loading>
+      ) : editing ? (
+        <EditCustomer
+          customer={c}
+          onCancel={() => setEditing(false)}
+          onSaved={(n, said) => { setEdited(n); setEditing(false); setSaved(said); onChanged?.(); }}
+        />
       ) : (
         <div className="space-y-4">
+          {saved && <Alert kind="ok" onDone={() => setSaved('')}>{saved}</Alert>}
+          {c.status === 'suspended' && <Alert>This customer is stopped. They cannot sign in.</Alert>}
           <Segmented
             label="Show"
             value={tab}
             onChange={setTab}
             options={[
               { value: 'summary', label: 'Summary' },
+              { value: 'people', label: 'People' },
               { value: 'statement', label: 'Statement' },
               { value: 'sales', label: `Sales (${orders.length})` },
             ]}
           />
+          {tab === 'people' && <People customerId={customer.id} canChange={manager} />}
           {tab === 'statement' && <CustomerStatement customerId={customer.id} />}
           {tab === 'summary' && (c.address || c.notes) && (
             <div className="space-y-1 rounded-sm border border-line bg-surface-2 px-3 py-2.5 text-[13px]">
@@ -795,6 +816,7 @@ function CustomerStatement({ customerId }) {
                     <td className="px-3 py-2">
                       <b className="font-semibold text-ink">{l.what}</b>
                       {(l.orderNo || l.ref) && <span className="tnum text-ink-muted"> · {l.orderNo || l.ref}</span>}
+                      {l.orderedBy && <span className="block text-[12px] font-semibold text-brand-dark">Ordered by {l.orderedBy}</span>}
                       {l.note && <span className="block text-[12px] text-ink-muted">{l.note}</span>}
                     </td>
                     <td className="tnum whitespace-nowrap px-3 py-2 text-right text-ink">{Number(l.debit) ? money(l.debit) : ''}</td>
@@ -887,7 +909,7 @@ function SaleList({ orders }) {
                         <span className="tnum text-[13px] font-bold text-ink">{o.order_no}</span>
                         <StatusChip status={o.status}>{statusLabel(o.status)}</StatusChip>
                         <span className="text-[13px] text-ink-muted">
-                          {dateTime(o.created_at)} · {o.source === 'counter' ? 'At the counter' : 'On the app'}
+                          {dateTime(o.created_at)} · {o.source === 'counter' ? 'At the counter' : 'On the app'}{orderedBy(o) ? ` · ordered by ${orderedBy(o)}` : ''}
                         </span>
                         <span className="tnum ml-auto text-[13px] font-bold text-ink">{money(o.total)}</span>
                       </div>

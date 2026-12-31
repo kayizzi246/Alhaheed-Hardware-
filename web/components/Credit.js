@@ -475,6 +475,7 @@ export function CreditAccount({ customerId, onClose, onChanged }) {
                       <Td className="whitespace-nowrap">{day(l.date)}</Td>
                       <Td>
                         <span className="text-ink">{l.what}{l.kind === 'payment' && PAY_METHOD[l.method] ? ` · ${PAY_METHOD[l.method]}` : ''}</span>
+                        {l.orderedBy && <span className="block text-[12px] font-semibold text-brand-dark">Ordered by {l.orderedBy}</span>}
                         {(l.note || l.by) && <span className="block text-[12px] text-ink-muted">{[l.orderNo, l.note && l.note !== l.orderNo ? l.note : null, l.by].filter(Boolean).join(' · ')}</span>}
                       </Td>
                       <Td className="tnum text-[13px]">{l.ref || '-'}</Td>

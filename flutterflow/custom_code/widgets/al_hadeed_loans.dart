@@ -3966,6 +3966,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
         line: [
           '${late ? 'Late. Was due' : 'Pay by'} ${_loanDay(b['due'])}',
           if (_venus(b).isNotEmpty) 'Invoice ${_venus(b)}',
+          if ('${b['orderedBy'] ?? ''}'.isNotEmpty) 'By ${b['orderedBy']}',
         ].join(' · '),
         amount: left,
         sub: left < all ? 'of ${_ugx(all)}' : null,
@@ -4118,6 +4119,7 @@ class _AlHadeedLoansState extends State<AlHadeedLoans> {
             if (_venus(b).isNotEmpty) ('Invoice number', _venus(b)),
             ('Taken', _loanDay(b['date'])),
             ('Paid', _loanDay(b['paidOn'])),
+            if ('${b['orderedBy'] ?? ''}'.isNotEmpty) ('Ordered by', '${b['orderedBy']}'),
           ],
           goods: [for (final g in (b['details'] as List? ?? const [])) '$g'],
           owed: _n(_LoanStore().account?['owed']),

@@ -73,6 +73,7 @@ class AH_Alerts {
 			$status          = AH_Statuses::to_api( $order->get_status() );
 			$out['customer'] = AH_Shape::text( $order->get_meta( '_ah_company_name' ) ?: trim( $order->get_formatted_billing_full_name() ) ) ?: 'Walk-in customer';
 			$out['phone']    = (string) $order->get_billing_phone();
+			$out['placedBy'] = AH_Members::line( $order );
 			$out['amount']   = AH_Shape::money( $order->get_total() );
 			list( $out['state'], $out['tone'] ) = self::ORDER[ $status ] ?? array( '', 'off' );
 			$out['todo'] = ( 'accounts' === $desk && 'pending_payment' === $status ) || ( 'store' === $desk && 'payment_verified' === $status );

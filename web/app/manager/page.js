@@ -16,6 +16,7 @@ import { DiscountsCard } from '@/components/Discounts';
 import { NewAlerts } from '@/components/NewAlerts';
 import { StoreAlerts } from '@/components/StoreAlerts';
 import { api, peek } from '@/lib/api';
+import { orderedBy } from '@/components/People';
 import { money, shortMoney, statusLabel, list } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Alert, Card, CardBody, CardHead, CardTitle, Segmented, Skeleton, StatusChip } from '@/components/ui';
@@ -317,7 +318,7 @@ function OrdersTable({ rows }) {
                       <Face name={o.company_name || o.ordered_by_name} />
                       <span className="min-w-0">
                         <b className="block max-w-[200px] truncate font-semibold text-ink group-hover:text-brand">{o.company_name || o.ordered_by_name}</b>
-                        <span className="tnum block text-[13px] text-ink-muted">{o.ordered_by_phone}</span>
+                        <span className="tnum block text-[13px] text-ink-muted">{orderedBy(o) ? `By ${orderedBy(o)}` : o.ordered_by_phone}</span>
                       </span>
                     </Link>
                   </td>

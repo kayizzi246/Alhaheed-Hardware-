@@ -224,7 +224,7 @@ class AH_Rest {
 				'methods'             => $get,
 				'permission_callback' => array( __CLASS__, 'signed_in' ),
 				'callback'            => function () {
-					return array( 'user' => AH_Shape::user( AH_Auth::current() ) );
+					return array( 'user' => AH_Shape::user( AH_Auth::current() ) + array( 'member' => AH_Members::brief( AH_Auth::member() ) ) );
 				},
 			)
 		);
@@ -473,6 +473,8 @@ class AH_Rest {
 
 		// Customers who walk in, added at the counter.
 		AH_Customers::routes();
+		// People who order on a customer's account from their own phone.
+		AH_Members::routes();
 		AH_Order_Delete::routes();
 		AH_Bulk_Delete::routes();
 		AH_Returns::routes();
@@ -633,6 +635,11 @@ class AH_Rest {
 		// so trying numbers to see which are customers costs the same.
 		AH_Limits::hit( 'otp_send_ip', $ip );
 
+		$person = AH_Members::by_phone( $phone, false );
+		if ( $person && 'stopped' === $person['status'] ) {
+			return self::err( 'ah_stopped', 'This number is stopped. Ask the person who added you.', 403 );
+		}
+
 		$user = AH_Auth::user_by_phone( $phone );
 		$new_name = trim( sanitize_text_field( (string) $req->get_param( 'fullName' ) ) );
 		// The Play reviewer's number: a customer account, code 123456,
@@ -728,6 +735,10 @@ class AH_Rest {
 			);
 		}
 		AH_Limits::clear( 'otp_guess', $phone );
+		$person = AH_Members::by_phone( $phone, false );
+		if ( $person && 'stopped' === $person['status'] ) {
+			return self::err( 'ah_stopped', 'This number is stopped. Ask the person who added you.', 403 );
+		}
 		$user = AH_Auth::user_by_phone( $phone );
 		// The code proved the number is theirs, so this is the moment an
 		// account may be made for it — not when the code was asked for.
@@ -750,10 +761,17 @@ class AH_Rest {
 		if ( AH_Auth::is_review( $phone ) && AH_Roles::desk_of( $user ) ) {
 			return self::err( 'ah_use_password', 'Sign in with your password.', 403 );
 		}
+		if ( 'suspended' === get_user_meta( $user->ID, 'ah_status', true ) ) {
+			return self::err( 'ah_suspended', 'This account is stopped. Ask the manager.', 403 );
+		}
+		// Their own number, the customer's account.
+		if ( $person ) {
+			AH_Members::signed_in_now( $person );
+		}
 
 		return array(
-			'user'  => AH_Shape::user( $user ),
-			'token' => AH_Auth::issue( $user->ID ),
+			'user'  => AH_Shape::user( $user ) + array( 'member' => AH_Members::brief( $person ) ),
+			'token' => AH_Auth::issue( $user->ID, $person ? (int) $person['id'] : 0 ),
 		);
 	}
 
@@ -989,6 +1007,11 @@ class AH_Rest {
 			}
 		}
 
+		// One of a customer's people: the order is in the customer's name.
+		if ( AH_Members::by_phone( $phone ) ) {
+			$name = $user->display_name;
+		}
+
 		$order = self::build_order( $user, $items, $phone, $name, $how, $where );
 		if ( is_wp_error( $order ) ) {
 			return $order;
@@ -1112,6 +1135,12 @@ class AH_Rest {
 		$phone = (string) get_user_meta( $user->ID, 'ah_phone', true );
 		if ( '' === $phone ) {
 			$phone = AH_Sms::normalise_phone( (string) $req->get_param( 'phone' ) );
+		}
+		// One of the customer's people: the shop calls and texts the phone
+		// that ordered.
+		$member = AH_Auth::member();
+		if ( $member ) {
+			$phone = $member['phone'];
 		}
 		if ( ! $phone ) {
 			return self::err( 'ah_bad_phone', 'The shop needs a number to reach you on', 400 );
@@ -1398,6 +1427,9 @@ class AH_Rest {
 		}
 		if ( $name ) {
 			$order->set_billing_first_name( $name );
+		}
+		if ( 'app' === $source ) {
+			AH_Members::stamp( $order );
 		}
 		if ( 'shop_delivery' === $how && $where ) {
 			$order->set_shipping_address_1( $where );

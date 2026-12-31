@@ -2501,10 +2501,15 @@ class _LoanStripState extends State<_LoanStrip> {
                       : owed == 0
                       ? 'All paid'
                       : 'You can still take ${_ugx(_n(a['available']))}';
+          // A small phone: a short card, so the products have the room.
+          final size = MediaQuery.sizeOf(context);
+          final small = size.height < 700 || size.width < 350;
           return Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: EdgeInsets.only(top: small ? 4 : 10),
             child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+              padding: small
+                  ? const EdgeInsets.fromLTRB(14, 8, 8, 8)
+                  : const EdgeInsets.fromLTRB(16, 14, 10, 14),
               decoration: BoxDecoration(
                 color: _black,
                 borderRadius: BorderRadius.circular(18),
@@ -2528,9 +2533,10 @@ class _LoanStripState extends State<_LoanStrip> {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(owed < 0 ? "- ${_ugx(-owed)}" : _ugx(owed),
-                              style: _title(22,
+                              style: _title(small ? 19 : 22,
                                   weight: FontWeight.w800, color: _white)),
                         ),
+                        if (!small)
                         Text('Limit ${_ugx(limit)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -2538,14 +2544,19 @@ class _LoanStripState extends State<_LoanStrip> {
                                 weight: FontWeight.w600,
                                 color: _white.withOpacity(0.8))),
                         if (atAccounts > 0)
-                          Text('+ ${_ugx(atAccounts)} waiting at Accounts',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: _txt(11.5,
-                                  weight: FontWeight.w700,
-                                  color: _soonLight)),
-                        const SizedBox(height: 8),
-                        if (alarm)
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text('+ ${_ugx(atAccounts)} waiting at Accounts',
+                                maxLines: 1,
+                                style: _txt(11.5,
+                                    weight: FontWeight.w700,
+                                    color: _soonLight)),
+                          ),
+                        if (!small) const SizedBox(height: 8),
+                        if (small)
+                          const SizedBox.shrink()
+                        else if (alarm)
                           _LimitLine(
                               share: share, track: _white.withOpacity(0.2))
                         else
@@ -2573,7 +2584,7 @@ class _LoanStripState extends State<_LoanStrip> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        SizedBox(height: small ? 2 : 6),
                         Row(
                           children: [
                             Icon(
@@ -2588,14 +2599,18 @@ class _LoanStripState extends State<_LoanStrip> {
                                     : _lime),
                             const SizedBox(width: 4),
                             Flexible(
-                              child: Text(line,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: _txt(11.5,
-                                      weight: FontWeight.w700,
-                                      color: alarm && store.waiting == 0
-                                          ? _lateLight
-                                          : _white.withOpacity(0.8))),
+                              // Smaller if it must be: never cut.
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(line,
+                                    maxLines: 1,
+                                    style: _txt(11.5,
+                                        weight: FontWeight.w700,
+                                        color: alarm && store.waiting == 0
+                                            ? _lateLight
+                                            : _white.withOpacity(0.8))),
+                              ),
                             ),
                           ],
                         ),
@@ -2607,8 +2622,9 @@ class _LoanStripState extends State<_LoanStrip> {
                     scale: 0.94,
                     onTap: () => _openPayLoan(context),
                     child: Container(
-                      width: 74,
-                      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+                      width: small ? 64 : 74,
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 8, vertical: small ? 14 : 10),
                       decoration: BoxDecoration(
                         color: _lime,
                         borderRadius: BorderRadius.circular(18),
@@ -2616,6 +2632,7 @@ class _LoanStripState extends State<_LoanStrip> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (!small)
                           Container(
                             width: 30,
                             height: 30,
@@ -2627,7 +2644,7 @@ class _LoanStripState extends State<_LoanStrip> {
                             child: const Icon(Icons.payments_rounded,
                                 size: 17, color: _onLime),
                           ),
-                          const SizedBox(height: 6),
+                          if (!small) const SizedBox(height: 6),
                           Text('Pay',
                               textAlign: TextAlign.center,
                               style: _txt(14,
@@ -4056,6 +4073,8 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
     WidgetsBinding.instance.removeObserver(this);
     _Favs().removeListener(_favsChanged);
     _search.dispose();
+    _list.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -4301,9 +4320,21 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
   /// The green bar: hidden while scrolling down, back on scrolling up.
   bool _headShown = true;
 
-  /// Going down the list: the search and groups turn green. Scrolling up
-  /// takes the green away again at once.
+  /// Going down the list the line on top is green. Scrolling up takes the
+  /// green away again at once.
   bool _scrolled = false;
+
+  /// Away from the top, the search and the groups are one thin line, so
+  /// the screen is for the products.
+  bool _thin = false;
+  final _list = ScrollController();
+  final _searchFocus = FocusNode();
+
+  /// A small phone: everything on top is made smaller.
+  bool get _small {
+    final size = MediaQuery.sizeOf(context);
+    return size.height < 700 || size.width < 350;
+  }
   static const _turn = Duration(milliseconds: 320);
 
   bool _onScroll(ScrollUpdateNotification n) {
@@ -4312,13 +4343,25 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
     final at = n.metrics.pixels;
     // Bouncing back at the end of the list is not scrolling up.
     if (at > n.metrics.maxScrollExtent && at > 8) return false;
-    final show = at <= 8 ? true : d > 4 ? false : d < -4 ? true : _headShown;
+    // A short list has no need: making room would only make it jump.
+    if (!_thin && n.metrics.maxScrollExtent < 420) return false;
     // On at 28, off at 8: resting near the edge never makes it flicker.
-    final far = !show && (_scrolled ? at > 8 : at > 28);
-    if (show != _headShown || far != _scrolled) {
+    final thin = _thin ? at > 8 : at > 28;
+    final show = at <= 8
+        ? true
+        : d > 4
+            ? false
+            : d < -4
+                ? !_small
+                : _headShown;
+    final green = thin && (d < -4 ? false : d > 4 ? true : _scrolled);
+    if (show != _headShown || green != _scrolled || thin != _thin) {
+      // The keyboard would cover the products.
+      if (thin && !_thin) _searchFocus.unfocus();
       setState(() {
         _headShown = show;
-        _scrolled = far;
+        _scrolled = green;
+        _thin = thin;
       });
     }
     return false;
@@ -4328,11 +4371,12 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
   /// without a scroll: the bar goes back too.
   bool _onMetrics(ScrollMetricsNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
-    if (n.metrics.pixels <= 8 && (_scrolled || !_headShown)) {
+    if (n.metrics.pixels <= 8 && (_thin || _scrolled || !_headShown)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           setState(() {
             _scrolled = false;
+            _thin = false;
             _headShown = true;
           });
         }
@@ -4389,7 +4433,15 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
           duration: _turn,
           curve: _ease,
           color: _scrolled ? _lime : _bg,
-          child: _searchAndFilters(),
+          child: AnimatedCrossFade(
+            duration: _turn,
+            sizeCurve: _ease,
+            alignment: Alignment.topCenter,
+            crossFadeState:
+                _thin ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+            firstChild: _searchAndFilters(),
+            secondChild: _thinLine(),
+          ),
         ),
         Expanded(
           child: NotificationListener<ScrollMetricsNotification>(
@@ -4409,6 +4461,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
       color: _lime,
       onRefresh: _load,
       child: CustomScrollView(
+        controller: _list,
         physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics()),
         slivers: [
@@ -4515,17 +4568,120 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
         ],
       );
 
+  /// Another group from the thin line: its products from the first one.
+  void _pick(VoidCallback change) {
+    HapticFeedback.selectionClick();
+    setState(change);
+    if (_list.hasClients) _list.jumpTo(0);
+  }
+
+  /// The search and the groups in one line, while going down the list.
+  Widget _thinLine() {
+    final mains = _categories.where((c) => _parentOf(c) == 0).toList();
+    // The chosen group comes first, so it can always be seen.
+    final first = mains.where((c) => (c['id'] as num).toInt() == _categoryId);
+    final rest = mains.where((c) => (c['id'] as num).toInt() != _categoryId);
+    Widget group(Map<String, dynamic> c) {
+      final id = (c['id'] as num).toInt();
+      return _pill(_niceName(c['name'] as String? ?? ''), id == _categoryId && !_saved,
+          () => _pick(() {
+                _categoryId = id;
+                _subId = null;
+                _saved = false;
+              }));
+    }
+
+    return SizedBox(
+      height: 50,
+      child: Row(children: [
+        const SizedBox(width: 10),
+        _Pressable(
+          scale: 0.9,
+          onTap: () {
+            if (_list.hasClients) _list.jumpTo(0);
+            setState(() {
+              _thin = false;
+              _scrolled = false;
+              _headShown = true;
+            });
+            // The box must be back on the screen before it can be typed in.
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _searchFocus.requestFocus();
+            });
+          },
+          child: Container(
+            width: 44,
+            height: 38,
+            decoration: BoxDecoration(
+              // Dark while a search is on.
+              color: _query.isEmpty ? _white : _onLime,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(Icons.search_rounded,
+                size: 23, color: _query.isEmpty ? _ink : _lime),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(0, 6, 10, 6),
+            children: [
+              if (_saved)
+                _pill('Saved ${_Favs().ids.length}', true,
+                    () => _pick(() => _saved = false)),
+              for (final c in first) group(c),
+              for (final s in _subs)
+                _pill(_niceName(s['name'] as String? ?? ''),
+                    _subId == (s['id'] as num).toInt(), () {
+                  final id = (s['id'] as num).toInt();
+                  _pick(() => _subId = _subId == id ? null : id);
+                }),
+              _pill('All', _categoryId == null && !_saved, () => _pick(() {
+                    _categoryId = null;
+                    _subId = null;
+                    _saved = false;
+                  })),
+              for (final c in rest) group(c),
+            ],
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _pill(String label, bool on, VoidCallback onTap) => Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: _Pressable(
+          scale: 0.94,
+          onTap: onTap,
+          child: Container(
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: on ? _onLime : _white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(label,
+                maxLines: 1,
+                style: _txt(14,
+                    weight: FontWeight.w700, color: on ? _lime : _ink)),
+          ),
+        ),
+      );
+
   Widget _searchAndFilters() => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AnimatedContainer(
-            duration: _turn,
-            curve: _ease,
-            color: _scrolled ? _white.withOpacity(0) : _white,
-            margin: EdgeInsets.only(bottom: _scrolled ? 0 : 12),
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+          Container(
+            color: _white,
+            margin: EdgeInsets.only(bottom: _small ? 8 : 12),
+            padding: _small
+                ? const EdgeInsets.fromLTRB(12, 6, 12, 8)
+                : const EdgeInsets.fromLTRB(14, 10, 14, 14),
             child: TextField(
               controller: _search,
+              focusNode: _searchFocus,
               onChanged: (v) => setState(() => _query = v),
               cursorColor: _brand,
               style: _txt(17.5, weight: FontWeight.w600, color: _ink),
@@ -4537,7 +4693,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                   child: Icon(Icons.search_rounded, size: 24, color: _ink),
                 ),
                 prefixIconConstraints:
-                    const BoxConstraints(minWidth: 48, minHeight: 48),
+                    BoxConstraints(minWidth: 48, minHeight: _small ? 42 : 48),
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
@@ -4549,8 +4705,8 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                         },
                       ),
                 filled: true,
-                fillColor: _scrolled ? _white : _tile,
-                contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                fillColor: _tile,
+                contentPadding: EdgeInsets.symmetric(vertical: _small ? 10 : 15),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide: BorderSide.none,
@@ -4561,17 +4717,14 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide:
-                      BorderSide(color: _scrolled ? _onLime : _lime, width: 2),
+                  borderSide: const BorderSide(color: _lime, width: 2),
                 ),
               ),
             ),
           ),
-          AnimatedContainer(
-            duration: _turn,
-            curve: _ease,
+          SizedBox(
             // Room for the picture and one or two lines of name.
-            height: (_scrolled ? 48 : 58) + 8 + _nameHeight,
+            height: _dot + 8 + _nameHeight,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -4598,7 +4751,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
               ),
             ),
           ],
-          const SizedBox(height: 12),
+          SizedBox(height: _small ? 4 : 12),
         ],
       );
 
@@ -4650,9 +4803,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                   textAlign: TextAlign.center,
                   style: _menu(12.5,
                       weight: on ? FontWeight.w800 : FontWeight.w600,
-                      color: _scrolled
-                          ? _onLime
-                          : (on ? _brandDark : _inkSoft))))),
+                      color: on ? _brandDark : _inkSoft)))),
             ],
           ),
         ),
@@ -4711,28 +4862,15 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
               AnimatedContainer(
                 duration: Duration(milliseconds: 220 + at.clamp(0, 6) * 55),
                 curve: Curves.easeOutBack,
-                width: _scrolled ? 48 : 58,
-                height: _scrolled ? 48 : 58,
+                width: _dot,
+                height: _dot,
                 decoration: BoxDecoration(
-                  color: !on
-                      ? _white
-                      : _scrolled
-                          ? _onLime
-                          : _lime,
+                  color: on ? _lime : _white,
                   shape: BoxShape.circle,
-                  border: Border.all(
-                      color: _scrolled
-                          ? (on ? _onLime : _white)
-                          : (on ? _lime : _hairline),
-                      width: 1.5),
+                  border: Border.all(color: on ? _lime : _hairline, width: 1.5),
                 ),
                 child: Icon(icon,
-                    size: _scrolled ? 23 : 26,
-                    color: !on
-                        ? iconColour
-                        : _scrolled
-                            ? _lime
-                            : _onLime),
+                    size: _small ? 21 : 26, color: on ? _onLime : iconColour),
               ),
               const SizedBox(height: 6),
               // The whole name, always: two lines, smaller if it must be.
@@ -4748,13 +4886,14 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                   child: Text(_twoLines(label)),
                   style: _txt(12.5,
                       weight: on ? FontWeight.w800 : FontWeight.w600,
-                      color: _scrolled
-                          ? _onLime
-                          : (on ? _ink : _inkSoft))))),
+                      color: on ? _ink : _inkSoft)))),
             ]),
           ),
         ),
       );
+
+  /// How big the round picture of a group is.
+  double get _dot => _small ? 42 : 58;
 
   /// Whole tabs only: five fill the row, so no name is cut at the edge.
   double get _tabWidth {

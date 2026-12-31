@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { api, peek } from '@/lib/api';
+import { orderedBy } from '@/components/People';
 import { money, time, statusLabel, list } from '@/lib/format';
 import { openOrder } from '@/components/OrderModal';
 import {
@@ -224,6 +225,7 @@ function ManagerOrders() {
                               <b className="tnum block text-[13px] text-ink">{o.order_no}</b>
                               <span className="tnum block text-[13px] text-ink-muted">
                                 {o.item_count} {Number(o.item_count) === 1 ? 'item' : 'items'} · {time(o.created_at)}
+                                {orderedBy(o) && <span className="block font-semibold text-brand-dark">Ordered by {orderedBy(o)}</span>}
                               </span>
                             </span>
                             <span className="flex shrink-0 flex-col items-end gap-1">

@@ -112,7 +112,7 @@ class AH_Rest_Company {
 			return $ok;
 		}
 		$user = AH_Auth::current();
-		if ( 'company_owner' !== get_user_meta( $user->ID, 'ah_account_type', true ) ) {
+		if ( AH_Auth::member() || 'company_owner' !== get_user_meta( $user->ID, 'ah_account_type', true ) ) {
 			return new WP_Error(
 				'ah_not_owner',
 				'Only the account owner can change who may order.',
