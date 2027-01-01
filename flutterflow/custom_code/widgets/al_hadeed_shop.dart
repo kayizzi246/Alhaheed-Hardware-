@@ -4023,8 +4023,43 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
   void initState() {
     super.initState();
     _Favs().addListener(_favsChanged);
+    _searchFocus.addListener(_favsChanged);
     WidgetsBinding.instance.addObserver(this);
     _boot();
+  }
+
+  // ── Searching has the screen to itself ───────────────────────
+  // With the keyboard up there is little room left. The header, the
+  // groups and the bottom bar step aside, so the products found can be
+  // seen; they come back when the search is closed.
+  bool _keyboard = false;
+
+  /// The search box is being typed in.
+  bool get _typing => _searchFocus.hasFocus;
+
+  /// Typing, or looking at what was found.
+  bool get _searching => _typing || _query.trim().isNotEmpty;
+
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final up = View.of(context).viewInsets.bottom > 0;
+    // The keyboard was closed with the phone's back button: the box would
+    // still think it is being typed in.
+    if (_keyboard && !up && _typing) _searchFocus.unfocus();
+    _keyboard = up;
+  }
+
+  void _setQuery(String v) {
+    setState(() => _query = v);
+    // The best matches are at the top.
+    if (_list.hasClients && _list.offset > 0) _list.jumpTo(0);
+  }
+
+  void _closeSearch() {
+    _search.clear();
+    _searchFocus.unfocus();
+    _setQuery('');
   }
 
   // ── Stock stays right by itself ──────────────────────────────
@@ -4194,16 +4229,15 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
   List<Map<String, dynamic>> get _shown {
     final q = _query.trim().toLowerCase();
     final list = _products.where((p) {
-      if (_saved && !_Favs().has((p['id'] as num).toInt())) return false;
-      // A sub-category narrows it; a main category takes in its sub-categories.
-      if (_subId != null) {
-        if (p['category_id'] != _subId) return false;
-      } else if (_categoryId != null &&
-          p['category_id'] != _categoryId &&
-          p['category_parent'] != _categoryId) {
-        return false;
+      if (q.isEmpty) {
+        if (_saved && !_Favs().has((p['id'] as num).toInt())) return false;
+        // A sub-category narrows it; a main category takes in its sub-categories.
+        if (_subId != null) return p['category_id'] == _subId;
+        return _categoryId == null ||
+            p['category_id'] == _categoryId ||
+            p['category_parent'] == _categoryId;
       }
-      if (q.isEmpty) return true;
+      // The groups are out of sight in a search: it looks in all of them.
       final name = (p['name'] as String? ?? '').toLowerCase();
       final code = (p['code'] as String? ?? '').toLowerCase();
       final cat = (p['category_name'] as String? ?? '').toLowerCase();
@@ -4226,8 +4260,10 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
         if (mounted) setState(() {});
       });
 
-  Future<void> _openProduct(Map<String, dynamic> product) =>
-      showModalBottomSheet<void>(
+  Future<void> _openProduct(Map<String, dynamic> product) {
+    // Or the keyboard jumps up again when the product is closed.
+    _searchFocus.unfocus();
+    return showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
@@ -4237,6 +4273,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
       ).then((_) {
         if (mounted) setState(() {});
       });
+  }
 
   Future<void> _openProfile() => showModalBottomSheet<void>(
         context: context,
@@ -4304,13 +4341,15 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                   child: Stack(children: [
                     _body(mq),
                     // Order now: always in reach, just above the bar.
-                    const Positioned(
-                        left: 16, right: 16, bottom: 10, child: _OrderNowBar()),
+                    if (!_typing)
+                      const Positioned(
+                          left: 16, right: 16, bottom: 10, child: _OrderNowBar()),
                   ]),
                 ),
               ],
             ),
-            bottomNavigationBar: const _BottomBar(current: 'shop'),
+            bottomNavigationBar:
+                _typing ? null : const _BottomBar(current: 'shop'),
           ),
         ),
       ),
@@ -4339,6 +4378,8 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
 
   bool _onScroll(ScrollUpdateNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    // In a search the box stays where it is.
+    if (_searching) return false;
     final d = n.scrollDelta ?? 0;
     final at = n.metrics.pixels;
     // Bouncing back at the end of the list is not scrolling up.
@@ -4388,8 +4429,9 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
   Widget _hideable(Widget child) {
     final top = MediaQuery.paddingOf(context).top;
     return TweenAnimationBuilder<double>(
-      tween: Tween<double>(end: _headShown ? 1 : 0),
-      duration: const Duration(milliseconds: 300),
+      tween: Tween<double>(end: _headShown && !_searching ? 1 : 0),
+      // Out of the way before the keyboard has come up.
+      duration: Duration(milliseconds: _searching ? 140 : 300),
       curve: Curves.easeOutCubic,
       child: child,
       builder: (_, t, c) => Column(mainAxisSize: MainAxisSize.min, children: [
@@ -4404,7 +4446,11 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
           duration: _turn,
           curve: _ease,
           height: top * (1 - t),
-          color: _scrolled ? _lime : _bg,
+          color: _searching
+              ? _white
+              : _scrolled
+                  ? _lime
+                  : _bg,
         ),
       ]),
     );
@@ -4434,7 +4480,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
           curve: _ease,
           color: _scrolled ? _lime : _bg,
           child: AnimatedCrossFade(
-            duration: _turn,
+            duration: _searching ? const Duration(milliseconds: 140) : _turn,
             sizeCurve: _ease,
             alignment: Alignment.topCenter,
             crossFadeState:
@@ -4462,12 +4508,14 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
       onRefresh: _load,
       child: CustomScrollView(
         controller: _list,
+        // Moving the list puts the keyboard away.
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics()),
         slivers: [
           const SliverToBoxAdapter(child: SizedBox(height: 8)),
           // Offers: only on the plain shop, not while searching or filtering.
-          if (_offers.isNotEmpty && _query.isEmpty && _categoryId == null && !_saved)
+          if (_offers.isNotEmpty && !_searching && _categoryId == null && !_saved)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -4484,7 +4532,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                 ),
               ),
             ),
-          if (shown.isEmpty && _saved)
+          if (shown.isEmpty && _saved && _query.trim().isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
               child: _Empty(
@@ -4504,7 +4552,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                 line: _query.isEmpty
                     ? 'No products in this category yet.'
                     : 'No product matches "$_query".',
-                action: 'Clear filters',
+                action: _query.isEmpty ? 'Clear filters' : 'Clear the search',
                 onAction: () {
                   _search.clear();
                   setState(() {
@@ -4675,23 +4723,33 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
         children: [
           Container(
             color: _white,
-            margin: EdgeInsets.only(bottom: _small ? 8 : 12),
+            margin: EdgeInsets.only(bottom: _searching ? 0 : _small ? 8 : 12),
             padding: _small
                 ? const EdgeInsets.fromLTRB(12, 6, 12, 8)
                 : const EdgeInsets.fromLTRB(14, 10, 14, 14),
             child: TextField(
               controller: _search,
               focusNode: _searchFocus,
-              onChanged: (v) => setState(() => _query = v),
+              onChanged: _setQuery,
+              textInputAction: TextInputAction.search,
               cursorColor: _brand,
               style: _txt(17.5, weight: FontWeight.w600, color: _ink),
               decoration: InputDecoration(
                 hintText: 'Search cement, iron bars, paint…',
                 hintStyle: _txt(16.5, color: _light),
-                prefixIcon: const Padding(
-                  padding: EdgeInsets.only(left: 14, right: 8),
-                  child: Icon(Icons.search_rounded, size: 24, color: _ink),
-                ),
+                // In a search: the way back to the whole shop.
+                prefixIcon: _searching
+                    ? IconButton(
+                        tooltip: 'Close search',
+                        icon: const Icon(Icons.arrow_back_rounded,
+                            size: 24, color: _ink),
+                        onPressed: _closeSearch,
+                      )
+                    : const Padding(
+                        padding: EdgeInsets.only(left: 14, right: 8),
+                        child:
+                            Icon(Icons.search_rounded, size: 24, color: _ink),
+                      ),
                 prefixIconConstraints:
                     BoxConstraints(minWidth: 48, minHeight: _small ? 42 : 48),
                 suffixIcon: _query.isEmpty
@@ -4700,8 +4758,10 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
                         icon: const Icon(Icons.close_rounded,
                             size: 18, color: _mid),
                         onPressed: () {
+                          // Empty, and ready for another word.
                           _search.clear();
-                          setState(() => _query = '');
+                          _setQuery('');
+                          _searchFocus.requestFocus();
                         },
                       ),
                 filled: true,
@@ -4722,6 +4782,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
               ),
             ),
           ),
+          if (!_searching) ...[
           SizedBox(
             // Room for the picture and one or two lines of name.
             height: _dot + 8 + _nameHeight,
@@ -4752,6 +4813,7 @@ class _AlHadeedShopState extends State<AlHadeedShop> with WidgetsBindingObserver
             ),
           ],
           SizedBox(height: _small ? 4 : 12),
+          ],
         ],
       );
 
