@@ -49,6 +49,11 @@ export default function LoginPage() {
   const [note, setNote] = useState('');
   const [forgot, setForgot] = useState(false);
 
+  // The year is filled in by the browser. Written into the built page, it
+  // is last year's from 1 January, and React then throws the page away.
+  const [year, setYear] = useState('');
+  useEffect(() => { setYear(String(new Date().getFullYear())); }, []);
+
   // Sent here because a session ran out? Say so, instead of the person
   // wondering why the screen they were on has gone.
   useEffect(() => {
@@ -358,7 +363,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <footer className="text-center text-[13px] text-ink-faint">© {new Date().getFullYear()} Al Hadeed Hardware</footer>
+        <footer className="text-center text-[13px] text-ink-faint">© {year} Al Hadeed Hardware</footer>
       </main>
 
       {/* ── The shop: an inset, rounded panel ───────────────────── */}

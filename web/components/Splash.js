@@ -25,6 +25,7 @@ import { MARK_PATH } from '@/components/Mark';
  */
 const SCRIPT = `(function(){
 var d=document.getElementById('ah-splash');if(!d)return;
+d.__ahLive=true;
 var stuck=false,gone=false,at=0,goal=90,began=Date.now();
 function leave(){if(gone||stuck)return;gone=true;clearInterval(t);d.className+=' ah-splash-out';setTimeout(function(){d.style.display='none'},380)}
 function draw(){var n=Math.round(at);d.querySelector('em').textContent=n+'%';d.querySelector('.ah-splash-ring').style.strokeDashoffset=1-at/100;d.setAttribute('aria-valuenow',n)}
@@ -47,6 +48,11 @@ export default function Splash() {
 
   useEffect(() => {
     window.__ahUp = true;
+    // When the built page and the browser disagree, React draws everything
+    // again, and a script it draws never runs: this would be a new loading
+    // screen stuck at 0% on top of a working page. Take it away.
+    const box = document.getElementById('ah-splash');
+    if (box && !box.__ahLive) box.style.display = 'none';
     if (!started.current) started.current = Date.now();
     // Signed in but still on the sign-in page: their desk comes next.
     const user = getUser();
