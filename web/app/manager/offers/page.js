@@ -50,7 +50,6 @@ export default function OffersPage() {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (!f) return;
-    if (!f.type.startsWith('image/')) { setError('That is not a picture. Use a JPG, PNG or WEBP.'); return; }
     setFile(f);
     setPreview(URL.createObjectURL(f));
     setError('');

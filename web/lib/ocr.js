@@ -59,21 +59,32 @@ export async function readImageText(image, onProgress = () => {}) {
  * over a mobile connection, and quicker to read text from. Screenshots
  * already under that are sent as they are — re-encoding a PNG of text
  * as JPEG only blurs it.
+ *
+ * What comes back is always a JPG, PNG, WEBP or GIF with the right name
+ * on it, or an error in plain words. The name and type on the file are
+ * not trusted: Windows saves ordinary photos as ".jfif", and a picture
+ * from a website is often AVIF with ".jpg" on the end. The shop refuses
+ * both, so they are put right (or turned into a JPG) here.
  */
 export async function shrinkImage(file, max = 1600) {
-  if (!file.type.startsWith('image/')) return file;
+  const kind = await pictureKind(file);
+  const base = (file.name || 'photo').replace(/\.\w+$/, '') || 'photo';
 
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((resolve, reject) => {
       const i = new Image();
       i.onload = () => resolve(i);
-      i.onerror = () => reject(new Error('That file could not be opened as a picture.'));
+      i.onerror = () => reject(new Error(kind === 'heic'
+        ? 'This is an iPhone picture (HEIC). Take a screenshot of it and use that.'
+        : 'This picture does not open. Try another one.'));
       i.src = url;
     });
 
     const long = Math.max(img.naturalWidth, img.naturalHeight);
-    if (long <= max && file.size <= 1.5 * 1024 * 1024) return file;
+    if (long <= max && file.size <= 1.5 * 1024 * 1024 && SENT_AS_IS[kind]) {
+      return new File([file], `${base}.${kind}`, { type: SENT_AS_IS[kind] });
+    }
 
     const scale = Math.min(1, max / long);
     const canvas = document.createElement('canvas');
@@ -85,10 +96,23 @@ export async function shrinkImage(file, max = 1600) {
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
     const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.88));
-    return blob
-      ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' })
-      : file;
+    if (!blob) throw new Error('This picture does not open. Try another one.');
+    return new File([blob], `${base}.jpg`, { type: 'image/jpeg' });
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+const SENT_AS_IS = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' };
+
+/** What the file really is, from its first bytes. '' when not known. */
+async function pictureKind(file) {
+  const b = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const text = String.fromCharCode(...b);
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpg';
+  if (text.startsWith('\x89PNG')) return 'png';
+  if (text.startsWith('GIF8')) return 'gif';
+  if (text.startsWith('RIFF') && text.slice(8, 12) === 'WEBP') return 'webp';
+  if (/^ftyp(hei|hev|mif1|msf1)/.test(text.slice(4, 12))) return 'heic';
+  return '';
 }

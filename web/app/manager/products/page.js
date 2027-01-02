@@ -1352,12 +1352,9 @@ function ProductPicture({ product }) {
 
   async function pick(e) {
     const file = e.target.files?.[0];
+    e.target.value = ''; // the same picture can be chosen again
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      setError('That is not a picture. Use a JPG, PNG or WEBP.');
-      return;
-    }
     if (file.size > 30 * 1024 * 1024) {
       setError('That picture is over 30MB. Choose a smaller one.');
       return;

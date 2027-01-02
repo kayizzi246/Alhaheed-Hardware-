@@ -161,7 +161,6 @@ function Picture({ category, size, onSaved, onError }) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) { onError('That is not a picture. Use a JPG, PNG or WEBP.'); return; }
     setPreview(URL.createObjectURL(file));
     setBusy(true);
     try {
